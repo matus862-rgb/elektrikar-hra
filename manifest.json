@@ -1,7 +1,7 @@
 {
   "file": "Elektrikar.dat",
-  "notes": "Nová úvodná obrazovka:\n• nočná dedina s elektrickým vedením\n• bez dažďa, čistejší vzhľad",
-  "sha256": "d5206265b11da58e06cb752a9a73e567098ea22e63ce36372b9e1bc5520c0917",
-  "size": 1239540,
-  "version": 3
+  "notes": "Opravy:\n• menu sa už neposúva do strán (zmizol vodorovný posuvník)",
+  "sha256": "a1a458e02178f05ae2397edf186d75cd9ecc592324e22f6707e0d7e5d0c1da74",
+  "size": 1239683,
+  "version": 4
 }
