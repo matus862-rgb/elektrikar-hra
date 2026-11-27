@@ -1,7 +1,7 @@
 {
   "file": "Elektrikar.dat",
-  "notes": "Prvé vydanie so spúšťačom a aktualizáciami.",
-  "sha256": "4e17992e20b063e9181a7e2e8272d340d8e75db0e75d565e63fb194899b7e063",
-  "size": 1232058,
-  "version": 2
+  "notes": "Nová úvodná obrazovka:\n• nočná dedina s elektrickým vedením\n• bez dažďa, čistejší vzhľad",
+  "sha256": "d5206265b11da58e06cb752a9a73e567098ea22e63ce36372b9e1bc5520c0917",
+  "size": 1239540,
+  "version": 3
 }
