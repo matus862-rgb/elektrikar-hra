@@ -1,7 +1,165 @@
 {
   "file": "Elektrikar.dat",
-  "notes": "Verzia 1.102:\n• plynulejší chod hry (menej sekania)\n• kvalita obrazu sa automaticky prispôsobí výkonu počítača\n• šetrnejšie tiene čelovky",
-  "sha256": "c6aedc573558e98deab91a02aee323e5413099fc2e511f89552761c78188d679",
-  "size": 1243328,
-  "version": 1102
+  "notes": "Verzia 1.103:\n• fotorealistické materiály stien a podláh (kameň, tehla, betón, drevo, dlažba, omietka)\n• grafika sa sťahuje postupne, stačí raz\n• vylepšený spúšťač",
+  "sha256": "ad20d1f1cb8cf8bbd7fbddefa331cffd294406cf2306584a2dd6f6b5334f9a8c",
+  "size": 1245486,
+  "version": 1103,
+  "lver": 4,
+  "launchers": {
+    "windows/amd64": {
+      "file": "Elektrikar.exe",
+      "sha": "ee49fa5929c8ac4e2e3c52ddfaef09f6f162f15deb9b75bb7abae6fc905dff48",
+      "size": 7071744,
+      "sig": "PTCLeFfmBGwLplbv7U4WsgOuICRhtDt0U6TQdrGLT1zNpVMsXyRhyZKZysHRUS3QFh2At425vEUkJb1v1+YMBg=="
+    },
+    "darwin/arm64": {
+      "file": "elektrikar-arm64",
+      "sha": "f80496809460cb70cf856de9db459d594cc3903b5a7209beeedaf396046f4cc4",
+      "size": 6591042,
+      "sig": "RhHEdXrfZvgmoltDBq3iA61gtSkr5q+YcC8FeJhoSbsjSRDRNuW6WV2r6VIB0dn4EnZoMy8l4c9J2oM19eA1CA=="
+    },
+    "darwin/amd64": {
+      "file": "elektrikar-amd64",
+      "sha": "620421a402ae52a14a63aed923e82f851dd9c66cc915e328bfc522b19e8c3f46",
+      "size": 6986544,
+      "sig": "FHPjOIm7zUNFMvd7h0xfoj5n7KuWRl9Ql7qIwRbNQLBOTlNVpsysqgJzlXgRxnSmLiyJfted6rArApshQJIgAw=="
+    }
+  },
+  "packs": [
+    {
+      "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
+      "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
+      "size": 649883
+    },
+    {
+      "f": "balik/materialy/concrete_floor_worn_001_diff.jpg",
+      "sha": "e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4",
+      "size": 482906
+    },
+    {
+      "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
+      "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
+      "size": 870609
+    },
+    {
+      "f": "balik/materialy/laminate_floor_02_arm.jpg",
+      "sha": "d646acf8dede6ee1dc0c8a6bc3436f1742cfa65468bf8ad8985aea9edbb91ecb",
+      "size": 2793448
+    },
+    {
+      "f": "balik/materialy/laminate_floor_02_diff.jpg",
+      "sha": "2a1e6519309b369f749f06aaf241ac67ea762c686b6a848c1a79331b18a30521",
+      "size": 3225117
+    },
+    {
+      "f": "balik/materialy/laminate_floor_02_nor.jpg",
+      "sha": "49aa58c34c6770d209e63f9bdb4d16326f5dab24474cfeb18433e63fc54456de",
+      "size": 2420220
+    },
+    {
+      "f": "balik/materialy/large_floor_tiles_02_arm.jpg",
+      "sha": "b63463a4cd789efc34ae04febe05f69d20aed24bd62e0ecf9360a36a5f74ea27",
+      "size": 904327
+    },
+    {
+      "f": "balik/materialy/large_floor_tiles_02_diff.jpg",
+      "sha": "a18c67aedef1099f5ad24abd4e65d9a9fcc44e2b9e60aba27ec255f9220708cd",
+      "size": 2409892
+    },
+    {
+      "f": "balik/materialy/large_floor_tiles_02_nor.jpg",
+      "sha": "436117e6fc10a4e76a7d2d31ebb1e56372709068b52875baa9468ae414330ea3",
+      "size": 1272020
+    },
+    {
+      "f": "balik/materialy/painted_plaster_wall_arm.jpg",
+      "sha": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
+      "size": 2159906
+    },
+    {
+      "f": "balik/materialy/painted_plaster_wall_diff.jpg",
+      "sha": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
+      "size": 3132937
+    },
+    {
+      "f": "balik/materialy/painted_plaster_wall_nor.jpg",
+      "sha": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
+      "size": 4048392
+    },
+    {
+      "f": "balik/materialy/red_brick_03_arm.jpg",
+      "sha": "8866779a31fdda349433ed749b299bf0b4bb7c56b1ca12637ca3d17642a07982",
+      "size": 697262
+    },
+    {
+      "f": "balik/materialy/red_brick_03_diff.jpg",
+      "sha": "c37ef11bb94a533d1c758c5c7d7199264e90f19b23946766c7c59aa189c11ff6",
+      "size": 2969950
+    },
+    {
+      "f": "balik/materialy/red_brick_03_nor.jpg",
+      "sha": "3bcb8714c450369915a9608a9e5318433a5e5df932184519bdbfd993dec16a9f",
+      "size": 3684630
+    },
+    {
+      "f": "balik/materialy/rustic_stone_wall_02_arm.jpg",
+      "sha": "8902937b7e6452778b219f6ba511fc0dcd4ce3c142d2d945d3556cf1cafc15fb",
+      "size": 2448349
+    },
+    {
+      "f": "balik/materialy/rustic_stone_wall_02_diff.jpg",
+      "sha": "53def6dfefca9f0d8c1fbc004f83302f670e3a12bf9967bd855ac9b972c359cd",
+      "size": 2946775
+    },
+    {
+      "f": "balik/materialy/rustic_stone_wall_02_nor.jpg",
+      "sha": "1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2",
+      "size": 4582694
+    },
+    {
+      "f": "balik/materialy/tiled_floor_001_arm.jpg",
+      "sha": "11cce1bfa560a0cd3a1c2fd125d9a61a0f6ad0da91a1cc3eb77dcbab32bc7fa3",
+      "size": 665707
+    },
+    {
+      "f": "balik/materialy/tiled_floor_001_diff.jpg",
+      "sha": "7894d75e30480ec6770dfc00e2710c4c6acbb594922799f31712a4020698dee0",
+      "size": 2020168
+    },
+    {
+      "f": "balik/materialy/tiled_floor_001_nor.jpg",
+      "sha": "08fa921e453a168765231e8a9b3487fc9b9ec6620375d1bdfb0fa94b0f8c0e1b",
+      "size": 1484004
+    },
+    {
+      "f": "balik/materialy/weathered_brown_planks_arm.jpg",
+      "sha": "61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311",
+      "size": 824806
+    },
+    {
+      "f": "balik/materialy/weathered_brown_planks_diff.jpg",
+      "sha": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
+      "size": 911358
+    },
+    {
+      "f": "balik/materialy/weathered_brown_planks_nor.jpg",
+      "sha": "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b",
+      "size": 1029733
+    },
+    {
+      "f": "balik/materialy/wood_floor_arm.jpg",
+      "sha": "dc024a5c535c2c513d91d9d0e541f9c4d249b9a4110f3819d60c29631bc98145",
+      "size": 1928292
+    },
+    {
+      "f": "balik/materialy/wood_floor_diff.jpg",
+      "sha": "7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c",
+      "size": 2983667
+    },
+    {
+      "f": "balik/materialy/wood_floor_nor.jpg",
+      "sha": "eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10",
+      "size": 1863576
+    }
+  ]
 }
