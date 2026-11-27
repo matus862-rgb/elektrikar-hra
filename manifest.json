@@ -1,7 +1,7 @@
 {
   "file": "Elektrikar.dat",
-  "notes": "Verzia 1.101:\n• nové číslovanie verzií\n• menu sa už neposúva do strán\n• nová úvodná obrazovka",
-  "sha256": "d0a1cbfe6d074feb003b93f2760b0fc0cec51ed9c29b444fb524f8aa41d198d9",
-  "size": 1240044,
-  "version": 1101
+  "notes": "Verzia 1.102:\n• plynulejší chod hry (menej sekania)\n• kvalita obrazu sa automaticky prispôsobí výkonu počítača\n• šetrnejšie tiene čelovky",
+  "sha256": "c6aedc573558e98deab91a02aee323e5413099fc2e511f89552761c78188d679",
+  "size": 1243328,
+  "version": 1102
 }
