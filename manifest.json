@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.107:\n• opravený kvet – zobrazuje sa skutočný model v kvetináči, nie staré ploché listy\n• krabice na sebe sa už neprekrývajú",
- "sha256": "93930721e3d07b42f3305782e0718b4e4d4fc646f217e6adea5c9540e599c4a9",
- "size": 1360880,
- "version": 1107,
+ "notes": "Verzia 1.108:\n• meranie v rozvádzači: kroky sa ukazujú ako zoznam úloh a po zmeraní sa odfajknú na zeleno (aj jednotlivé merania proti N a PE)\n• ochranná PE lišta pri meraní má opäť zelenožltú farbu",
+ "sha256": "21b72dd91da8331b7571fbfbb762d17a4bd37ae572d033bd99caca52f52d50c0",
+ "size": 1362597,
+ "version": 1108,
  "lver": 4,
  "launchers": {
   "windows/amd64": {
