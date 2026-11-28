@@ -1,28 +1,28 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.108:\n• meranie v rozvádzači: kroky sa ukazujú ako zoznam úloh a po zmeraní sa odfajknú na zeleno (aj jednotlivé merania proti N a PE)\n• ochranná PE lišta pri meraní má opäť zelenožltú farbu",
- "sha256": "21b72dd91da8331b7571fbfbb762d17a4bd37ae572d033bd99caca52f52d50c0",
- "size": 1362597,
- "version": 1108,
- "lver": 4,
+ "notes": "Verzia 1.109:\n• postup v hre sa ukladá aj do počítača – po aktualizácii nezačínaš znova od kapitoly 1\n• čelovka je po spustení vypnutá (zapneš ju klávesom L)\n• 3D predmety (kvety, regály…) už nezasahujú do stien\n(Najprv sa aktualizuje spúšťač, potom hra.)",
+ "sha256": "070226f7e4bef283110c33efb0091896d0b74e9763f2f999bcc2000061f47732",
+ "size": 1363173,
+ "version": 1109,
+ "lver": 5,
  "launchers": {
   "windows/amd64": {
    "file": "Elektrikar.exe",
-   "sha": "ee49fa5929c8ac4e2e3c52ddfaef09f6f162f15deb9b75bb7abae6fc905dff48",
-   "size": 7071744,
-   "sig": "PTCLeFfmBGwLplbv7U4WsgOuICRhtDt0U6TQdrGLT1zNpVMsXyRhyZKZysHRUS3QFh2At425vEUkJb1v1+YMBg=="
+   "sha": "6bbb650a377248bd80ae82fd9718003af9a0f9b61da1a4bed281155b01fe25a8",
+   "size": 7075840,
+   "sig": "chbK3tOHhPdQleS9J60z/Zz3Qm/tamGZpeWCV/xA8Q2/N/o6au8bLjwX5x+Rkwmq/Cmkaw6Dee4ir0zZ7VJvDA=="
   },
   "darwin/arm64": {
    "file": "elektrikar-arm64",
-   "sha": "f80496809460cb70cf856de9db459d594cc3903b5a7209beeedaf396046f4cc4",
-   "size": 6591042,
-   "sig": "RhHEdXrfZvgmoltDBq3iA61gtSkr5q+YcC8FeJhoSbsjSRDRNuW6WV2r6VIB0dn4EnZoMy8l4c9J2oM19eA1CA=="
+   "sha": "dd407185b28b609c130a71aa4e9f2336e10bab7853f4af79d7e31c8dd79e2019",
+   "size": 6591058,
+   "sig": "AzWbz2/zrafdyeQAMg3tesePrK/+HIZ+qA7OKhQHjge1GOzJxNQsY8FAnEwSwwwGXmDHLrDHNypvD7CoTW8SCw=="
   },
   "darwin/amd64": {
    "file": "elektrikar-amd64",
-   "sha": "620421a402ae52a14a63aed923e82f851dd9c66cc915e328bfc522b19e8c3f46",
-   "size": 6986544,
-   "sig": "FHPjOIm7zUNFMvd7h0xfoj5n7KuWRl9Ql7qIwRbNQLBOTlNVpsysqgJzlXgRxnSmLiyJfted6rArApshQJIgAw=="
+   "sha": "7c6d01c8711fc4868c4f98687e3c771d366830788ad33cff49c05b2a9cfda729",
+   "size": 6990656,
+   "sig": "VSQba/NAw58L8XHqTNau3XRLFDZgIXnQuBfieTvVYOz2+gsCP5UvawfJie1XUrTkUtvs8fQcAs/OE4ZN3BIACg=="
   }
  },
  "packs": [
