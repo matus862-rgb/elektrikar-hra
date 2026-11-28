@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.104:\n• skutočné 3D modely: sporák, krabice, sudy, stôl, pneumatiky, kvety\n• fotorealistické podlahy všade (linoleum, tráva, slama), drevo, záves, živý plot\n• predmety sa držia v ruke – prsty ich obopnú\n• detailnejšie ističe a chrániče s popismi, menej presvietená čelovka zblízka\n(Ak máš starší spúšťač, grafika sa dotiahne po ďalšom spustení hry.)",
- "sha256": "6ae62d9f5e173c5ad75fc4a5049674656ed400eed1dd8a4cad322aabd064f8bf",
- "size": 1348579,
- "version": 1104,
+ "notes": "Verzia 1.105:\n• kovové regály s drevenými policami (3D model)\n• lavice na dvore a v škole (3D model)\n• žulová kuchynská doska, kôra a listy na stromoch\n• jemný povrch skriniek, chladničky a plastov",
+ "sha256": "67b34eae5a44f8bd818eee60004088486077cc5836fbded63510cb23c8c4969f",
+ "size": 1348967,
+ "version": 1105,
  "lver": 4,
  "launchers": {
   "windows/amd64": {
@@ -26,6 +26,21 @@
   }
  },
  "packs": [
+  {
+   "f": "balik/materialy/bark_brown_02_arm.jpg",
+   "sha": "d04abcb75755426cb9ae4f3190d5149f631ac35d100b921caeb565e44cd7365a",
+   "size": 849538
+  },
+  {
+   "f": "balik/materialy/bark_brown_02_diff.jpg",
+   "sha": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
+   "size": 2356592
+  },
+  {
+   "f": "balik/materialy/bark_brown_02_nor.jpg",
+   "sha": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
+   "size": 3707907
+  },
   {
    "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
    "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
@@ -55,6 +70,21 @@
    "f": "balik/materialy/forest_leaves_04_nor.jpg",
    "sha": "4870de640c043377b2f992337477cab9ff26f915b6cd5302cf2cb41d94b0c339",
    "size": 2187173
+  },
+  {
+   "f": "balik/materialy/granite_002a_arm.jpg",
+   "sha": "18ffb110214afb68581c105473f6345232a12b3de8f3a3ef2ad66d0af21f94e3",
+   "size": 524046
+  },
+  {
+   "f": "balik/materialy/granite_002a_diff.jpg",
+   "sha": "20830cc40b04ef173e5ff176204711aa31d20f9503d9c04bed8758e9a1c90018",
+   "size": 5227563
+  },
+  {
+   "f": "balik/materialy/granite_002a_nor.jpg",
+   "sha": "cc96084c589c6b477af0c4b8ba4c502abb74a0a4922667535ac3d58dc61b996f",
+   "size": 1495125
   },
   {
    "f": "balik/materialy/laminate_floor_02_arm.jpg",
@@ -267,14 +297,29 @@
    "size": 8669876
   },
   {
+   "f": "balik/modely/painted_wooden_bench.glb",
+   "sha": "59562c57c5888723201c0a005479ed4f1236adce5cb6e8802ef6a5d5b5467ddd",
+   "size": 7993728
+  },
+  {
    "f": "balik/modely/potted_plant_02.glb",
    "sha": "ee1904655b5db81d699ce8ad98c79c8f9aae26710a2bfb6cdf5efc243d959b5a",
    "size": 4874508
   },
   {
+   "f": "balik/modely/steel_frame_shelves_02.glb",
+   "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
+   "size": 1521092
+  },
+  {
    "f": "balik/modely/wine_barrel_01.glb",
    "sha": "dfd78d88134dfd7e2042eeaf83c0ed9747172934be9dd3248b7e22f9f1745ab2",
    "size": 2230084
+  },
+  {
+   "f": "balik/modely/wooden_display_shelves_01.glb",
+   "sha": "6309553cb2c560c20b4023e604e68478f485552e5e81639560897b86c63d4db3",
+   "size": 1408060
   },
   {
    "f": "balik/modely/wooden_table_02.glb",
