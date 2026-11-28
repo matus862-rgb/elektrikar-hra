@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.112:\n• ističe v rozvádzači majú štítok fázy L1 / L2 / L3 podľa toho, na ktorú lištu sú pripojené (farby podľa normy STN EN IEC 60445: hnedá, čierna, sivá)\n• aj na 3D ističoch a chráničoch sú čísla svoriek 1 / 2 (a N), popis B16 a 0/1\n• opravená priesvitnosť – siréna, krabice ani iné predmety už neprepúšťajú pohľad na stenu či strop\n• predmety na regáloch ležia na policiach, nelevitujú",
- "sha256": "4d7b0c0cf1b3e1e28bcd33b50a0d27544de482d2d010f1a176cfa6f8794eb9e4",
- "size": 1367855,
- "version": 1112,
+ "notes": "Verzia 1.113:\n• NOVÉ: rozrobená kapitola sa ukladá – „Pokračovať“ ťa vráti presne tam, kde si skončil (namontované prístroje, káble, zapojenie, zobraté veci, kde stojíš). Ak si kapitolu sám vyberieš v zozname kapitol, začne odznova.\n• čísla svoriek na ističoch sú vedľa skrutiek a s ničím sa neprekrývajú, prehľadnejšie rozloženie ističa",
+ "sha256": "caeafe907f9236dd29e6665da1545c362796581e8cfc041a91b5beb4973c8e41",
+ "size": 1371430,
+ "version": 1113,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
