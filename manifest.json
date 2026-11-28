@@ -1,405 +1,405 @@
 {
-  "file": "Elektrikar.dat",
-  "notes": "Verzia 1.110:\n• skutočné povrchy aj na drobnostiach: plast vypínačov, zásuviek, krabíc a ističov, brúsený kov, porcelán vane a umývadla, látka uterákov, guma hadice",
-  "sha256": "8e6549c0f895dda643ba24e7ea6601a85be83ded867585487836e91bd99ab8e1",
-  "size": 1364227,
-  "version": 1110,
-  "lver": 6,
-  "launchers": {
-    "windows/amd64": {
-      "file": "Elektrikar.exe",
-      "sha": "95b68bee9570eb5b4ba4f8c98462886da743b0d9c4fd3b90f2c570f5041d9fe8",
-      "size": 7091712,
-      "sig": "BGUnVQqw4O6BalByMtmI+AL+WK9GG53qETskSnep2BEFOOsax5l5nBhKbYEQPf40K5falX753VnV8uvvbrwLAQ=="
-    },
-    "darwin/arm64": {
-      "file": "elektrikar-arm64",
-      "sha": "fb4408c6c91a5bb55d72824edfbe332e36b6c20e508dafce76c63af72b2c2345",
-      "size": 6607666,
-      "sig": "1hKf00LTK98zXrPXYSHkgiu4CZeTzWk7/oQDgNC06uz/stFj+Nbi2eXQVdt0UJy8cQmuIRbcXoS7PSktqwFBDQ=="
-    },
-    "darwin/amd64": {
-      "file": "elektrikar-amd64",
-      "sha": "4464e388945d5efc8d3c9780cb355fbd3bf65ec5963c79fb56ae04920d29b052",
-      "size": 7007152,
-      "sig": "zf03YjRdW//+YFGmWpiHlltiK2KatKnIDqnKWZYqBjsl+vXLishyBep5Keovf8v63tcaOIgHWpgi8VaOgTuaDg=="
-    }
+ "file": "Elektrikar.dat",
+ "notes": "Verzia 1.111:\n• svorky ističov, chráničov a hlavného vypínača sú očíslované ako v skutočnosti: hore 1, 3, 5 (prívod), dole 2, 4, 6 (výstup), pri chrániči aj N a tlačidlo T\n• kontrolka stavu na každom prístroji (červená = zapnutý, zelená = vypnutý)\n• schéma rozvádzača ukazuje každý istič zvlášť\n• spúšťač sa po svojej aktualizácii sám reštartuje a dokončí aktualizáciu hry",
+ "sha256": "89a5229baef59d2f21cb20f27a5f5aa833f375677ebc7c6f4aa19fe7eb05edc0",
+ "size": 1365775,
+ "version": 1111,
+ "lver": 7,
+ "launchers": {
+  "windows/amd64": {
+   "file": "Elektrikar.exe",
+   "sha": "59c9b0df08fce1e39d59c05c59230de79d1fdc218a786c58cf9c6dac2ef4d744",
+   "size": 7096832,
+   "sig": "CJo/PQ9uDgndoX3iPX0siJUKMPzs0QuM6w+5tq/N5wypK+Jvkyu9AC3QOzvuIS2H4KMR1CUUv2TmvPG7otxuDw=="
   },
-  "packs": [
-    {
-      "f": "balik/materialy/bark_brown_02_arm.jpg",
-      "sha": "d04abcb75755426cb9ae4f3190d5149f631ac35d100b921caeb565e44cd7365a",
-      "size": 849538
-    },
-    {
-      "f": "balik/materialy/bark_brown_02_diff.jpg",
-      "sha": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
-      "size": 2356592
-    },
-    {
-      "f": "balik/materialy/bark_brown_02_nor.jpg",
-      "sha": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
-      "size": 3707907
-    },
-    {
-      "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
-      "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
-      "size": 649883
-    },
-    {
-      "f": "balik/materialy/concrete_floor_worn_001_diff.jpg",
-      "sha": "e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4",
-      "size": 482906
-    },
-    {
-      "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
-      "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
-      "size": 870609
-    },
-    {
-      "f": "balik/materialy/fabric_086_arm.jpg",
-      "sha": "5ba1293505babe6f24c3471a0a8bd42ab67d3fc57208244bfaa9d93257480b71",
-      "size": 839713
-    },
-    {
-      "f": "balik/materialy/fabric_086_diff.jpg",
-      "sha": "e17d14b43f0a62bde81d249fa26532b232cb7b8d37aab4c2c4afa148722374ad",
-      "size": 992922
-    },
-    {
-      "f": "balik/materialy/fabric_086_nor.jpg",
-      "sha": "9ff4d54ad4b51b5a7bd69bc1da8b0a9b5e76aaffe9e30a29825101d8eaec07d9",
-      "size": 1307435
-    },
-    {
-      "f": "balik/materialy/forest_leaves_04_arm.jpg",
-      "sha": "f8880113d1d3ae2dbb984813bb0559bf8aba0490e68d6bcb85e412965ef056b9",
-      "size": 1292204
-    },
-    {
-      "f": "balik/materialy/forest_leaves_04_diff.jpg",
-      "sha": "a4f964eb32909ef9b41dbf4000bde142995711b7b755850f6523eb4d99c4a5d4",
-      "size": 1539210
-    },
-    {
-      "f": "balik/materialy/forest_leaves_04_nor.jpg",
-      "sha": "4870de640c043377b2f992337477cab9ff26f915b6cd5302cf2cb41d94b0c339",
-      "size": 2187173
-    },
-    {
-      "f": "balik/materialy/granite_002a_arm.jpg",
-      "sha": "18ffb110214afb68581c105473f6345232a12b3de8f3a3ef2ad66d0af21f94e3",
-      "size": 524046
-    },
-    {
-      "f": "balik/materialy/granite_002a_diff.jpg",
-      "sha": "20830cc40b04ef173e5ff176204711aa31d20f9503d9c04bed8758e9a1c90018",
-      "size": 5227563
-    },
-    {
-      "f": "balik/materialy/granite_002a_nor.jpg",
-      "sha": "cc96084c589c6b477af0c4b8ba4c502abb74a0a4922667535ac3d58dc61b996f",
-      "size": 1495125
-    },
-    {
-      "f": "balik/materialy/laminate_floor_02_arm.jpg",
-      "sha": "d646acf8dede6ee1dc0c8a6bc3436f1742cfa65468bf8ad8985aea9edbb91ecb",
-      "size": 2793448
-    },
-    {
-      "f": "balik/materialy/laminate_floor_02_diff.jpg",
-      "sha": "2a1e6519309b369f749f06aaf241ac67ea762c686b6a848c1a79331b18a30521",
-      "size": 3225117
-    },
-    {
-      "f": "balik/materialy/laminate_floor_02_nor.jpg",
-      "sha": "49aa58c34c6770d209e63f9bdb4d16326f5dab24474cfeb18433e63fc54456de",
-      "size": 2420220
-    },
-    {
-      "f": "balik/materialy/large_floor_tiles_02_arm.jpg",
-      "sha": "b63463a4cd789efc34ae04febe05f69d20aed24bd62e0ecf9360a36a5f74ea27",
-      "size": 904327
-    },
-    {
-      "f": "balik/materialy/large_floor_tiles_02_diff.jpg",
-      "sha": "a18c67aedef1099f5ad24abd4e65d9a9fcc44e2b9e60aba27ec255f9220708cd",
-      "size": 2409892
-    },
-    {
-      "f": "balik/materialy/large_floor_tiles_02_nor.jpg",
-      "sha": "436117e6fc10a4e76a7d2d31ebb1e56372709068b52875baa9468ae414330ea3",
-      "size": 1272020
-    },
-    {
-      "f": "balik/materialy/leafy_grass_arm.jpg",
-      "sha": "70d61c669fe9d186a84f5bb50e8a337083014d7e46534306a89d47d48fd5eb0e",
-      "size": 4116600
-    },
-    {
-      "f": "balik/materialy/leafy_grass_diff.jpg",
-      "sha": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113",
-      "size": 4766204
-    },
-    {
-      "f": "balik/materialy/leafy_grass_nor.jpg",
-      "sha": "df0cf0ce96e653f033e5b934d5b12995464bda027aa53bd12e329be889aa9f45",
-      "size": 6047262
-    },
-    {
-      "f": "balik/materialy/linoleum_brown_arm.jpg",
-      "sha": "1e86627a0abbbce1ce239d155ac906112d16dd5ffe764645a5b987b2131db0a8",
-      "size": 2910413
-    },
-    {
-      "f": "balik/materialy/linoleum_brown_diff.jpg",
-      "sha": "8ef8462f319087f59ca05754ca30cf2e3d93d53121156976bb10c402bd8dda3b",
-      "size": 2805910
-    },
-    {
-      "f": "balik/materialy/linoleum_brown_nor.jpg",
-      "sha": "8a5c6b16511013eaecd8e9307d884a92ba795938bd72a5a87bde685e8d982857",
-      "size": 2489623
-    },
-    {
-      "f": "balik/materialy/metal_009_arm.jpg",
-      "sha": "b6704fc1560ab64e719911aa4bbc9c642715b90d4fe1bfeb5b6564a69d5e1c9a",
-      "size": 804341
-    },
-    {
-      "f": "balik/materialy/metal_009_diff.jpg",
-      "sha": "be1133c1ff940479f6313a844f062b133ee20ab4f72c74ef5d2fbf46245d72a4",
-      "size": 610722
-    },
-    {
-      "f": "balik/materialy/metal_009_nor.jpg",
-      "sha": "e59fa322265ede39e3ff71a7048be159a997f3c3f31a17070518fa7b5ff9ac88",
-      "size": 736179
-    },
-    {
-      "f": "balik/materialy/oak_veneer_01_arm.jpg",
-      "sha": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
-      "size": 4469311
-    },
-    {
-      "f": "balik/materialy/oak_veneer_01_diff.jpg",
-      "sha": "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4",
-      "size": 2831117
-    },
-    {
-      "f": "balik/materialy/oak_veneer_01_nor.jpg",
-      "sha": "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9",
-      "size": 2429019
-    },
-    {
-      "f": "balik/materialy/painted_plaster_wall_arm.jpg",
-      "sha": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
-      "size": 2159906
-    },
-    {
-      "f": "balik/materialy/painted_plaster_wall_diff.jpg",
-      "sha": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
-      "size": 3132937
-    },
-    {
-      "f": "balik/materialy/painted_plaster_wall_nor.jpg",
-      "sha": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
-      "size": 4048392
-    },
-    {
-      "f": "balik/materialy/plast_010_arm.jpg",
-      "sha": "6cc94bf2cbe149b7be7e9ec7e09631368042a80e159ff3400965e851aa3c5c72",
-      "size": 577716
-    },
-    {
-      "f": "balik/materialy/plast_010_diff.jpg",
-      "sha": "d0f45c30e971a8738a97d1aedd9af23be6915eeaf2ccf1a7f06600cabb952165",
-      "size": 124041
-    },
-    {
-      "f": "balik/materialy/plast_010_nor.jpg",
-      "sha": "e489ba8406a2227dce58b63414a880463d915400577c4fcdc358b2ef70b5b636",
-      "size": 285753
-    },
-    {
-      "f": "balik/materialy/porcelain_001_arm.jpg",
-      "sha": "c14576e71e29ed0441ff28077c8a8c27e96619232a51c4a64a8e1d5e5826c662",
-      "size": 258739
-    },
-    {
-      "f": "balik/materialy/porcelain_001_diff.jpg",
-      "sha": "f29f4e7988269ab770e71178ee5c07f02355349338891b94b16320626b3dd597",
-      "size": 92693
-    },
-    {
-      "f": "balik/materialy/porcelain_001_nor.jpg",
-      "sha": "867438069a881f5c9be65930834f61c490f0e590808ea02673f4491c95291ee8",
-      "size": 66472
-    },
-    {
-      "f": "balik/materialy/red_brick_03_arm.jpg",
-      "sha": "8866779a31fdda349433ed749b299bf0b4bb7c56b1ca12637ca3d17642a07982",
-      "size": 697262
-    },
-    {
-      "f": "balik/materialy/red_brick_03_diff.jpg",
-      "sha": "c37ef11bb94a533d1c758c5c7d7199264e90f19b23946766c7c59aa189c11ff6",
-      "size": 2969950
-    },
-    {
-      "f": "balik/materialy/red_brick_03_nor.jpg",
-      "sha": "3bcb8714c450369915a9608a9e5318433a5e5df932184519bdbfd993dec16a9f",
-      "size": 3684630
-    },
-    {
-      "f": "balik/materialy/rubber_004_arm.jpg",
-      "sha": "0f4f3d70d52a3608e8cebc8d1a47a37ed6f9cda3cdee02cc4e50fd8a887e947b",
-      "size": 1350223
-    },
-    {
-      "f": "balik/materialy/rubber_004_diff.jpg",
-      "sha": "7205e3d00da3471a7e128b033284facd44329431fb16fd6c69d30f5bd04a26c6",
-      "size": 951726
-    },
-    {
-      "f": "balik/materialy/rubber_004_nor.jpg",
-      "sha": "b1e499ebe4731086ec4c395d86e536eab13bc709d5239e57e252a38b579b2c44",
-      "size": 2524892
-    },
-    {
-      "f": "balik/materialy/rustic_stone_wall_02_arm.jpg",
-      "sha": "8902937b7e6452778b219f6ba511fc0dcd4ce3c142d2d945d3556cf1cafc15fb",
-      "size": 2448349
-    },
-    {
-      "f": "balik/materialy/rustic_stone_wall_02_diff.jpg",
-      "sha": "53def6dfefca9f0d8c1fbc004f83302f670e3a12bf9967bd855ac9b972c359cd",
-      "size": 2946775
-    },
-    {
-      "f": "balik/materialy/rustic_stone_wall_02_nor.jpg",
-      "sha": "1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2",
-      "size": 4582694
-    },
-    {
-      "f": "balik/materialy/tiled_floor_001_arm.jpg",
-      "sha": "11cce1bfa560a0cd3a1c2fd125d9a61a0f6ad0da91a1cc3eb77dcbab32bc7fa3",
-      "size": 665707
-    },
-    {
-      "f": "balik/materialy/tiled_floor_001_diff.jpg",
-      "sha": "7894d75e30480ec6770dfc00e2710c4c6acbb594922799f31712a4020698dee0",
-      "size": 2020168
-    },
-    {
-      "f": "balik/materialy/tiled_floor_001_nor.jpg",
-      "sha": "08fa921e453a168765231e8a9b3487fc9b9ec6620375d1bdfb0fa94b0f8c0e1b",
-      "size": 1484004
-    },
-    {
-      "f": "balik/materialy/velour_velvet_arm.jpg",
-      "sha": "13a25a85c9d082fc55cfb0db1a9a4a860d5db0c9fbdbffb9309810210d281016",
-      "size": 4679421
-    },
-    {
-      "f": "balik/materialy/velour_velvet_diff.jpg",
-      "sha": "7c81a1577f50a023825d8d5e26ec7f8596e47534d8ff601aa0b074980833e875",
-      "size": 3195339
-    },
-    {
-      "f": "balik/materialy/velour_velvet_nor.jpg",
-      "sha": "20207c7b1e4328f8b8b635435d33d5adf23c44f045d1f711b4105999d1883745",
-      "size": 2656496
-    },
-    {
-      "f": "balik/materialy/weathered_brown_planks_arm.jpg",
-      "sha": "61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311",
-      "size": 824806
-    },
-    {
-      "f": "balik/materialy/weathered_brown_planks_diff.jpg",
-      "sha": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
-      "size": 911358
-    },
-    {
-      "f": "balik/materialy/weathered_brown_planks_nor.jpg",
-      "sha": "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b",
-      "size": 1029733
-    },
-    {
-      "f": "balik/materialy/withered_grass_arm.jpg",
-      "sha": "0b4bfb6549a56c48f7239be7f520124b38e7842188b8d1d53b0a376686c40371",
-      "size": 4802892
-    },
-    {
-      "f": "balik/materialy/withered_grass_diff.jpg",
-      "sha": "0cf0fca68cbf4277199a2b9b7b3a8013357e4087247b1367f86d4a53b4fafa7e",
-      "size": 4632786
-    },
-    {
-      "f": "balik/materialy/withered_grass_nor.jpg",
-      "sha": "5fd42baf06224086cb9afcb2f7a3b9f26feddd719bf1f9aed65ec49c586e7ff9",
-      "size": 6194953
-    },
-    {
-      "f": "balik/materialy/wood_floor_arm.jpg",
-      "sha": "dc024a5c535c2c513d91d9d0e541f9c4d249b9a4110f3819d60c29631bc98145",
-      "size": 1928292
-    },
-    {
-      "f": "balik/materialy/wood_floor_diff.jpg",
-      "sha": "7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c",
-      "size": 2983667
-    },
-    {
-      "f": "balik/materialy/wood_floor_nor.jpg",
-      "sha": "eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10",
-      "size": 1863576
-    },
-    {
-      "f": "balik/modely/cardboard_box_01.glb",
-      "sha": "ea4c059797d6b41bb3c7febc5d550a384e61e406594aaced9be942a336645b7e",
-      "size": 6686740
-    },
-    {
-      "f": "balik/modely/electric_stove.glb",
-      "sha": "d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8",
-      "size": 7768868
-    },
-    {
-      "f": "balik/modely/old_tyre.glb",
-      "sha": "4cf3afbd144f3b56cf09218928c35ea8146794f600f14d0c54e27c5b640af608",
-      "size": 8669876
-    },
-    {
-      "f": "balik/modely/painted_wooden_bench.glb",
-      "sha": "59562c57c5888723201c0a005479ed4f1236adce5cb6e8802ef6a5d5b5467ddd",
-      "size": 7993728
-    },
-    {
-      "f": "balik/modely/potted_plant_02.glb",
-      "sha": "ee1904655b5db81d699ce8ad98c79c8f9aae26710a2bfb6cdf5efc243d959b5a",
-      "size": 4874508
-    },
-    {
-      "f": "balik/modely/steel_frame_shelves_02.glb",
-      "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
-      "size": 1521092
-    },
-    {
-      "f": "balik/modely/wine_barrel_01.glb",
-      "sha": "dfd78d88134dfd7e2042eeaf83c0ed9747172934be9dd3248b7e22f9f1745ab2",
-      "size": 2230084
-    },
-    {
-      "f": "balik/modely/wooden_display_shelves_01.glb",
-      "sha": "6309553cb2c560c20b4023e604e68478f485552e5e81639560897b86c63d4db3",
-      "size": 1408060
-    },
-    {
-      "f": "balik/modely/wooden_table_02.glb",
-      "sha": "b597a3b641c2fac4ba559eff960766233d5899cc8672225386ddc5ecf9887785",
-      "size": 1946960
-    }
-  ]
+  "darwin/arm64": {
+   "file": "elektrikar-arm64",
+   "sha": "e015630296debc43335a0e03e3ef9e2878b75c8d9e590f4465e3cd2dd3c7f9df",
+   "size": 6607682,
+   "sig": "s9EBF6ddkamZeQmc+xavSCaU3tY7Ao68XQ9ZGi87DadBstwENrcB7JpjWKrGjUO8fQA1KAmyQSdekOKWt2k0Cg=="
+  },
+  "darwin/amd64": {
+   "file": "elektrikar-amd64",
+   "sha": "e0548b8cb9dadcd6838632b7dc1ac3d39d776e646c2d1729f2391997e465fdbc",
+   "size": 7015360,
+   "sig": "H4Yz8lKUSxRw3BL+Ug2/U6S3BpG0QyEG/IzWyt7sRc1pPp9NaW0pZAFzCfygIU2VE331XOFag2ff3NmPzaVDAw=="
+  }
+ },
+ "packs": [
+  {
+   "f": "balik/materialy/bark_brown_02_arm.jpg",
+   "sha": "d04abcb75755426cb9ae4f3190d5149f631ac35d100b921caeb565e44cd7365a",
+   "size": 849538
+  },
+  {
+   "f": "balik/materialy/bark_brown_02_diff.jpg",
+   "sha": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
+   "size": 2356592
+  },
+  {
+   "f": "balik/materialy/bark_brown_02_nor.jpg",
+   "sha": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
+   "size": 3707907
+  },
+  {
+   "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
+   "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
+   "size": 649883
+  },
+  {
+   "f": "balik/materialy/concrete_floor_worn_001_diff.jpg",
+   "sha": "e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4",
+   "size": 482906
+  },
+  {
+   "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
+   "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
+   "size": 870609
+  },
+  {
+   "f": "balik/materialy/fabric_086_arm.jpg",
+   "sha": "5ba1293505babe6f24c3471a0a8bd42ab67d3fc57208244bfaa9d93257480b71",
+   "size": 839713
+  },
+  {
+   "f": "balik/materialy/fabric_086_diff.jpg",
+   "sha": "e17d14b43f0a62bde81d249fa26532b232cb7b8d37aab4c2c4afa148722374ad",
+   "size": 992922
+  },
+  {
+   "f": "balik/materialy/fabric_086_nor.jpg",
+   "sha": "9ff4d54ad4b51b5a7bd69bc1da8b0a9b5e76aaffe9e30a29825101d8eaec07d9",
+   "size": 1307435
+  },
+  {
+   "f": "balik/materialy/forest_leaves_04_arm.jpg",
+   "sha": "f8880113d1d3ae2dbb984813bb0559bf8aba0490e68d6bcb85e412965ef056b9",
+   "size": 1292204
+  },
+  {
+   "f": "balik/materialy/forest_leaves_04_diff.jpg",
+   "sha": "a4f964eb32909ef9b41dbf4000bde142995711b7b755850f6523eb4d99c4a5d4",
+   "size": 1539210
+  },
+  {
+   "f": "balik/materialy/forest_leaves_04_nor.jpg",
+   "sha": "4870de640c043377b2f992337477cab9ff26f915b6cd5302cf2cb41d94b0c339",
+   "size": 2187173
+  },
+  {
+   "f": "balik/materialy/granite_002a_arm.jpg",
+   "sha": "18ffb110214afb68581c105473f6345232a12b3de8f3a3ef2ad66d0af21f94e3",
+   "size": 524046
+  },
+  {
+   "f": "balik/materialy/granite_002a_diff.jpg",
+   "sha": "20830cc40b04ef173e5ff176204711aa31d20f9503d9c04bed8758e9a1c90018",
+   "size": 5227563
+  },
+  {
+   "f": "balik/materialy/granite_002a_nor.jpg",
+   "sha": "cc96084c589c6b477af0c4b8ba4c502abb74a0a4922667535ac3d58dc61b996f",
+   "size": 1495125
+  },
+  {
+   "f": "balik/materialy/laminate_floor_02_arm.jpg",
+   "sha": "d646acf8dede6ee1dc0c8a6bc3436f1742cfa65468bf8ad8985aea9edbb91ecb",
+   "size": 2793448
+  },
+  {
+   "f": "balik/materialy/laminate_floor_02_diff.jpg",
+   "sha": "2a1e6519309b369f749f06aaf241ac67ea762c686b6a848c1a79331b18a30521",
+   "size": 3225117
+  },
+  {
+   "f": "balik/materialy/laminate_floor_02_nor.jpg",
+   "sha": "49aa58c34c6770d209e63f9bdb4d16326f5dab24474cfeb18433e63fc54456de",
+   "size": 2420220
+  },
+  {
+   "f": "balik/materialy/large_floor_tiles_02_arm.jpg",
+   "sha": "b63463a4cd789efc34ae04febe05f69d20aed24bd62e0ecf9360a36a5f74ea27",
+   "size": 904327
+  },
+  {
+   "f": "balik/materialy/large_floor_tiles_02_diff.jpg",
+   "sha": "a18c67aedef1099f5ad24abd4e65d9a9fcc44e2b9e60aba27ec255f9220708cd",
+   "size": 2409892
+  },
+  {
+   "f": "balik/materialy/large_floor_tiles_02_nor.jpg",
+   "sha": "436117e6fc10a4e76a7d2d31ebb1e56372709068b52875baa9468ae414330ea3",
+   "size": 1272020
+  },
+  {
+   "f": "balik/materialy/leafy_grass_arm.jpg",
+   "sha": "70d61c669fe9d186a84f5bb50e8a337083014d7e46534306a89d47d48fd5eb0e",
+   "size": 4116600
+  },
+  {
+   "f": "balik/materialy/leafy_grass_diff.jpg",
+   "sha": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113",
+   "size": 4766204
+  },
+  {
+   "f": "balik/materialy/leafy_grass_nor.jpg",
+   "sha": "df0cf0ce96e653f033e5b934d5b12995464bda027aa53bd12e329be889aa9f45",
+   "size": 6047262
+  },
+  {
+   "f": "balik/materialy/linoleum_brown_arm.jpg",
+   "sha": "1e86627a0abbbce1ce239d155ac906112d16dd5ffe764645a5b987b2131db0a8",
+   "size": 2910413
+  },
+  {
+   "f": "balik/materialy/linoleum_brown_diff.jpg",
+   "sha": "8ef8462f319087f59ca05754ca30cf2e3d93d53121156976bb10c402bd8dda3b",
+   "size": 2805910
+  },
+  {
+   "f": "balik/materialy/linoleum_brown_nor.jpg",
+   "sha": "8a5c6b16511013eaecd8e9307d884a92ba795938bd72a5a87bde685e8d982857",
+   "size": 2489623
+  },
+  {
+   "f": "balik/materialy/metal_009_arm.jpg",
+   "sha": "b6704fc1560ab64e719911aa4bbc9c642715b90d4fe1bfeb5b6564a69d5e1c9a",
+   "size": 804341
+  },
+  {
+   "f": "balik/materialy/metal_009_diff.jpg",
+   "sha": "be1133c1ff940479f6313a844f062b133ee20ab4f72c74ef5d2fbf46245d72a4",
+   "size": 610722
+  },
+  {
+   "f": "balik/materialy/metal_009_nor.jpg",
+   "sha": "e59fa322265ede39e3ff71a7048be159a997f3c3f31a17070518fa7b5ff9ac88",
+   "size": 736179
+  },
+  {
+   "f": "balik/materialy/oak_veneer_01_arm.jpg",
+   "sha": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
+   "size": 4469311
+  },
+  {
+   "f": "balik/materialy/oak_veneer_01_diff.jpg",
+   "sha": "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4",
+   "size": 2831117
+  },
+  {
+   "f": "balik/materialy/oak_veneer_01_nor.jpg",
+   "sha": "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9",
+   "size": 2429019
+  },
+  {
+   "f": "balik/materialy/painted_plaster_wall_arm.jpg",
+   "sha": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
+   "size": 2159906
+  },
+  {
+   "f": "balik/materialy/painted_plaster_wall_diff.jpg",
+   "sha": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
+   "size": 3132937
+  },
+  {
+   "f": "balik/materialy/painted_plaster_wall_nor.jpg",
+   "sha": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
+   "size": 4048392
+  },
+  {
+   "f": "balik/materialy/plast_010_arm.jpg",
+   "sha": "6cc94bf2cbe149b7be7e9ec7e09631368042a80e159ff3400965e851aa3c5c72",
+   "size": 577716
+  },
+  {
+   "f": "balik/materialy/plast_010_diff.jpg",
+   "sha": "d0f45c30e971a8738a97d1aedd9af23be6915eeaf2ccf1a7f06600cabb952165",
+   "size": 124041
+  },
+  {
+   "f": "balik/materialy/plast_010_nor.jpg",
+   "sha": "e489ba8406a2227dce58b63414a880463d915400577c4fcdc358b2ef70b5b636",
+   "size": 285753
+  },
+  {
+   "f": "balik/materialy/porcelain_001_arm.jpg",
+   "sha": "c14576e71e29ed0441ff28077c8a8c27e96619232a51c4a64a8e1d5e5826c662",
+   "size": 258739
+  },
+  {
+   "f": "balik/materialy/porcelain_001_diff.jpg",
+   "sha": "f29f4e7988269ab770e71178ee5c07f02355349338891b94b16320626b3dd597",
+   "size": 92693
+  },
+  {
+   "f": "balik/materialy/porcelain_001_nor.jpg",
+   "sha": "867438069a881f5c9be65930834f61c490f0e590808ea02673f4491c95291ee8",
+   "size": 66472
+  },
+  {
+   "f": "balik/materialy/red_brick_03_arm.jpg",
+   "sha": "8866779a31fdda349433ed749b299bf0b4bb7c56b1ca12637ca3d17642a07982",
+   "size": 697262
+  },
+  {
+   "f": "balik/materialy/red_brick_03_diff.jpg",
+   "sha": "c37ef11bb94a533d1c758c5c7d7199264e90f19b23946766c7c59aa189c11ff6",
+   "size": 2969950
+  },
+  {
+   "f": "balik/materialy/red_brick_03_nor.jpg",
+   "sha": "3bcb8714c450369915a9608a9e5318433a5e5df932184519bdbfd993dec16a9f",
+   "size": 3684630
+  },
+  {
+   "f": "balik/materialy/rubber_004_arm.jpg",
+   "sha": "0f4f3d70d52a3608e8cebc8d1a47a37ed6f9cda3cdee02cc4e50fd8a887e947b",
+   "size": 1350223
+  },
+  {
+   "f": "balik/materialy/rubber_004_diff.jpg",
+   "sha": "7205e3d00da3471a7e128b033284facd44329431fb16fd6c69d30f5bd04a26c6",
+   "size": 951726
+  },
+  {
+   "f": "balik/materialy/rubber_004_nor.jpg",
+   "sha": "b1e499ebe4731086ec4c395d86e536eab13bc709d5239e57e252a38b579b2c44",
+   "size": 2524892
+  },
+  {
+   "f": "balik/materialy/rustic_stone_wall_02_arm.jpg",
+   "sha": "8902937b7e6452778b219f6ba511fc0dcd4ce3c142d2d945d3556cf1cafc15fb",
+   "size": 2448349
+  },
+  {
+   "f": "balik/materialy/rustic_stone_wall_02_diff.jpg",
+   "sha": "53def6dfefca9f0d8c1fbc004f83302f670e3a12bf9967bd855ac9b972c359cd",
+   "size": 2946775
+  },
+  {
+   "f": "balik/materialy/rustic_stone_wall_02_nor.jpg",
+   "sha": "1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2",
+   "size": 4582694
+  },
+  {
+   "f": "balik/materialy/tiled_floor_001_arm.jpg",
+   "sha": "11cce1bfa560a0cd3a1c2fd125d9a61a0f6ad0da91a1cc3eb77dcbab32bc7fa3",
+   "size": 665707
+  },
+  {
+   "f": "balik/materialy/tiled_floor_001_diff.jpg",
+   "sha": "7894d75e30480ec6770dfc00e2710c4c6acbb594922799f31712a4020698dee0",
+   "size": 2020168
+  },
+  {
+   "f": "balik/materialy/tiled_floor_001_nor.jpg",
+   "sha": "08fa921e453a168765231e8a9b3487fc9b9ec6620375d1bdfb0fa94b0f8c0e1b",
+   "size": 1484004
+  },
+  {
+   "f": "balik/materialy/velour_velvet_arm.jpg",
+   "sha": "13a25a85c9d082fc55cfb0db1a9a4a860d5db0c9fbdbffb9309810210d281016",
+   "size": 4679421
+  },
+  {
+   "f": "balik/materialy/velour_velvet_diff.jpg",
+   "sha": "7c81a1577f50a023825d8d5e26ec7f8596e47534d8ff601aa0b074980833e875",
+   "size": 3195339
+  },
+  {
+   "f": "balik/materialy/velour_velvet_nor.jpg",
+   "sha": "20207c7b1e4328f8b8b635435d33d5adf23c44f045d1f711b4105999d1883745",
+   "size": 2656496
+  },
+  {
+   "f": "balik/materialy/weathered_brown_planks_arm.jpg",
+   "sha": "61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311",
+   "size": 824806
+  },
+  {
+   "f": "balik/materialy/weathered_brown_planks_diff.jpg",
+   "sha": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
+   "size": 911358
+  },
+  {
+   "f": "balik/materialy/weathered_brown_planks_nor.jpg",
+   "sha": "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b",
+   "size": 1029733
+  },
+  {
+   "f": "balik/materialy/withered_grass_arm.jpg",
+   "sha": "0b4bfb6549a56c48f7239be7f520124b38e7842188b8d1d53b0a376686c40371",
+   "size": 4802892
+  },
+  {
+   "f": "balik/materialy/withered_grass_diff.jpg",
+   "sha": "0cf0fca68cbf4277199a2b9b7b3a8013357e4087247b1367f86d4a53b4fafa7e",
+   "size": 4632786
+  },
+  {
+   "f": "balik/materialy/withered_grass_nor.jpg",
+   "sha": "5fd42baf06224086cb9afcb2f7a3b9f26feddd719bf1f9aed65ec49c586e7ff9",
+   "size": 6194953
+  },
+  {
+   "f": "balik/materialy/wood_floor_arm.jpg",
+   "sha": "dc024a5c535c2c513d91d9d0e541f9c4d249b9a4110f3819d60c29631bc98145",
+   "size": 1928292
+  },
+  {
+   "f": "balik/materialy/wood_floor_diff.jpg",
+   "sha": "7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c",
+   "size": 2983667
+  },
+  {
+   "f": "balik/materialy/wood_floor_nor.jpg",
+   "sha": "eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10",
+   "size": 1863576
+  },
+  {
+   "f": "balik/modely/cardboard_box_01.glb",
+   "sha": "ea4c059797d6b41bb3c7febc5d550a384e61e406594aaced9be942a336645b7e",
+   "size": 6686740
+  },
+  {
+   "f": "balik/modely/electric_stove.glb",
+   "sha": "d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8",
+   "size": 7768868
+  },
+  {
+   "f": "balik/modely/old_tyre.glb",
+   "sha": "4cf3afbd144f3b56cf09218928c35ea8146794f600f14d0c54e27c5b640af608",
+   "size": 8669876
+  },
+  {
+   "f": "balik/modely/painted_wooden_bench.glb",
+   "sha": "59562c57c5888723201c0a005479ed4f1236adce5cb6e8802ef6a5d5b5467ddd",
+   "size": 7993728
+  },
+  {
+   "f": "balik/modely/potted_plant_02.glb",
+   "sha": "ee1904655b5db81d699ce8ad98c79c8f9aae26710a2bfb6cdf5efc243d959b5a",
+   "size": 4874508
+  },
+  {
+   "f": "balik/modely/steel_frame_shelves_02.glb",
+   "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
+   "size": 1521092
+  },
+  {
+   "f": "balik/modely/wine_barrel_01.glb",
+   "sha": "dfd78d88134dfd7e2042eeaf83c0ed9747172934be9dd3248b7e22f9f1745ab2",
+   "size": 2230084
+  },
+  {
+   "f": "balik/modely/wooden_display_shelves_01.glb",
+   "sha": "6309553cb2c560c20b4023e604e68478f485552e5e81639560897b86c63d4db3",
+   "size": 1408060
+  },
+  {
+   "f": "balik/modely/wooden_table_02.glb",
+   "sha": "b597a3b641c2fac4ba559eff960766233d5899cc8672225386ddc5ecf9887785",
+   "size": 1946960
+  }
+ ]
 }
