@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.115:\n• veci na zbieranie na regáloch sedia na policiach a nezasahujú do nich; čo sa nezmestí (napr. siréna), leží na zemi pred regálom\n• nové povrchy: korková nástenka, drevotrieskový panel na náradie, doskové debny, koberec v škôlke, látkové závesy",
- "sha256": "1cf8549a0c1a98741d0cce0b7866e888d5782dbc0bae987efaca3783d878f3ae",
- "size": 1373020,
- "version": 1115,
+ "notes": "Verzia 1.116:\n• všetky zvyšné predmety dostali skutočný povrch: lakované plechy (radiátory, skrinky, kompresor, bojler), hliník (rebrík), kov stoličiek a stolov, plasty – nič už nie je hladké ako z plastelíny",
+ "sha256": "929bdef16369b1ab0950a89588c459fa869d8fd59c3a4d2a54e94670d1f059dd",
+ "size": 1373263,
+ "version": 1116,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
