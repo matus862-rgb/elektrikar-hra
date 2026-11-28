@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.109:\n• postup v hre sa ukladá aj do počítača – po aktualizácii nezačínaš znova od kapitoly 1\n• čelovka je po spustení vypnutá (zapneš ju klávesom L)\n• 3D predmety (kvety, regály…) už nezasahujú do stien\n(Najprv sa aktualizuje spúšťač, potom hra.)",
- "sha256": "070226f7e4bef283110c33efb0091896d0b74e9763f2f999bcc2000061f47732",
- "size": 1363173,
- "version": 1109,
+ "notes": "Verzia 1.110:\n• skutočné povrchy aj na drobnostiach: plast vypínačov, zásuviek, krabíc a ističov, brúsený kov, porcelán vane a umývadla, látka uterákov, guma hadice",
+ "sha256": "8e6549c0f895dda643ba24e7ea6601a85be83ded867585487836e91bd99ab8e1",
+ "size": 1364227,
+ "version": 1110,
  "lver": 5,
  "launchers": {
   "windows/amd64": {
@@ -55,6 +55,21 @@
    "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
    "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
    "size": 870609
+  },
+  {
+   "f": "balik/materialy/fabric_086_arm.jpg",
+   "sha": "5ba1293505babe6f24c3471a0a8bd42ab67d3fc57208244bfaa9d93257480b71",
+   "size": 839713
+  },
+  {
+   "f": "balik/materialy/fabric_086_diff.jpg",
+   "sha": "e17d14b43f0a62bde81d249fa26532b232cb7b8d37aab4c2c4afa148722374ad",
+   "size": 992922
+  },
+  {
+   "f": "balik/materialy/fabric_086_nor.jpg",
+   "sha": "9ff4d54ad4b51b5a7bd69bc1da8b0a9b5e76aaffe9e30a29825101d8eaec07d9",
+   "size": 1307435
   },
   {
    "f": "balik/materialy/forest_leaves_04_arm.jpg",
@@ -147,6 +162,21 @@
    "size": 2489623
   },
   {
+   "f": "balik/materialy/metal_009_arm.jpg",
+   "sha": "b6704fc1560ab64e719911aa4bbc9c642715b90d4fe1bfeb5b6564a69d5e1c9a",
+   "size": 804341
+  },
+  {
+   "f": "balik/materialy/metal_009_diff.jpg",
+   "sha": "be1133c1ff940479f6313a844f062b133ee20ab4f72c74ef5d2fbf46245d72a4",
+   "size": 610722
+  },
+  {
+   "f": "balik/materialy/metal_009_nor.jpg",
+   "sha": "e59fa322265ede39e3ff71a7048be159a997f3c3f31a17070518fa7b5ff9ac88",
+   "size": 736179
+  },
+  {
    "f": "balik/materialy/oak_veneer_01_arm.jpg",
    "sha": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
    "size": 4469311
@@ -177,6 +207,36 @@
    "size": 4048392
   },
   {
+   "f": "balik/materialy/plast_010_arm.jpg",
+   "sha": "6cc94bf2cbe149b7be7e9ec7e09631368042a80e159ff3400965e851aa3c5c72",
+   "size": 577716
+  },
+  {
+   "f": "balik/materialy/plast_010_diff.jpg",
+   "sha": "d0f45c30e971a8738a97d1aedd9af23be6915eeaf2ccf1a7f06600cabb952165",
+   "size": 124041
+  },
+  {
+   "f": "balik/materialy/plast_010_nor.jpg",
+   "sha": "e489ba8406a2227dce58b63414a880463d915400577c4fcdc358b2ef70b5b636",
+   "size": 285753
+  },
+  {
+   "f": "balik/materialy/porcelain_001_arm.jpg",
+   "sha": "c14576e71e29ed0441ff28077c8a8c27e96619232a51c4a64a8e1d5e5826c662",
+   "size": 258739
+  },
+  {
+   "f": "balik/materialy/porcelain_001_diff.jpg",
+   "sha": "f29f4e7988269ab770e71178ee5c07f02355349338891b94b16320626b3dd597",
+   "size": 92693
+  },
+  {
+   "f": "balik/materialy/porcelain_001_nor.jpg",
+   "sha": "867438069a881f5c9be65930834f61c490f0e590808ea02673f4491c95291ee8",
+   "size": 66472
+  },
+  {
    "f": "balik/materialy/red_brick_03_arm.jpg",
    "sha": "8866779a31fdda349433ed749b299bf0b4bb7c56b1ca12637ca3d17642a07982",
    "size": 697262
@@ -190,6 +250,21 @@
    "f": "balik/materialy/red_brick_03_nor.jpg",
    "sha": "3bcb8714c450369915a9608a9e5318433a5e5df932184519bdbfd993dec16a9f",
    "size": 3684630
+  },
+  {
+   "f": "balik/materialy/rubber_004_arm.jpg",
+   "sha": "0f4f3d70d52a3608e8cebc8d1a47a37ed6f9cda3cdee02cc4e50fd8a887e947b",
+   "size": 1350223
+  },
+  {
+   "f": "balik/materialy/rubber_004_diff.jpg",
+   "sha": "7205e3d00da3471a7e128b033284facd44329431fb16fd6c69d30f5bd04a26c6",
+   "size": 951726
+  },
+  {
+   "f": "balik/materialy/rubber_004_nor.jpg",
+   "sha": "b1e499ebe4731086ec4c395d86e536eab13bc709d5239e57e252a38b579b2c44",
+   "size": 2524892
   },
   {
    "f": "balik/materialy/rustic_stone_wall_02_arm.jpg",
