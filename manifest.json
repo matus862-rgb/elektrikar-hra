@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.105:\n• kovové regály s drevenými policami (3D model)\n• lavice na dvore a v škole (3D model)\n• žulová kuchynská doska, kôra a listy na stromoch\n• jemný povrch skriniek, chladničky a plastov",
- "sha256": "67b34eae5a44f8bd818eee60004088486077cc5836fbded63510cb23c8c4969f",
- "size": 1348967,
- "version": 1105,
+ "notes": "Verzia 1.106:\n• NOVÉ: tlačidlo „📘 Schéma zapojenia“ pri každej krabici, vypínači, svietidle, zásuvke aj rozvádzači – nakreslí, ktorá žila kam patrí, a vysvetlí prečo\n• kontrola grafiky vo všetkých kapitolách, svetlý obklad v kúpeľni",
+ "sha256": "1c7b40c55642a259510f84752dd940e63ff6329e48fa53d1b1b5b759d52db1fa",
+ "size": 1360771,
+ "version": 1106,
  "lver": 4,
  "launchers": {
   "windows/amd64": {
