@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.111:\n• svorky ističov, chráničov a hlavného vypínača sú očíslované ako v skutočnosti: hore 1, 3, 5 (prívod), dole 2, 4, 6 (výstup), pri chrániči aj N a tlačidlo T\n• kontrolka stavu na každom prístroji (červená = zapnutý, zelená = vypnutý)\n• schéma rozvádzača ukazuje každý istič zvlášť\n• spúšťač sa po svojej aktualizácii sám reštartuje a dokončí aktualizáciu hry",
- "sha256": "89a5229baef59d2f21cb20f27a5f5aa833f375677ebc7c6f4aa19fe7eb05edc0",
- "size": 1365775,
- "version": 1111,
+ "notes": "Verzia 1.112:\n• ističe v rozvádzači majú štítok fázy L1 / L2 / L3 podľa toho, na ktorú lištu sú pripojené (farby podľa normy STN EN IEC 60445: hnedá, čierna, sivá)\n• aj na 3D ističoch a chráničoch sú čísla svoriek 1 / 2 (a N), popis B16 a 0/1\n• opravená priesvitnosť – siréna, krabice ani iné predmety už neprepúšťajú pohľad na stenu či strop\n• predmety na regáloch ležia na policiach, nelevitujú",
+ "sha256": "4d7b0c0cf1b3e1e28bcd33b50a0d27544de482d2d010f1a176cfa6f8794eb9e4",
+ "size": 1367855,
+ "version": 1112,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
