@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.114:\n• predmety na regáloch (prilby, siréna, kotúče…) ležia na policiach, nelevitujú\n• uložená rozrobená kapitola zostane aj po vypnutí hry a počítača",
- "sha256": "44ecfd5bc1a3e39fbd25d7713c37725709798ac9035b18278dd27b6e3c58cb7c",
- "size": 1371682,
- "version": 1114,
+ "notes": "Verzia 1.115:\n• veci na zbieranie na regáloch sedia na policiach a nezasahujú do nich; čo sa nezmestí (napr. siréna), leží na zemi pred regálom\n• nové povrchy: korková nástenka, drevotrieskový panel na náradie, doskové debny, koberec v škôlke, látkové závesy",
+ "sha256": "1cf8549a0c1a98741d0cce0b7866e888d5782dbc0bae987efaca3783d878f3ae",
+ "size": 1373020,
+ "version": 1115,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -42,6 +42,36 @@
    "size": 3707907
   },
   {
+   "f": "balik/materialy/carpet_016_arm.jpg",
+   "sha": "fbc53cf3faaae78d001dd2faf8839a07e635636eb98c53807ef6c80312d2905d",
+   "size": 639079
+  },
+  {
+   "f": "balik/materialy/carpet_016_diff.jpg",
+   "sha": "f79a2fd252132d7d60a3d49129a797a363bf02ec7c8aef8a0d0a3e60156f6ea5",
+   "size": 788226
+  },
+  {
+   "f": "balik/materialy/carpet_016_nor.jpg",
+   "sha": "069a7ca45fdd81ad46f5a3a742cd5ffe5162ee8819810fd01c6f9ea44057e1e9",
+   "size": 1925613
+  },
+  {
+   "f": "balik/materialy/chipboard_004_arm.jpg",
+   "sha": "1cb414b6dc016c9cfdbe0aca59fef3edcf2a3760c54c8397234fe7813fc5ab74",
+   "size": 661294
+  },
+  {
+   "f": "balik/materialy/chipboard_004_diff.jpg",
+   "sha": "8c8f410a993c48dab9cccf6aea0db4b6db09c83a421fc159b07d1e5fce313f3d",
+   "size": 1065702
+  },
+  {
+   "f": "balik/materialy/chipboard_004_nor.jpg",
+   "sha": "369ad1622d8ba41cd41dd896acc945afe98108d4218328e79771595e869e6c38",
+   "size": 1763760
+  },
+  {
    "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
    "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
    "size": 649883
@@ -55,6 +85,21 @@
    "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
    "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
    "size": 870609
+  },
+  {
+   "f": "balik/materialy/cork_004_arm.jpg",
+   "sha": "7b9eaffb261e0d8fcb57b2a63bc14fe639fd52addace4bdf3a8f37a47a16df65",
+   "size": 1004718
+  },
+  {
+   "f": "balik/materialy/cork_004_diff.jpg",
+   "sha": "2abebc4c66aaf52f5c118354e59b224bff20b62ee0264acd477083d26e874a20",
+   "size": 1385418
+  },
+  {
+   "f": "balik/materialy/cork_004_nor.jpg",
+   "sha": "0ea8627752555a1df39e156a96f142464bf64480453fd65013cbf05d9c978432",
+   "size": 1832751
   },
   {
    "f": "balik/materialy/fabric_086_arm.jpg",
@@ -205,6 +250,21 @@
    "f": "balik/materialy/painted_plaster_wall_nor.jpg",
    "sha": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
    "size": 4048392
+  },
+  {
+   "f": "balik/materialy/planks_037a_arm.jpg",
+   "sha": "d14d5472106d2209a28d6ac257792cc3e4508f452f8368ec8eafc5ba9e04fbd1",
+   "size": 710411
+  },
+  {
+   "f": "balik/materialy/planks_037a_diff.jpg",
+   "sha": "22743a0c8df1462e6e2ba4b4b9dbb4edf6088023a36514096e2444efa2b8f879",
+   "size": 847278
+  },
+  {
+   "f": "balik/materialy/planks_037a_nor.jpg",
+   "sha": "c54585821ab2c74e1bbea12a5319c2cb8cd72f1ca90534bfcc925b6f95f9cf61",
+   "size": 576040
   },
   {
    "f": "balik/materialy/plast_010_arm.jpg",
