@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.106:\n• NOVÉ: tlačidlo „📘 Schéma zapojenia“ pri každej krabici, vypínači, svietidle, zásuvke aj rozvádzači – nakreslí, ktorá žila kam patrí, a vysvetlí prečo\n• kontrola grafiky vo všetkých kapitolách, svetlý obklad v kúpeľni",
- "sha256": "1c7b40c55642a259510f84752dd940e63ff6329e48fa53d1b1b5b759d52db1fa",
- "size": 1360771,
- "version": 1106,
+ "notes": "Verzia 1.107:\n• opravený kvet – zobrazuje sa skutočný model v kvetináči, nie staré ploché listy\n• krabice na sebe sa už neprekrývajú",
+ "sha256": "93930721e3d07b42f3305782e0718b4e4d4fc646f217e6adea5c9540e599c4a9",
+ "size": 1360880,
+ "version": 1107,
  "lver": 4,
  "launchers": {
   "windows/amd64": {
