@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.113:\n• NOVÉ: rozrobená kapitola sa ukladá – „Pokračovať“ ťa vráti presne tam, kde si skončil (namontované prístroje, káble, zapojenie, zobraté veci, kde stojíš). Ak si kapitolu sám vyberieš v zozname kapitol, začne odznova.\n• čísla svoriek na ističoch sú vedľa skrutiek a s ničím sa neprekrývajú, prehľadnejšie rozloženie ističa",
- "sha256": "caeafe907f9236dd29e6665da1545c362796581e8cfc041a91b5beb4973c8e41",
- "size": 1371430,
- "version": 1113,
+ "notes": "Verzia 1.114:\n• predmety na regáloch (prilby, siréna, kotúče…) ležia na policiach, nelevitujú\n• uložená rozrobená kapitola zostane aj po vypnutí hry a počítača",
+ "sha256": "44ecfd5bc1a3e39fbd25d7713c37725709798ac9035b18278dd27b6e3c58cb7c",
+ "size": 1371682,
+ "version": 1114,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
