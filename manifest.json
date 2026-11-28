@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.116:\n• všetky zvyšné predmety dostali skutočný povrch: lakované plechy (radiátory, skrinky, kompresor, bojler), hliník (rebrík), kov stoličiek a stolov, plasty – nič už nie je hladké ako z plastelíny",
- "sha256": "929bdef16369b1ab0950a89588c459fa869d8fd59c3a4d2a54e94670d1f059dd",
- "size": 1373263,
- "version": 1116,
+ "notes": "Verzia 1.117:\n• drevené stoličky okolo stolov na zábave (3D model)\n• skutočná kanvica v kuchyni (3D model)",
+ "sha256": "6ef48fa004cd50c218da53450aae0c6d1a7ae5fdb9fde5f80f53945376d6a60c",
+ "size": 1373376,
+ "version": 1117,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -417,6 +417,11 @@
    "size": 1863576
   },
   {
+   "f": "balik/modely/WoodenChair_01.glb",
+   "sha": "b18794035ee9b13bfe20e6170149ae2124b8ea31f57e4c014479ad20dcc7ee51",
+   "size": 2289324
+  },
+  {
    "f": "balik/modely/cardboard_box_01.glb",
    "sha": "ea4c059797d6b41bb3c7febc5d550a384e61e406594aaced9be942a336645b7e",
    "size": 6686740
@@ -445,6 +450,11 @@
    "f": "balik/modely/steel_frame_shelves_02.glb",
    "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
    "size": 1521092
+  },
+  {
+   "f": "balik/modely/vintage_electric_kettle.glb",
+   "sha": "e24b8fc881623183eb1fb6814e2e73d17bd389d7b6029088d86baf92c7b8b748",
+   "size": 2969656
   },
   {
    "f": "balik/modely/wine_barrel_01.glb",
