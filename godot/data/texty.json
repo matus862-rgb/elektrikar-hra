@@ -1,0 +1,223 @@
+{
+ "IT": {
+  "tester": {
+   "n": "Skúšačka napätia",
+   "s": "Skúšačka",
+   "d": "Dvojpólová skúšačka. Bez nej na vodiče nesiahaj."
+  },
+  "c15": {
+   "n": "Kábel CYKY 3×1,5",
+   "s": "3×1,5",
+   "cable": 1,
+   "m": 30,
+   "col": 14276816,
+   "d": "Na svetelné okruhy."
+  },
+  "c25": {
+   "n": "Kábel CYKY 3×2,5",
+   "s": "3×2,5",
+   "cable": 1,
+   "m": 30,
+   "col": 9410205,
+   "d": "Na zásuvkové okruhy."
+  },
+  "c15o": {
+   "n": "Kábel CYKY-O 3×1,5",
+   "s": "3×1,5-O",
+   "cable": 1,
+   "m": 20,
+   "col": 11120050,
+   "d": "Bez ochranného vodiča: hnedá, čierna, sivá. Na vypínače."
+  },
+  "c525": {
+   "n": "Kábel CYKY 5×2,5",
+   "s": "5×2,5",
+   "cable": 1,
+   "m": 30,
+   "col": 3422012,
+   "d": "Päť žíl pre trojfázové spotrebiče."
+  },
+  "switch": {
+   "n": "Vypínač",
+   "s": "Vypínač",
+   "d": "Jednopólový vypínač, radenie 1."
+  },
+  "lamp": {
+   "n": "Svietidlo",
+   "s": "Svietidlo",
+   "d": "Stropné LED svietidlo."
+  },
+  "box": {
+   "n": "Krabica KU 68",
+   "s": "Krabica",
+   "d": "Odbočná inštalačná krabica."
+  },
+  "wago": {
+   "n": "Svorky WAGO",
+   "s": "WAGO",
+   "d": "Pákové svorky na spájanie vodičov."
+  },
+  "socket": {
+   "n": "Zásuvka 230 V",
+   "s": "Zásuvka",
+   "d": "Zásuvka s ochranným kolíkom."
+  },
+  "mcb16": {
+   "n": "Istič B16",
+   "s": "Istič B16",
+   "d": "Istí zásuvkový okruh. Patrí do rozvádzača."
+  },
+  "rcd": {
+   "n": "Chránič s ističom B16 / 30 mA",
+   "s": "FI B16",
+   "d": "Vypne, keď prúd uniká mimo vodičov. Chráni ľudí."
+  },
+  "rcd3": {
+   "n": "Chránič s ističom 3f C16 / 30 mA",
+   "s": "FI 3f",
+   "d": "Trojfázový chránič s ističom pre motory."
+  },
+  "siren": {
+   "n": "Siréna",
+   "s": "Siréna",
+   "d": "Elektromotorická siréna 400 V."
+  },
+  "flood": {
+   "n": "LED reflektor",
+   "s": "Reflektor",
+   "d": "Vonkajšie svietidlo s krytím IP65."
+  },
+  "ip44": {
+   "n": "Zásuvka IP44",
+   "s": "IP44",
+   "d": "Zásuvka s krytom do vlhka a von."
+  },
+  "mcb10": {
+   "n": "Istič B10",
+   "s": "Istič B10",
+   "d": "Istič pre svetelný okruh."
+  },
+  "sw6": {
+   "n": "Schodiskový vypínač",
+   "s": "Schodiskový",
+   "d": "Striedavý vypínač, radenie 6. Dva také ovládajú jedno svetlo z dvoch miest."
+  },
+  "ledp": {
+   "n": "LED panel",
+   "s": "LED panel",
+   "d": "Ploché stropné svietidlo 40 W."
+  },
+  "fan": {
+   "n": "Ventilátor",
+   "s": "Ventilátor",
+   "d": "Odsávací ventilátor do kúpeľne, spína sa so svetlom."
+  },
+  "boiler": {
+   "n": "Ohrievač vody 80 l",
+   "s": "Bojler",
+   "d": "Elektrický bojler, pevné pripojenie 230 V, 2 kW."
+  },
+  "stove": {
+   "n": "Sporák 400 V",
+   "s": "Sporák",
+   "d": "Elektrický sporák s trojfázovým pripojením L1, L2, L3, N a PE."
+  },
+  "motor": {
+   "n": "Trojfázový motor",
+   "s": "Motor 400 V",
+   "d": "Motor 400 V pre kompresor či čerpadlo. Nulák nepotrebuje."
+  }
+ },
+ "CH": {
+  "r": {
+   "n": "Lipovec",
+   "i": "L",
+   "c": "#3d4450"
+  },
+  "o": {
+   "n": "Majster Ondrej · telefón",
+   "i": "O",
+   "c": "#a0622d"
+  },
+  "e": {
+   "n": "Ela",
+   "i": "E",
+   "c": "#3d7cf0"
+  },
+  "h": {
+   "n": "Pani Hrušová",
+   "i": "H",
+   "c": "#7a5ea8"
+  },
+  "k": {
+   "n": "Pán Kováč",
+   "i": "K",
+   "c": "#2f8f6b"
+  },
+  "p": {
+   "n": "Veliteľ Peter · DHZ",
+   "i": "P",
+   "c": "#c8372d"
+  },
+  "g": {
+   "n": "Pani Gregušová",
+   "i": "G",
+   "c": "#b0662d"
+  },
+  "m": {
+   "n": "Starostka Mária",
+   "i": "M",
+   "c": "#c04f86"
+  },
+  "a": {
+   "n": "Farár Anton",
+   "i": "A",
+   "c": "#4a4f58"
+  },
+  "z": {
+   "n": "Riaditeľka Zuzana",
+   "i": "Z",
+   "c": "#3d8f9f"
+  },
+  "l": {
+   "n": "Lucia",
+   "i": "L",
+   "c": "#d0607a"
+  },
+  "j": {
+   "n": "Gazda Jano",
+   "i": "J",
+   "c": "#6b8f3a"
+  }
+ },
+ "PROLOG": [
+  [
+   "r",
+   "Lipovec, neskorý november. Nad dedinou sa prehnala búrka a polovica domov ostala potme."
+  ],
+  [
+   "o",
+   "{N}, to som ja, Ondrej. Pošmykol som sa na mokrom rebríku a noha je v sadre. Dnes v noci to musíš zvládnuť {sama|sám}."
+  ],
+  [
+   "e",
+   "{Sama|Sám}? Veď som u vás len rok…"
+  ],
+  [
+   "o",
+   "A celý rok si ma {počúvala|počúval}. Pamätáš si to hlavné? Vypni, over skúšačkou a až potom siahni na drôty."
+  ],
+  [
+   "o",
+   "V rozvádzači vypni istič obvodu, na ktorom robíš. Skúšačku najprv over na prívode, kde napätie je, a potom na vypnutom obvode zmeraj L proti N aj L proti PE."
+  ],
+  [
+   "o",
+   "Sklad mi vytopilo, materiál nemáš. Ľudia majú po komorách kadečo. Hľadaj v debnách, zásuvkách aj na regáloch."
+  ],
+  [
+   "e",
+   "Dobre, majster. Idem na to."
+  ]
+ ]
+}
