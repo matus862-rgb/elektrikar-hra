@@ -17,20 +17,20 @@ var posledne_v = null
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var tma := ColorRect.new()
 	tma.color = Color(0, 0, 0, 0.55)
-	tma.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tma.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(tma)
 	var stred := CenterContainer.new()
-	stred.set_anchors_preset(Control.PRESET_FULL_RECT)
+	stred.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(stred)
 	okno = PanelContainer.new()
 	okno.add_theme_stylebox_override("panel", UI.panel_styl(Color(0.07, 0.08, 0.1, 0.97), 14))
-	okno.custom_minimum_size = Vector2(980, 600)
+	okno.custom_minimum_size = Vector2(1000, 800)
 	stred.add_child(okno)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(960, 600)
+	sc.custom_minimum_size = Vector2(980, 780)
 	okno.add_child(sc)
 	obsah = VBoxContainer.new()
 	obsah.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -75,10 +75,8 @@ func otvor_zapojenie(id: String) -> void:
 
 
 func otvor_meranie() -> void:
-	mA = null
-	mB = null
-	posledne_v = null
-	_otvor("meranie")
+	panel_meranie = true
+	_otvor("panel")
 
 
 # --- pomocné prvky -----------------------------------------------------------
@@ -129,74 +127,45 @@ func prekresli() -> void:
 
 # --- rozvádzač ------------------------------------------------------------------
 
+var panel_meranie := false
+
+
 func _panel() -> void:
 	var hl := HBoxContainer.new()
-	hl.add_child(_l("Rozvádzač", 28))
-	var stav := _l("   " + ("Pod napätím" if h.hlavny else "Hlavný vypínač VYP"), 18, Color(1, 0.45, 0.4) if h.hlavny else Color(0.5, 0.9, 0.6))
+	var nad := _l("Rozvádzač", 28)
+	nad.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hl.add_child(nad)
+	var stav := _l("   " + ("Pod napätím" if h.hlavny else "Hlavný vypínač VYP" + (" · overené 0 V" if h.okP else "")), 18, Color(1, 0.45, 0.4) if h.hlavny else Color(0.5, 0.9, 0.6))
+	stav.autowrap_mode = TextServer.AUTOWRAP_OFF
 	hl.add_child(stav)
 	obsah.add_child(hl)
-	var rad := HFlowContainer.new()
-	rad.add_theme_constant_override("h_separation", 10)
-	rad.add_theme_constant_override("v_separation", 10)
-	obsah.add_child(rad)
-	rad.add_child(_istic("Hlavný vypínač", ("ZAP" if h.hlavny else "VYP") + (" · 0 V ✓" if (not h.hlavny and h.okP) else ""), h.hlavny, func(): h.prepni_istic("main")))
-	var ms: Array = h.mods.duplicate()
-	ms.sort_custom(func(a, b): return a["slot"] < b["slot"])
-	for m in ms:
-		if m["t"] == "main":
-			continue
-		var mena: Array = []
-		for c in h.el.obvody():
-			if h.el.modul_obvodu(c) == m:
-				mena.append(c["n"])
-		var popis: String = ", ".join(mena) if mena.size() else m.get("lbl", "nič nenapája")
-		rad.add_child(_istic("%s · poz. %d" % [E.MT[m["t"]]["lab"], m["slot"] + 1], popis, m["on"], func(): h.prepni_istic(m["id"])))
-	# osadenie nových prístrojov na DIN lištu a prepojenie hrebeňom
-	var nove: Array = h.inv.keys().filter(func(x): return E.I2M.has(x))
-	for pr in nove:
-		var t: String = E.I2M[pr]
-		var riadok := HFlowContainer.new()
-		riadok.add_child(_l("Osadiť %s na pozíciu: " % h.IT[pr]["n"], 16, UI.ZLTA))
-		for sl in h.el.volne_sloty(t):
-			riadok.add_child(_b(str(sl + 1), func():
-				if not h.el.bezpecny_panel():
-					return
-				h.el.osad(pr, sl)
-				h.ui.oznam("Osadené na pozícii %d. Teraz prepoj vstup na fázový hrebeň." % (sl + 1))
-				prekresli(), false, 44))
-		obsah.add_child(riadok)
-	for m in h.mods:
-		if not m.get("inv", false):
-			continue
-		var riadok := HFlowContainer.new()
-		riadok.add_child(_l("%s poz. %d – vstup: " % [E.MT[m["t"]]["lab"], m["slot"] + 1], 16, UI.ZLTA))
-		for p in m["in"].size():
-			for f in [1, 2, 3]:
-				var aktivny: bool = m["in"][p] == f
-				riadok.add_child(_b(("● " if aktivny else "") + ("L%d" % f if m["in"].size() == 1 else "pól %d → L%d" % [p + 1, f]), func():
-					if not h.el.bezpecny_panel():
-						return
-					m["in"][p] = f
-					prekresli(), false, 70))
-		if m["t"] in ["rcbo", "rcbo3"]:
-			riadok.add_child(_b(("● " if m["nin"] else "") + "N vstup na lištu N", func():
-				if not h.el.bezpecny_panel():
-					return
-				m["nin"] = not m["nin"]
-				prekresli(), false))
-		obsah.add_child(riadok)
-	obsah.add_child(HSeparator.new())
+	var tip := "Meranie: klikni na prvý a druhý bod. Najprv L1 prívod a lištu N, potom výstup vypnutého ističa proti N aj PE." if panel_meranie else "Klik na prístroj ho zapne alebo vypne. Nový istič z inventára osadíš kliknutím na žlté voľné miesto, jeho žltý krúžok hore prepojí vstup na fázu."
+	obsah.add_child(_l(tip, 16, Color(1, 1, 1, 0.65)))
+	var kr := preload("res://skripty/panel_kresba.gd").new()
+	kr.nastav(h)
+	kr.meranie = panel_meranie
+	kr.zmena.connect(func(): h.uloz(); h.ui.obnov())
+	var stred := CenterContainer.new()
+	stred.add_child(kr)
+	obsah.add_child(stred)
+	var rad := HBoxContainer.new()
+	rad.add_theme_constant_override("separation", 10)
 	if h.inv.has("tester"):
-		obsah.add_child(_b("Merať skúšačkou", otvor_meranie, true))
+		rad.add_child(_b("Koniec merania" if panel_meranie else "Merať skúšačkou", func():
+			panel_meranie = not panel_meranie
+			prekresli(), true, 240))
 	else:
-		obsah.add_child(_l("Na meranie potrebuješ skúšačku. Nájdi ju.", 16, Color(1, 1, 1, 0.6)))
-	obsah.add_child(_b("Otvoriť rozvádzač: svorky a lišty" + (" ✓" if h.el.hotove("panel") else ""), func():
+		var bez := _l("Na meranie potrebuješ skúšačku.", 16, Color(1, 1, 1, 0.6))
+		bez.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rad.add_child(bez)
+	rad.add_child(_b("Zapojiť žily (svorky a lišty)" + (" ✓" if h.el.hotove("panel") else ""), func():
 		if h.el.bezpecny_panel():
 			if h.el.zily("panel").is_empty():
 				h.ui.oznam("Do rozvádzača zatiaľ nevedie žiadny kábel.")
 			else:
-				otvor_zapojenie("panel")))
-	obsah.add_child(_b("Zavrieť", zavri))
+				otvor_zapojenie("panel"), false, 320))
+	rad.add_child(_b("Zavrieť", zavri, false, 160))
+	obsah.add_child(rad)
 
 
 func _istic(nadpis: String, popis: String, zap: bool, f: Callable) -> Button:
@@ -223,76 +192,33 @@ func _istic(nadpis: String, popis: String, zap: bool, f: Callable) -> Button:
 
 func _zapojenie() -> void:
 	var id := zariadenie
-	var p: Dictionary = h.el.tp(id)
-	var T: Array = h.el.svorky(id)
 	obsah.add_child(_l("Zapojenie: " + h.nazov(id), 28))
-	var napoveda := "Klikni na žilu a potom na svorku, kam patrí. Nevyužitú žilu zaizoluj." if h.el.pristroj(id) != "box" else "Žily, ktoré patria k sebe, spoj do rovnakej WAGO svorky. Nevyužitú žilu zaizoluj."
+	var napoveda := "Potiahni žilu myšou do svorky, kam patrí (alebo klikni na žilu a potom na svorku). Nevyužitú žilu daj do izolácie."
+	if h.el.pristroj(id) == "box":
+		napoveda = "Žily, ktoré patria k sebe, potiahni do rovnakej WAGO svorky. Nevyužitú žilu zaizoluj."
+	elif id == "panel":
+		napoveda = "Fázu na výstup ističa, modrý nulák na lištu N (pri chrániči na jeho svorku N), zelenožltý na lištu PE."
 	obsah.add_child(_l(napoveda, 16, Color(1, 1, 1, 0.65)))
-	var dva := HBoxContainer.new()
-	dva.add_theme_constant_override("separation", 24)
-	obsah.add_child(dva)
-	var lavy := VBoxContainer.new()
-	lavy.custom_minimum_size.x = 470
-	dva.add_child(lavy)
-	lavy.add_child(_l("Žily", 20, UI.ZLTA))
-	for c in h.el.zily(id):
-		var hb := HBoxContainer.new()
-		var farba := ColorRect.new()
-		farba.color = _farba(c["farba"])
-		farba.custom_minimum_size = Vector2(28, 28)
-		if c["farba"] == "zelenožltá":
-			farba.color = Color(0.55, 0.75, 0.2)
-		hb.add_child(farba)
-		var kam = p.get(c["k"])
-		var tn := ""
-		for t in T:
-			if t["id"] == kam:
-				tn = t["n"]
-		var b := Button.new()
-		b.text = "%s · od: %s%s" % [c["farba"], c["od"], ("  →  " + tn) if tn != "" else ""]
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 36
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		if vybrana_zila == c["k"]:
-			b.add_theme_color_override("font_color", UI.ZLTA)
-			b.text = "▶ " + b.text
-		b.pressed.connect(func():
-			if p.has(c["k"]) and vybrana_zila != c["k"]:
-				p.erase(c["k"])
-			vybrana_zila = null if vybrana_zila == c["k"] else c["k"]
-			prekresli())
-		hb.add_child(b)
-		lavy.add_child(hb)
-	var pravy := VBoxContainer.new()
-	pravy.custom_minimum_size.x = 420
-	dva.add_child(pravy)
-	pravy.add_child(_l("Svorky", 20, UI.ZLTA))
-	for t in T:
-		var obsadene := 0
-		for kz in p:
-			if p[kz] == t["id"]:
-				obsadene += 1
-		var b := Button.new()
-		b.text = "%s  ·  %s   (%d/%d)" % [t["n"], t["d"], obsadene, t["cap"]]
-		b.custom_minimum_size.y = 40
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.pressed.connect(func():
-			if vybrana_zila == null:
-				h.ui.oznam("Najprv vyber žilu vľavo.")
-				return
-			if obsadene >= t["cap"]:
-				h.ui.oznam("Svorka %s je plná." % t["n"])
-				return
-			p[vybrana_zila] = t["id"]
-			vybrana_zila = null
-			prekresli())
-		pravy.add_child(b)
-	obsah.add_child(HSeparator.new())
+	var kr := preload("res://skripty/zapojenie_kresba.gd").new()
+	kr.nastav(h, id)
+	kr.zmena.connect(func(): h.uloz(); h.ui.obnov())
+	var stred := CenterContainer.new()
+	stred.add_child(kr)
+	obsah.add_child(stred)
+	var leg := HFlowContainer.new()
+	for f in [["hnedá", "fáza L"], ["čierna", "L2 / vývod k svetlu"], ["sivá", "L3 / rezerva"], ["modrá", "nulák N"], ["zelenožltá", "ochranný PE"]]:
+		var r := ColorRect.new()
+		r.color = _farba(f[0]) if f[0] != "zelenožltá" else Color(0.55, 0.75, 0.2)
+		r.custom_minimum_size = Vector2(22, 12)
+		leg.add_child(r)
+		var ll := _l(" %s – %s    " % [f[0], f[1]], 14, Color(1, 1, 1, 0.7))
+		ll.autowrap_mode = TextServer.AUTOWRAP_OFF
+		leg.add_child(ll)
+	obsah.add_child(leg)
 	obsah.add_child(_b("Hotovo", func():
-		var bolo_panel := id == "panel"
 		if h.el.vsetko_zapojene(id):
 			h.ui.oznam("%s: všetky žily sú zapojené." % h.nazov(id))
-		if bolo_panel:
+		if id == "panel":
 			otvor_panel()
 		else:
 			zavri(), true))
