@@ -44,6 +44,7 @@ var mods: Array = []       # prístroje v rozvádzači
 var tp := {}               # zariadenie -> {žila: svorka}
 var kryt := {}             # zariadenie -> {st, s}
 var odiz := {}             # "zariadenie@kábel" -> odizolovaný
+var rt := {}               # zariadenie -> {žila: "L"/"R"} uloženie žíl do lišty v rozvádzači
 var hlavny := true         # hlavný vypínač
 var tv := false            # skúšačka overená na prívode
 var okP := false           # overené, že za hlavným vypínačom je 0 V
@@ -170,6 +171,7 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	tp = {}
 	kryt = {}
 	odiz = {}
+	rt = {}
 	hlavny = true
 	tv = false
 	okP = false
@@ -813,6 +815,9 @@ func _vyries() -> void:
 		for c in el.zily(d):
 			var r: String = c["rola"]
 			if d == "panel":
+				if not rt.has("panel"):
+					rt["panel"] = {}
+				rt["panel"][c["k"]] = "L" if rt["panel"].size() % 2 == 0 else "R"
 				var ci = el.obvod_zariadenia(k["wires"].filter(func(w): return w[0] + "|" + w[1] == c["k"].split("#")[0])[0][1])
 				var m = null
 				for x in mods:
@@ -919,6 +924,14 @@ func _testovacie_kroky() -> void:
 			c["s"] = c["s"].map(func(_v): return 0)
 			if zz.size() > 0:
 				odiz[d + "@" + zz[0]["k"].split("#")[0]] = true
+			if d == "panel":
+				prepni_istic("main")
+				for z in zz:
+					odiz[d + "@" + z["k"].split("#")[0]] = true
+				rt["panel"] = {zz[0]["k"]: "L"}
+				for z in zz.slice(1):
+					if EL.zaklad(z["rola"]) in ["N", "PE"]:
+						el.tp(d)[z["k"]] = EL.zaklad(z["rola"])
 			ui.obr.otvor_zapojenie(d)
 		elif d == "panel":
 			prepni_istic("main")
@@ -973,7 +986,7 @@ func stav_slovnik() -> Dictionary:
 	return {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
-		"kable": kable.keys(), "tp": tp, "kryt": kryt, "odiz": odiz, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
+		"kable": kable.keys(), "tp": tp, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
 	}
@@ -1075,6 +1088,7 @@ func zluc_stav(st: Dictionary) -> void:
 	for x in kryt:
 		kryt[x]["s"] = kryt[x]["s"].map(func(v): return int(v))
 	odiz = st.get("odiz", {})
+	rt = st.get("rt", {})
 	mods = st["mods"]
 	for m in mods:
 		m["slot"] = int(m["slot"])

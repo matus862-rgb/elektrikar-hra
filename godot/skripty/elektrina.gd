@@ -140,8 +140,11 @@ func vsetko_zapojene(id: String) -> bool:
 	if cs.is_empty():
 		return false
 	var p := tp(id)
+	var r: Dictionary = h.rt.get(id, {})
 	for c in cs:
 		if not p.has(c["k"]):
+			return false
+		if id == "panel" and not r.has(c["k"]):
 			return false
 	return true
 
