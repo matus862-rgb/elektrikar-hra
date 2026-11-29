@@ -81,7 +81,16 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("lampa"):
-		celovka.visible = not celovka.visible
+		prepni_lampu()
+
+
+func prepni_lampu() -> void:
+	celovka.visible = not celovka.visible
+	var h = get_parent()
+	if h and h.get("ui"):
+		h.ui.obnov_lampu()
+		if h.get("zv"):
+			h.zv.hraj("cvak", -10.0, 1.3)
 
 
 func _otoc() -> void:

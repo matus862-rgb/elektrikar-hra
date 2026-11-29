@@ -353,23 +353,116 @@ func v_hre() -> bool:
 
 # --- horná lišta a inventár -----------------------------------------------------------
 
+const PANEL := Color(20 / 255.0, 22 / 255.0, 26 / 255.0, 0.88)
+const INK := Color(0.949, 0.937, 0.910)
+const MUT := Color(0.655, 0.671, 0.694)
+const PE1 := Color(0.184, 0.659, 0.29)
+const PE2 := Color(0.945, 0.824, 0.125)
+var lampa_b: Button
+var ulohy_b: Button
+var sel_l: RichTextLabel
+var sel_panel: PanelContainer
+static var _ikony := {}
+static var _pruhy: Texture2D
+
+
+static func ikona(t: String) -> Texture2D:
+	if _ikony.has(t):
+		return _ikony[t]
+	var tx: Texture2D = null
+	var cesta := "res://ikony/%s.svg" % t
+	if FileAccess.file_exists(cesta):
+		var img := Image.new()
+		if img.load_svg_from_string(FileAccess.get_file_as_string(cesta), 1.0) == OK:
+			tx = ImageTexture.create_from_image(img)
+	_ikony[t] = tx
+	return tx
+
+
+## Šikmé zeleno-žlté pruhy ako ochranný vodič (rámik vybraného políčka).
+static func pruhy() -> Texture2D:
+	if _pruhy:
+		return _pruhy
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			img.set_pixel(x, y, PE1 if int((x + y) / 11.3) % 2 == 0 else PE2)
+	_pruhy = ImageTexture.create_from_image(img)
+	return _pruhy
+
+
+static func styl(farba := PANEL, polomer := 12, okraj := Color(1, 1, 1, 0.14), hr := 1) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = farba
+	s.set_corner_radius_all(polomer)
+	s.border_color = okraj
+	s.set_border_width_all(hr)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	s.content_margin_top = 6
+	s.content_margin_bottom = 6
+	return s
+
+
+func _tlacidlo(text: String, klaves: String, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = text + ("   " + klaves if klaves != "" else "")
+	b.custom_minimum_size = Vector2(0, 44)
+	b.add_theme_font_size_override("font_size", 16)
+	b.add_theme_stylebox_override("normal", styl())
+	b.add_theme_stylebox_override("hover", styl(Color(0.13, 0.14, 0.17, 0.92)))
+	b.add_theme_stylebox_override("pressed", styl(Color(0.13, 0.14, 0.17, 0.92)))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_color_override("font_color", INK)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(f)
+	return b
+
+
 func _hud() -> void:
 	hud = Control.new()
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hud)
-	nazov = _label("", 22)
-	nazov.position = Vector2(22, 16)
-	online_l = _label("", 16, ZLTA)
-	online_l.position = Vector2(22, 48)
+	# horný riadok: menu, kapitola, čelovka, úlohy, rada
+	var hore := HBoxContainer.new()
+	hore.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hore.offset_left = 10
+	hore.offset_right = -10
+	hore.offset_top = 10
+	hore.add_theme_constant_override("separation", 8)
+	hud.add_child(hore)
+	hore.add_child(_tlacidlo("☰", "", func():
+		hra._zapis_stav()
+		hra.hrac.aktivny = false
+		ukaz_menu(hra.kapitoly)))
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", styl(PANEL, 12, Color(1, 1, 1, 0.08)))
+	chip.custom_minimum_size.y = 44
+	nazov = _label("", 17, INK)
+	nazov.add_theme_font_override("font", NADPIS)
+	nazov.add_theme_font_size_override("font_size", 19)
+	nazov.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	chip.add_child(nazov)
+	hore.add_child(chip)
+	var med := Control.new()
+	med.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hore.add_child(med)
+	lampa_b = _tlacidlo("💡 Čelovka", "L", func(): hra.hrac.prepni_lampu(); obnov_lampu())
+	hore.add_child(lampa_b)
+	ulohy_b = _tlacidlo("Úlohy", "U", prepni_ulohy)
+	hore.add_child(ulohy_b)
+	hore.add_child(_tlacidlo("Rada", "H", func(): oznam(hra.rada(), 6.0)))
+	online_l = _label("", 15, ZLTA)
+	online_l.position = Vector2(14, 60)
 	hud.add_child(online_l)
-	nazov.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
-	hud.add_child(nazov)
+	# zameriavač
 	var kriz := _label("+", 26, Color(1, 1, 1, 0.85))
 	kriz.set_anchors_preset(Control.PRESET_CENTER)
 	kriz.position = Vector2(-8, -18)
 	hud.add_child(kriz)
-	vyzva_l = _label("", 20)
+	vyzva_l = _label("", 19)
 	vyzva_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	vyzva_l.anchor_top = 0.5
 	vyzva_l.anchor_bottom = 0.5
@@ -381,49 +474,76 @@ func _hud() -> void:
 	vyzva_l.add_theme_constant_override("shadow_offset_x", 1)
 	vyzva_l.add_theme_constant_override("shadow_offset_y", 2)
 	hud.add_child(vyzva_l)
-	# oznam hore v strede
+	# oznam – svetlá kartička hore v strede
 	oznam_panel = PanelContainer.new()
-	oznam_panel.add_theme_stylebox_override("panel", panel_styl())
+	var ts := styl(INK, 12, Color(0, 0, 0, 0), 0)
+	ts.content_margin_left = 14
+	ts.content_margin_right = 14
+	ts.content_margin_top = 10
+	ts.content_margin_bottom = 10
+	ts.shadow_color = Color(0, 0, 0, 0.4)
+	ts.shadow_size = 14
+	ts.shadow_offset = Vector2(0, 8)
+	oznam_panel.add_theme_stylebox_override("panel", ts)
 	oznam_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	oznam_panel.offset_top = 18
-	oznam_panel.offset_left = -330
-	oznam_panel.offset_right = 330
-	oznam_l = _label("", 18)
+	oznam_panel.offset_top = 64
+	oznam_panel.offset_left = -240
+	oznam_panel.offset_right = 240
+	oznam_l = _label("", 15, Color.hex(0x15171aff))
+	oznam_l.add_theme_font_override("font", TUCNE)
 	oznam_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	oznam_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	oznam_panel.add_child(oznam_l)
 	oznam_panel.visible = false
 	hud.add_child(oznam_panel)
-	# inventár dole
-	lista = HBoxContainer.new()
-	lista.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	lista.offset_top = -92
-	lista.offset_bottom = -20
-	lista.offset_left = -400
-	lista.offset_right = 400
-	lista.alignment = BoxContainer.ALIGNMENT_CENTER
-	lista.add_theme_constant_override("separation", 6)
-	hud.add_child(lista)
-	var pomoc := _label("W A S D – chôdza · E – použiť · F – otvoriť · 1–9 – predmet · U – úlohy · L – čelovka · Esc – menu", 14, Color(1, 1, 1, 0.55))
-	pomoc.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	pomoc.offset_top = -16
-	pomoc.offset_left = 14
-	pomoc.offset_bottom = -2
-	hud.add_child(pomoc)
-	# úlohy vpravo hore
+	# úlohy vľavo pod horným riadkom
 	ulohy = PanelContainer.new()
-	ulohy.add_theme_stylebox_override("panel", panel_styl())
-	ulohy.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	ulohy.offset_left = -360
-	ulohy.offset_right = -16
-	ulohy.offset_top = 16
+	var us := styl(PANEL, 14, Color(1, 1, 1, 0.08))
+	us.content_margin_left = 14
+	us.content_margin_right = 14
+	us.content_margin_top = 12
+	us.content_margin_bottom = 12
+	ulohy.add_theme_stylebox_override("panel", us)
+	ulohy.position = Vector2(10, 62)
+	ulohy.custom_minimum_size = Vector2(330, 0)
 	ulohy_text = RichTextLabel.new()
 	ulohy_text.bbcode_enabled = true
 	ulohy_text.fit_content = true
-	ulohy_text.custom_minimum_size = Vector2(320, 0)
-	ulohy_text.add_theme_font_size_override("normal_font_size", 16)
+	ulohy_text.custom_minimum_size = Vector2(302, 0)
+	ulohy_text.add_theme_font_size_override("normal_font_size", 14)
+	ulohy_text.add_theme_font_size_override("bold_font_size", 14)
+	ulohy_text.add_theme_font_override("bold_font", TUCNE)
+	ulohy_text.add_theme_color_override("default_color", INK)
 	ulohy.add_child(ulohy_text)
 	hud.add_child(ulohy)
+	# spodok: popis predmetu v ruke a rad políčok
+	var dole := VBoxContainer.new()
+	dole.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	dole.offset_left = 10
+	dole.offset_bottom = -10
+	dole.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	dole.add_theme_constant_override("separation", 6)
+	dole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(dole)
+	sel_panel = PanelContainer.new()
+	var ss := styl(PANEL, 10, Color(0, 0, 0, 0), 0)
+	ss.content_margin_left = 10
+	ss.content_margin_right = 10
+	sel_panel.add_theme_stylebox_override("panel", ss)
+	sel_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	sel_l = RichTextLabel.new()
+	sel_l.bbcode_enabled = true
+	sel_l.fit_content = true
+	sel_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sel_l.add_theme_font_size_override("normal_font_size", 13)
+	sel_l.add_theme_font_size_override("bold_font_size", 13)
+	sel_l.add_theme_font_override("bold_font", TUCNE)
+	sel_l.add_theme_color_override("default_color", MUT)
+	sel_panel.add_child(sel_l)
+	dole.add_child(sel_panel)
+	lista = HBoxContainer.new()
+	lista.add_theme_constant_override("separation", 8)
+	dole.add_child(lista)
 	hud.visible = false
 
 
@@ -431,6 +551,15 @@ func zacni_kapitolu(meno: String) -> void:
 	nazov.text = meno
 	menu.visible = false
 	hud.visible = true
+	obnov_lampu()
+
+
+func obnov_lampu() -> void:
+	if not (lampa_b and hra.hrac):
+		return
+	var zap: bool = hra.hrac.celovka.visible
+	lampa_b.add_theme_color_override("font_color", PE2 if zap else MUT)
+	lampa_b.add_theme_stylebox_override("normal", styl(PANEL, 12, Color(241 / 255.0, 210 / 255.0, 32 / 255.0, 0.5) if zap else Color(1, 1, 1, 0.14)))
 
 
 func vyzva(t: String) -> void:
@@ -446,6 +575,7 @@ func oznam(t: String, cas := 2.6) -> void:
 func _process(dt: float) -> void:
 	if online_l and hra and hra.siet:
 		online_l.text = ("● Online s hráčom %s · kód %s" % [hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Online · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
+		online_l.position.y = 62 + (ulohy.size.y + 8 if ulohy.visible else 0)
 	if _oznam_cas > 0:
 		_oznam_cas -= dt
 		if _oznam_cas <= 0:
@@ -467,60 +597,146 @@ func prepni_ulohy() -> void:
 	ulohy.visible = not ulohy.visible
 
 
+func _policko(t, i: int, vybrane: bool) -> Control:
+	# vybrané políčko má rámik zo zeleno-žltých pruhov ako ochranný vodič
+	var vonk := Control.new()
+	vonk.custom_minimum_size = Vector2(76, 86)
+	if vybrane:
+		var pr := TextureRect.new()
+		pr.texture = pruhy()
+		pr.stretch_mode = TextureRect.STRETCH_TILE
+		pr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vonk.add_child(pr)
+		var maska := Panel.new()
+		var ms := StyleBoxFlat.new()
+		ms.bg_color = Color(0, 0, 0, 0)
+		ms.set_corner_radius_all(14)
+		ms.border_color = Color(0, 0, 0, 0)
+		vonk.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
+	var vn := PanelContainer.new()
+	vn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if vybrane:
+		vn.offset_left = 3
+		vn.offset_top = 3
+		vn.offset_right = -3
+		vn.offset_bottom = -3
+	vn.add_theme_stylebox_override("panel", styl(Color.hex(0x22252bff) if vybrane else PANEL, 12 if vybrane else 14, Color(0, 0, 0, 0) if vybrane else Color(1, 1, 1, 0.14)))
+	vonk.add_child(vn)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 1)
+	vn.add_child(v)
+	var ik := TextureRect.new()
+	ik.texture = ikona("ruka" if t == null else t)
+	ik.custom_minimum_size = Vector2(38, 38)
+	ik.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ik.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ik.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ik)
+	var n := _label("Ruka" if t == null else hra.IT[t].get("s", t), 12, INK)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	if t != null:
+		var it: Dictionary = hra.IT[t]
+		var q := "%s m" % String.num(hra.metre.get(t, 0), 1).replace(".", ",") if it.get("cable", 0) else ("sada" if t == "wago" else "× %d" % hra.inv[t])
+		var ql := _label(q, 12, MUT)
+		ql.add_theme_font_override("font", TUCNE)
+		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(ql)
+	var kl := _label(str(i + 1), 12, MUT)
+	kl.add_theme_font_override("font", NADPIS)
+	kl.position = Vector2(8, 5)
+	vonk.add_child(kl)
+	# klik myšou vyberie predmet
+	var b := Button.new()
+	b.flat = true
+	b.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	b.pressed.connect(func():
+		hra.sel = null if t == null or hra.sel == t else t
+		obnov())
+	vonk.add_child(b)
+	return vonk
+
+
 func obnov() -> void:
 	for c in lista.get_children():
 		c.queue_free()
-	var i := 0
+	lista.add_child(_policko(null, 0, hra.sel == null))
+	var i := 1
 	for t in hra.inv:
-		var it: Dictionary = hra.IT[t]
-		var slot := PanelContainer.new()
-		var vybrany: bool = hra.sel == t
-		var s := panel_styl(Color(0.2, 0.17, 0.05, 0.92) if vybrany else TMAVA, 8)
-		if vybrany:
-			s.border_color = ZLTA
-			s.set_border_width_all(2)
-		s.content_margin_left = 10
-		s.content_margin_right = 10
-		slot.add_theme_stylebox_override("panel", s)
-		slot.custom_minimum_size = Vector2(96, 64)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", 0)
-		slot.add_child(v)
-		v.add_child(_label(str(i + 1), 12, Color(1, 1, 1, 0.5)))
-		var n := _label(it.get("s", t), 15, ZLTA if vybrany else Color.WHITE)
-		v.add_child(n)
-		var pocet := "%d m" % int(hra.metre.get(t, 0)) if it.get("cable", 0) else ("× %d" % hra.inv[t] if hra.inv[t] > 1 else "")
-		v.add_child(_label(pocet, 13, Color(1, 1, 1, 0.7)))
-		lista.add_child(slot)
+		lista.add_child(_policko(t, i, hra.sel == t))
 		i += 1
+	_popis_vybraneho()
 	_ulohy()
+
+
+func _popis_vybraneho() -> void:
+	var s = hra.sel
+	var t := ""
+	if s == null:
+		t = "Máš prázdnu ruku: môžeš brať veci a pri prístroji s káblom zapájať žily."
+	else:
+		var it: Dictionary = hra.IT[s]
+		var h := ""
+		if it.get("cable", 0):
+			h = ("kábel ťaháš za sebou, dôjdi k cieľu (od: %s)" % hra.nazov(hra.caka)) if hra.caka != null else "zameraj prvý bod zapojenia a stlač E"
+		elif s == "tester":
+			h = "podíď k rozvádzaču a zmeraj"
+		elif s == "wago":
+			h = "použiješ ich v krabici, keď do nej vedú všetky káble"
+		elif s in ["mcb10", "mcb16", "rcd", "rcd3"]:
+			h = "osadíš ho na DIN lištu vo vnútri rozvádzača"
+		else:
+			h = "zameraj modrý krúžok, kam patrí, a stlač E"
+		t = "[b][color=#f2efe8]%s[/color][/b] · %s" % [it["n"], h]
+	sel_l.text = t
 
 
 func _ulohy() -> void:
 	var r: Dictionary = hra.potrebne()
-	var t := "[b][color=#f2cc22]Úlohy[/color][/b]\n"
-	var vsetko := true
+	var mam := 0
+	var treba := 0
 	for x in r:
-		var ma: int = min(r[x], hra.ziskane.get(x, 0))
-		if ma < r[x]:
-			vsetko = false
-		t += ("[color=#7fd88f]✓[/color] " if ma >= r[x] else "○ ") + "%s  %d/%d\n" % [hra.IT[x]["n"], ma, r[x]]
-	t += "\n"
-	for m in hra.k.get("mounts", []):
-		var hot: bool = hra.namontovane.has(m["id"])
-		t += ("[color=#7fd88f]✓[/color] " if hot else "○ ") + "Namontovať: %s\n" % m.get("n", m["id"])
-	t += "\n"
+		treba += r[x]
+		mam += min(r[x], hra.ziskane.get(x, 0))
+	var el = hra.el
+	var mt: int = hra.namontovane.size() + (el.osadene() if el else 0)
+	var MT: int = hra.k.get("mounts", []).size() + (el.treba_osadit() if el else 0)
+	var ts: Array = [
+		["Nájdi materiál (%d/%d)" % [mam, treba], mam >= treba],
+		["Over skúšačku na živom mieste (L prívod – N)", hra.tv],
+		["Pred prácou vypni istič a zmeraj L–N a L–PE", hra.okP or not hra.mz.is_empty()],
+		["Namontuj prístroje (%d/%d)" % [mt, MT], mt >= MT],
+		["Natiahni káble (%d/%d)" % [hra.kable.size(), hra.k.get("wires", []).size()], hra.kable.size() >= hra.k.get("wires", []).size()],
+	]
+	if el:
+		var ds: Array = el.zariadenia()
+		var dn := ds.filter(func(d): return el.hotove(d)).size()
+		ts.append(["Zapoj žily do svoriek (%d/%d)" % [dn, ds.size()], dn == ds.size()])
+	ts.append(["Zapni hlavný vypínač a všetky ističe", hra.svieti])
+	ts.append(["Rozsvieť svetlo vypínačom", hra.hotovo])
+	var cur := -1
+	for k in ts.size():
+		if not ts[k][1]:
+			cur = k
+			break
+	var t := "[font_size=17][b]Úlohy[/b][/font_size]\n"
+	for k in ts.size():
+		if ts[k][1]:
+			t += "[color=#7fd88f]✓[/color] [color=#a7abb1]%s[/color]\n" % ts[k][0]
+		elif k == cur:
+			t += "[color=#f1d220]▸[/color] [b]%s[/b]\n" % ts[k][0]
+		else:
+			t += "○ %s\n" % ts[k][0]
+	t += "\n[font_size=17][b]Schéma zapojenia[/b][/font_size]\n"
 	for w in hra.k.get("wires", []):
 		var ok: bool = hra.kable.has(w[0] + "|" + w[1])
-		t += ("[color=#7fd88f]✓[/color] " if ok else "○ ") + "Kábel %s – %s (%s)\n" % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
-	if hra.el:
-		for d in hra.el.zariadenia():
-			var ok: bool = hra.el.hotove(d)
-			t += ("[color=#7fd88f]✓[/color] " if ok else "○ ") + "Zapojiť žily: %s\n" % hra.nazov(d)
-		t += ("[color=#7fd88f]✓[/color] " if hra.svieti else "○ ") + "Zapnúť obvod a rozsvietiť\n"
-	if not vsetko:
-		t += "\n[color=#aaaaaa]Hľadaj v debnách, skrinkách a na regáloch.[/color]"
-	ulohy_text.text = t
+		t += ("[color=#a7abb1]✓ %s → %s · %s[/color]\n" if ok else "○ %s → %s · %s\n") % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
+	ulohy_text.text = t.strip_edges()
 
 
 # --- dialóg ---------------------------------------------------------------------------
