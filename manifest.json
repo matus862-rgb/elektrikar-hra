@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.123:\n• menej sekania: grafika (shadery a textúry) sa pripraví vopred pri načítaní kapitoly, nie až keď sa na predmet prvýkrát pozrieš; ukladanie postupu beží, keď má počítač voľno\n• radiátory pod oknami sú natiahnuté na šírku okna\n• schéma zapojenia v rozvádzači: názvy a popisy sa už neprekrývajú – pri veľa svorkách sa rozložia do dvoch radov",
- "sha256": "2d86b79c94e46ced69024726ef4c851d465588d3be892f1b5c0ccb4d2f5ca75a",
- "size": 1381067,
- "version": 1123,
+ "notes": "Verzia 1.124:\n• NOVINKA: Hra s kamarátom – multiplayer pre dvoch hráčov cez internet v jednej kapitole (v menu „Hra s kamarátom“): vytvoríš hru, kamarát ju nájde v zozname otvorených hier alebo zadá kód; spolu montujete, ťaháte káble aj zapájate rozvádzač\n• schéma zapojenia v rozvádzači je prehľadnejšia",
+ "sha256": "a093a6365934ea1d1cbbb50303aeb42417cb96a2545a76e8cf45bf9047ea243b",
+ "size": 1395044,
+ "version": 1124,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
