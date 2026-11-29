@@ -14,6 +14,10 @@ var poz := {}          # svorka -> Vector2 stred
 var kabel_x := {}      # kľúč kábla -> x
 var tah = null         # {k, pos}
 var vybrana = null
+var anim = null        # {t, dur, krok: Callable(k), koniec: Callable}
+var otvorenie := 0.0   # 0 = kryt na mieste, 1 = kryt dole
+var uhly := {}         # skrutka -> uhol (stupne)
+var skrutkovac = null  # Vector2, kde je práve skrutkovač
 signal zmena
 
 const SIRKA := 720.0
@@ -25,7 +29,112 @@ func nastav(hra, zariadenie: String) -> void:
 	h = hra
 	id = zariadenie
 	custom_minimum_size = Vector2(SIRKA, VYSKA)
+	otvorenie = 1.0 if h.el.kryt(id)["st"] == "off" else 0.0
 	prepocitaj()
+
+
+func _process(dt: float) -> void:
+	if anim == null:
+		if skrutkovac != null:
+			queue_redraw()
+		return
+	anim["t"] += dt
+	var k: float = min(1.0, anim["t"] / anim["dur"])
+	anim["krok"].call(k)
+	queue_redraw()
+	if k >= 1.0:
+		var a = anim
+		anim = null
+		a["koniec"].call()
+		queue_redraw()
+
+
+func _spusti(dur: float, krok: Callable, koniec: Callable) -> void:
+	anim = {"t": 0.0, "dur": dur, "krok": krok, "koniec": koniec}
+
+
+static func _ease(k: float) -> float:
+	return k * k * (3.0 - 2.0 * k)
+
+
+func kryt_stav() -> String:
+	return h.el.kryt(id)["st"]
+
+
+func vsetky_odizolovane() -> bool:
+	for kk in kabel_x:
+		if not h.el.odizolovany(id, kk):
+			return false
+	return true
+
+
+func odizoluj() -> void:
+	for kk in kabel_x:
+		h.odiz[id + "@" + kk] = true
+	if h.zv:
+		h.zv.hraj("izolacia", -6.0)
+	zmena.emit()
+	queue_redraw()
+
+
+func nasad_kryt() -> void:
+	var c: Dictionary = h.el.kryt(id)
+	if c["st"] != "off" or anim != null:
+		return
+	vybrana = null
+	if h.zv:
+		h.zv.hraj("kryt", -6.0)
+	_spusti(0.5, func(k): otvorenie = 1.0 - _ease(k), func():
+		c["st"] = "loose"
+		for i in c["s"].size():
+			c["s"][i] = 3
+			uhly[i] = 0.0
+		zmena.emit())
+
+
+func _skrutky() -> Array:
+	if id == "panel":
+		return [Vector2(58, 86), Vector2(SIRKA - 58, 86), Vector2(58, 300), Vector2(SIRKA - 58, 300)]
+	return [Vector2(SIRKA * 0.27, 180), Vector2(SIRKA * 0.73, 180)]
+
+
+func _skrutka_pod(m: Vector2):
+	var c: Dictionary = h.el.kryt(id)
+	if otvorenie > 0.0:
+		return null
+	var b := _skrutky()
+	for i in b.size():
+		var v: int = c["s"][i]
+		if ((c["st"] == "on" and v == 2) or (c["st"] == "loose" and v == 3)) and m.distance_to(b[i]) < 40:
+			return i
+	return null
+
+
+func _toc_skrutku(i: int) -> void:
+	var c: Dictionary = h.el.kryt(id)
+	var von: bool = c["st"] == "on"
+	skrutkovac = _skrutky()[i]
+	if h.zv:
+		h.zv.hraj("skrutka", -8.0, 1.0 if von else 0.92)
+	_spusti(0.6, func(k): uhly[i] = (-k if von else k) * 720.0, func():
+		skrutkovac = null
+		if von:
+			c["s"][i] = 0
+			if c["s"].all(func(v): return v == 0):
+				if h.zv:
+					h.zv.hraj("kryt", -6.0, 1.1)
+				_spusti(0.5, func(k): otvorenie = _ease(k), func():
+					c["st"] = "off"
+					zmena.emit())
+		else:
+			c["s"][i] = 2
+			uhly[i] = 0.0
+			if c["s"].all(func(v): return v == 2):
+				c["st"] = "on"
+				h.ui.oznam("Kryt je priskrutkovaný.")
+				if h.zv:
+					h.zv.hraj("pip", -10.0, 1.3)
+		zmena.emit())
 
 
 func prepocitaj() -> void:
@@ -137,8 +246,13 @@ func _draw() -> void:
 		var x: float = kabel_x[kk]
 		var cs: Array = g[kk]
 		var farba_pl: Color = Color.hex((int(h.IT[cs[0]["kabel"]].get("col", 0xd9d8d0)) << 8) | 0xff)
-		draw_style_box(_zaobl(farba_pl, 16), Rect2(x - 30, VYSKA - 120, 60, 130))
-		for j in cs.size():
+		var odiz: bool = h.el.odizolovany(id, kk)
+		var vrch := VYSKA - 120.0 if odiz else VYSKA - 210.0
+		draw_style_box(_zaobl(farba_pl, 16), Rect2(x - 30, vrch, 60, VYSKA - vrch + 10))
+		draw_rect(Rect2(x - 22, vrch + 8, 8, VYSKA - vrch - 20), Color(1, 1, 1, 0.12))
+		if not odiz:
+			draw_style_box(_zaobl(farba_pl.darkened(0.25), 16), Rect2(x - 30, vrch, 60, 20))
+		for j in (cs.size() if odiz else 0):
 			var z: Dictionary = cs[j]
 			var a0 := _zaciatok(z, j, cs.size())
 			var e := _koniec(z, j, cs.size())
@@ -166,6 +280,125 @@ func _draw() -> void:
 		var tw := 30 + nap.length() * 9.0
 		draw_style_box(_zaobl(Color.hex(0x1f9d55ff), 20), Rect2(x - tw / 2, VYSKA - 30, tw, 30))
 		_text(Vector2(x, VYSKA - 15), nap, 18, Color.WHITE, PISMO)
+	if otvorenie < 1.0:
+		_kresli_kryt()
+	if skrutkovac != null:
+		_kresli_skrutkovac(skrutkovac)
+
+
+func _kresli_kryt() -> void:
+	var a: String = h.el.pristroj(id)
+	var dy := -otvorenie * 420.0
+	var alfa := 1.0 - otvorenie * 0.6
+	var y0 := 30.0 + dy
+	var vh := 300.0
+	var c: Dictionary = h.el.kryt(id)
+	var sb: StyleBoxFlat
+	var stred := Vector2(SIRKA / 2, y0 + vh / 2)
+	if id == "panel":
+		sb = _zaobl(Color(0.77, 0.79, 0.8, alfa), 20)
+		sb.border_color = Color(0.49, 0.51, 0.53, alfa)
+		sb.set_border_width_all(4)
+		draw_style_box(sb, Rect2(12, y0, SIRKA - 24, vh))
+		var vn := _zaobl(Color(0, 0, 0, 0), 12)
+		vn.border_color = Color(0.66, 0.68, 0.7, alfa)
+		vn.set_border_width_all(2)
+		draw_style_box(vn, Rect2(36, y0 + 24, SIRKA - 72, vh - 48))
+		var tr := PackedVector2Array([Vector2(SIRKA / 2, y0 + 56), Vector2(SIRKA / 2 + 44, y0 + 132), Vector2(SIRKA / 2 - 44, y0 + 132)])
+		draw_colored_polygon(tr, Color(0.945, 0.82, 0.125, alfa))
+		draw_polyline(tr + PackedVector2Array([tr[0]]), Color(0.08, 0.09, 0.1, alfa), 4)
+		var bl := PackedVector2Array([Vector2(4, 76), Vector2(-12, 104), Vector2(2, 104), Vector2(-6, 126), Vector2(16, 94), Vector2(2, 94)])
+		for i in bl.size():
+			bl[i] += Vector2(SIRKA / 2, y0)
+		draw_colored_polygon(bl, Color(0.08, 0.09, 0.1, alfa))
+		_text(Vector2(SIRKA / 2, y0 + vh - 44), "ROZVÁDZAČ RS1 · 230/400 V", 30, Color(0.23, 0.25, 0.27, alfa), NADPIS)
+		draw_style_box(_zaobl(Color(0.37, 0.39, 0.42, alfa), 8), Rect2(SIRKA - 80, y0 + vh / 2 - 40, 20, 80))
+	elif a == "box":
+		sb = _zaobl(Color(0.6, 0.63, 0.65, alfa), 80)
+		sb.border_color = Color(0.42, 0.44, 0.46, alfa)
+		sb.set_border_width_all(6)
+		draw_style_box(sb, Rect2(60, y0, SIRKA - 120, vh))
+		draw_arc(stred, vh / 2 - 36, 0, TAU, 64, Color(0.49, 0.51, 0.54, alfa), 6, true)
+		_text(stred, "KU 68", 36, Color(0.23, 0.25, 0.27, alfa), NADPIS)
+	elif a in ["siren", "motor", "stove", "boiler"]:
+		var cl: Array = [Color.hex(0xb3352bff), Color.hex(0x7a2019ff), Color.WHITE] if a == "siren" else ([Color.hex(0x4f6f8fff), Color.hex(0x2c4560ff), Color.WHITE] if a == "motor" else [Color.hex(0xeceae4ff), Color.hex(0x9aa0a6ff), Color.hex(0x3b3f45ff)])
+		sb = _zaobl(Color(cl[0], alfa), 24)
+		sb.border_color = Color(cl[1], alfa)
+		sb.set_border_width_all(6)
+		draw_style_box(sb, Rect2(80, y0, SIRKA - 160, vh))
+		var nap := "SVORKOVNICA SPORÁKA" if a == "stove" else ("SVORKOVNICA OHRIEVAČA" if a == "boiler" else "SVORKOVNICA MOTORA")
+		_text(stred, nap, 34, Color(cl[2], alfa), NADPIS)
+	else:
+		var ip := a == "ip44"
+		var fl := a == "flood"
+		var pl := Color.hex(0x8f969dff) if ip else Color.hex(0xf4f2ecff)
+		sb = _zaobl(Color(pl, alfa), 36)
+		sb.border_color = Color(0, 0, 0, 0.3 * alfa)
+		sb.set_border_width_all(4)
+		draw_style_box(sb, Rect2(140, y0, SIRKA - 280, vh))
+		if a == "socket" or ip:
+			draw_circle(stred, 92, Color(Color.hex(0x7b8187ff) if ip else Color.hex(0xe7e3d9ff), alfa))
+			draw_circle(stred + Vector2(-36, 0), 12, Color(0.13, 0.13, 0.13, alfa))
+			draw_circle(stred + Vector2(36, 0), 12, Color(0.13, 0.13, 0.13, alfa))
+			draw_style_box(_zaobl(Color(0.75, 0.77, 0.78, alfa), 4), Rect2(stred.x - 8, stred.y - 100, 16, 28))
+			if ip:
+				_text(Vector2(SIRKA / 2, y0 + vh - 24), "IP44", 26, Color(1, 1, 1, alfa), NADPIS)
+		elif a == "switch" or a == "sw6":
+			var kl := _zaobl(Color(0.89, 0.87, 0.83, alfa), 16)
+			kl.border_color = Color(0, 0, 0, 0.15 * alfa)
+			kl.set_border_width_all(2)
+			draw_style_box(kl, Rect2(SIRKA / 2 - 60, y0 + 44, 120, vh - 88))
+			if a == "sw6":
+				draw_colored_polygon(PackedVector2Array([stred + Vector2(0, -110), stred + Vector2(18, -86), stred + Vector2(-18, -86)]), Color(0.42, 0.44, 0.46, alfa))
+				draw_colored_polygon(PackedVector2Array([stred + Vector2(0, 110), stred + Vector2(18, 86), stred + Vector2(-18, 86)]), Color(0.42, 0.44, 0.46, alfa))
+		elif a == "fan":
+			draw_circle(stred, 104, Color(0.91, 0.9, 0.88, alfa))
+			for r in [28, 52, 76, 100]:
+				draw_arc(stred, r, 0, TAU, 48, Color(0.73, 0.74, 0.75, alfa), 6, true)
+		elif a == "ledp":
+			var lp := _zaobl(Color(1, 0.96, 0.86, alfa), 8)
+			lp.border_color = Color(0.73, 0.74, 0.75, alfa)
+			lp.set_border_width_all(8)
+			draw_style_box(lp, Rect2(SIRKA / 2 - 140, y0 + 36, 280, vh - 72))
+		else:
+			draw_circle(stred, 104, Color(Color.hex(0x2b2d31ff) if fl else Color.hex(0xfff6dcff), alfa))
+	# skrutky
+	var b := _skrutky()
+	for i in b.size():
+		var v: int = c["s"][i] if i < c["s"].size() else 2
+		var p: Vector2 = b[i] + Vector2(0, dy)
+		if v == 0 and not (anim != null and skrutkovac == b[i]):
+			draw_circle(p, 13, Color(0.23, 0.25, 0.27, alfa))
+			continue
+		var r := 23.0 if v == 3 else 21.0
+		if v == 3:
+			draw_circle(p + Vector2(0, 4), r, Color(0, 0, 0, 0.35 * alfa))
+		draw_circle(p, r, Color(0.83, 0.85, 0.86, alfa))
+		draw_arc(p, r, 0, TAU, 28, Color(0.37, 0.39, 0.42, alfa), 3, true)
+		var u := deg_to_rad(45.0 + float(uhly.get(i, 0.0)))
+		var d1 := Vector2(cos(u), sin(u)) * 13
+		var d2 := Vector2(-sin(u), cos(u)) * 13
+		draw_line(p - d1, p + d1, Color(0.29, 0.31, 0.33, alfa), 6)
+		draw_line(p - d2, p + d2, Color(0.29, 0.31, 0.33, alfa), 6)
+		if _skrutka_pod(get_local_mouse_position()) == i:
+			draw_arc(p, r + 8, 0, TAU, 32, Color.hex(0xf1d220ff), 4, true)
+
+
+func _kresli_skrutkovac(p: Vector2) -> void:
+	var ph := fmod(Time.get_ticks_msec() / 60.0, 15.0) * 2.0
+	draw_set_transform(p, deg_to_rad(-32), Vector2.ONE)
+	draw_rect(Rect2(-5, 12, 10, 148), Color.hex(0xc3c9ceff))
+	draw_rect(Rect2(-6.5, 0, 13, 18), Color.hex(0x8d959cff))
+	var r := Rect2(-26, 156, 52, 164)
+	draw_style_box(_zaobl(Color.hex(0xf1d220ff), 20), r)
+	for i in 5:
+		var yy := 164 + fmod(i * 30 + ph, 150.0)
+		draw_rect(Rect2(-26, yy, 52, 10), Color(0.78, 0.22, 0.18, 0.9))
+	var ob := _zaobl(Color(0, 0, 0, 0), 20)
+	ob.border_color = Color.hex(0x15171aff)
+	ob.set_border_width_all(3)
+	draw_style_box(ob, r)
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
 
 
 func _zaobl(c: Color, r: int) -> StyleBoxFlat:
@@ -194,6 +427,8 @@ func _zila_pod(m: Vector2):
 	var naj = null
 	var nd := 26.0
 	for kk in g:
+		if not h.el.odizolovany(id, kk):
+			continue
 		var cs: Array = g[kk]
 		for j in cs.size():
 			var d := _koniec(cs[j], j, cs.size()).distance_to(m)
@@ -227,7 +462,18 @@ func _prirad(k: String, t) -> void:
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if anim != null:
+			return
 		if e.pressed:
+			var si = _skrutka_pod(e.position)
+			if si != null:
+				_toc_skrutku(si)
+				accept_event()
+				return
+			if kryt_stav() != "off":
+				if kryt_stav() == "on":
+					h.ui.oznam("Najprv odskrutkuj kryt: klikni na každú skrutku.")
+				return
 			var z = _zila_pod(e.position)
 			if z != null:
 				tah = {"k": z, "pos": e.position, "start": e.position}

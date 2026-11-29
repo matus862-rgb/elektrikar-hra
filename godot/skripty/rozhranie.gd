@@ -949,7 +949,7 @@ func _ulohy() -> void:
 	if el:
 		var ds: Array = el.zariadenia()
 		var dn := ds.filter(func(d): return el.hotove(d)).size()
-		ts.append(["Zapoj žily do svoriek (%d/%d)" % [dn, ds.size()], dn == ds.size()])
+		ts.append(["Odskrutkuj kryty, zapoj žily a priskrutkuj (%d/%d)" % [dn, ds.size()], dn == ds.size()])
 	ts.append(["Zapni hlavný vypínač a všetky ističe", hra.svieti])
 	ts.append(["Rozsvieť svetlo vypínačom", hra.hotovo])
 	var cur := -1

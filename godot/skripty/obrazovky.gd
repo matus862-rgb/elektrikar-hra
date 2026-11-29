@@ -201,10 +201,42 @@ func _zapojenie() -> void:
 	obsah.add_child(_l(napoveda, 16, Color(1, 1, 1, 0.65)))
 	var kr := preload("res://skripty/zapojenie_kresba.gd").new()
 	kr.nastav(h, id)
-	kr.zmena.connect(func(): h.uloz(); h.ui.obnov())
+	var krok := _l("", 19, UI.ZLTA)
+	obsah.add_child(krok)
 	var stred := CenterContainer.new()
 	stred.add_child(kr)
 	obsah.add_child(stred)
+	var tlac := HBoxContainer.new()
+	tlac.add_theme_constant_override("separation", 10)
+	var b_odiz := _b("Odizolovať káble", kr.odizoluj, true, 260)
+	var b_kryt := _b("Nasadiť kryt", kr.nasad_kryt, false, 220)
+	tlac.add_child(b_odiz)
+	tlac.add_child(b_kryt)
+	obsah.add_child(tlac)
+	var obnov := func():
+		var st: String = kr.kryt_stav()
+		var p: Dictionary = h.el.tp(id)
+		var zostava := 0
+		for z in h.el.zily(id):
+			if h.el.odizolovany(id, z["k"].split("#")[0]) and not p.has(z["k"]):
+				zostava += 1
+		b_odiz.visible = st == "off" and not kr.vsetky_odizolovane()
+		b_kryt.visible = st == "off"
+		if st == "on":
+			krok.text = "Kryt je priskrutkovaný. Hotovo." if h.el.vsetko_zapojene(id) else "Najprv odskrutkuj kryt: klikni na každú skrutku."
+		elif st == "loose":
+			krok.text = "Kryt je nasadený. Klikni na skrutky a dotiahni ich."
+		elif not kr.vsetky_odizolovane():
+			krok.text = "Odizoluj káble: zlož plášť a obnaž konce žíl."
+		elif zostava > 0:
+			krok.text = "Pretiahni žily na svorky. Zostáva: %d." % zostava
+		else:
+			krok.text = "Všetko je zapojené. Nasaď kryt a priskrutkuj ho."
+	obnov.call()
+	kr.zmena.connect(func():
+		h.uloz()
+		h.ui.obnov()
+		obnov.call())
 	var leg := HFlowContainer.new()
 	for f in [["hnedá", "fáza L"], ["čierna", "L2 / vývod k svetlu"], ["sivá", "L3 / rezerva"], ["modrá", "nulák N"], ["zelenožltá", "ochranný PE"]]:
 		var r := ColorRect.new()
