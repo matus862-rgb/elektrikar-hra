@@ -16,6 +16,7 @@ var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
 
 var miestnost
+var zv  # zvuky
 var hrac
 var ui
 var argy := {}
@@ -68,6 +69,8 @@ func _ready() -> void:
 	IT = tx["IT"]
 	CH = tx["CH"]
 	PROLOG = tx["PROLOG"]
+	zv = preload("res://skripty/zvuky.gd").new()
+	add_child(zv)
 	ui = UI.new()
 	ui.hra = self
 	add_child(ui)
@@ -132,6 +135,11 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	miestnost.name = "Miestnost"
 	add_child(miestnost)
 	miestnost.postav(k)
+	miestnost.blesk.connect(zv.hrom)
+	if k.get("storm", false):
+		zv.dazd_zapni(k.get("env") == "garden")
+	else:
+		zv.dazd_vypni()
 	_predmety()
 	for z in miestnost.znacky:
 		klik.append({"uzol": z, "druh": "miesto", "m": z.get_meta("montaz")})
@@ -363,6 +371,7 @@ func _svorka(id: String) -> void:
 		ui.oznam("Kábla je málo. Hľadaj ďalší kotúč.")
 		return
 	metre[sel] -= dl
+	zv.hraj("kabel", -4.0)
 	_poloz_kabel(kluc, body, sel)
 	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
 	ui.obnov()
@@ -371,6 +380,7 @@ func _svorka(id: String) -> void:
 # --- rozvádzač, istenie, svetlo ------------------------------------------------------
 
 func prepni_istic(id: String) -> void:
+	zv.hraj("istic", -2.0)
 	if id == "main":
 		hlavny = not hlavny
 		if hlavny:
@@ -403,11 +413,13 @@ func prepni_istic(id: String) -> void:
 
 
 func zasah() -> void:
+	zv.hraj("zasah", -2.0)
 	ui.oznam("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou.", 4.5)
 	ui.blesk(Color(1, 1, 1, 0.8))
 
 
 func vypadok(c: Dictionary, er: Array) -> void:
+	zv.hraj("vypadok")
 	var m = el.modul_obvodu(c)
 	if m:
 		m["on"] = false
@@ -479,6 +491,7 @@ func _aktualizuj_svetla() -> void:
 
 func prepni_vypinac(id: String) -> void:
 	vyp[id] = not vyp.get(id, false)
+	zv.hraj("cvak", -4.0)
 	var d: Node3D = namontovane.get(id)
 	if d:
 		for r in d.find_children("Kolieska", "MeshInstance3D", true, false):
@@ -536,6 +549,7 @@ func _zober(c: Dictionary) -> void:
 	var ciel_pos: Vector3 = hrac.kamera.to_global(Vector3(0.24, -0.3, -0.45))
 	tw.tween_property(o, "global_position", ciel_pos, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(o, "scale", Vector3.ONE * 0.35, 0.3)
+	zv.hraj("zober")
 	await tw.finished
 	o.queue_free()
 	zobrate.append(info["idx"])
@@ -570,6 +584,7 @@ func _otvor(c: Dictionary) -> void:
 		return
 	c["otvoreny"] = true
 	uloz()
+	zv.hraj("otvor", -4.0)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	match c["druh"]:
 		"crate":
@@ -605,6 +620,7 @@ func _montuj(m: Dictionary) -> void:
 			zn = c["uzol"]
 			klik.erase(c)
 			break
+	zv.hraj("montaz", -3.0)
 	var d := _osad(m, zn)
 	d.scale = Vector3.ONE * 0.01
 	var tw := create_tween()

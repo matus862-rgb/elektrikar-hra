@@ -103,5 +103,10 @@ func _physics_process(dt: float) -> void:
 	move_and_slide()
 	# jemné pohupovanie hlavy pri chôdzi
 	var hor := Vector2(velocity.x, velocity.z).length()
+	var pred := int(_krok / PI)
 	_krok += dt * hor * 3.2
+	if int(_krok / PI) != pred and hor > 0.5:
+		var h = get_parent()
+		if h and h.get("zv"):
+			h.zv.hraj("krok%d" % (randi() % 4), -14.0 if hor < 3.0 else -10.0)
 	kamera.position.y = VYSKA_OCI + sin(_krok) * 0.018 * min(1.0, hor / RYCHLOST)

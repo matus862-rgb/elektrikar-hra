@@ -147,6 +147,7 @@ static var kvalita := 2
 var env: Environment
 var mesiac_lucy: Array[SpotLight3D] = []
 var blesk_cas := 6.0
+signal blesk
 
 
 func _svetla() -> void:
@@ -236,6 +237,7 @@ func _process(dt: float) -> void:
 	blesk_cas -= dt
 	if blesk_cas <= 0:
 		blesk_cas = randf_range(7.0, 16.0)
+		blesk.emit()
 		var tw := create_tween()
 		for l in mesiac_lucy:
 			var zaklad := l.light_energy

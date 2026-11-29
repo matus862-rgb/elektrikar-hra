@@ -509,6 +509,8 @@ func napatie(a: Dictionary, b: Dictionary) -> int:
 ## Meranie medzi dvoma bodmi; vráti napätie a zapíše overenie.
 func zmeraj(a: Dictionary, b: Dictionary) -> int:
 	var v := napatie(a, b)
+	if h.zv:
+		h.zv.hraj("pip", -8.0, 1.25 if v > 0 else 0.8)
 	if v > 0:
 		if a.has("inn") or b.has("inn"):
 			if not h.tv:
