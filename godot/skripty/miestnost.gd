@@ -163,6 +163,14 @@ func _svetla() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	# odrazy pre kov, sklo a zrkadlá
+	var sonda := ReflectionProbe.new()
+	sonda.size = Vector3(2 * W, H, 6) if kap.get("env") != "garden" else Vector3(30, 8, 30)
+	sonda.position = Vector3(0, H / 2, 0)
+	sonda.box_projection = kap.get("env") != "garden"
+	sonda.update_mode = ReflectionProbe.UPDATE_ALWAYS
+	sonda.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	add_child(sonda)
 	var mesiac := DirectionalLight3D.new()
 	mesiac.light_color = Color.hex(0x8fa8ffff)
 	mesiac.light_energy = float(kap.get("moon", 0.35))
@@ -220,7 +228,8 @@ func _nabytok(f: Array) -> void:
 		"ladder":
 			_rebrik(float(a[0]))
 		_:
-			_zastupca(t, a)
+			if not preload("res://skripty/nabytok.gd").new(self).postav(t, a):
+				_zastupca(t, a)
 
 
 func _dvere(stena: String, a: float) -> void:
