@@ -217,9 +217,13 @@ func _zapojenie() -> void:
 		var st: String = kr.kryt_stav()
 		var p: Dictionary = h.el.tp(id)
 		var zostava := 0
+		var neulozene := 0
+		var r: Dictionary = h.rt.get(id, {})
 		for z in h.el.zily(id):
 			if h.el.odizolovany(id, z["k"].split("#")[0]) and not p.has(z["k"]):
 				zostava += 1
+			if id == "panel" and p.has(z["k"]) and not r.has(z["k"]):
+				neulozene += 1
 		b_odiz.visible = st == "off" and not kr.vsetky_odizolovane()
 		b_kryt.visible = st == "off"
 		if st == "on":
@@ -230,6 +234,8 @@ func _zapojenie() -> void:
 			krok.text = "Odizoluj káble: zlož plášť a obnaž konce žíl."
 		elif zostava > 0:
 			krok.text = "Pretiahni žily na svorky. Zostáva: %d." % zostava
+		elif neulozene > 0:
+			krok.text = "Ulož žily do lišty po krajoch: klikni na oranžovú žilu – vľavo ide do ľavej lišty, vpravo do pravej. Zostáva: %d." % neulozene
 		else:
 			krok.text = "Všetko je zapojené. Nasaď kryt a priskrutkuj ho."
 	obnov.call()

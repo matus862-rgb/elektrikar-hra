@@ -162,9 +162,47 @@ func _farba(f: String) -> Color:
 	return Color.html(E.FARBA_ZILY.get(f, "#888888"))
 
 
+const PAN_VRCH := VYSKA - 56.0   # vrch plášťa odizolovaného kábla v rozvádzači
+const LISTA_DOLE := VYSKA - 78.0
+const LISTA_HORE := 352.0
+
+
 func _zaciatok(z: Dictionary, j: int, n: int) -> Vector2:
 	var kk: String = z["k"].split("#")[0]
-	return Vector2(kabel_x[kk] + (j - (n - 1) / 2.0) * 8, VYSKA - 120)
+	return Vector2(kabel_x[kk] + (j - (n - 1) / 2.0) * 8, PAN_VRCH if id == "panel" else VYSKA - 120)
+
+
+func _rt() -> Dictionary:
+	if not h.rt.has(id):
+		h.rt[id] = {}
+	return h.rt[id]
+
+
+## Body žily: v rozvádzači uložená žila ide dole, do bočnej lišty, hore a k svorke.
+func _body_zily(z: Dictionary, j: int, n: int, poradie: Dictionary) -> PackedVector2Array:
+	var a0 := _zaciatok(z, j, n)
+	var e := _koniec(z, j, n)
+	var body := PackedVector2Array()
+	var r: Dictionary = _rt() if id == "panel" else {}
+	var p: Dictionary = h.el.tp(id)
+	if id == "panel" and p.has(z["k"]) and r.has(z["k"]) and not (tah and tah["k"] == z["k"]):
+		var sd: String = r[z["k"]]
+		var o := float(poradie[sd] % 9) * 4.8 - 19.2
+		poradie[sd] += 1
+		var dx := (32.0 + o) if sd == "L" else (SIRKA - 32.0 + o)
+		var by := LISTA_DOLE + o * 0.5
+		var chy := LISTA_HORE + o * 0.6
+		for b in [a0, Vector2(a0.x, by), Vector2(dx, by), Vector2(dx, chy), Vector2(e.x, chy), e + Vector2(0, 24)]:
+			body.append(b)
+		return body
+	for s in 25:
+		var tt := s / 24.0
+		body.append(a0.bezier_interpolate(a0 + Vector2(0, -120), e + Vector2(0, 140), e + Vector2(0, 24), tt))
+	return body
+
+
+func _volna(z: Dictionary) -> bool:
+	return id == "panel" and h.el.tp(id).has(z["k"]) and not _rt().has(z["k"]) and not (tah and tah["k"] == z["k"])
 
 
 func _koniec(z: Dictionary, j: int, n: int) -> Vector2:
@@ -183,7 +221,7 @@ func _koniec(z: Dictionary, j: int, n: int) -> Vector2:
 			var i := rovnake.find(z["k"])
 			return poz[t] + Vector2((i - (rovnake.size() - 1) / 2.0) * 12, 0)
 	var kk2: String = z["k"].split("#")[0]
-	return Vector2(kabel_x[kk2] + (j - (n - 1) / 2.0) * 30, VYSKA - 205)
+	return Vector2(kabel_x[kk2] + (j - (n - 1) / 2.0) * 30, VYSKA - 150 if id == "panel" else VYSKA - 205)
 
 
 func _zoskup() -> Dictionary:
@@ -240,28 +278,37 @@ func _draw() -> void:
 		else:
 			draw_style_box(_zaobl(Color(0, 0, 0, 0.5), 6), Rect2(P.x - sirka_s / 2 + 12, P.y - 32, sirka_s - 24, 28))
 		draw_style_box(_zaobl(Color(0, 0, 0, 0.2), 6), Rect2(P.x - sirka_s / 2 + 8, P.y + 40, sirka_s - 16, 28))
+	# lišty (žľaby) po krajoch rozvádzača
+	if pan:
+		var lc := Color.hex(0x454a51ff)
+		draw_rect(Rect2(20, LISTA_HORE - 18, 48, VYSKA - LISTA_HORE + 4), lc)
+		draw_rect(Rect2(SIRKA - 68, LISTA_HORE - 18, 48, VYSKA - LISTA_HORE + 4), lc)
+		draw_rect(Rect2(20, LISTA_HORE - 18, SIRKA - 40, 30), lc)
+		draw_rect(Rect2(20, LISTA_DOLE - 14, SIRKA - 40, 30), lc)
+		var yy := LISTA_HORE + 24
+		while yy < VYSKA - 20:
+			draw_rect(Rect2(20, yy, 48, 5), Color.hex(0x2f3338ff))
+			draw_rect(Rect2(SIRKA - 68, yy, 48, 5), Color.hex(0x2f3338ff))
+			yy += 32
 	# káble a žily
+	var poradie := {"L": 0, "R": 0}
 	var g := _zoskup()
 	for kk in g:
 		var x: float = kabel_x[kk]
 		var cs: Array = g[kk]
 		var farba_pl: Color = Color.hex((int(h.IT[cs[0]["kabel"]].get("col", 0xd9d8d0)) << 8) | 0xff)
 		var odiz: bool = h.el.odizolovany(id, kk)
-		var vrch := VYSKA - 120.0 if odiz else VYSKA - 210.0
+		var vrch := (PAN_VRCH if pan else VYSKA - 120.0) if odiz else VYSKA - 210.0
 		draw_style_box(_zaobl(farba_pl, 16), Rect2(x - 30, vrch, 60, VYSKA - vrch + 10))
 		draw_rect(Rect2(x - 22, vrch + 8, 8, VYSKA - vrch - 20), Color(1, 1, 1, 0.12))
 		if not odiz:
 			draw_style_box(_zaobl(farba_pl.darkened(0.25), 16), Rect2(x - 30, vrch, 60, 20))
 		for j in (cs.size() if odiz else 0):
 			var z: Dictionary = cs[j]
-			var a0 := _zaciatok(z, j, cs.size())
 			var e := _koniec(z, j, cs.size())
-			var body := PackedVector2Array()
-			for s in 25:
-				var tt := s / 24.0
-				var c1 := a0 + Vector2(0, -120)
-				var c2 := e + Vector2(0, 140)
-				body.append(a0.bezier_interpolate(c1, c2, e + Vector2(0, 24), tt))
+			var body := _body_zily(z, j, cs.size(), poradie)
+			if _volna(z):
+				draw_polyline(body, Color(1, 0.54, 0, 0.45 if _volna_pod(get_local_mouse_position()) != z["k"] else 0.8), 26, true)
 			var f := _farba(z["farba"])
 			draw_polyline(body, Color(0, 0, 0, 0.45), 13, true)
 			draw_polyline(body, f, 10, true)
@@ -438,8 +485,26 @@ func _zila_pod(m: Vector2):
 	return naj
 
 
+func _volna_pod(m: Vector2):
+	var g := _zoskup()
+	var poradie := {"L": 0, "R": 0}
+	for kk in g:
+		if not h.el.odizolovany(id, kk):
+			continue
+		var cs: Array = g[kk]
+		for j in cs.size():
+			var body := _body_zily(cs[j], j, cs.size(), poradie)
+			if not _volna(cs[j]):
+				continue
+			for b in body:
+				if b.distance_to(m) < 22:
+					return cs[j]["k"]
+	return null
+
+
 func _prirad(k: String, t) -> void:
 	var p: Dictionary = h.el.tp(id)
+	_rt().erase(k)
 	if t == null:
 		p.erase(k)
 	else:
@@ -475,6 +540,15 @@ func _gui_input(e: InputEvent) -> void:
 					h.ui.oznam("Najprv odskrutkuj kryt: klikni na každú skrutku.")
 				return
 			var z = _zila_pod(e.position)
+			var vz = _volna_pod(e.position) if z == null else null
+			if vz != null:
+				_rt()[vz] = "L" if e.position.x < SIRKA / 2 else "R"
+				if h.zv:
+					h.zv.hraj("cvak", -14.0, 1.2)
+				zmena.emit()
+				queue_redraw()
+				accept_event()
+				return
 			if z != null:
 				tah = {"k": z, "pos": e.position, "start": e.position}
 				queue_redraw()
