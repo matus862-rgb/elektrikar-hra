@@ -59,7 +59,8 @@ static func rb_mesh(w: float, h: float, d: float, r: float) -> ArrayMesh:
 			for v in [a0, b1, a1, a0, b0, b1]:
 				st.set_uv(Vector2(v.x + v.z, v.y))
 				st.add_vertex(v)
-	# predná a zadná plocha
+	# predná a zadná plocha – vlastná skupina, aby sa normály nemiešali s hranami
+	st.set_smooth_group(1)
 	for strana in [-1, 1]:
 		var z: float = (hd + b) * strana
 		for i in n:

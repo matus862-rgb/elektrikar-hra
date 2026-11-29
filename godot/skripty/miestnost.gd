@@ -252,14 +252,86 @@ func _process(dt: float) -> void:
 
 # --- rozvádzač a montážne miesta ---------------------------------------------
 
+var panel_paka: MeshInstance3D
+var panel_led: StandardMaterial3D
+
+
 func _rozvadzac(p: Dictionary) -> void:
+	# podľa pôvodnej hry: plastová skriňa, tmavý vnútrajšok, priehľadné dvierka, DIN lišty s ističmi
+	var TV = preload("res://skripty/tvary.gd")
 	var g := na_stenu(p.get("wall", "back"), p.get("a", 0.0), p.get("y", 1.5))
 	g.name = "Rozvadzac"
-	var plech := foto("plast_010", Vector2(1, 1), Color(0.93, 0.93, 0.9))
-	kvader(0.5, 0.72, 0.11, plech, Vector3(0, 0.36, 0.055), g)
-	kvader(0.44, 0.6, 0.01, foto("plast_010", Vector2(1, 1), Color(0.82, 0.83, 0.82)), Vector3(0, 0.36, 0.115), g)
-	kvader(0.3, 0.05, 0.012, mat(0x2a2c30, 0.5), Vector3(0, 0.5, 0.122), g)
+	TV.rb(g, 0.64, 0.84, 0.14, 0.03, TV.plast(0xe3e5e7, 0.42, 0.2), Vector3(0, 0, 0.07))
+	TV.rb(g, 0.58, 0.76, 0.012, 0.02, mat(0x2a2d31, 0.7), Vector3(0, 0, 0.138))
+	var sklo := StandardMaterial3D.new()
+	sklo.albedo_color = Color(0.62, 0.7, 0.76, 0.04)
+	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sklo.roughness = 0.2
+	sklo.metallic_specular = 0.08
+	var dv: MeshInstance3D = TV.rb(g, 0.6, 0.78, 0.008, 0.025, sklo, Vector3(0, 0, 0.2))
+	dv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for y in [0.3, -0.3]:
+		TV.bx(g, Vector3(0.014, 0.07, 0.02), TV.plast(0x9aa0a6), Vector3(-0.315, y, 0.15))
+	TV.bx(g, Vector3(0.02, 0.09, 0.03), TV.plast(0x5f646a), Vector3(0.3, 0, 0.17))
+	var lista = TV.kov(0x9aa2aa, 0.55)
+	TV.bx(g, Vector3(0.5, 0.035, 0.008), lista, Vector3(0, 0.1, 0.148))
+	TV.bx(g, Vector3(0.5, 0.035, 0.008), lista, Vector3(0, -0.17, 0.148))
+	var scM = TV.kov(0x9aa1a8, 0.35)
+	var diera := mat(0x1a1b1d, 0.9)
+	var dk = TV.plast(0x2b2d31, 0.5)
+	var din := func(x: float, y: float, w: float, h: float, z: float, farba: int, napis: String):
+		TV.rb(g, w, h, 0.06, 0.006, TV.plast(0xf4f2ec, 0.45), Vector3(x, y, z))
+		for sy in [h / 2 - 0.012, -h / 2 + 0.012]:
+			TV.cy(g, 0.0085, 0.0085, 0.004, diera, Vector3(x, y + sy, z + 0.031), Vector3(PI / 2, 0, 0), 14)
+			TV.cy(g, 0.0055, 0.0055, 0.004, scM, Vector3(x, y + sy, z + 0.033), Vector3(PI / 2, 0, 0), 10)
+			TV.bx(g, Vector3(0.008, 0.0015, 0.002), diera, Vector3(x, y + sy, z + 0.0355))
+			var c := Label3D.new()
+			c.text = "1" if sy > 0 else "2"
+			c.font_size = 32
+			c.pixel_size = 0.0004
+			c.modulate = Color.hex(0x1b1c1eff)
+			c.position = Vector3(x + 0.02, y + sy, z + 0.0315)
+			g.add_child(c)
+		var l := Label3D.new()
+		l.text = napis
+		l.font_size = 32
+		l.pixel_size = 0.00045
+		l.modulate = Color.hex(0x1b1c1eff)
+		l.position = Vector3(x, y - h * 0.22, z + 0.0315)
+		g.add_child(l)
+		TV.bx(g, Vector3(w * 0.3, 0.004, 0.002), TV.plast(farba), Vector3(x, y - h * 0.22 - 0.011, z + 0.0315))
+		TV.bx(g, Vector3(w * 0.55, 0.05, 0.004), dk, Vector3(x, y + h * 0.04, z + 0.03))
+	for x in [-0.18, -0.1, -0.02, 0.06]:
+		din.call(x, -0.17, 0.07, 0.11, 0.175, 0x2f6fd6, "B16")
+		TV.bx(g, Vector3(0.014, 0.03, 0.02), TV.plast(0x151515), Vector3(x, -0.16, 0.21))
+	din.call(-0.18, 0.1, 0.08, 0.12, 0.18, 0xc8372d, "0/1")
+	panel_paka = TV.bx(g, Vector3(0.026, 0.04, 0.026), mat(0xc8372d, 0.5), Vector3(-0.18, 0.13, 0.22))
+	panel_led = StandardMaterial3D.new()
+	panel_led.albedo_color = Color.hex(0x3bd35aff)
+	panel_led.emission_enabled = true
+	panel_led.emission = Color.hex(0x3bd35aff)
+	panel_led.emission_energy_multiplier = 3.0
+	var sm := SphereMesh.new()
+	sm.radius = 0.018
+	sm.height = 0.036
+	TV.mi(g, sm, panel_led, Vector3(0.21, 0.28, 0.15))
+	# výstražný trojuholník s bleskom
+	var tri := Label3D.new()
+	tri.text = "⚡"
+	tri.font_size = 64
+	tri.pixel_size = 0.0012
+	tri.modulate = Color.hex(0xf1d220ff)
+	tri.position = Vector3(-0.02, 0.28, 0.151)
+	g.add_child(tri)
 	pevny(g)
+
+
+func panel_stav(zap: bool) -> void:
+	if panel_paka:
+		panel_paka.position.y = 0.13 if zap else 0.07
+		var c := Color.hex(0x3bd35aff) if zap else Color.hex(0xff3b30ff)
+		panel_led.albedo_color = c
+		panel_led.emission = c
 
 
 func _znacka(m: Dictionary) -> void:
