@@ -27,6 +27,12 @@ const FOTO := {
 static func koren() -> String:
 	if _koren != "":
 		return _koren
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--balik="):
+			var d := a.trim_prefix("--balik=")
+			if DirAccess.dir_exists_absolute(d):
+				_koren = d
+				return _koren
 	var kandidati := [
 		OS.get_executable_path().get_base_dir().path_join("balik"),
 		ProjectSettings.globalize_path("res://").path_join("balik"),
