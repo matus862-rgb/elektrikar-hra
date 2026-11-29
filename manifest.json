@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.121:\n• oprava: po vypnutí a zapnutí hry sa niekedy načítal starší postup – teraz hra vždy vezme ten novší a pri zatváraní okna ho bezpečne uloží\n• altánok v záhrade má drevený povrch, obrusy na stoloch v sále majú látku",
- "sha256": "a89f8e992b3e3f1724760daa017175396068ed7867ddd73e05a5430d8ecec23a",
- "size": 1378484,
- "version": 1121,
+ "notes": "Verzia 1.122:\n• oprava: sporák, kompresor a iné 3D modely sa po prejdení viacerých kapitol posunuli mimo svojho miesta (napr. kompresor v kap. 11, sporák v kap. 12) – teraz sedia vždy presne\n• radiátory pod oknami sú teraz skutočné liatinové článkové radiátory (3D model)\n• skryté pomocné tvary už nevrhajú tiene na stenu",
+ "sha256": "ce35d7512f2074abfedf3e8b18304b93cd2ed7383a415206b2dba38f8baed1af",
+ "size": 1379234,
+ "version": 1122,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -478,8 +478,8 @@
   },
   {
    "f": "balik/modely/radiator_clankovy.glb",
-   "sha": "e6fd68a02e766fbe0caf44155e1ce1d4ede7486e5a639077580d622737567504",
-   "size": 1235800
+   "sha": "7fda9479d0e0fbf78915a3dfd2cd0f900518af2e7a259ba79d22ee5e9af0bb00",
+   "size": 1235752
   },
   {
    "f": "balik/modely/skrutkovace.glb",
