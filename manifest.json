@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.122:\n• oprava: sporák, kompresor a iné 3D modely sa po prejdení viacerých kapitol posunuli mimo svojho miesta (napr. kompresor v kap. 11, sporák v kap. 12) – teraz sedia vždy presne\n• radiátory pod oknami sú teraz skutočné liatinové článkové radiátory (3D model)\n• skryté pomocné tvary už nevrhajú tiene na stenu",
- "sha256": "ce35d7512f2074abfedf3e8b18304b93cd2ed7383a415206b2dba38f8baed1af",
- "size": 1379234,
- "version": 1122,
+ "notes": "Verzia 1.123:\n• menej sekania: grafika (shadery a textúry) sa pripraví vopred pri načítaní kapitoly, nie až keď sa na predmet prvýkrát pozrieš; ukladanie postupu beží, keď má počítač voľno\n• radiátory pod oknami sú natiahnuté na šírku okna\n• schéma zapojenia v rozvádzači: názvy a popisy sa už neprekrývajú – pri veľa svorkách sa rozložia do dvoch radov",
+ "sha256": "2d86b79c94e46ced69024726ef4c851d465588d3be892f1b5c0ccb4d2f5ca75a",
+ "size": 1381067,
+ "version": 1123,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
