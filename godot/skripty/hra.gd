@@ -5,6 +5,8 @@ const Miestnost := preload("res://skripty/miestnost.gd")
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
+const K := preload("res://skripty/kable.gd")
+const HH := {"switch": 0.044, "sw6": 0.044, "socket": 0.044, "box": 0.05, "ip44": 0.06, "flood": 0.1, "siren": 0.16, "fan": 0.08, "boiler": 0.44, "stove": 0.44, "motor": 0.24}
 
 var kapitoly: Array = []
 var IT: Dictionary
@@ -27,6 +29,10 @@ var namontovane := {}      # id miesta -> uzol
 var klik: Array = []       # [{uzol, druh, ...}]
 var ciel = null
 var zamok := false         # počas animácie/dialógu
+var svorky := {}           # id -> {p, e, wall}
+var kable := {}            # "a|b" -> body trasy
+var caka = null            # prvý koniec ťahaného kábla
+var caka_gula: MeshInstance3D
 
 
 func _ready() -> void:
@@ -71,6 +77,9 @@ func spusti(i: int, s_dialogom := true) -> void:
 	sel = null
 	namontovane = {}
 	klik = []
+	svorky = {}
+	kable = {}
+	caka = null
 	miestnost = Miestnost.new()
 	miestnost.name = "Miestnost"
 	add_child(miestnost)
@@ -80,6 +89,11 @@ func spusti(i: int, s_dialogom := true) -> void:
 		klik.append({"uzol": z, "druh": "miesto", "m": z.get_meta("montaz")})
 	for id in miestnost.kontajnery:
 		klik.append({"uzol": miestnost.kontajnery[id]["g"], "druh": "kont", "id": id})
+	var pd: Dictionary = k["panel"]
+	var pn := K.normala(pd.get("wall", "back"))
+	var pp: Vector3 = Miestnost.wpos(pd)
+	svorky["panel"] = {"p": pp + Vector3(0, 0.42, 0) + pn * 0.06, "e": pp + Vector3(0, 0.43, 0) + pn * 0.035, "wall": pd.get("wall", "back")}
+	klik.append({"uzol": miestnost.get_node("Rozvadzac"), "druh": "svorka", "id": "panel"})
 	if not hrac:
 		hrac = Hrac.new()
 		add_child(hrac)
@@ -152,7 +166,7 @@ func _process(_dt: float) -> void:
 		var u: Node3D = c["uzol"]
 		if not is_instance_valid(u) or not u.is_visible_in_tree():
 			continue
-		var bb := obrys(u).grow(0.12 if c["druh"] in ["miesto", "predmet", "navnada"] else 0.03)
+		var bb := obrys(u).grow(0.12 if c["druh"] in ["miesto", "predmet", "navnada", "svorka"] else 0.03)
 		var bod = bb.intersects_ray(od, smer)
 		if bod != null and od.distance_to(bod) < naj:
 			naj = od.distance_to(bod)
@@ -171,6 +185,13 @@ func _text_vyzvy() -> String:
 		"kont":
 			var c: Dictionary = miestnost.kontajnery[ciel["id"]]
 			return "" if c["otvoreny"] else "F – otvoriť"
+		"svorka":
+			var meno := nazov(ciel["id"])
+			if je_kabel(sel):
+				if caka == ciel["id"]:
+					return "E – zrušiť ťahanie kábla"
+				return ("E – dotiahnuť kábel sem: " if caka != null else "E – začať ťahať kábel z: ") + meno
+			return meno
 		"miesto":
 			var m: Dictionary = ciel["m"]
 			if sel == m["acc"]:
@@ -191,6 +212,87 @@ func pouzi() -> void:
 			_otvor(miestnost.kontajnery[ciel["id"]])
 		"miesto":
 			_montuj(ciel["m"])
+		"svorka":
+			_svorka(ciel["id"])
+
+
+func je_kabel(t) -> bool:
+	return t != null and IT.get(t, {}).get("cable", 0) == 1
+
+
+func nazov(id: String) -> String:
+	if id == "panel":
+		return "Rozvádzač"
+	for m in k.get("mounts", []):
+		if m["id"] == id:
+			return m.get("n", id)
+	return id
+
+
+func kabel_hlaska(t: String) -> String:
+	match t:
+		"c25":
+			return "Na zásuvky a bojler je 1,5 mm² málo, kábel by sa prehrieval. Treba 3×2,5."
+		"c525":
+			return "Trojfázový spotrebič potrebuje päť žíl: kábel 5×2,5."
+		"c15o":
+			return "Na vypínač ťahaj kábel CYKY-O 3×1,5. Potrebuješ hnedú a čiernu žilu, ochranný vodič vypínač nemá."
+	return "Na svetlo patrí kábel CYKY 3×1,5 s ochranným vodičom."
+
+
+func _svorka(id: String) -> void:
+	if not je_kabel(sel):
+		ui.oznam("%s. Najprv sem natiahni kábel: vyber ho v inventári." % nazov(id))
+		return
+	if caka == null:
+		caka = id
+		caka_gula = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.12
+		caka_gula.mesh = sm
+		var gm := StandardMaterial3D.new()
+		gm.albedo_color = Color.hex(0xf1d220ff)
+		gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		caka_gula.material_override = gm
+		miestnost.add_child(caka_gula)
+		caka_gula.global_position = svorky[id]["p"]
+		return
+	var a: String = caka
+	caka = null
+	if is_instance_valid(caka_gula):
+		caka_gula.queue_free()
+	if a == id:
+		return
+	var w = null
+	for x in k.get("wires", []):
+		if (x[0] == a and x[1] == id) or (x[0] == id and x[1] == a):
+			w = x
+	if w == null:
+		ui.oznam("Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách." % [nazov(a), nazov(id)], 3.6)
+		return
+	var kluc: String = w[0] + "|" + w[1]
+	if kable.has(kluc):
+		ui.oznam("Tento kábel je už natiahnutý.")
+		return
+	if w[2] != sel:
+		ui.oznam(kabel_hlaska(w[2]), 4.0)
+		return
+	var body := K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024)
+	var dl := K.dlzka(body)
+	if metre.get(sel, 0.0) < dl:
+		ui.oznam("Kábla je málo. Hľadaj ďalší kotúč.")
+		return
+	metre[sel] -= dl
+	kable[kluc] = body
+	var t := K.trubica(body, Z_farba(IT[sel].get("col", 0xd9d8d0)))
+	miestnost.add_child(t)
+	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
+	ui.obnov()
+
+
+static func Z_farba(c: int) -> Color:
+	return Color.hex((c << 8) | 0xff)
 
 
 func _zober(c: Dictionary) -> void:
@@ -275,6 +377,12 @@ func _montuj(m: Dictionary) -> void:
 	var tw := create_tween()
 	tw.tween_property(d, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	namontovane[m["id"]] = d
+	var nn := K.normala(m["wall"])
+	var wp: Vector3 = Miestnost.wpos(m)
+	svorky[m["id"]] = {"p": wp + nn * 0.04, "wall": m["wall"]}
+	if m["wall"] != "ceil":
+		svorky[m["id"]]["e"] = wp + nn * 0.016 + Vector3(0, HH.get(acc, 0.0), 0)
+	klik.append({"uzol": d, "druh": "svorka", "id": m["id"]})
 	ui.oznam("Namontované: %s." % IT[acc]["n"])
 	ui.obnov()
 	await tw.finished
@@ -336,6 +444,12 @@ func _testovacie_kroky() -> void:
 				sel = c["m"]["acc"]
 				if inv.get(sel, 0) > 0:
 					await _montuj(c["m"])
+		for w in k.get("wires", []):
+			sel = w[2]
+			if svorky.has(w[0]) and svorky.has(w[1]):
+				_svorka(w[0])
+				_svorka(w[1])
+		print("TEST kable=", kable.keys(), " metre=", metre)
 		print("TEST inv=", inv, " namontovane=", namontovane.keys(), " potrebne=", potrebne(), " ziskane=", ziskane)
 	if argy.has("pozicia"):
 		var c: Array = Array(argy["pozicia"].split(",")).map(func(x): return float(x))
