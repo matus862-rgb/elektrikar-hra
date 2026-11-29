@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(cs)
 	kamera = Camera3D.new()
 	kamera.position.y = VYSKA_OCI
-	kamera.fov = 70
+	kamera.fov = 55
 	kamera.near = 0.03
 	add_child(kamera)
 	celovka = SpotLight3D.new()
@@ -44,7 +44,7 @@ func _ready() -> void:
 	ruky = preload("res://skripty/ruky.gd").new()
 	ruky.hrac = self
 	kamera.add_child(ruky)
-	ruky.visible = false  # ruky sa ešte prerábajú
+
 	_vstupy()
 
 

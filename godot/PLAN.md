@@ -44,12 +44,16 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Skúšačka a meranie, bezpečnosť (rana prúdom, overenie 0 V), vypadnutie ističa pri chybe
 - [x] Zapnutie obvodu, vypínač, svetlo, záverečný dialóg – kapitola 1 sa dá celá dohrať
 - [x] Fotografické textúry nábytku, regál a krabice ako modely
-- [ ] Ruky v rukaviciach a predmet v ruke
+- [x] Ruky v rukaviciach ako v pôvodnej hre (rukáv s reflexným pásom, článkované prsty, úchop), nikdy neprechádzajú stenou
+- [x] Zaoblené a sústružené tvary, plasty a kovy ako v pôvodnej hre; detailné zariadenia (krabica, vypínač, zásuvka, svietidlo, LED panel, ventilátor)
+- [x] Moderné svetlo: AgX, nepriame svetlo, odrazy, objemová hmla, mesačné lúče, blesky; zorný uhol 55° ako v pôvodnej hre
 - [x] Osadzovanie nových ističov a chráničov na DIN lištu, hrebeň L1/L2/L3, N chrániča
 - [x] Všetkých 12 kapitol sa dá dohrať (overené automatickým riešením)
 - [x] Nábytok všetkých kapitol (kuchyňa, garáž, pivnica, záhrada, sála, kúpeľňa, dielňa, škola, stajňa, škôlka) s fotografickými textúrami a modelmi
 - [x] Odrazy (zrkadlo, kov, sklo)
-- [ ] Ruky v rukaviciach a predmet v ruke
+- [x] Ruky v rukaviciach ako v pôvodnej hre (rukáv s reflexným pásom, článkované prsty, úchop), nikdy neprechádzajú stenou
+- [x] Zaoblené a sústružené tvary, plasty a kovy ako v pôvodnej hre; detailné zariadenia (krabica, vypínač, zásuvka, svietidlo, LED panel, ventilátor)
+- [x] Moderné svetlo: AgX, nepriame svetlo, odrazy, objemová hmla, mesačné lúče, blesky; zorný uhol 55° ako v pôvodnej hre
 - [ ] Krajšie zariadenia (krabica, svietidlo, bojler, sporák, motor, siréna …) a rozvádzač s ističmi v 3D
 - [ ] Ukladanie hry, nastavenia grafiky, výber hrdinu
 - [ ] Zvuky, búrka, hra s kamarátom, licencie a aktualizácie, Windows .exe
