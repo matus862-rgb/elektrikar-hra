@@ -55,5 +55,7 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Zaoblené a sústružené tvary, plasty a kovy ako v pôvodnej hre; detailné zariadenia (krabica, vypínač, zásuvka, svietidlo, LED panel, ventilátor)
 - [x] Moderné svetlo: AgX, nepriame svetlo, odrazy, objemová hmla, mesačné lúče, blesky; zorný uhol 55° ako v pôvodnej hre
 - [ ] Krajšie zariadenia (krabica, svietidlo, bojler, sporák, motor, siréna …) a rozvádzač s ističmi v 3D
-- [ ] Ukladanie hry, nastavenia grafiky, výber hrdinu
+- [x] Ukladanie: postup kapitol, rozohraná kapitola (predmety, montáž, káble, žily, ističe, merania, poloha), Pokračovať v menu, zamknuté kapitoly
+- [x] Nastavenia grafiky (nízka, stredná, vysoká, ultra)
+- [ ] Výber hrdinu, krajšie hlavné menu
 - [ ] Zvuky, búrka, hra s kamarátom, licencie a aktualizácie, Windows .exe

@@ -80,19 +80,57 @@ func ukaz_menu(kapitoly: Array) -> void:
 	var t := _label("Elektrikár", 66)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_stlpec.add_child(t)
-	var st := _label("Noc v Lipovci · nová verzia vo vývoji", 18, ZLTA)
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	menu_stlpec.add_child(st)
+	var podt := _label("Noc v Lipovci · nová verzia vo vývoji", 18, ZLTA)
+	podt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_stlpec.add_child(podt)
 	var medzera := Control.new()
 	medzera.custom_minimum_size.y = 12
 	menu_stlpec.add_child(medzera)
+	var odomk: int = hra.citaj_postup("odomknute", 0)
+	var posl: int = hra.citaj_postup("posledna", -1)
+	var st = hra.nacitaj_stav()
+	var hlavne := func(text: String, pod: String, f: Callable, zvyrazni := false):
+		var bt := Button.new()
+		bt.text = text + ("\n" + pod if pod != "" else "")
+		bt.custom_minimum_size.y = 58 if pod != "" else 44
+		bt.add_theme_font_size_override("font_size", 20)
+		if zvyrazni:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = ZLTA
+			sb.set_corner_radius_all(10)
+			bt.add_theme_stylebox_override("normal", sb)
+			var sb2 := sb.duplicate()
+			sb2.bg_color = ZLTA.lightened(0.15)
+			bt.add_theme_stylebox_override("hover", sb2)
+			bt.add_theme_color_override("font_color", Color.BLACK)
+			bt.add_theme_color_override("font_hover_color", Color.BLACK)
+		bt.pressed.connect(f)
+		menu_stlpec.add_child(bt)
+	if st != null and int(st["i"]) < kapitoly.size():
+		var ci := int(st["i"])
+		hlavne.call("Pokračovať", "Kapitola %d · %s · rozohraná" % [ci + 1, kapitoly[ci]["short"]], func(): hra.spusti(ci, false, hra.nacitaj_stav()), true)
+	elif posl >= 0 and posl < kapitoly.size():
+		hlavne.call("Pokračovať", "Kapitola %d · %s" % [posl + 1, kapitoly[posl]["short"]], func(): hra.spusti(posl), true)
+	hlavne.call("Nová hra", "Začneš od prvej kapitoly" if odomk > 0 else "Búrka, tma a dvanásť zákaziek v Lipovci", func():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(hra.SUBOR_STAV))
+		hra.spusti(0), st == null and posl < 0)
+	var nad := _label("Kapitoly", 17, Color(1, 1, 1, 0.6))
+	nad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	menu_stlpec.add_child(nad)
+	var mriezka := GridContainer.new()
+	mriezka.columns = 2
+	mriezka.add_theme_constant_override("h_separation", 6)
+	mriezka.add_theme_constant_override("v_separation", 6)
+	menu_stlpec.add_child(mriezka)
 	for i in kapitoly.size():
 		var b := Button.new()
-		b.text = "Kapitola %d · %s" % [i + 1, kapitoly[i]["short"]]
-		b.custom_minimum_size.y = 40
-		b.add_theme_font_size_override("font_size", 18)
+		var otvorena: bool = i <= odomk
+		b.text = ("%d · %s" % [i + 1, kapitoly[i]["short"]]) if otvorena else ("🔒 %d · %s" % [i + 1, kapitoly[i]["short"]])
+		b.disabled = not otvorena
+		b.custom_minimum_size = Vector2(275, 36)
+		b.add_theme_font_size_override("font_size", 16)
 		b.pressed.connect(func(): hra.spusti(i))
-		menu_stlpec.add_child(b)
+		mriezka.add_child(b)
 	var gr := HBoxContainer.new()
 	gr.alignment = BoxContainer.ALIGNMENT_CENTER
 	gr.add_child(_label("Grafika:  ", 17, Color(1, 1, 1, 0.7)))
