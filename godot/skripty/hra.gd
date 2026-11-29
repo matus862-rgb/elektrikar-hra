@@ -378,6 +378,7 @@ func prepni_istic(id: String) -> void:
 			ui.oznam("%s na pozícii %d zapnutý." % [lab, m["slot"] + 1])
 		else:
 			ui.oznam("%s na pozícii %d vypnutý. Teraz over skúšačkou, že je bez napätia." % [lab, m["slot"] + 1], 4.2)
+	miestnost.panel_stav(hlavny)
 	var r: String = el.vyhodnot()
 	if r == "fin":
 		ui.obr.zavri()
