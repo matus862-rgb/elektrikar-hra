@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.128:\n• kufrík s náradím (kapitola 1 a ďalšie) má nový povrch: lakovaný plech s fotografickou textúrou, odretinami, škrabancami a oprýskanou farbou – už nepôsobí ako priesvitný plast\n• Pokračovať otvorí naposledy hranú kapitolu, Hra s kamarátom je v menu hneď po spustení",
- "sha256": "de5490b121e5c3f121c296af96c1a5ba5c3f2f3357a1f6c49f68310e6d10c890",
- "size": 1407159,
- "version": 1128,
+ "notes": "Verzia 1.129:\n• skúšačka v rukách: hlavnú časť držíš v pravej ruke s displejom k sebe, druhý hrot v ľavej a medzi nimi vedie kábel\n• skúšačka má fotografickú textúru žltého plastu, gumené rukoväte, čitateľnejší displej a potlač 12–1000 V\n• kufrík s náradím má textúru lakovaného plechu",
+ "sha256": "ba0fefa6ee14dc50d551a17dce52cf57b9b142e6f34fde1f7d68072f9544130a",
+ "size": 1410090,
+ "version": 1129,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -340,6 +340,21 @@
    "f": "balik/materialy/rustic_stone_wall_02_nor.jpg",
    "sha": "1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2",
    "size": 4582694
+  },
+  {
+   "f": "balik/materialy/tester_body_arm.jpg",
+   "sha": "8c3994a6af112596bec0a7100c39d88ab85a9dbb58ba30e2bb125e82899ebc5f",
+   "size": 25485
+  },
+  {
+   "f": "balik/materialy/tester_body_diff.jpg",
+   "sha": "54dc00f1cb3ef97691a28fba495eb87497e2b4f4b13f9fb2ead602be3dfd4545",
+   "size": 41552
+  },
+  {
+   "f": "balik/materialy/tester_body_nor.jpg",
+   "sha": "22797adc19f7fa7b4878cd56e8c817c60a87be2108045a571888a0419f2fd60a",
+   "size": 136181
   },
   {
    "f": "balik/materialy/tiled_floor_001_arm.jpg",
