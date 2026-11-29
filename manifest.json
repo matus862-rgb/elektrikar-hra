@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.118:\n• nové 3D modely z Blendera: zásuvky a vypínače (štvorcová séria), kompresor\n• liatinový radiátor pod oknom v sále\n• na pracovnom stole v dielni vŕtačka a kufrík s náradím",
- "sha256": "53a4929624d0d9efb30361b45c708118b62a57dba8c31e3a1a4ddf9162dc9595",
- "size": 1375061,
- "version": 1118,
+ "notes": "Verzia 1.119:\n• skutočná chladnička v kuchyniach a práčka v kúpeľni (3D modely)\n• na pracovnom stole v dielni kliešťový multimeter, kliešte a sada skrutkovačov",
+ "sha256": "2acec12295ee277b9c29b69903fb5284f129ef48e0117a0eda0dbd4cc922e853",
+ "size": 1375667,
+ "version": 1119,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -427,9 +427,19 @@
    "size": 6686740
   },
   {
+   "f": "balik/modely/chladnicka.glb",
+   "sha": "dd94291481faa9705a0771d861da58cb3d1b20c6fabc8f0fc5d617aa3ffa8eaa",
+   "size": 485328
+  },
+  {
    "f": "balik/modely/electric_stove.glb",
    "sha": "d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8",
    "size": 7768868
+  },
+  {
+   "f": "balik/modely/klieste.glb",
+   "sha": "71da1464f77f5ca91fd15e39e53059573532e46adbc4c7b5ab2dfccba9061b09",
+   "size": 341408
   },
   {
    "f": "balik/modely/kompresor.glb",
@@ -440,6 +450,11 @@
    "f": "balik/modely/kufrik_naradie.glb",
    "sha": "310172c8c8b1e00cd41c1e9e3b69ed16856501cf0f991bac0487906b2d8a4f9a",
    "size": 891808
+  },
+  {
+   "f": "balik/modely/multimeter.glb",
+   "sha": "7c1fb39801dfb434b31154a7c6f05793de5203bc71eb0d9ce1623d4301254d71",
+   "size": 1187236
   },
   {
    "f": "balik/modely/old_tyre.glb",
@@ -457,9 +472,19 @@
    "size": 4874508
   },
   {
+   "f": "balik/modely/pracka.glb",
+   "sha": "00fa7548eee81fc7bf1b13a4cc3b934e813dfd638a37c8bef54b27244fe6bf06",
+   "size": 845048
+  },
+  {
    "f": "balik/modely/radiator_clankovy.glb",
    "sha": "e6fd68a02e766fbe0caf44155e1ce1d4ede7486e5a639077580d622737567504",
    "size": 1235800
+  },
+  {
+   "f": "balik/modely/skrutkovace.glb",
+   "sha": "a6ea7ef28917fd7c91d7b48f191d9fe574be794a707367e9acd5a393a729fd8d",
+   "size": 426080
   },
   {
    "f": "balik/modely/steel_frame_shelves_02.glb",
