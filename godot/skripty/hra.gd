@@ -17,6 +17,7 @@ var hrdina := {"zena": true, "meno": "Ela"}
 
 var miestnost
 var zv  # zvuky
+var siet  # hra s kamarátom
 var menu_kamera: Camera3D
 var _menu_cas := 0.0
 var hrac
@@ -76,10 +77,32 @@ func _ready() -> void:
 	PROLOG = tx["PROLOG"]
 	zv = preload("res://skripty/zvuky.gd").new()
 	add_child(zv)
+	siet = preload("res://skripty/siet.gd").new()
+	siet.hra = self
+	add_child(siet)
 	ui = UI.new()
 	ui.hra = self
 	add_child(ui)
-	if argy.has("kapitola"):
+	if argy.has("mpserver"):
+		siet.SERVER = argy["mpserver"]
+		siet.WS = "ws"
+		siet.HTTP = "http"
+	if argy.has("mphost"):
+		siet.zaloz(int(argy["mphost"]) - 1, "TEST1")
+		while siet.druhy < 2:
+			await get_tree().process_frame
+		await get_tree().create_timer(2.0).timeout
+		argy["kapitola"] = argy["mphost"]
+		_ulozit = false
+		await _testovacie_kroky()
+	elif argy.has("mpguest"):
+		await get_tree().create_timer(1.0).timeout
+		siet.pripoj("TEST1")
+		await get_tree().create_timer(float(argy["mpguest"])).timeout
+		argy["kapitola"] = "1"
+		print("TEST HOST->HOSŤ inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " svieti=", svieti, " hotovo=", hotovo)
+		await _testovacie_kroky()
+	elif argy.has("kapitola"):
 		await spusti(int(argy["kapitola"]) - 1, false)
 		await _testovacie_kroky()
 	else:
@@ -854,27 +877,34 @@ func zapis_postup(kluc: String, hodnota) -> void:
 
 ## Uloženie sa zlúči do jedného zápisu na konci snímky.
 func uloz() -> void:
-	if _ulozit or argy.has("kapitola"):
+	if _ulozit or (argy.has("kapitola") and not (siet and siet.zapnute())):
 		return
 	_ulozit = true
 	call_deferred("_zapis_stav")
 
 
-func _zapis_stav() -> void:
-	_ulozit = false
-	if miestnost == null or hotovo:
-		return
+func stav_slovnik() -> Dictionary:
 	var otv: Array = []
 	for id in miestnost.kontajnery:
 		if miestnost.kontajnery[id]["otvoreny"]:
 			otv.append(id)
-	var st := {
+	return {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
 		"kable": kable.keys(), "tp": tp, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
 	}
+
+
+func _zapis_stav() -> void:
+	_ulozit = false
+	if miestnost == null or k.is_empty() or (hotovo and not siet.zapnute()):
+		return
+	var st := stav_slovnik()
+	if siet and siet.zapnute():
+		siet.posli_stav(st)
+		return  # v hre s kamarátom sa rozohraná kapitola neukladá
 	var f := FileAccess.open(SUBOR_STAV, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(st))
@@ -888,14 +918,22 @@ func nacitaj_stav():
 
 
 func _obnov_stav(st: Dictionary) -> void:
-	# zobraté predmety zmiznú, otvorené kontajnery ostanú otvorené
+	zluc_stav(st)
+	var p: Array = st.get("poz", [0, 1.8, 0])
+	hrac.umiestni(Vector3(p[0], 0, p[1]), p[2])
+
+
+## Zlúči uložený alebo prijatý stav do práve postavenej kapitoly (bez jej prestavby).
+func zluc_stav(st: Dictionary) -> void:
+	var zob: Array = st["zobrate"].map(func(x): return int(x))
 	for c in klik.duplicate():
-		if c["druh"] == "predmet" and int(c["uzol"].get_meta("info")["idx"]) in st["zobrate"].map(func(x): return int(x)):
+		if c["druh"] == "predmet" and int(c["uzol"].get_meta("info")["idx"]) in zob:
 			klik.erase(c)
 			c["uzol"].queue_free()
-	zobrate = st["zobrate"].map(func(x): return int(x))
 	for id in st["otvorene"]:
 		var c: Dictionary = miestnost.kontajnery[id]
+		if c["otvoreny"]:
+			continue
 		c["otvoreny"] = true
 		match c["druh"]:
 			"crate":
@@ -907,12 +945,23 @@ func _obnov_stav(st: Dictionary) -> void:
 		var o = c["predmet"]
 		if o and is_instance_valid(o):
 			var info: Dictionary = o.get_meta("info")
-			if int(info["idx"]) in zobrate:
+			if int(info["idx"]) in zob:
 				o.queue_free()
 				c["predmet"] = null
 			else:
 				o.visible = true
 				klik.append({"uzol": o, "druh": "predmet", "t": info["t"], "extra": info.get("extra")})
+	for c in miestnost.kontajnery.values():
+		var o = c["predmet"]
+		if o and is_instance_valid(o) and int(o.get_meta("info")["idx"]) in zob:
+			for x in klik.duplicate():
+				if x["uzol"] == o:
+					klik.erase(x)
+			o.queue_free()
+			c["predmet"] = null
+	for x in zob:
+		if not x in zobrate:
+			zobrate.append(x)
 	inv = {}
 	for x in st["inv"]:
 		inv[x] = int(st["inv"][x])
@@ -920,15 +969,19 @@ func _obnov_stav(st: Dictionary) -> void:
 	ziskane = {}
 	for x in st["ziskane"]:
 		ziskane[x] = int(st["ziskane"][x])
-	sel = st["sel"]
+	if sel != null and not inv.has(sel):
+		sel = null
+	if sel == null and st.get("sel") != null and inv.has(st["sel"]) and not siet.zapnute():
+		sel = st["sel"]
 	for m in k["mounts"]:
-		if m["id"] in st["namontovane"]:
+		if m["id"] in st["namontovane"] and not namontovane.has(m["id"]):
 			for c in klik.duplicate():
 				if c["druh"] == "miesto" and c["m"]["id"] == m["id"]:
 					klik.erase(c)
 					_osad(m, c["uzol"])
-	var poradie: Array = st["kable"]
-	for kl in poradie:
+	for kl in st["kable"]:
+		if kable.has(kl):
+			continue
 		var w = null
 		for x in k["wires"]:
 			if x[0] + "|" + x[1] == kl:
@@ -950,8 +1003,10 @@ func _obnov_stav(st: Dictionary) -> void:
 	svieti = st["svieti"]
 	miestnost.panel_stav(hlavny)
 	_aktualizuj_svetla()
-	var p: Array = st.get("poz", [0, 1.8, 0])
-	hrac.umiestni(Vector3(p[0], 0, p[1]), p[2])
+	ui.obnov()
+	if ui.obr.visible:
+		ui.obr.prekresli()
+	_skontroluj_koniec()
 
 
 func _notification(what: int) -> void:

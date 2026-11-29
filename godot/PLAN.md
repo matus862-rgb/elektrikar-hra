@@ -59,4 +59,5 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Nastavenia grafiky (nízka, stredná, vysoká, ultra)
 - [x] Výber hrdinu (Ela / Erik, vlastné meno), hlavné menu s 3D miestnosťou v pozadí, písmo Barlow ako v pôvodnej hre
 - [x] Zvuky: dážď, hrom pri bleskoch, kroky, cvaknutie vypínača a ističa, vypadnutie, rana prúdom, skúšačka, montáž, kábel, otváranie
-- [ ] Hra s kamarátom, licencie a aktualizácie, Windows .exe
+- [x] Hra s kamarátom: rovnaký server, zoznam hier, kód, postava kamaráta s menom a predmetom v ruke, zdieľaný postup (overené dvomi hrami naraz)
+- [ ] Licencie a aktualizácie, Windows .exe (potrebný pripojený počítač)
