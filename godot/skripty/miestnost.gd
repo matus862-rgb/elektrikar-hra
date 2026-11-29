@@ -12,6 +12,7 @@ var kap: Dictionary
 var pevne: Array[AABB] = []   # prekážky pre hráča
 var znacky: Array[Node3D] = []
 var kontajnery := {}
+var radiatory: Array[Node3D] = []
 
 
 func postav(k: Dictionary) -> void:
@@ -25,6 +26,7 @@ func postav(k: Dictionary) -> void:
 		_znacka(m)
 	for c in kap.get("cont", []):
 		_kontajner(c)
+	_uprac_radiatory()
 	_kolizie()
 
 
@@ -378,55 +380,100 @@ func _nabytok(f: Array) -> void:
 
 
 func _dvere(stena: String, a: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g := na_stenu(stena, a, 0)
 	var drevo := foto("oak_veneer_01", Vector2(1, 2), Color(0.85, 0.72, 0.6))
-	var ram := foto("plast_010", Vector2(1, 1), Color(0.95, 0.94, 0.9))
-	kvader(0.9, 2.02, 0.045, drevo, Vector3(0, 1.01, 0.022), g)
+	if drevo is StandardMaterial3D:
+		drevo = drevo.duplicate()
+		drevo.uv1_triplanar = true
+		drevo.uv1_scale = Vector3(1.4, 1.4, 1.4)
+	var ram = TV.plast(0xe9e6df, 0.4)
+	TV.rb(g, 0.9, 2.02, 0.045, 0.008, drevo, Vector3(0, 1.01, 0.022))
 	for yh in [[1.48, 0.72], [0.5, 0.72]]:
 		for x in [-0.2, 0.2]:
-			kvader(0.32, yh[1], 0.016, drevo, Vector3(x, yh[0], 0.05), g)
-	kvader(1.02, 0.07, 0.07, ram, Vector3(0, 2.055, 0.035), g)
-	kvader(0.06, 2.09, 0.07, ram, Vector3(-0.48, 1.045, 0.035), g)
-	kvader(0.06, 2.09, 0.07, ram, Vector3(0.48, 1.045, 0.035), g)
-	var kov := foto("metal_009", Vector2(0.3, 0.3), Color(0.9, 0.92, 0.95), true)
-	kvader(0.04, 0.2, 0.012, kov, Vector3(0.36, 1.0, 0.052), g)
-	kvader(0.13, 0.02, 0.022, kov, Vector3(0.3, 1.04, 0.075), g)
+			TV.rb(g, 0.32, yh[1], 0.016, 0.006, drevo, Vector3(x, yh[0], 0.05))
+	TV.rb(g, 1.02, 0.07, 0.07, 0.01, ram, Vector3(0, 2.055, 0.035))
+	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(-0.48, 1.045, 0.035))
+	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(0.48, 1.045, 0.035))
+	var kov = TV.kov(0xc9ced3, 0.22)
+	TV.rb(g, 0.04, 0.2, 0.012, 0.006, kov, Vector3(0.36, 1.0, 0.052))
+	TV.rb(g, 0.13, 0.02, 0.022, 0.008, kov, Vector3(0.3, 1.04, 0.075))
+	TV.cy(g, 0.009, 0.009, 0.03, kov, Vector3(0.36, 1.04, 0.062), Vector3(PI / 2, 0, 0), 10)
+	for y in [0.25, 1.75]:
+		TV.cy(g, 0.009, 0.009, 0.1, kov, Vector3(-0.445, y, 0.05), Vector3.ZERO, 10)
 
 
 func _okno(a: float, y: float, stena: String) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var zahrada: bool = kap.get("env") == "garden"
 	var g := na_stenu(stena, a, y)
 	g.translate_object_local(Vector3(0, 0, 0.01))
+	var ram = TV.plast(0xf2f0ea, 0.35)
+	# pohľad von: nočná obloha s dedinou
 	var vyhlad := StandardMaterial3D.new()
-	vyhlad.albedo_color = Color.hex(0x1a2232ff)
 	vyhlad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vyhlad.albedo_color = Color.hex(0x2e241cff) if zahrada else Color.hex(0xb8c4dcff)
 	var nebo := Z.textura("materialy/nocna_obloha.jpg")
-	if nebo:
+	if nebo and not zahrada:
 		vyhlad.albedo_texture = nebo
-		vyhlad.albedo_color = Color(0.8, 0.85, 1.0)
-	var v := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 0.8)
-	v.mesh = q
-	v.material_override = vyhlad
-	v.position = Vector3(0, 0, 0.003)
-	g.add_child(v)
+	TV.mi(g, q, vyhlad, Vector3(0, 0, 0.003)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sklo := StandardMaterial3D.new()
 	sklo.albedo_color = Color(0.13, 0.19, 0.28, 0.28)
 	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sklo.roughness = 0.03
-	sklo.metallic_specular = 1.0
-	var s := MeshInstance3D.new()
-	s.mesh = q
-	s.material_override = sklo
-	s.position = Vector3(0, 0, 0.02)
-	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	g.add_child(s)
-	var ram := foto("plast_010", Vector2(1, 1), Color(0.97, 0.96, 0.93))
+	sklo.emission_enabled = true
+	sklo.emission = Color.hex(0x1a2a50ff) * 0.25
+	TV.mi(g, q, sklo, Vector3(0, 0, 0.02)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for r in [[1.12, 0.07, 0, 0.435], [1.12, 0.07, 0, -0.435], [0.07, 0.94, -0.525, 0], [0.07, 0.94, 0.525, 0], [0.05, 0.82, 0, 0]]:
-		kvader(r[0], r[1], 0.07, ram, Vector3(r[2], r[3], 0.03), g)
-	kvader(1.24, 0.035, 0.2, mat(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09), g)
+		TV.rb(g, r[0], r[1], 0.07, 0.01, ram, Vector3(r[2], r[3], 0.03))
+	for sx in [-0.25, 0.25]:
+		TV.bx(g, Vector3(0.012, 0.07, 0.016), TV.kov(0xd8dde2, 0.2), Vector3(sx + (0.2 if sx < 0 else -0.2), 0, 0.07))
+	TV.rb(g, 1.24, 0.035, 0.2, 0.01, TV.plast(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09))
+	if not zahrada:
+		# závesy z látky s vlnami a tyč
+		var lat := foto("fabric_086", Vector2(0.6, 2.0), Color.hex(0x8a6a5aff))
+		if lat is StandardMaterial3D:
+			lat = lat.duplicate()
+			lat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		for s0 in [-1, 1]:
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(0.3, 1.32)
+			pm.subdivide_width = 24
+			pm.orientation = PlaneMesh.FACE_Z
+			var st := SurfaceTool.new()
+			st.create_from(pm, 0)
+			var arr := st.commit_to_arrays()
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			for i in v.size():
+				v[i].z = sin(v[i].x * 38.0) * 0.025
+			arr[Mesh.ARRAY_VERTEX] = v
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var st2 := SurfaceTool.new()
+			st2.create_from(am, 0)
+			st2.generate_normals()
+			st2.generate_tangents()
+			TV.mi(g, st2.commit(), lat, Vector3(s0 * 0.83, -0.06, 0.06))
+		var tyc = TV.kov(0x8a8f95, 0.3)
+		TV.cy(g, 0.012, 0.012, 2.0, tyc, Vector3(0, 0.6, 0.07), Vector3(0, 0, PI / 2), 10)
+		for s0 in [-1, 1]:
+			var gm := SphereMesh.new()
+			gm.radius = 0.022
+			gm.height = 0.044
+			TV.mi(g, gm, tyc, Vector3(s0 * 1.0, 0.6, 0.07))
+		# radiátor pod oknom
+		if y > 1.25:
+			var rg := Node3D.new()
+			rg.position = Vector3(0, -(y - 0.4) + 0.2 + 0.27, 0.04)
+			g.add_child(rg)
+			radiatory.append(rg)
+			if not model_do("radiator_clankovy", rg, Vector3(0.9, 0.62, 0.1), Vector3(0, -0.31, 0), true):
+				for kk in 12:
+					TV.rb(rg, 0.06, 0.6, 0.08, 0.02, TV.plast(0xf2f0ea, 0.4), Vector3(-0.36 + kk * 0.066, 0, 0))
 	# mesačné svetlo cez okno – lúč v hmle
-	if kap.get("env") != "garden":
+	if not zahrada:
 		var lucn := SpotLight3D.new()
 		lucn.light_color = Color(0.62, 0.72, 1.0)
 		lucn.light_energy = 1.6 * float(kap.get("moon", 0.35)) / 0.35
@@ -538,6 +585,41 @@ func _prisposob(n: Node3D, velkost: Vector3, pos: Vector3, natiahni := false) ->
 		sk = Vector3(velkost.x / max(bb.size.x, 0.001), velkost.y / max(bb.size.y, 0.001), velkost.z / max(bb.size.z, 0.001))
 	n.scale = sk
 	n.position = pos - Vector3(bb.get_center().x * sk.x, bb.position.y * sk.y, bb.get_center().z * sk.z)
+
+
+## Radiátor pod oknom nesmie zasahovať do nábytku – posunie sa vedľa, inak sa skryje.
+func _uprac_radiatory() -> void:
+	for rg in radiatory:
+		var ok := false
+		for dx in [0.0, -0.7, 0.7, -1.2, 1.2]:
+			rg.position.x = dx
+			var bb := AABB()
+			var prvy := true
+			for mi in rg.find_children("*", "MeshInstance3D", true, false):
+				var b: AABB = mi.global_transform * mi.get_aabb()
+				bb = b if prvy else bb.merge(b)
+				prvy = false
+			if prvy:
+				ok = true
+				break
+			var koliduje := false
+			for p in pevne:
+				if p.grow(-0.01).intersects(bb):
+					koliduje = true
+					break
+			for c in kontajnery.values():
+				var cb := AABB()
+				var pr := true
+				for mi in (c["g"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+					var b2: AABB = mi.global_transform * mi.get_aabb()
+					cb = b2 if pr else cb.merge(b2)
+					pr = false
+				if not pr and cb.intersects(bb):
+					koliduje = true
+			if not koliduje:
+				ok = true
+				break
+		rg.visible = ok
 
 
 # --- kolízie ------------------------------------------------------------------
