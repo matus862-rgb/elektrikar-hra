@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.127:\n• „Pokračovať“ v hlavnom menu otvorí kapitolu, ktorú si hrala naposledy (aj s rozohraným stavom), nie najvyššiu odomknutú\n• „Hra s kamarátom (online)“ je v menu hneď po spustení hry, priamo pod Pokračovať a Nová hra\n• opravené: pri spustení sa hneď načíta posledné uloženie",
- "sha256": "7266638d1d173348f8626a4b72e1da0fb931ca3207b36718e1387d916c346cbe",
- "size": 1406634,
- "version": 1127,
+ "notes": "Verzia 1.128:\n• kufrík s náradím (kapitola 1 a ďalšie) má nový povrch: lakovaný plech s fotografickou textúrou, odretinami, škrabancami a oprýskanou farbou – už nepôsobí ako priesvitný plast\n• Pokračovať otvorí naposledy hranú kapitolu, Hra s kamarátom je v menu hneď po spustení",
+ "sha256": "de5490b121e5c3f121c296af96c1a5ba5c3f2f3357a1f6c49f68310e6d10c890",
+ "size": 1407159,
+ "version": 1128,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -355,6 +355,21 @@
    "f": "balik/materialy/tiled_floor_001_nor.jpg",
    "sha": "08fa921e453a168765231e8a9b3487fc9b9ec6620375d1bdfb0fa94b0f8c0e1b",
    "size": 1484004
+  },
+  {
+   "f": "balik/materialy/toolbox_paint_arm.jpg",
+   "sha": "64fde9fc3aaa2bf85a761f6428df3f90eb0d39e322a68954f9cde1faf207e1c6",
+   "size": 58518
+  },
+  {
+   "f": "balik/materialy/toolbox_paint_diff.jpg",
+   "sha": "af3573098887b3ab34dfb862890bb0edebfd4cdbf22caba58b3813befb90e8bd",
+   "size": 55413
+  },
+  {
+   "f": "balik/materialy/toolbox_paint_nor.jpg",
+   "sha": "8f5ed18fdf37514ff31093daf2d14b18593ec8b86150a9bb23d3e35ba61f2c10",
+   "size": 158480
   },
   {
    "f": "balik/materialy/velour_velvet_arm.jpg",
