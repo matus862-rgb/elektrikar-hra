@@ -14,6 +14,7 @@ var menu: Control
 var menu_stlpec: VBoxContainer
 var hud: Control
 var nazov: Label
+var online_l: Label
 var vyzva_l: Label
 var oznam_l: Label
 var oznam_panel: PanelContainer
@@ -148,6 +149,7 @@ func ukaz_menu(kapitoly: Array) -> void:
 	elif posl >= 0 and posl < kapitoly.size():
 		hlavne.call("Pokračovať", "Kapitola %d · %s" % [posl + 1, kapitoly[posl]["short"]], func(): hra.spusti(posl), true)
 	hlavne.call("Nová hra", "Začneš od prvej kapitoly" if odomk > 0 else "Búrka, tma a dvanásť zákaziek v Lipovci", func(): ukaz_hrdinu(kapitoly), st == null and posl < 0)
+	hlavne.call("Hra s kamarátom (online)", "Dvaja hráči v jednej kapitole cez internet", func(): ukaz_online(kapitoly))
 	var nad := _label("Kapitoly", 17, Color(1, 1, 1, 0.6))
 	nad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_stlpec.add_child(nad)
@@ -192,6 +194,101 @@ func ukaz_menu(kapitoly: Array) -> void:
 	menu.visible = true
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func ukaz_online(kapitoly: Array) -> void:
+	var S = hra.siet
+	for c in menu_stlpec.get_children():
+		c.queue_free()
+	var t := _label("HRA S KAMARÁTOM", 54)
+	t.add_theme_font_override("font", NADPIS)
+	menu_stlpec.add_child(t)
+	var stav := _label("", 18, ZLTA)
+	stav.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_stlpec.add_child(stav)
+	var obnov_stav := func():
+		if not is_instance_valid(stav):
+			return
+		if S.kod == "":
+			stav.text = "Založ hru a pošli kamarátovi kód, alebo sa pripoj do jeho hry."
+		elif not S.pripojene:
+			stav.text = "Pripájam sa k hre %s…" % S.kod
+		elif S.druhy < 2:
+			stav.text = "Kód hry: %s – čakám na kamaráta. Hra je aj v zozname nižšie." % S.kod
+		else:
+			stav.text = "Spojené s hráčom %s (kód %s)." % [S.meno_druheho, S.kod]
+	if not S.zmena.is_connected(obnov_stav):
+		S.zmena.connect(obnov_stav)
+	obnov_stav.call()
+	var odomk: int = hra.citaj_postup("odomknute", 0)
+	menu_stlpec.add_child(_label("Založiť hru – vyber kapitolu (len odomknuté):", 16, Color(1, 1, 1, 0.65)))
+	var mriezka := GridContainer.new()
+	mriezka.columns = 2
+	menu_stlpec.add_child(mriezka)
+	for i in min(odomk + 1, kapitoly.size()):
+		var b := Button.new()
+		b.text = "%d · %s" % [i + 1, kapitoly[i]["short"]]
+		b.custom_minimum_size = Vector2(285, 38)
+		b.pressed.connect(func():
+			S.odpoj()
+			S.zaloz(i)
+			obnov_stav.call())
+		mriezka.add_child(b)
+	menu_stlpec.add_child(_label("Pripojiť sa kódom:", 16, Color(1, 1, 1, 0.65)))
+	var riadok := HBoxContainer.new()
+	var kod := LineEdit.new()
+	kod.placeholder_text = "napr. K7Q2M"
+	kod.max_length = 8
+	kod.custom_minimum_size = Vector2(200, 42)
+	riadok.add_child(kod)
+	var pb := Button.new()
+	pb.text = "Pripojiť"
+	pb.custom_minimum_size = Vector2(140, 42)
+	pb.pressed.connect(func():
+		if kod.text.strip_edges().length() >= 4:
+			S.odpoj()
+			S.pripoj(kod.text)
+			obnov_stav.call())
+	riadok.add_child(pb)
+	menu_stlpec.add_child(riadok)
+	menu_stlpec.add_child(_label("Otvorené hry:", 16, Color(1, 1, 1, 0.65)))
+	var zoz := VBoxContainer.new()
+	menu_stlpec.add_child(zoz)
+	var nacitaj := func():
+		S.zoznam(func(hry: Array):
+			if not is_instance_valid(zoz):
+				return
+			for c in zoz.get_children():
+				c.queue_free()
+			if hry.is_empty():
+				zoz.add_child(_label("Zatiaľ žiadne.", 15, Color(1, 1, 1, 0.5)))
+			for x in hry:
+				if x["code"] == S.kod:
+					continue
+				var b := Button.new()
+				b.text = "%s · %s" % [x["name"], str(x["chn"]).trim_prefix(S.ZNACKA)]
+				b.custom_minimum_size.y = 38
+				b.pressed.connect(func():
+					S.odpoj()
+					S.pripoj(x["code"])
+					obnov_stav.call())
+				zoz.add_child(b))
+	nacitaj.call()
+	var dole := HBoxContainer.new()
+	var ob := Button.new()
+	ob.text = "Obnoviť zoznam"
+	ob.custom_minimum_size = Vector2(200, 40)
+	ob.pressed.connect(nacitaj)
+	dole.add_child(ob)
+	var sp := Button.new()
+	sp.text = "Späť"
+	sp.custom_minimum_size = Vector2(140, 40)
+	sp.pressed.connect(func():
+		if S.druhy < 2:
+			S.odpoj()
+		ukaz_menu(kapitoly))
+	dole.add_child(sp)
+	menu_stlpec.add_child(dole)
 
 
 func ukaz_hrdinu(kapitoly: Array) -> void:
@@ -263,6 +360,9 @@ func _hud() -> void:
 	add_child(hud)
 	nazov = _label("", 22)
 	nazov.position = Vector2(22, 16)
+	online_l = _label("", 16, ZLTA)
+	online_l.position = Vector2(22, 48)
+	hud.add_child(online_l)
 	nazov.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
 	hud.add_child(nazov)
 	var kriz := _label("+", 26, Color(1, 1, 1, 0.85))
@@ -344,6 +444,8 @@ func oznam(t: String, cas := 2.6) -> void:
 
 
 func _process(dt: float) -> void:
+	if online_l and hra and hra.siet:
+		online_l.text = ("● Online s hráčom %s · kód %s" % [hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Online · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
 	if _oznam_cas > 0:
 		_oznam_cas -= dt
 		if _oznam_cas <= 0:
