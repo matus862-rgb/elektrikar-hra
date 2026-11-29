@@ -47,6 +47,11 @@ var vyp := {}              # stav vypínačov
 var svieti := false
 var hotovo := false
 var svetla := {}
+var kap_i := 0
+var zobrate: Array = []     # indexy zobratých predmetov
+var _ulozit := false
+const SUBOR_POSTUP := "user://postup.cfg"
+const SUBOR_STAV := "user://rozohrana.json"
 
 
 func _ready() -> void:
@@ -71,6 +76,11 @@ func _ready() -> void:
 		await _testovacie_kroky()
 	else:
 		ui.ukaz_menu(kapitoly)
+		if argy.has("menu"):
+			for i in 20:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png(argy["menu"])
+			get_tree().quit()
 
 
 ## Dosadí rod a meno hrdinu do textu: {ženský|mužský}, {N}
@@ -85,11 +95,13 @@ func G(t: String) -> String:
 
 # --- kapitola -----------------------------------------------------------------
 
-func spusti(i: int, s_dialogom := true) -> void:
+func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if miestnost:
 		miestnost.queue_free()
 		await get_tree().process_frame
 	k = kapitoly[i]
+	kap_i = i
+	zobrate = []
 	inv = {}
 	metre = {}
 	ziskane = {}
@@ -135,7 +147,11 @@ func spusti(i: int, s_dialogom := true) -> void:
 		add_child(hrac)
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	ui.zacni_kapitolu(k["name"])
+	if stav is Dictionary:
+		_obnov_stav(stav)
+		s_dialogom = false
 	ui.obnov()
+	zapis_postup("posledna", i)
 	if s_dialogom:
 		hrac.aktivny = false
 		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
@@ -149,7 +165,7 @@ func _predmety() -> void:
 	for pi in k.get("items", []).size():
 		var it: Dictionary = k["items"][pi]
 		var o := P.vytvor(it["t"], IT)
-		o.set_meta("info", {"t": it["t"], "extra": it.get("extra")})
+		o.set_meta("info", {"t": it["t"], "extra": it.get("extra"), "idx": pi})
 		if it.has("in"):
 			var c: Dictionary = miestnost.kontajnery[it["in"]]
 			c["slot"].add_child(o)
@@ -347,9 +363,7 @@ func _svorka(id: String) -> void:
 		ui.oznam("Kábla je málo. Hľadaj ďalší kotúč.")
 		return
 	metre[sel] -= dl
-	kable[kluc] = body
-	var t := K.trubica(body, Z_farba(IT[sel].get("col", 0xd9d8d0)))
-	miestnost.add_child(t)
+	_poloz_kabel(kluc, body, sel)
 	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
 	ui.obnov()
 
@@ -379,6 +393,7 @@ func prepni_istic(id: String) -> void:
 		else:
 			ui.oznam("%s na pozícii %d vypnutý. Teraz over skúšačkou, že je bez napätia." % [lab, m["slot"] + 1], 4.2)
 	miestnost.panel_stav(hlavny)
+	uloz()
 	var r: String = el.vyhodnot()
 	if r == "fin":
 		ui.obr.zavri()
@@ -492,10 +507,21 @@ func _skontroluj_koniec() -> void:
 	if argy.has("kapitola"):
 		print("TEST KAPITOLA DOKONČENÁ")
 		return
+	var odomk: int = citaj_postup("odomknute", 0)
+	zapis_postup("odomknute", max(odomk, kap_i + 1))
+	zapis_postup("posledna", min(kap_i + 1, kapitoly.size() - 1))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
 	hrac.aktivny = false
 	await ui.dialog(k.get("outro", []))
 	ui.oznam("Kapitola dokončená!", 4.0)
 	ui.ukaz_menu(kapitoly)
+
+
+func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String) -> void:
+	kable[kluc] = body
+	var t := K.trubica(body, Z_farba(IT[druh].get("col", 0xd9d8d0)))
+	miestnost.add_child(t)
+	uloz()
 
 
 static func Z_farba(c: int) -> Color:
@@ -512,6 +538,7 @@ func _zober(c: Dictionary) -> void:
 	tw.parallel().tween_property(o, "scale", Vector3.ONE * 0.35, 0.3)
 	await tw.finished
 	o.queue_free()
+	zobrate.append(info["idx"])
 	dostan(info["t"], info.get("extra"))
 
 
@@ -525,6 +552,7 @@ func dostan(t: String, extra = null) -> void:
 	if extra == null:
 		ziskane[t] = ziskane.get(t, 0) + 1
 	ui.oznam("Do inventára: %s. %s" % [IT[t]["n"], IT[t]["d"]], 3.2)
+	uloz()
 	if sel == null:
 		sel = t
 	var r := potrebne()
@@ -541,6 +569,7 @@ func _otvor(c: Dictionary) -> void:
 	if c["otvoreny"]:
 		return
 	c["otvoreny"] = true
+	uloz()
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	match c["druh"]:
 		"crate":
@@ -576,13 +605,22 @@ func _montuj(m: Dictionary) -> void:
 			zn = c["uzol"]
 			klik.erase(c)
 			break
+	var d := _osad(m, zn)
+	d.scale = Vector3.ONE * 0.01
+	var tw := create_tween()
+	tw.tween_property(d, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	ui.oznam("Namontované: %s." % IT[acc]["n"])
+	ui.obnov()
+	await tw.finished
+	zamok = false
+
+
+func _osad(m: Dictionary, zn: Node3D) -> Node3D:
+	var acc: String = m["acc"]
 	var d := P.namontuj(acc, IT)
 	miestnost.add_child(d)
 	d.global_transform = zn.global_transform
 	zn.queue_free()
-	d.scale = Vector3.ONE * 0.01
-	var tw := create_tween()
-	tw.tween_property(d, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	namontovane[m["id"]] = d
 	var nn := K.normala(m["wall"])
 	var wp: Vector3 = Miestnost.wpos(m)
@@ -590,10 +628,8 @@ func _montuj(m: Dictionary) -> void:
 	if m["wall"] != "ceil":
 		svorky[m["id"]]["e"] = wp + nn * 0.016 + Vector3(0, HH.get(acc, 0.0), 0)
 	klik.append({"uzol": d, "druh": "svorka", "id": m["id"]})
-	ui.oznam("Namontované: %s." % IT[acc]["n"])
-	ui.obnov()
-	await tw.finished
-	zamok = false
+	uloz()
+	return d
 
 
 # --- vstup ------------------------------------------------------------------------
@@ -611,6 +647,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE:
+				_zapis_stav()
 				hrac.aktivny = false
 				ui.ukaz_menu(kapitoly)
 			KEY_E:
@@ -747,6 +784,16 @@ func _testovacie_kroky() -> void:
 		print("TEST inv=", inv, " namontovane=", namontovane.keys(), " potrebne=", potrebne(), " ziskane=", ziskane)
 	if argy.has("vyries"):
 		await _vyries()
+	if argy.has("ulozenie"):
+		for w in k.get("wires", []):
+			sel = w[2]
+			_svorka(w[0])
+			_svorka(w[1])
+		prepni_istic("main")
+		print("TEST pred: inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny)
+		_zapis_stav()
+		await spusti(kap_i, false, nacitaj_stav())
+		print("TEST po:   inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " klik=", klik.size())
 	if argy.has("pozicia"):
 		var c: Array = Array(argy["pozicia"].split(",")).map(func(x): return float(x))
 		hrac.umiestni(Vector3(c[0], 0, c[2]), c[3])
@@ -763,3 +810,125 @@ func _testovacie_kroky() -> void:
 		get_viewport().get_texture().get_image().save_png(argy["snimka"])
 		print("SNIMKA ", argy["snimka"])
 	get_tree().quit()
+
+
+# --- ukladanie ---------------------------------------------------------------------
+
+func citaj_postup(kluc: String, predvolene = 0):
+	var cf := ConfigFile.new()
+	cf.load(SUBOR_POSTUP)
+	return cf.get_value("postup", kluc, predvolene)
+
+
+func zapis_postup(kluc: String, hodnota) -> void:
+	var cf := ConfigFile.new()
+	cf.load(SUBOR_POSTUP)
+	cf.set_value("postup", kluc, hodnota)
+	cf.save(SUBOR_POSTUP)
+
+
+## Uloženie sa zlúči do jedného zápisu na konci snímky.
+func uloz() -> void:
+	if _ulozit or argy.has("kapitola"):
+		return
+	_ulozit = true
+	call_deferred("_zapis_stav")
+
+
+func _zapis_stav() -> void:
+	_ulozit = false
+	if miestnost == null or hotovo:
+		return
+	var otv: Array = []
+	for id in miestnost.kontajnery:
+		if miestnost.kontajnery[id]["otvoreny"]:
+			otv.append(id)
+	var st := {
+		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
+		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
+		"kable": kable.keys(), "tp": tp, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
+		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti,
+		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
+	}
+	var f := FileAccess.open(SUBOR_STAV, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(st))
+
+
+func nacitaj_stav():
+	if not FileAccess.file_exists(SUBOR_STAV):
+		return null
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SUBOR_STAV))
+	return d if d is Dictionary and d.get("v") == 1 else null
+
+
+func _obnov_stav(st: Dictionary) -> void:
+	# zobraté predmety zmiznú, otvorené kontajnery ostanú otvorené
+	for c in klik.duplicate():
+		if c["druh"] == "predmet" and int(c["uzol"].get_meta("info")["idx"]) in st["zobrate"].map(func(x): return int(x)):
+			klik.erase(c)
+			c["uzol"].queue_free()
+	zobrate = st["zobrate"].map(func(x): return int(x))
+	for id in st["otvorene"]:
+		var c: Dictionary = miestnost.kontajnery[id]
+		c["otvoreny"] = true
+		match c["druh"]:
+			"crate":
+				c["veko"].rotation.x = -1.62
+			"tool":
+				c["veko"].rotation.x = -1.22
+			_:
+				c["veko"].position.z = 0.38
+		var o = c["predmet"]
+		if o and is_instance_valid(o):
+			var info: Dictionary = o.get_meta("info")
+			if int(info["idx"]) in zobrate:
+				o.queue_free()
+				c["predmet"] = null
+			else:
+				o.visible = true
+				klik.append({"uzol": o, "druh": "predmet", "t": info["t"], "extra": info.get("extra")})
+	inv = {}
+	for x in st["inv"]:
+		inv[x] = int(st["inv"][x])
+	metre = st["metre"]
+	ziskane = {}
+	for x in st["ziskane"]:
+		ziskane[x] = int(st["ziskane"][x])
+	sel = st["sel"]
+	for m in k["mounts"]:
+		if m["id"] in st["namontovane"]:
+			for c in klik.duplicate():
+				if c["druh"] == "miesto" and c["m"]["id"] == m["id"]:
+					klik.erase(c)
+					_osad(m, c["uzol"])
+	var poradie: Array = st["kable"]
+	for kl in poradie:
+		var w = null
+		for x in k["wires"]:
+			if x[0] + "|" + x[1] == kl:
+				w = x
+		if w and svorky.has(w[0]) and svorky.has(w[1]):
+			_poloz_kabel(kl, K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024), w[2])
+	tp = st["tp"]
+	mods = st["mods"]
+	for m in mods:
+		m["slot"] = int(m["slot"])
+		m["in"] = m["in"].map(func(x): return int(x))
+	hlavny = st["hlavny"]
+	tv = st["tv"]
+	okP = st["okP"]
+	mpN = st["mpN"]
+	mpPE = st["mpPE"]
+	mz = st["mz"]
+	vyp = st["vyp"]
+	svieti = st["svieti"]
+	miestnost.panel_stav(hlavny)
+	_aktualizuj_svetla()
+	var p: Array = st.get("poz", [0, 1.8, 0])
+	hrac.umiestni(Vector3(p[0], 0, p[1]), p[2])
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_zapis_stav()

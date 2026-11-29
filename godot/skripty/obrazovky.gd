@@ -50,6 +50,7 @@ func otvorena() -> bool:
 
 
 func zavri() -> void:
+	h.uloz()
 	visible = false
 	druh = ""
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -113,6 +114,8 @@ func _farba(f: String) -> Color:
 
 
 func prekresli() -> void:
+	if h:
+		h.uloz()
 	for c in obsah.get_children():
 		c.queue_free()
 	match druh:
