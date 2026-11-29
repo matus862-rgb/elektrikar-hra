@@ -1,0 +1,460 @@
+extends RefCounted
+## Nábytok a výbava ostatných kapitol (kuchyňa, garáž, pivnica, záhrada, sála, kúpeľňa, dielňa, škola, stajňa, škôlka).
+## Rozmery a umiestnenie podľa pôvodnej hry, povrchy z fotografických textúr a modely z balíka.
+
+const W := 4.0
+const D := 3.0
+const H := 3.0
+
+var m  # miestnost
+
+
+func _init(miestnost) -> void:
+	m = miestnost
+
+
+func f(id: String, mierka := Vector2.ONE, farba := Color.WHITE, kov := false) -> Material:
+	return m.foto(id, mierka, farba, kov)
+
+
+func c(hex: int, drs := 0.6, kov := 0.0) -> StandardMaterial3D:
+	return m.mat(hex, drs, kov)
+
+
+func postav(t: String, a: Array) -> bool:
+	var n := a.map(func(x): return float(x) if (x is float or x is int) else x)
+	match t:
+		"counter": counter(n[0], n[1])
+		"fridge": fridge(n[0], n[1])
+		"table": table(n[0], n[1])
+		"kettle": kettle(n[0], n[1])
+		"helmets": helmets(n[0], n[1], n[2])
+		"pump": pump(n[0], n[1])
+		"hose": hose(n[0], n[1])
+		"beams": beams()
+		"barrels": barrels(n[0], n[1])
+		"bottles": bottles(n[0], n[1], n[2])
+		"puddle": puddle(n[0], n[1], n[2])
+		"sump": sump(n[0], n[1])
+		"sky": pass
+		"trees": trees()
+		"hedge": hedge()
+		"gazebo": gazebo(n[0], n[1])
+		"gbench", "sbench": lavicka(n[0], n[1], n[2] if n.size() > 2 else 0.0)
+		"stage": stage(n[0], n[1])
+		"curtain": curtain(n[0], n[1])
+		"rtable": rtable(n[0], n[1])
+		"disco": disco(n[0], n[1], n[2])
+		"bathtub": bathtub(n[0], n[1])
+		"sink": sink(n[0], n[1])
+		"mirror": mirror(n[0], n[1])
+		"washer": washer(n[0], n[1])
+		"towels": towels(n[0], n[1])
+		"workbench": workbench(n[0], n[1])
+		"pegboard": pegboard(n[0], n[1])
+		"tires": tires(n[0], n[1])
+		"lockers": lockers(n[0], n[1])
+		"notice": notice(n[0], n[1])
+		"hay": hay(n[0], n[1], n[2] if n.size() > 2 else 1.0)
+		"trough": trough(n[0], n[1])
+		"ktable": ktable(n[0], n[1])
+		"rug": rug(n[0], n[1], n[2], n[3])
+		"toyshelf": toyshelf(n[0], n[1], n[2] if n.size() > 2 else 0.0)
+		_:
+			return false
+	return true
+
+
+# --- kuchyňa ---------------------------------------------------------------------
+
+func counter(x0: float, x1: float) -> void:
+	var dl := x1 - x0
+	var cx := (x0 + x1) / 2
+	var g = m.skupina(Vector3(cx, 0, -D + 0.3))
+	m.kvader(dl, 0.86, 0.6, f("oak_veneer_01", Vector2(dl, 1), Color(0.95, 0.93, 0.88)), Vector3(0, 0.43, 0), g)
+	m.kvader(dl + 0.02, 0.05, 0.62, f("granite_002a", Vector2(dl, 0.6)), Vector3(0, 0.885, 0.01), g)
+	var x := x0 + 0.6
+	while x < x1 - 0.1:
+		m.kvader(0.012, 0.72, 0.006, c(0x8f8a80), Vector3(x - cx, 0.43, 0.303), g)
+		x += 0.6
+	x = x0 + 0.3
+	while x < x1:
+		m.kvader(0.14, 0.02, 0.02, f("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true), Vector3(x - cx, 0.75, 0.315), g)
+		x += 0.6
+	m.pevny(g)
+
+
+func fridge(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	if not m.model_do("chladnicka", g, Vector3(0.7, 1.9, 0.65)):
+		m.kvader(0.7, 1.9, 0.65, c(0xe9edf0, 0.32), Vector3(0, 0.95, 0), g)
+	m.pevny(g)
+
+
+func table(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	if not m.model_do("wooden_table_02", g, Vector3(1.2, 0.76, 0.8), Vector3.ZERO, true):
+		var w := f("oak_veneer_01", Vector2(1, 1))
+		m.kvader(1.2, 0.05, 0.8, w, Vector3(0, 0.74, 0), g)
+		for sx in [-0.55, 0.55]:
+			for sz in [-0.35, 0.35]:
+				m.kvader(0.05, 0.72, 0.05, w, Vector3(sx, 0.36, sz), g)
+	m.pevny(g)
+
+
+func kettle(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0.91, z))
+	if not m.model_do("vintage_electric_kettle", g, Vector3(0.22, 0.25, 0.22), Vector3.ZERO, false, -PI / 2):
+		m.valec(0.07, 0.2, c(0xf0f0f0, 0.35), Vector3(0, 0.1, 0), g)
+
+
+# --- garáž / hasičská zbrojnica ------------------------------------------------------
+
+func helmets(x: float, y: float, z: float) -> void:
+	for dz in [-0.5, 0.0, 0.5]:
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.13
+		sm.height = 0.26
+		sm.is_hemisphere = true
+		mi.mesh = sm
+		mi.material_override = c(0xe7d43a, 0.35)
+		m.add_child(mi)
+		mi.position = Vector3(x, y, z + dz)
+		m.valec(0.15, 0.015, c(0x222222), Vector3(x, y + 0.005, z + dz))
+
+
+func pump(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z), 0.3)
+	var rd := f("toolbox_paint", Vector2(1, 1), Color.WHITE)
+	var kov := f("metal_009", Vector2(0.5, 0.5), Color(0.8, 0.82, 0.85))
+	m.kvader(1.0, 0.04, 0.7, kov, Vector3(0, 0.02, 0), g)
+	m.kvader(0.6, 0.45, 0.5, rd, Vector3(-0.1, 0.3, 0), g)
+	m.valec(0.17, 0.5, rd, Vector3(0.3, 0.3, 0), g).rotation.z = PI / 2
+	for s in [-0.45, 0.45]:
+		m.kvader(0.04, 0.4, 0.04, kov, Vector3(s, 0.2, 0.3), g)
+		m.kvader(0.04, 0.4, 0.04, kov, Vector3(s, 0.2, -0.3), g)
+	m.pevny(g)
+
+
+func hose(a: float, y: float) -> void:
+	var g = m.skupina(Vector3(a, y, -D + 0.02))
+	var rd := c(0xb8302a, 0.45, 0.2)
+	m.valec(0.25, 0.02, f("metal_009", Vector2(0.5, 0.5), Color(0.85, 0.87, 0.9)), Vector3(0, 0, 0.08), g).rotation.x = PI / 2
+	for r in [0.12, 0.16, 0.2]:
+		var t := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = r
+		tm.outer_radius = r + 0.035
+		t.mesh = tm
+		t.material_override = rd
+		t.rotation.x = PI / 2
+		t.position = Vector3(0, 0, 0.12)
+		g.add_child(t)
+
+
+# --- pivnica ---------------------------------------------------------------------
+
+func beams() -> void:
+	var w := f("weathered_brown_planks", Vector2(4, 0.3), Color(0.8, 0.7, 0.6))
+	for x in [-3.0, -1.5, 0.0, 1.5, 3.0]:
+		m.kvader(0.18, 0.2, 6, w, Vector3(x, H - 0.1, 0))
+
+
+func barrels(x: float, z: float) -> void:
+	for d in [[0.0, 0.0], [0.66, 0.0], [0.33, 0.58]]:
+		var g = m.skupina(Vector3(x + d[0], 0, z + d[1]), d[0] * 3 + d[1] * 5)
+		if not m.model_do("wine_barrel_01", g, Vector3(0.62, 0.86, 0.62)):
+			m.valec(0.3, 0.86, c(0x6e4a2a, 0.7), Vector3(0, 0.43, 0), g)
+		m.pevny(g)
+
+
+func bottles(x: float, y: float, z: float) -> void:
+	var sklo := c(0x1d3b22, 0.15, 0.2)
+	for yy in [y, y + 0.5]:
+		m.kvader(0.3, 0.03, 1.5, f("weathered_brown_planks", Vector2(0.3, 1.5)), Vector3(x, yy - 0.03, z))
+		for k in range(-6, 7):
+			var b = m.valec(0.035, 0.24, sklo, Vector3(x, yy + 0.04, z + k * 0.11))
+			b.rotation.z = PI / 2
+
+
+func puddle(x: float, z: float, r: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = 0.004
+	cm.radial_segments = 32
+	mi.mesh = cm
+	mi.scale = Vector3(1, 1, 0.7)
+	var vm := StandardMaterial3D.new()
+	vm.albedo_color = Color(0.05, 0.07, 0.08, 0.85)
+	vm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vm.roughness = 0.02
+	vm.metallic = 0.3
+	mi.material_override = vm
+	m.add_child(mi)
+	mi.position = Vector3(x, 0.003, z)
+
+
+func sump(x: float, z: float) -> void:
+	m.kvader(0.7, 0.01, 0.7, c(0x050505), Vector3(x, 0.003, z))
+	m.valec(0.13, 0.35, c(0x2f6fd6, 0.4, 0.3), Vector3(x, 0.18, z))
+
+
+# --- záhrada ----------------------------------------------------------------------
+
+func trees() -> void:
+	var kora := f("bark_brown_02", Vector2(1, 2), Color(0.8, 0.75, 0.7))
+	var lis := f("forest_leaves_04", Vector2(2, 2), Color(0.55, 0.7, 0.5))
+	for p in [Vector3(-3.2, 0, 6.5), Vector3(3.6, 0, 7.5), Vector3(-1.0, 0, 9.0), Vector3(5.5, 0, 4.0)]:
+		m.valec(0.18, 3.2, kora, p + Vector3(0, 1.6, 0))
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 1.4
+		sm.height = 2.4
+		mi.mesh = sm
+		mi.material_override = lis
+		m.add_child(mi)
+		mi.position = p + Vector3(0, 3.6, 0)
+
+
+func hedge() -> void:
+	var lis := f("forest_leaves_04", Vector2(1, 1), Color(0.5, 0.65, 0.45))
+	var z := -2.8
+	while z <= 2.8:
+		m.kvader(0.8, 1.3, 0.75, lis, Vector3(W + 0.45, 0.65, z))
+		z += 0.7
+
+
+func gazebo(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z), 0.2)
+	var w := f("weathered_brown_planks", Vector2(1, 2), Color(0.85, 0.72, 0.6))
+	for sx in [-1.2, 1.2]:
+		for sz in [-1.0, 1.0]:
+			m.kvader(0.1, 2.3, 0.1, w, Vector3(sx, 1.15, sz), g)
+	m.kvader(2.7, 0.08, 2.3, w, Vector3(0, 2.32, 0), g)
+	var str = m.kvader(2.9, 0.06, 1.4, f("weathered_brown_planks", Vector2(2, 1), Color(0.75, 0.4, 0.33)), Vector3(0, 2.62, 0.55), g)
+	str.rotation.x = 0.45
+	var str2 = m.kvader(2.9, 0.06, 1.4, f("weathered_brown_planks", Vector2(2, 1), Color(0.75, 0.4, 0.33)), Vector3(0, 2.62, -0.55), g)
+	str2.rotation.x = -0.45
+	m.kvader(2.5, 0.06, 2.1, w, Vector3(0, 0.03, 0), g)
+
+
+func lavicka(x: float, z: float, r: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z), r)
+	if not m.model_do("painted_wooden_bench", g, Vector3(1.4, 0.8, 0.45), Vector3.ZERO, true):
+		var w := f("weathered_brown_planks", Vector2(1, 0.3))
+		m.kvader(1.2, 0.05, 0.4, w, Vector3(0, 0.45, 0), g)
+		m.kvader(1.2, 0.35, 0.04, w, Vector3(0, 0.72, -0.19), g)
+	m.pevny(g)
+
+
+# --- kultúrna sála -------------------------------------------------------------------
+
+func stage(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	m.kvader(5, 0.4, 0.9, f("oak_veneer_01", Vector2(4, 0.5), Color(0.75, 0.6, 0.48)), Vector3(0, 0.2, 0), g)
+	m.kvader(5.02, 0.05, 0.06, c(0xc9a64a, 0.3, 0.6), Vector3(0, 0.4, 0.45), g)
+	m.pevny(g)
+
+
+func curtain(x0: float, x1: float) -> void:
+	var x := x0
+	var k := 0
+	while x < x1:
+		var p = m.kvader(0.24, 2.5, 0.08, f("velour_velvet", Vector2(0.3, 2), Color(0.75, 0.15, 0.2) if k % 2 else Color(0.85, 0.2, 0.25)), Vector3(x + 0.11, 1.35, 2.85 - (k % 2) * 0.04))
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		x += 0.22
+		k += 1
+
+
+func rtable(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	var cl := f("fabric_086", Vector2(1.5, 1.5), Color(0.95, 0.94, 0.9))
+	var v = m.valec(0.54, 0.72, cl, Vector3(0, 0.37, 0), g)
+	(v.mesh as CylinderMesh).top_radius = 0.52
+	m.valec(0.5, 0.04, cl, Vector3(0, 0.75, 0), g)
+	for i in 4:
+		var u := i * TAU / 4
+		var st = m.skupina(Vector3(cos(u) * 0.8, 0, sin(u) * 0.8), -u + PI / 2, g)
+		if not m.model_do("WoodenChair_01", st, Vector3(0.45, 0.9, 0.45)):
+			m.kvader(0.4, 0.45, 0.4, f("oak_veneer_01"), Vector3(0, 0.225, 0), st)
+	m.pevny(g)
+
+
+func disco(x: float, y: float, z: float) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.2
+	sm.height = 0.4
+	sm.radial_segments = 20
+	sm.rings = 12
+	mi.mesh = sm
+	var mt := c(0xdddddd, 0.12, 1.0)
+	mi.material_override = mt
+	m.add_child(mi)
+	mi.position = Vector3(x, y, z)
+	m.valec(0.005, H - y, c(0x222222), Vector3(x, (H + y) / 2, z))
+
+
+# --- kúpeľňa -------------------------------------------------------------------------
+
+func bathtub(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	var porc := f("porcelain_001", Vector2(1, 1), Color(0.98, 0.98, 0.96))
+	m.kvader(1.7, 0.58, 0.76, porc, Vector3(0, 0.29, 0), g)
+	m.kvader(1.5, 0.06, 0.56, c(0xd9e4e8, 0.05, 0.1), Vector3(0, 0.56, 0), g)
+	m.pevny(g)
+
+
+func sink(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	var porc := f("porcelain_001", Vector2(0.5, 0.5), Color(0.98, 0.98, 0.96))
+	m.kvader(0.6, 0.16, 0.45, porc, Vector3(0, 0.82, 0), g)
+	m.kvader(0.46, 0.04, 0.32, c(0xe3e8ea, 0.1, 0.1), Vector3(0, 0.9, 0.02), g)
+	m.valec(0.06, 0.74, porc, Vector3(0, 0.37, -0.05), g)
+	m.valec(0.012, 0.18, f("metal_009", Vector2(0.2, 0.2), Color(0.9, 0.92, 0.95), true), Vector3(0, 0.99, -0.16), g)
+	m.pevny(g)
+
+
+func mirror(a: float, y: float) -> void:
+	var g = m.na_stenu("back", a, y)
+	m.kvader(0.6, 0.8, 0.02, f("metal_009", Vector2(0.4, 0.4), Color(0.85, 0.87, 0.9)), Vector3(0, 0, 0.01), g)
+	var zr := StandardMaterial3D.new()
+	zr.albedo_color = Color(0.7, 0.75, 0.78)
+	zr.metallic = 1.0
+	zr.roughness = 0.02
+	m.kvader(0.56, 0.76, 0.004, zr, Vector3(0, 0, 0.022), g)
+
+
+func washer(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	if not m.model_do("pracka", g, Vector3(0.6, 0.85, 0.6)):
+		m.kvader(0.6, 0.85, 0.6, c(0xf2f2ef, 0.3), Vector3(0, 0.425, 0), g)
+	m.pevny(g)
+
+
+func towels(a: float, y: float) -> void:
+	var g = m.na_stenu("right", a, y)
+	m.valec(0.012, 0.6, f("metal_009", Vector2(0.2, 0.2), Color(0.9, 0.92, 0.95), true), Vector3(0, 0, 0.06), g).rotation.z = PI / 2
+	for d in [[-0.15, Color(0.45, 0.65, 0.85)], [0.15, Color(0.95, 0.9, 0.82)]]:
+		m.kvader(0.26, 0.55, 0.03, f("fabric_086", Vector2(0.5, 1), d[1]), Vector3(d[0], -0.27, 0.07), g)
+
+
+# --- dielňa ------------------------------------------------------------------------
+
+func workbench(x: float, z: float) -> void:
+	var dl := 2.4
+	var g = m.skupina(Vector3(x, 0, z))
+	var w := f("weathered_brown_planks", Vector2(2, 0.6), Color(0.9, 0.8, 0.7))
+	var st := f("metal_009", Vector2(0.3, 1), Color(0.5, 0.53, 0.56))
+	m.kvader(dl, 0.06, 0.7, w, Vector3(0, 0.88, 0), g)
+	for sx in [-dl / 2 + 0.06, dl / 2 - 0.06]:
+		for sz in [-0.3, 0.3]:
+			m.kvader(0.05, 0.85, 0.05, st, Vector3(sx, 0.425, sz), g)
+	m.kvader(dl - 0.1, 0.03, 0.6, w, Vector3(0, 0.22, 0), g)
+	var vyb := [["vrtacka", Vector3(-0.8, 0.91, 0), Vector3(0.3, 0.25, 0.1)], ["multimeter", Vector3(-0.2, 0.91, 0.1), Vector3(0.09, 0.04, 0.17)], ["klieste", Vector3(0.3, 0.91, 0.05), Vector3(0.2, 0.03, 0.08)], ["skrutkovace", Vector3(0.7, 0.91, 0.0), Vector3(0.22, 0.05, 0.18)]]
+	for v in vyb:
+		var p = m.skupina(v[1], 0.0, g)
+		m.model_do(v[0], p, v[2])
+	m.pevny(g)
+
+
+func pegboard(a: float, y: float) -> void:
+	var g = m.na_stenu("back", a, y)
+	m.kvader(1.0, 0.7, 0.015, f("chipboard_004", Vector2(1, 0.7), Color(0.94, 0.9, 0.85)), Vector3(0, 0, 0.008), g)
+	for i in 5:
+		m.kvader(0.03, 0.18, 0.02, f("metal_009", Vector2(0.1, 0.2), Color(0.7, 0.72, 0.75), true), Vector3(-0.4 + i * 0.2, -0.05, 0.03), g)
+
+
+func tires(x: float, z: float) -> void:
+	for k in 3:
+		var g = m.skupina(Vector3(x + (k % 2) * 0.03, 0.1 + k * 0.2, z - (0.02 if k == 1 else 0.0)), k * 1.3)
+		if not m.model_do("old_tyre", g, Vector3(0.72, 0.2, 0.72), Vector3(0, -0.1, 0), true):
+			var t := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.16
+			tm.outer_radius = 0.36
+			t.mesh = tm
+			t.material_override = c(0x18191b, 0.85)
+			g.add_child(t)
+	var gg = m.skupina(Vector3(x, 0, z))
+	m.kvader(0.72, 0.6, 0.72, StandardMaterial3D.new(), Vector3(0, 0.3, 0), gg).visible = false
+	m.pevny(gg)
+
+
+# --- škola ------------------------------------------------------------------------
+
+func lockers(x0: float, x1: float) -> void:
+	var n := int(round((x1 - x0) / 0.4))
+	for k in n:
+		var x := x0 + 0.2 + k * 0.4
+		var farba := Color(0.25, 0.44, 0.62) if k % 2 == 0 else Color(0.31, 0.5, 0.69)
+		var g = m.skupina(Vector3(x, 0, -D + 0.23))
+		m.kvader(0.38, 1.8, 0.45, f("metal_009", Vector2(0.5, 2), farba), Vector3(0, 0.9, 0), g)
+		for yy in [1.55, 1.6, 1.65]:
+			m.kvader(0.2, 0.012, 0.004, c(0x26292d), Vector3(0, yy, 0.227), g)
+		m.kvader(0.02, 0.12, 0.02, f("metal_009", Vector2(0.1, 0.1), Color(0.9, 0.92, 0.95), true), Vector3(0.14, 1.0, 0.23), g)
+		m.pevny(g)
+
+
+func notice(a: float, y: float) -> void:
+	var g = m.na_stenu("back", a, y)
+	m.kvader(1.1, 0.75, 0.02, f("cork_004", Vector2(1, 0.7)), Vector3(0, 0, 0.01), g)
+	var farby := [Color(1, 1, 0.8), Color(0.85, 0.95, 1), Color(1, 0.88, 0.88), Color(1, 1, 1)]
+	for i in 6:
+		m.kvader(0.18, 0.22, 0.003, c(farby[i % 4].to_rgba32() >> 8, 0.9), Vector3(-0.4 + (i % 3) * 0.3, 0.15 - (i / 3) * 0.3, 0.022), g)
+
+
+# --- stajňa ------------------------------------------------------------------------
+
+func hay(x: float, z: float, st: float) -> void:
+	var sl := f("withered_grass", Vector2(1, 1), Color(1, 0.9, 0.6))
+	for k in int(st):
+		var g = m.skupina(Vector3(x, k * 0.42, z), k * 0.3)
+		m.kvader(0.9, 0.42, 0.5, sl, Vector3(0, 0.21, 0), g)
+		m.pevny(g)
+
+
+func trough(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z), PI / 2)
+	var gm := f("metal_009", Vector2(1.5, 0.5), Color(0.62, 0.66, 0.7))
+	m.kvader(1.8, 0.05, 0.5, gm, Vector3(0, 0.05, 0), g)
+	m.kvader(1.8, 0.45, 0.04, gm, Vector3(0, 0.27, 0.23), g)
+	m.kvader(1.8, 0.45, 0.04, gm, Vector3(0, 0.27, -0.23), g)
+	m.kvader(0.04, 0.45, 0.5, gm, Vector3(0.88, 0.27, 0), g)
+	m.kvader(0.04, 0.45, 0.5, gm, Vector3(-0.88, 0.27, 0), g)
+	m.pevny(g)
+
+
+# --- škôlka ------------------------------------------------------------------------
+
+func ktable(x: float, z: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z))
+	var farby := [Color(0.95, 0.76, 0.29), Color(0.37, 0.7, 0.65), Color(0.91, 0.44, 0.37)]
+	var t = m.mat(0xffffff, 0.5)
+	t.albedo_color = farby[int(abs(x * 10)) % 3]
+	m.kvader(1.1, 0.04, 0.7, t, Vector3(0, 0.52, 0), g)
+	for sx in [-0.48, 0.48]:
+		for sz in [-0.28, 0.28]:
+			m.valec(0.025, 0.5, f("oak_veneer_01", Vector2(0.2, 0.5)), Vector3(sx, 0.25, sz), g)
+	m.pevny(g)
+
+
+func rug(x: float, z: float, w: float, d: float) -> void:
+	var mi = m.kvader(w, 0.008, d, f("carpet_016", Vector2(w / 1.5, d / 1.5), Color(0.85, 0.75, 0.95)), Vector3(x, 0.004, z))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func toyshelf(x: float, z: float, r: float) -> void:
+	var g = m.skupina(Vector3(x, 0, z), r)
+	var w := f("oak_veneer_01", Vector2(1, 0.4), Color(0.95, 0.9, 0.8))
+	for yy in [0.02, 0.5, 0.98]:
+		m.kvader(1.4, 0.04, 0.4, w, Vector3(0, yy, 0), g)
+	for sx in [-0.68, 0.0, 0.68]:
+		m.kvader(0.04, 1.0, 0.4, w, Vector3(sx, 0.5, 0), g)
+	var farby := [0xe8705f, 0x5fb3a6, 0xf1c24a, 0x7a8fe0]
+	for i in 6:
+		m.kvader(0.16, 0.16, 0.16, m.mat(farby[i % 4], 0.5), Vector3(-0.5 + (i % 3) * 0.45, 0.12 + (i / 3) * 0.48, 0), g)
+	m.pevny(g)
