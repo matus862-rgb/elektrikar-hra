@@ -428,4 +428,6 @@ func _kontajner(cd: Dictionary) -> void:
 		kvader(0.2, 0.025, 0.03, km, Vector3(0, 0.76, 0.295), veko)
 		pevny(g)
 	g.set_meta("kontajner", cd)
-	kontajnery[cd["id"]] = {"g": g, "veko": veko, "druh": k, "otvoreny": false}
+	var slot: Node3D = veko if k == "cab" else g
+	var pos := Vector3(0, 0.67, 0.12) if k == "cab" else (Vector3(0, 0.22, 0) if k == "tool" else Vector3(0, 0.56, 0.02))
+	kontajnery[cd["id"]] = {"g": g, "veko": veko, "druh": k, "otvoreny": false, "slot": slot, "pos": pos, "msg": cd.get("msg", ""), "predmet": null}
