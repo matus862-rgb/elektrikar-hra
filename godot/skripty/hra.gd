@@ -751,6 +751,9 @@ func _testovacie_kroky() -> void:
 		hrac.umiestni(Vector3(c[0], 0, c[2]), c[3])
 		hrac.pitch = c[4]
 		hrac._otoc()
+	if argy.has("drz"):
+		sel = argy["drz"]
+		ui.obnov()
 	if argy.has("dialog"):
 		ui.dialog(PROLOG)
 	if argy.has("snimka"):

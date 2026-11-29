@@ -1,122 +1,146 @@
 extends Node3D
-## Ruky v pracovných rukaviciach a predmet v ruke (pohľad z prvej osoby).
+## Ruky v pracovných rukaviciach a predmet v ruke – prenesené z pôvodnej hry
+## (rukáv s reflexným pásom, manžeta, rukavica s gumenou dlaňou, článkované prsty).
 
 const Z := preload("res://skripty/zdroje.gd")
 const P := preload("res://skripty/predmety.gd")
+const TV := preload("res://skripty/tvary.gd")
+const SHADER := preload("res://shadery/ruky.gdshader")
 
 var prava: Node3D
 var lava: Node3D
 var slot: Node3D
-var drzane = null
-var _cas := 0.0
+var drzane = "-"
 var hrac
+var _cas := 0.0
+var _stisk := 0.0
+var _cielovy_stisk := 0.0
+var _siahnutie := 0.0
+static var _mats := {}
 
 
-func _mat(id: String, mierka: Vector2, farba: Color) -> Material:
-	if Z.ma_sadu(id):
-		return Z.material_sady(id, mierka, farba)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = farba
-	m.roughness = 0.85
+static func smat(c: int, sada := "", mierka := 1.0, drs := 0.8, sila := 1.0, ziara := Color.BLACK) -> ShaderMaterial:
+	var k := "%d|%s|%s|%s|%s|%s" % [c, sada, mierka, drs, sila, ziara]
+	if _mats.has(k):
+		return _mats[k]
+	var m := ShaderMaterial.new()
+	m.shader = SHADER
+	m.set_shader_parameter("farba", Z.farba(c))
+	m.set_shader_parameter("drsnost", drs)
+	m.set_shader_parameter("mierka", mierka)
+	m.set_shader_parameter("ziara", Vector3(ziara.r, ziara.g, ziara.b))
+	if sada != "" and Z.ma_sadu(sada):
+		m.set_shader_parameter("normala", Z.textura("materialy/%s_nor.jpg" % sada, false))
+		m.set_shader_parameter("ma_normalu", true)
+		m.set_shader_parameter("sila_normaly", sila)
+	_mats[k] = m
 	return m
 
 
+## Prevedie bežné materiály predmetu na materiál pre ruky (aby neprechádzal stenou).
+static func prevod(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sm = mi.material_override
+		if sm is StandardMaterial3D:
+			var m := ShaderMaterial.new()
+			m.shader = SHADER
+			m.set_shader_parameter("farba", sm.albedo_color)
+			m.set_shader_parameter("drsnost", sm.roughness)
+			m.set_shader_parameter("kovovost", sm.metallic)
+			if sm.albedo_texture:
+				m.set_shader_parameter("textura", sm.albedo_texture)
+				m.set_shader_parameter("ma_texturu", true)
+				m.set_shader_parameter("mierka", sm.uv1_scale.x)
+			if sm.normal_enabled and sm.normal_texture:
+				m.set_shader_parameter("normala", sm.normal_texture)
+				m.set_shader_parameter("ma_normalu", true)
+				m.set_shader_parameter("sila_normaly", sm.normal_scale)
+			if sm.emission_enabled:
+				m.set_shader_parameter("ziara", Vector3(sm.emission.r, sm.emission.g, sm.emission.b) * sm.emission_energy_multiplier)
+			mi.material_override = m
+	for l in n.find_children("*", "Label3D", true, false):
+		l.no_depth_test = true
+		l.render_priority = 10
+
+
 func _ready() -> void:
-	scale = Vector3.ONE * 0.75
-	position = Vector3(0, 0.02, -0.06)
 	prava = _ruka(1)
 	lava = _ruka(-1)
-	lava.position = Vector3(-0.31, -0.37, -0.36)
-	lava.rotation = Vector3(0.3, 0.3, -0.1)
 	slot = Node3D.new()
-	slot.position = Vector3(0, 0.03, -0.33)
+	slot.position = Vector3(0, 0.04, -0.33)
 	prava.add_child(slot)
 
 
-func _valec(r: Node3D, rr: float, h: float, m: Material, p: Vector3, rot := Vector3(PI / 2, 0, 0)) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = rr
-	c.bottom_radius = rr * 1.04
-	c.height = h
-	c.radial_segments = 16
-	mi.mesh = c
-	mi.material_override = m
-	mi.position = p
-	mi.rotation = rot
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	r.add_child(mi)
-	return mi
+func _cy(r: Node3D, r1: float, r2: float, h: float, m: Material, p: Vector3, rotx := PI / 2, seg := 18) -> MeshInstance3D:
+	var x := TV.cy(r, r1, r2, h, m, p, Vector3(rotx, 0, 0), seg)
+	x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return x
+
+
+func _prst(par: Node3D, pos: Vector3, dl: float, rx: float, ry: float, r: float, m: Material) -> Node3D:
+	var f := Node3D.new()
+	f.position = pos
+	f.rotation = Vector3(rx, ry, 0)
+	par.add_child(f)
+	var segs := [dl * 0.45, dl * 0.33, dl * 0.27]
+	var klby: Array = []
+	var cur := f
+	for k in 3:
+		var rr: float = r * (1 - k * 0.12)
+		var j := Node3D.new()
+		if k > 0:
+			j.position.z = -segs[k - 1]
+		cur.add_child(j)
+		klby.append(j)
+		_cy(j, rr, rr * 1.03, segs[k], m, Vector3(0, 0, -segs[k] / 2), PI / 2, 10)
+		var gl := SphereMesh.new()
+		gl.radius = rr
+		gl.height = rr * 2
+		gl.radial_segments = 10
+		gl.rings = 6
+		TV.mi(j, gl, m, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cur = j
+	var sp := SphereMesh.new()
+	sp.radius = r * 0.85
+	sp.height = r * 1.7
+	TV.mi(cur, sp, m, Vector3(0, 0, -segs[2])).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.set_meta("klby", klby)
+	return f
 
 
 func _ruka(s: int) -> Node3D:
 	var a := Node3D.new()
-	a.position = Vector3(s * 0.27, -0.3, -0.42)
-	a.rotation = Vector3(0.12, -s * 0.18, s * 0.05)
 	add_child(a)
-	var bunda := _mat("fabric_086", Vector2(2, 2), Color(0.18, 0.35, 0.66))
-	var reflex := StandardMaterial3D.new()
-	reflex.albedo_color = Color(0.85, 0.87, 0.9)
-	reflex.emission_enabled = true
-	reflex.emission = Color(0.4, 0.4, 0.4)
-	reflex.roughness = 0.25
-	var rukavica := _mat("fabric_086", Vector2(4, 4), Color(0.14, 0.14, 0.15))
-	var guma := _mat("rubber_004", Vector2(1.5, 1.5), Color(0.1, 0.1, 0.11))
-	var bodky := StandardMaterial3D.new()
-	bodky.albedo_color = Color(0.95, 0.82, 0.13)
-	# rukáv
-	var rukav := _valec(a, 0.058, 0.2, bunda, Vector3(0, 0, -0.12))
-	(rukav.mesh as CylinderMesh).top_radius = 0.052
-	_valec(a, 0.06, 0.022, reflex, Vector3(0, 0, -0.16))
-	_valec(a, 0.05, 0.045, _mat("rubber_004", Vector2(1, 1), Color(0.14, 0.15, 0.17)), Vector3(0, 0, -0.235))
-	# dlaň
-	var dlan := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.084, 0.036, 0.1)
-	dlan.mesh = bm
-	dlan.material_override = rukavica
-	dlan.position = Vector3(0, 0, -0.3)
-	dlan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	a.add_child(dlan)
-	var podl := MeshInstance3D.new()
-	var bm2 := BoxMesh.new()
-	bm2.size = Vector3(0.07, 0.006, 0.05)
-	podl.mesh = bm2
-	podl.material_override = guma
-	podl.position = Vector3(0, -0.019, -0.31)
-	a.add_child(podl)
-	var znak := MeshInstance3D.new()
-	var bm3 := BoxMesh.new()
-	bm3.size = Vector3(0.05, 0.004, 0.03)
-	znak.mesh = bm3
-	znak.material_override = bodky
-	znak.position = Vector3(0, 0.019, -0.29)
-	a.add_child(znak)
-	# prsty
+	var bunda := smat(0x2e5aa8, "fabric_086", 2.2, 0.9, 1.1)
+	var bunda2 := smat(0x2e5aa8, "", 1.0, 0.8)
+	var reflex := smat(0xc9ced3, "", 1.0, 0.3, 1.0, Color(0.18, 0.18, 0.18))
+	var rukavica := smat(0x232427, "fabric_086", 4.0, 0.85, 1.3)
+	var dlan_m := smat(0x1b1c1e, "rubber_004", 1.5, 0.85, 1.2)
+	var bodky := smat(0xf1d220, "", 1.0, 0.5)
+	var manzeta := smat(0x23272c, "", 1.0, 0.7)
+	var rukav := TV.lathe(a, [[0, -0.28], [0.05, -0.28], [0.056, -0.2], [0.062, -0.05], [0.068, 0.1], [0.07, 0.3], [0, 0.3]], bunda, Vector3(0, 0, 0.05), Vector3(PI / 2, 0, 0), 18)
+	rukav.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for k in 3:
+		var t := TorusMesh.new()
+		t.inner_radius = 0.053 - k * 0.001 - 0.004
+		t.outer_radius = 0.053 - k * 0.001 + 0.004
+		t.rings = 20
+		t.ring_segments = 6
+		TV.mi(a, t, bunda2, Vector3(0, 0, -0.2 - k * 0.012), Vector3(PI / 2, 0, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_cy(a, 0.0605, 0.062, 0.028, reflex, Vector3(0, 0, -0.08), -PI / 2)
+	_cy(a, 0.047, 0.05, 0.045, manzeta, Vector3(0, 0, -0.235), -PI / 2, 16)
+	TV.rb(a, 0.084, 0.036, 0.1, 0.016, rukavica, Vector3(0, 0, -0.3)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	TV.bx(a, Vector3(0.07, 0.006, 0.05), dlan_m, Vector3(0, -0.019, -0.31)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	TV.bx(a, Vector3(0.05, 0.004, 0.03), bodky, Vector3(0, 0.019, -0.29)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var prsty: Array = []
 	for k in 4:
 		var dl: float = [0.05, 0.058, 0.055, 0.045][k]
-		var f := Node3D.new()
-		f.position = Vector3(-0.03 + k * 0.02, -0.002, -0.345)
-		f.rotation.x = -(0.55 + k * 0.05)
-		a.add_child(f)
-		_valec(f, 0.0098, dl, rukavica, Vector3(0, 0, -dl / 2))
-		var spicka := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.0098
-		sm.height = 0.0196
-		spicka.mesh = sm
-		spicka.material_override = rukavica
-		spicka.position = Vector3(0, 0, -dl)
-		f.add_child(spicka)
-		prsty.append(f)
-	var palec := Node3D.new()
-	palec.position = Vector3(-s * 0.046, -0.004, -0.29)
-	palec.rotation = Vector3(-0.35, s * 0.9, 0)
-	a.add_child(palec)
-	_valec(palec, 0.011, 0.05, rukavica, Vector3(0, 0, -0.025))
+		prsty.append(_prst(a, Vector3(-0.03 + k * 0.02, -0.002, -0.345), dl, 0.55 + k * 0.05, (k - 1.5) * 0.03, 0.0098 - (0.0012 if k == 3 else 0.0), rukavica))
+	var palec := _prst(a, Vector3(-s * 0.046, -0.004, -0.29), 0.05, 0.35, s * 0.9, 0.011, rukavica)
 	a.set_meta("prsty", prsty)
 	a.set_meta("palec", palec)
+	a.set_meta("s", s)
 	return a
 
 
@@ -127,42 +151,59 @@ func drz(t, it: Dictionary) -> void:
 	drzane = t
 	for c in slot.get_children():
 		c.queue_free()
-	var stisk := 0.0
-	if t != null:
-		var o := P.vytvor(t, it)
-		for mi in o.find_children("*", "MeshInstance3D", true, false):
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		slot.add_child(o)
-		stisk = 1.0
-		if it.get(t, {}).get("cable", 0):
-			o.scale = Vector3.ONE * 0.55
-			o.position = Vector3(0, -0.11, -0.02)
-			o.rotation = Vector3(0, PI / 2, 0)
-		elif t == "tester":
-			o.scale = Vector3.ONE * 1.2
-			o.rotation = Vector3(0.62, -0.3, 0.18)
-			o.position = Vector3(-0.02, 0.02, -0.02)
-		else:
-			o.scale = Vector3.ONE * 0.9
-			o.rotation = Vector3(0.3, 0.4, 0)
-			o.position = Vector3(-0.02, 0.0, -0.02)
-	for f in prava.get_meta("prsty"):
-		create_tween().tween_property(f, "rotation:x", -(0.55 + 1.4 * stisk), 0.15)
+	_cielovy_stisk = 0.0
+	if t == null:
+		return
+	var o := P.vytvor(t, it)
+	slot.add_child(o)
+	_cielovy_stisk = 1.0
+	if it.get(t, {}).get("cable", 0):
+		o.scale = Vector3.ONE * 0.5
+		o.rotation = Vector3(0, PI / 2, 0)
+		o.position = Vector3(0.0, -0.1, 0.0)
+		_cielovy_stisk = 0.6
+	elif t == "tester":
+		o.scale = Vector3.ONE * 1.25
+		o.rotation = Vector3(0.62, -0.3, 0.18)
+		o.position = Vector3(-0.02, 0.022, -0.03)
+	elif t in ["lamp", "ledp"]:
+		o.scale = Vector3.ONE * 0.45
+		o.rotation = Vector3(-PI / 2, 0, 0)
+		o.position = Vector3(0, -0.02, -0.04)
+	else:
+		o.rotation = Vector3(0.6, 0.3, 0)
+		o.position = Vector3(-0.01, 0.0, -0.02)
+	prevod(o)
+
+
+func siahni() -> void:
+	_siahnutie = 1.0
 
 
 func _process(dt: float) -> void:
 	_cas += dt
+	_stisk = lerp(_stisk, _cielovy_stisk, min(1.0, dt * 10))
+	_siahnutie = max(0.0, _siahnutie - dt * 2.4)
 	var pohyb := 0.0
 	if hrac:
 		pohyb = clamp(Vector2(hrac.velocity.x, hrac.velocity.z).length() / 2.6, 0, 1)
-	var t := _cas * 6.5
-	var dych := sin(_cas * 1.6) * 0.004
-	prava.position = Vector3(0.2 + cos(t) * 0.008 * pohyb, -0.235 + dych + abs(sin(t)) * 0.012 * pohyb, -0.36)
-	lava.position = Vector3(-0.25 - cos(t) * 0.006 * pohyb, -0.29 + dych + abs(cos(t)) * 0.01 * pohyb, -0.32)
-
-
-## Krátka animácia siahnutia (pri zbieraní, montáži, ťahaní kábla).
-func siahni() -> void:
-	var tw := create_tween()
-	tw.tween_property(prava, "rotation:x", -0.35, 0.15).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(prava, "rotation:x", 0.12, 0.25).set_trans(Tween.TRANS_SINE)
+	var t := _cas * 6.2
+	var dych := sin(_cas * 1.7) * 0.004
+	var ox: float = cos(t) * 0.01 * pohyb
+	var oy: float = -abs(sin(t)) * 0.014 * pohyb + dych
+	var siah := sin(_siahnutie * PI)
+	var f := _stisk
+	prava.position = Vector3(0.27 + ox, -0.3 + oy + 0.04 * siah, -0.42 - 0.12 * siah)
+	prava.rotation = Vector3(0.12 - 0.08 * f + 0.25 * siah, -0.18, 0.05 - 0.12 * f)
+	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8, -0.36)
+	lava.rotation = Vector3(0.25, 0.25, -0.1)
+	slot.position = Vector3(-0.006 * f, 0.04 - 0.05 * f, -0.33 - 0.085 * f)
+	var prsty: Array = prava.get_meta("prsty")
+	for k in prsty.size():
+		var J: Array = prsty[k].get_meta("klby")
+		J[0].rotation.x = -(1.0 * f) - k * 0.04 * f
+		J[1].rotation.x = -(1.3 * f)
+		J[2].rotation.x = -(0.9 * f)
+	var pal: Node3D = prava.get_meta("palec")
+	pal.rotation.y = 0.9 - 0.75 * f
+	pal.rotation.x = 0.35 - 0.25 * f
