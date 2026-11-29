@@ -4,7 +4,9 @@ extends RefCounted
 
 const Z := preload("res://skripty/zdroje.gd")
 const TV := preload("res://skripty/tvary.gd")
-const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan"]
+const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan", "boiler", "stove", "motor", "wago", "mcb16", "mcb10", "rcd", "rcd3", "flood", "ip44", "siren"]
+const STENOVE := ["switch", "sw6", "socket", "box", "mcb16", "rcd", "siren", "flood", "ip44", "mcb10", "rcd3", "fan"]
+const VELKE := ["boiler", "stove", "motor"]
 
 static var _m := {}
 
@@ -139,11 +141,129 @@ static func zariadenie(t: String) -> Node3D:
 			d.name = "Ziarovka"
 		"fan":
 			TV.rb(g, 0.16, 0.16, 0.02, 0.02, W1, Vector3(0, 0, 0.01))
+			var gr := TV.mat(0xdcd9d2)
 			for r in [0.025, 0.042, 0.058]:
 				var t2 := TorusMesh.new()
 				t2.inner_radius = r - 0.0025
 				t2.outer_radius = r + 0.0025
-				TV.mi(g, t2, TV.mat(0xdcd9d2), Vector3(0, 0, 0.021), Vector3(PI / 2, 0, 0))
+				TV.mi(g, t2, gr, Vector3(0, 0, 0.021), Vector3(PI / 2, 0, 0))
+			for kk in 4:
+				TV.bx(g, Vector3(0.12, 0.004, 0.003), gr, Vector3(0, 0, 0.021)).rotation.z = kk * PI / 4
+			var rot := Node3D.new()
+			rot.name = "Vrtula"
+			rot.position.z = 0.014
+			g.add_child(rot)
+			TV.cy(rot, 0.014, 0.014, 0.01, TV.mat(0x9aa0a6), Vector3.ZERO, Vector3(PI / 2, 0, 0), 14)
+			for kk in 5:
+				var u := kk * TAU / 5
+				var bl := TV.bx(rot, Vector3(0.05, 0.016, 0.002), TV.plast(0xbfc4c8), Vector3(0.03 * cos(u), 0.03 * sin(u), 0))
+				bl.rotation = Vector3(0.4, 0, u)
+		"boiler":
+			TV.lathe(g, [[0, -0.43], [0.12, -0.43], [0.19, -0.41], [0.215, -0.36], [0.22, -0.3], [0.22, 0.3], [0.215, 0.36], [0.19, 0.41], [0.12, 0.43], [0, 0.43]], TV.plast(0xf4f2ec, 0.28), Vector3(0, 0, 0.225), Vector3.ZERO, 40)
+			TV.rb(g, 0.12, 0.06, 0.012, 0.006, TV.mat(0x2b2d31, 0.4), Vector3(0, -0.24, 0.442))
+			TV.cy(g, 0.018, 0.018, 0.012, TV.plast(0xe6e2d8), Vector3(0.03, -0.24, 0.452), Vector3(PI / 2, 0, 0))
+			for d in [[-0.07, 0x3d7cf0], [0.07, 0xc8372d]]:
+				TV.cy(g, 0.012, 0.012, 0.12, TV.kov(0xb9bec4), Vector3(d[0], -0.48, 0.2), Vector3.ZERO, 10)
+				TV.cy(g, 0.016, 0.016, 0.012, TV.mat(d[1]), Vector3(d[0], -0.42, 0.2), Vector3.ZERO, 12)
+			TV.bx(g, Vector3(0.3, 0.03, 0.03), TV.kov(0x9aa3ab), Vector3(0, 0.3, 0.015))
+			TV.bx(g, Vector3(0.3, 0.03, 0.03), TV.kov(0x9aa3ab), Vector3(0, -0.25, 0.015))
+			TV.napis(g, "80 l · 2 kW", 0.12, 0.03, Z.farba(0xf4f2ec), Z.farba(0x5f646a), Vector3(0, 0.12, 0.446), 40)
+		"stove":
+			var n := Node3D.new()
+			g.add_child(n)
+			var mdl := _model("electric_stove", Vector3(0.6, 0.86, 0.6))
+			if mdl:
+				n.add_child(mdl)
+				mdl.position = Vector3(0, -0.43, 0.29)
+				mdl.rotation.y = 0
+			else:
+				TV.rb(n, 0.6, 0.86, 0.58, 0.02, TV.plast(0xeeece6, 0.32), Vector3(0, 0, 0.29))
+				var cier := StandardMaterial3D.new()
+				cier.albedo_color = Color.hex(0x0d0e10ff)
+				cier.roughness = 0.08
+				cier.clearcoat_enabled = true
+				TV.rb(n, 0.6, 0.012, 0.6, 0.02, cier, Vector3(0, 0.436, 0.3))
+				TV.rb(n, 0.5, 0.36, 0.012, 0.02, cier, Vector3(0, -0.04, 0.586))
+				TV.cy(n, 0.008, 0.008, 0.42, TV.kov(0xc3c9ce, 0.2), Vector3(0, 0.18, 0.61), Vector3(0, 0, PI / 2), 10)
+				for kk in 5:
+					TV.cy(n, 0.018, 0.018, 0.02, TV.plast(0x2b2d31), Vector3(-0.2 + kk * 0.1, 0.34, 0.595), Vector3(PI / 2, 0, 0), 16)
+		"motor":
+			var mdl := _model("kompresor", Vector3(0.7, 0.6, 0.45))
+			if mdl:
+				g.add_child(mdl)
+				mdl.position = Vector3(0, -0.36, 0.0)
+			else:
+				var rd := TV.plast(0xc8372d, 0.4)
+				TV.cy(g, 0.16, 0.16, 0.62, rd, Vector3(0, -0.17, 0.2), Vector3(0, 0, PI / 2), 28)
+				TV.cy(g, 0.085, 0.085, 0.22, TV.kov(0x4f6f8f, 0.45), Vector3(-0.1, 0.06, 0.2), Vector3(0, 0, PI / 2), 24)
+		"wago":
+			for i in [-1, 0, 1]:
+				TV.rb(g, 0.03, 0.035, 0.05, 0.004, TV.plast(0xe7ebee, 0.3), Vector3(i * 0.036, 0.0175, 0))
+				TV.bx(g, Vector3(0.026, 0.008, 0.03), TV.plast(0xf08a1c), Vector3(i * 0.036, 0.04, -0.004))
+		"mcb16", "mcb10":
+			var xs: Array = [-0.032, 0.032] if t == "mcb10" else [0.0]
+			for x in xs:
+				TV.rb(g, 0.058, 0.1, 0.07, 0.006, W1, Vector3(x, 0, 0.035))
+				TV.bx(g, Vector3(0.02, 0.032, 0.02), TV.plast(0x151515), Vector3(x, 0.018, 0.075))
+				TV.bx(g, Vector3(0.04, 0.012, 0.002), TV.mat(0xf08a1c if t == "mcb10" else 0x3d7cf0), Vector3(x, -0.03, 0.0705))
+				for yy in [-0.045, 0.045]:
+					TV.skrutka(g, Vector3(x, yy, 0.0705), 0.0045)
+				TV.napis(g, "B10" if t == "mcb10" else "B16", 0.04, 0.013, Z.farba(0xf4f2ec), Z.farba(0x1b1c1e), Vector3(x, -0.012, 0.0702), 32)
+		"rcd", "rcd3":
+			var w: float = 0.15 if t == "rcd3" else 0.11
+			TV.rb(g, w, 0.1, 0.07, 0.006, W1, Vector3(0, 0, 0.035))
+			TV.bx(g, Vector3(0.02, 0.032, 0.02), TV.plast(0x151515), Vector3(-w / 2 + 0.025, 0.018, 0.075))
+			TV.cy(g, 0.009, 0.009, 0.008, TV.plast(0xf1d220), Vector3(w / 2 - 0.02, 0.022, 0.073), Vector3(PI / 2, 0, 0), 14)
+			TV.bx(g, Vector3(w - 0.02, 0.012, 0.002), TV.mat(0x2fa84a), Vector3(0, -0.03, 0.0705))
+			TV.napis(g, "4P 30mA" if t == "rcd3" else "2P 30mA", w * 0.6, 0.014, Z.farba(0xf4f2ec), Z.farba(0x1b1c1e), Vector3(-0.005, -0.01, 0.0702), 32)
+			for xx in [-w / 2 + 0.02, w / 2 - 0.02]:
+				for yy in [-0.045, 0.045]:
+					TV.skrutka(g, Vector3(xx, yy, 0.0705), 0.0045)
+		"flood":
+			var al := TV.kov(0x2b2d31, 0.35)
+			TV.rb(g, 0.24, 0.18, 0.05, 0.012, al, Vector3(0, 0, 0.06))
+			for kk in range(-5, 6):
+				TV.bx(g, Vector3(0.008, 0.16, 0.025), al, Vector3(kk * 0.02, 0, 0.022))
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = Color.hex(0xfff8eaff)
+			gm.roughness = 0.15
+			gm.clearcoat_enabled = true
+			var sk := TV.rb(g, 0.2, 0.14, 0.006, 0.006, gm, Vector3(0, 0, 0.087))
+			sk.name = "Ziarovka"
+			TV.bx(g, Vector3(0.04, 0.05, 0.04), al, Vector3(0, -0.1, 0.02))
+		"ip44":
+			var gm := TV.plast(0x8f969d, 0.45)
+			TV.rb(g, 0.1, 0.12, 0.035, 0.012, gm, Vector3(0, 0, 0.0175))
+			TV.cy(g, 0.035, 0.035, 0.01, TV.plast(0x6f757b), Vector3(0, -0.005, 0.038), Vector3(PI / 2, 0, 0), 24)
+			for sg in [-1, 1]:
+				TV.cy(g, 0.0045, 0.0045, 0.004, TV.mat(0x151515), Vector3(sg * 0.0095, -0.005, 0.043), Vector3(PI / 2, 0, 0), 12)
+			var vk := Node3D.new()
+			vk.position = Vector3(0, 0.058, 0.04)
+			vk.rotation.x = -1.15
+			g.add_child(vk)
+			var vm := StandardMaterial3D.new()
+			vm.albedo_color = Color(0.56, 0.59, 0.62, 0.75)
+			vm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			vm.roughness = 0.2
+			TV.rb(vk, 0.094, 0.1, 0.014, 0.012, vm, Vector3(0, 0.05, 0.007))
+		"siren":
+			TV.bx(g, Vector3(0.1, 0.2, 0.06), TV.kov(0x555b61, 0.5), Vector3(0, -0.06, 0.03))
+			var rm := TV.mat(0xc8372d, 0.4)
+			rm.metallic = 0.3
+			TV.cy(g, 0.11, 0.11, 0.18, rm, Vector3(0, 0, 0.15), Vector3(PI / 2, 0, 0), 28)
+			var kon := CylinderMesh.new()
+			kon.top_radius = 0.0
+			kon.bottom_radius = 0.15
+			kon.height = 0.09
+			kon.radial_segments = 28
+			kon.cap_bottom = false
+			var km := TV.mat(0x9e2a22, 0.4)
+			km.metallic = 0.3
+			km.cull_mode = BaseMaterial3D.CULL_DISABLED
+			TV.mi(g, kon, km, Vector3(0, 0, 0.28), Vector3(-PI / 2, 0, 0))
+			TV.cy(g, 0.1, 0.1, 0.01, TV.mat(0x222222), Vector3(0, 0, 0.245), Vector3(PI / 2, 0, 0), 28)
+			for kk in 6:
+				TV.bx(g, Vector3(0.2, 0.008, 0.006), TV.kov(0x888888), Vector3(0, 0, 0.25)).rotation.z = kk * PI / 6
 	return g
 
 
@@ -153,11 +273,19 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 	g.name = "Predmet_" + t
 	if t in DETAIL:
 		var z := zariadenie(t)
-		z.rotation.x = -PI / 2
-		z.position.y = 0.002
 		g.add_child(z)
-		if t in ["lamp", "ledp"]:
+		if t in STENOVE:
+			z.rotation.x = -PI / 2
+			z.position.y = 0.002
+		elif t in ["lamp", "ledp"]:
+			z.rotation.x = -PI / 2
 			z.position.y = 0.045 if t == "lamp" else 0.012
+		elif t == "boiler":
+			z.position = Vector3(0, 0.49, -0.2)
+		elif t == "stove":
+			z.position = Vector3(0, 0.43, -0.29)
+		elif t == "motor":
+			z.position = Vector3(0, 0.36, 0)
 		return g
 	if it.get(t, {}).get("cable", 0):
 		# kotúč kábla na drevenej cievke (os pozdĺž Z, stred vo výške 0,15 m)

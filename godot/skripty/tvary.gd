@@ -96,7 +96,7 @@ static func lathe_mesh(body: Array, seg := 28) -> ArrayMesh:
 			var b := Vector3(cos(u1) * p0[0], p0[1], sin(u1) * p0[0])
 			var c := Vector3(cos(u0) * p1[0], p1[1], sin(u0) * p1[0])
 			var d := Vector3(cos(u1) * p1[0], p1[1], sin(u1) * p1[0])
-			for v in [a, c, b, b, c, d]:
+			for v in [a, b, c, b, d, c]:
 				st.set_uv(Vector2(atan2(v.z, v.x) / TAU, v.y * 4))
 				st.add_vertex(v)
 	st.generate_normals()
