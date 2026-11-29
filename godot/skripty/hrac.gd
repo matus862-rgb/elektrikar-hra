@@ -35,6 +35,9 @@ func _ready() -> void:
 	celovka.spot_angle_attenuation = 0.9
 	celovka.spot_attenuation = 1.2
 	celovka.shadow_enabled = true
+	celovka.shadow_blur = 1.2
+	celovka.light_volumetric_fog_energy = 0.8
+	celovka.light_size = 0.03
 	celovka.position = Vector3(0, 0.1, 0.16)
 	kamera.add_child(celovka)
 	_vstupy()

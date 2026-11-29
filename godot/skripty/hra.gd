@@ -53,6 +53,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		argy[p[0]] = p[1] if p.size() > 1 else "1"
+	var cf := ConfigFile.new()
+	if cf.load("user://nastavenia.cfg") == OK:
+		Miestnost.kvalita = cf.get_value("grafika", "kvalita", 2)
+	if argy.has("kvalita"):
+		Miestnost.kvalita = int(argy["kvalita"])
 	kapitoly = JSON.parse_string(FileAccess.get_file_as_string("res://data/kapitoly.json"))
 	var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/texty.json"))
 	IT = tx["IT"]
@@ -433,6 +438,9 @@ func _aktualizuj_svetla() -> void:
 			l.omni_range = 10.0
 			l.omni_attenuation = 1.4
 			l.shadow_enabled = true
+			l.light_volumetric_fog_energy = 1.5
+			l.light_size = 0.08
+			l.shadow_blur = 1.5
 			l.light_energy = 0.0
 			miestnost.add_child(l)
 			l.global_position = svorky[id]["p"] + Vector3(0, -0.35, 0)

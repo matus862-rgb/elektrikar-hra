@@ -88,7 +88,7 @@ func plocha(w: float, h: float, mat: Material, pos: Vector3, ry := 0.0, rx := 0.
 	mi.material_override = mat
 	mi.position = pos
 	mi.rotation = Vector3(rx, ry, 0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(mi)
 	return mi
 
@@ -142,41 +142,112 @@ func _povrchy() -> void:
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
 
 
+## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
+static var kvalita := 2
+var env: Environment
+var mesiac_lucy: Array[SpotLight3D] = []
+var blesk_cas := 6.0
+
+
 func _svetla() -> void:
-	var env := Environment.new()
+	var zahrada: bool = kap.get("env") == "garden"
+	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color.hex(0x0e1014ff)
+	env.background_color = Color.hex(0x070910ff)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color.hex(0x9fb0d0ff)
-	env.ambient_light_energy = float(kap.get("amb", 0.38)) * 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
-	env.ssao_enabled = true
-	env.ssao_radius = 0.6
-	env.ssao_intensity = 1.6
+	env.ambient_light_color = Color.hex(0x7f90b8ff)
+	env.ambient_light_energy = float(kap.get("amb", 0.38)) * 0.8
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	# filmové podanie farieb
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.35
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
+	# tiene v kútoch a nepriame svetlo
+	env.ssao_enabled = kvalita >= 1
+	env.ssao_radius = 0.8
+	env.ssao_intensity = 2.0
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.6
+	env.ssil_enabled = kvalita >= 2
+	env.ssil_radius = 3.0
+	env.ssil_intensity = 1.2
+	# odrazy na podlahe, dlažbe, kove
+	env.ssr_enabled = kvalita >= 2
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.2
+	env.ssr_fade_out = 2.0
+	# globálne osvetlenie – svetlo sa odráža od stien
+	env.sdfgi_enabled = kvalita >= 3
+	if kvalita >= 3:
+		env.sdfgi_use_occlusion = true
+		env.sdfgi_cascades = 2
+		env.sdfgi_min_cell_size = 0.1
+		env.sdfgi_energy = 1.1
+	# žiara okolo svetiel
 	env.glow_enabled = true
-	env.glow_intensity = 0.4
-	env.fog_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.9
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	# objemová hmla – lúče svetla z čelovky a mesiaca
+	env.volumetric_fog_enabled = kvalita >= 1
+	env.volumetric_fog_density = 0.018 if not zahrada else 0.012
+	env.volumetric_fog_albedo = Color(0.75, 0.8, 0.9)
+	env.volumetric_fog_anisotropy = 0.55
+	env.volumetric_fog_length = 24.0
+	env.fog_enabled = kvalita == 0
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color.hex(0x0b0d12ff)
 	env.fog_density = float(kap.get("fog", 0.022))
 	var we := WorldEnvironment.new()
 	we.environment = env
+	var kam := CameraAttributesPractical.new()
+	kam.dof_blur_far_enabled = kvalita >= 2
+	kam.dof_blur_far_distance = 9.0
+	kam.dof_blur_far_transition = 6.0
+	kam.dof_blur_amount = 0.05
+	we.camera_attributes = kam
 	add_child(we)
 	# odrazy pre kov, sklo a zrkadlá
 	var sonda := ReflectionProbe.new()
-	sonda.size = Vector3(2 * W, H, 6) if kap.get("env") != "garden" else Vector3(30, 8, 30)
+	sonda.size = Vector3(2 * W, H, 6) if not zahrada else Vector3(30, 8, 30)
 	sonda.position = Vector3(0, H / 2, 0)
-	sonda.box_projection = kap.get("env") != "garden"
+	sonda.box_projection = not zahrada
 	sonda.update_mode = ReflectionProbe.UPDATE_ALWAYS
 	sonda.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	sonda.enable_shadows = true
 	add_child(sonda)
 	var mesiac := DirectionalLight3D.new()
 	mesiac.light_color = Color.hex(0x8fa8ffff)
-	mesiac.light_energy = float(kap.get("moon", 0.35))
+	mesiac.light_energy = float(kap.get("moon", 0.35)) * (1.0 if zahrada else 0.25)
 	mesiac.shadow_enabled = true
+	mesiac.shadow_blur = 1.5
+	mesiac.light_volumetric_fog_energy = 0.4
 	add_child(mesiac)
 	mesiac.look_at_from_position(Vector3(2, 5, 6), Vector3.ZERO)
+
+
+func _process(dt: float) -> void:
+	# búrka: občas blesk za oknom
+	if not kap.get("storm", false) or mesiac_lucy.is_empty():
+		return
+	blesk_cas -= dt
+	if blesk_cas <= 0:
+		blesk_cas = randf_range(7.0, 16.0)
+		var tw := create_tween()
+		for l in mesiac_lucy:
+			var zaklad := l.light_energy
+			tw.parallel().tween_property(l, "light_energy", zaklad * 9.0, 0.05)
+		tw.tween_interval(0.07)
+		for l in mesiac_lucy:
+			tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.12)
+		tw.tween_interval(0.12)
+		for l in mesiac_lucy:
+			tw.parallel().tween_property(l, "light_energy", l.light_energy * 6.0, 0.04)
+		for l in mesiac_lucy:
+			tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.5)
 
 
 # --- rozvádzač a montážne miesta ---------------------------------------------
@@ -254,6 +325,10 @@ func _okno(a: float, y: float, stena: String) -> void:
 	var vyhlad := StandardMaterial3D.new()
 	vyhlad.albedo_color = Color.hex(0x1a2232ff)
 	vyhlad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var nebo := Z.textura("materialy/nocna_obloha.jpg")
+	if nebo:
+		vyhlad.albedo_texture = nebo
+		vyhlad.albedo_color = Color(0.8, 0.85, 1.0)
 	var v := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 0.8)
@@ -276,6 +351,20 @@ func _okno(a: float, y: float, stena: String) -> void:
 	for r in [[1.12, 0.07, 0, 0.435], [1.12, 0.07, 0, -0.435], [0.07, 0.94, -0.525, 0], [0.07, 0.94, 0.525, 0], [0.05, 0.82, 0, 0]]:
 		kvader(r[0], r[1], 0.07, ram, Vector3(r[2], r[3], 0.03), g)
 	kvader(1.24, 0.035, 0.2, mat(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09), g)
+	# mesačné svetlo cez okno – lúč v hmle
+	if kap.get("env") != "garden":
+		var lucn := SpotLight3D.new()
+		lucn.light_color = Color(0.62, 0.72, 1.0)
+		lucn.light_energy = 1.6 * float(kap.get("moon", 0.35)) / 0.35
+		lucn.spot_range = 9.0
+		lucn.spot_angle = 34.0
+		lucn.spot_attenuation = 0.6
+		lucn.shadow_enabled = true
+		lucn.light_volumetric_fog_energy = 2.2
+		g.add_child(lucn)
+		lucn.position = Vector3(0, 0.15, 0.05)
+		lucn.rotation = Vector3(-0.6, PI, 0)
+		mesiac_lucy.append(lucn)
 
 
 func _regal(x: float, z: float, strana: String) -> void:
