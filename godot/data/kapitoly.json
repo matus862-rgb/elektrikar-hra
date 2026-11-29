@@ -1,0 +1,4631 @@
+[
+ {
+  "name": "Kapitola 1 · Tma u pani Hrušovej",
+  "short": "Tma u pani Hrušovej",
+  "floor": "wood",
+  "wall": 14206630,
+  "storm": true,
+  "panel": {
+   "wall": "back",
+   "a": -2.75,
+   "y": 1.5
+  },
+  "mounts": [
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -0.5,
+    "y": 2.45,
+    "n": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": -1.7,
+    "y": 1.2,
+    "n": "Vypínač"
+   },
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 0.4,
+    "z": -0.6,
+    "n": "Svietidlo"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15"
+   ],
+   [
+    "box",
+    "sw",
+    "c15o"
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Svetlo chodba",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "lamp"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "pre": "s"
+   },
+   {
+    "t": "b16",
+    "slot": 5,
+    "in": [
+     2
+    ],
+    "lbl": "Kuchyňa",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "L",
+    "n": "L",
+    "d": "istič B10",
+    "acc": [
+     "L"
+    ],
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "furn": [
+   [
+    "shelf",
+    -3.78,
+    -0.7,
+    "L"
+   ],
+   [
+    "bench",
+    1.8,
+    -2.62
+   ],
+   [
+    "window",
+    1.8,
+    1.75
+   ],
+   [
+    "boxes",
+    -1.85,
+    -2.55
+   ],
+   [
+    "ladder",
+    -0.95
+   ],
+   [
+    "door",
+    "right",
+    -0.6
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 2.8,
+    "z": 1.2,
+    "r": -0.3
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -2.3,
+    "z": 1.8,
+    "r": 0.5,
+    "msg": "Len staré noviny a krabička gombíkov."
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 1.3,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 2.2,
+    "y": 0.9,
+    "z": -2.62,
+    "r": 0
+   }
+  ],
+  "items": [
+   {
+    "t": "tester",
+    "in": "c1"
+   },
+   {
+    "t": "switch",
+    "in": "k1"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "c15",
+    "at": [
+     -3.75,
+     0.95,
+     -1.1
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     -3.75,
+     0.45,
+     -0.3
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     1.3,
+     0.9,
+     -2.6
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -0.2,
+     0,
+     -1.9
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     0.9,
+     0,
+     1.7
+    ],
+    "msg": "Prasknutá izolácia, vidno meď. Takýto kábel do steny nepatrí."
+   }
+  ],
+  "intro": [
+   [
+    "h",
+    "Ach, {dievča moje|chlapče môj}, konečne! Pri búrke mi na chodbe praskla stará krabica a svetlo aj s vypínačom je na nič."
+   ],
+   [
+    "h",
+    "Ráno prídu vnúčatá a ja sa bojím chodiť potme. Veci po nebohom Jožkovi sú tu všade, hľadaj, čo potrebuješ."
+   ],
+   [
+    "o",
+    "Budeš potrebovať kábel 3×1,5, krabicu, vypínač, svietidlo a svorky. A hlavne skúšačku, bez nej ani nezačínaj."
+   ],
+   [
+    "o",
+    "Na vypínač ťahaj kábel CYKY-O: hnedá je prívod fázy, čierna ide späť na svetlo a sivá ostane ako rezerva."
+   ],
+   [
+    "o",
+    "WAGO svorky máš v sade s 2, 3, 5 aj 10 dierkami. Ktorú použiješ, je na tebe – len do jednej svorky daj vždy rovnaké vodiče."
+   ],
+   [
+    "o",
+    "Nič sa nezapojí samo. Každý koniec kábla odizoluješ a žily dáš na svorky: hnedá fáza L, modrá nulák N, zelenožltá ochranný PE."
+   ],
+   [
+    "e",
+    "Rozvádzač je na zadnej stene. Najprv nájdem materiál, potom vypnem istič."
+   ]
+  ],
+  "outro": [
+   [
+    "h",
+    "Svieti! Ako za mladi. Počkaj, zabalím ti kus makovníka na cestu."
+   ],
+   [
+    "o",
+    "Výborne. Práve volal Kováč spoza cesty. Po búrke mu v kuchyni vyhodilo istič a zásuvky sú mŕtve."
+   ],
+   [
+    "e",
+    "Makovník beriem a idem ďalej."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 2 · Zásuvky u Kováčovcov",
+  "short": "Zásuvky u Kováčovcov",
+  "floor": "tile",
+  "wall": 13622479,
+  "storm": false,
+  "panel": {
+   "wall": "left",
+   "a": -2,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "mcb16"
+  ],
+  "mounts": [
+   {
+    "id": "s1",
+    "acc": "socket",
+    "wall": "back",
+    "a": -0.5,
+    "y": 1.15,
+    "n": "Zásuvka 1"
+   },
+   {
+    "id": "s2",
+    "acc": "socket",
+    "wall": "back",
+    "a": 1.5,
+    "y": 1.15,
+    "n": "Zásuvka 2"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "s1",
+    "c25"
+   ],
+   [
+    "s1",
+    "s2",
+    "c25"
+   ]
+  ],
+  "joins": [],
+  "circ": [
+   {
+    "id": "z",
+    "n": "Zásuvky linka",
+    "need": "b16",
+    "devs": [
+     "s1",
+     "s2"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "lbl": "Svetlá",
+    "fix": 1
+   },
+   {
+    "t": "b16",
+    "slot": 7,
+    "in": [
+     3
+    ],
+    "lbl": "Kotol",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "L",
+    "n": "L",
+    "d": "istič B16",
+    "acc": [
+     "L"
+    ],
+    "cap": 1,
+    "c": "z"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "furn": [
+   [
+    "counter",
+    -1.4,
+    2.7
+   ],
+   [
+    "fridge",
+    3.35,
+    -2.6
+   ],
+   [
+    "table",
+    0.4,
+    1
+   ],
+   [
+    "window",
+    0.5,
+    1.85
+   ],
+   [
+    "shelf",
+    3.78,
+    -0.2,
+    "R"
+   ],
+   [
+    "kettle",
+    2.3,
+    -2.68
+   ],
+   [
+    "door",
+    "right",
+    1.7
+   ]
+  ],
+  "cont": [
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 0.4,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -2.5,
+    "z": 1.9,
+    "r": 0.4
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": 2.4,
+    "z": 1.9,
+    "r": -0.2,
+    "msg": "Zemiaky. Veľa zemiakov."
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 0.8,
+    "y": 0.765,
+    "z": 1.05,
+    "r": 0.4,
+    "msg": "Kľúče od auta a lepiaca páska."
+   }
+  ],
+  "items": [
+   {
+    "t": "mcb16",
+    "in": "k1"
+   },
+   {
+    "t": "socket",
+    "in": "c1"
+   },
+   {
+    "t": "socket",
+    "at": [
+     3.75,
+     0.95,
+     0.1
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     1.6,
+     0,
+     0.1
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     1.9,
+     0.91,
+     -2.7
+    ],
+    "extra": 1
+   }
+  ],
+  "decoys": [
+   {
+    "t": "burnt",
+    "at": [
+     -3.3,
+     0,
+     -1.3
+    ],
+    "msg": "Starý istič, čierny od skratu. Pamiatka na búrku."
+   }
+  ],
+  "intro": [
+   [
+    "k",
+    "Ešte že sporák je na plyn. Istič mi po búrke zhorel a zásuvky pri linke nejdú. Ráno bez kávy neprežijem."
+   ],
+   [
+    "o",
+    "Zásuvky ťahaj káblom 3×2,5 a do rozvádzača daj nový istič B16. Tenší kábel tam nedávaj, pri kanvici by sa prehrieval."
+   ],
+   [
+    "k",
+    "Staré veci mám v skrinke, v debnách aj na regáli. Pokojne sa prehrabávaj, len mi nerozsyp tie zemiaky."
+   ],
+   [
+    "o",
+    "Nový istič nasaď na DIN lištu tam, kde je voľné miesto, a jeho hornú svorku prepoj na fázový hrebeň. Či dáš L1, L2 alebo L3, je na tebe."
+   ]
+  ],
+  "outro": [
+   [
+    "k",
+    "Kanvica ide, aj kávovar! Si {zlatá|zlatý}. Tu máš pohár domáceho medu."
+   ],
+   [
+    "p",
+    "{N}? Tu Peter z hasičskej zbrojnice. O polnoci máme nočné cvičenie a v garáži nejde siréna ani svetlo."
+   ],
+   [
+    "e",
+    "Hasiči ma potrebujú? Už bežím."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 3 · Zbrojnica pred polnocou",
+  "short": "Zbrojnica pred polnocou",
+  "floor": "concrete",
+  "wall": 12897490,
+  "storm": false,
+  "panel": {
+   "wall": "right",
+   "a": -1.3,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd3"
+  ],
+  "mounts": [
+   {
+    "id": "siren",
+    "acc": "siren",
+    "wall": "back",
+    "a": -1.8,
+    "y": 2.35,
+    "n": "Siréna"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": 0.9,
+    "y": 2.4,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": 0.6,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 0.5,
+    "z": 0.1,
+    "n": "Svietidlo",
+    "sn": "Svetlo"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "siren",
+    "c525"
+   ],
+   [
+    "panel",
+    "box",
+    "c15"
+   ],
+   [
+    "box",
+    "sw",
+    "c15o"
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "circ": [
+   {
+    "id": "sir",
+    "n": "Siréna 3f",
+    "need": "rcbo3",
+    "devs": [
+     "siren"
+    ]
+   },
+   {
+    "id": "s",
+    "n": "Svetlo garáž",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "lamp"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "pre": "s"
+   }
+  ],
+  "pterms": [
+   {
+    "id": "L1",
+    "n": "L1",
+    "d": "siréna",
+    "acc": [
+     "L1"
+    ],
+    "cap": 1,
+    "c": "sir"
+   },
+   {
+    "id": "L2",
+    "n": "L2",
+    "d": "siréna",
+    "acc": [
+     "L2"
+    ],
+    "cap": 1,
+    "c": "sir"
+   },
+   {
+    "id": "L3",
+    "n": "L3",
+    "d": "siréna",
+    "acc": [
+     "L3"
+    ],
+    "cap": 1,
+    "c": "sir"
+   },
+   {
+    "id": "Lb",
+    "n": "L",
+    "d": "B10 svetlo",
+    "acc": [
+     "L"
+    ],
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "furn": [
+   [
+    "shelf",
+    -3.78,
+    -1.3,
+    "L"
+   ],
+   [
+    "helmets",
+    -3.75,
+    1.45,
+    -1.3
+   ],
+   [
+    "bench",
+    1.4,
+    -2.62
+   ],
+   [
+    "pump",
+    -0.4,
+    0.9
+   ],
+   [
+    "hose",
+    0.1,
+    1.35
+   ],
+   [
+    "door",
+    "right",
+    1.4
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 2.7,
+    "z": 1.6,
+    "r": -0.4
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 1.8,
+    "y": 0.9,
+    "z": -2.62,
+    "r": 0
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 1,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -2.4,
+    "z": 1.9,
+    "r": 0.3
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd3",
+    "in": "c1"
+   },
+   {
+    "t": "c15",
+    "in": "t1"
+   },
+   {
+    "t": "lamp",
+    "in": "k1"
+   },
+   {
+    "t": "switch",
+    "in": "c2"
+   },
+   {
+    "t": "siren",
+    "at": [
+     -3.75,
+     0.45,
+     -0.9
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     1,
+     0,
+     1.9
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     0.9,
+     0.9,
+     -2.6
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     -3.75,
+     0.45,
+     -1.7
+    ]
+   },
+   {
+    "t": "wago",
+    "at": [
+     -3.75,
+     0.95,
+     -1
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     2,
+     0,
+     0.4
+    ],
+    "msg": "Na izolácii si pochutili myši. Nepoužiteľné."
+   }
+  ],
+  "intro": [
+   [
+    "p",
+    "Chlapi už sedia v Tatre a čakajú. Siréna patrí na zadnú stenu, svetlo na strop nad čerpadlo."
+   ],
+   [
+    "o",
+    "Siréna má trojfázový motor, takže na ňu kábel 5×2,5. Na svetlo stačí 3×1,5 a zapínať ho budeš vypínačom pri dverách cez krabicu. A do rozvádzača osaď trojfázový chránič s ističom."
+   ],
+   [
+    "o",
+    "V garáži, kde sa umývajú hadice a všade je voda, ti práve chránič môže zachrániť život."
+   ],
+   [
+    "o",
+    "Päťžilový kábel: hnedá L1, čierna L2, sivá L3, modrá N, zelenožltá PE. Na siréne idú fázy na U1, V1, W1. Nulák siréna nepotrebuje, ten zaizoluj."
+   ],
+   [
+    "p",
+    "Materiál hľadaj po zbrojnici, máme tu všeličo. Len rýchlo, do polnoci je to kúsok."
+   ]
+  ],
+  "outro": [
+   [
+    "p",
+    "Počuť ju až do susednej dediny! {N}, keby si niekedy {chcela|chcel}, v našom zbore sa pre teba miesto vždy nájde."
+   ],
+   [
+    "g",
+    "{N}? Tu Gregušová spod kostola! V pivnici mi stúpa voda, čerpadlo nemám kam zapojiť a svetlo nesvieti."
+   ],
+   [
+    "e",
+    "Tak to ešte nie je koniec noci. Idem."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 4 · Voda v pivnici",
+  "short": "Voda v pivnici",
+  "env": "cellar",
+  "runY": 2.68,
+  "ceilY": 2.68,
+  "floor": "concrete",
+  "wtex": "stone",
+  "wall": 10129284,
+  "ceil": 5917242,
+  "storm": false,
+  "amb": 0.035,
+  "moon": 0,
+  "fillI": 0.08,
+  "panel": {
+   "wall": "left",
+   "a": -1,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Svetlo pivnica",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "lamp"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Čerpadlo",
+    "need": "rcbo",
+    "devs": [
+     "pz"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "pre": "s"
+   },
+   {
+    "t": "b16",
+    "slot": 5,
+    "in": [
+     2
+    ],
+    "lbl": "Kotolňa",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "Ls",
+    "n": "L",
+    "d": "B10 svetlo",
+    "acc": [
+     "L@s"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "Lz",
+    "n": "L",
+    "d": "B16 čerpadlo",
+    "acc": [
+     "L@z"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "z"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "mounts": [
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 0.3,
+    "z": -0.3,
+    "n": "Svietidlo",
+    "sn": "Svetlo"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -0.8,
+    "y": 2.35,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": -1.6,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "pz",
+    "acc": "ip44",
+    "wall": "back",
+    "a": 1.6,
+    "y": 0.7,
+    "n": "Zásuvka čerpadla",
+    "sn": "Čerpadlo"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "pz",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "beams"
+   ],
+   [
+    "barrels",
+    2.4,
+    1.3
+   ],
+   [
+    "barrels",
+    -3.1,
+    2
+   ],
+   [
+    "shelf",
+    3.78,
+    -0.6,
+    "R"
+   ],
+   [
+    "bottles",
+    3.75,
+    0.43,
+    -0.6
+   ],
+   [
+    "puddle",
+    0.6,
+    0.5,
+    1.4
+   ],
+   [
+    "puddle",
+    -1.4,
+    -1.4,
+    0.9
+   ],
+   [
+    "puddle",
+    2.3,
+    -1.4,
+    0.6
+   ],
+   [
+    "sump",
+    1.6,
+    -2.45
+   ],
+   [
+    "boxes",
+    -2.6,
+    -2.55
+   ],
+   [
+    "door",
+    "right",
+    -2.3
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -0.9,
+    "z": 2.2,
+    "r": 0.3
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": 0.9,
+    "z": 2.4,
+    "r": -0.2
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 0.9,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": -2.6,
+    "y": 0.8,
+    "z": -2.55,
+    "r": 0.2
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd",
+    "in": "c1"
+   },
+   {
+    "t": "wago",
+    "in": "c2"
+   },
+   {
+    "t": "lamp",
+    "in": "k1"
+   },
+   {
+    "t": "c15",
+    "in": "t1"
+   },
+   {
+    "t": "ip44",
+    "at": [
+     3.75,
+     0.95,
+     -0.2
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     -0.3,
+     0,
+     1.3
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -2,
+     0,
+     0.6
+    ]
+   },
+   {
+    "t": "switch",
+    "at": [
+     2.4,
+     0.88,
+     1.3
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     3.75,
+     0.45,
+     -0.9
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     2,
+     0,
+     0.5
+    ],
+    "msg": "Tento kábel ležal vo vode. Takýto už do inštalácie nedáš."
+   }
+  ],
+  "intro": [
+   [
+    "g",
+    "{N}, zlatko, poď rýchlo dolu! Voda stúpa a ja tu nevidím ani na krok."
+   ],
+   [
+    "o",
+    "Pivnica je mokrý priestor. Na čerpadlo daj zásuvku IP44 a do rozvádzača chránič 30 mA. Svetlo a čerpadlo má každé svoj istič a svetlo zapínaj vypínačom pri dverách."
+   ],
+   [
+    "o",
+    "A zapni si čelovku, dole je tma ako v rohu. Pozor, ktorá fáza ide na ktorý istič."
+   ],
+   [
+    "e",
+    "Najprv svetlo, potom čerpadlo. A nohy v suchu."
+   ]
+  ],
+  "outro": [
+   [
+    "g",
+    "Čerpadlo hučí a voda klesá! Ešte že ťa máme."
+   ],
+   [
+    "m",
+    "{N}? Tu starostka Mária. Ráno je jarmok a na dvore obecného úradu nemám svetlo ani zásuvku pre stánky. Dáš to ešte?"
+   ],
+   [
+    "e",
+    "Káva by bodla, ale idem."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 5 · Dvor pred jarmokom",
+  "short": "Dvor pred jarmokom",
+  "env": "garden",
+  "floor": "grass",
+  "wall": 15129803,
+  "storm": false,
+  "amb": 0.12,
+  "moon": 0.55,
+  "fillI": 0.22,
+  "runW": {
+   "back": 2.62,
+   "left": 1.85
+  },
+  "panel": {
+   "wall": "back",
+   "a": -2.9,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Reflektor",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "flood"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvka dvor",
+    "need": "rcbo",
+    "devs": [
+     "pz"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "pre": "s"
+   },
+   {
+    "t": "b16",
+    "slot": 5,
+    "in": [
+     3
+    ],
+    "lbl": "Kancelária",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "Ls",
+    "n": "L",
+    "d": "B10 svetlo",
+    "acc": [
+     "L@s"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "Lz",
+    "n": "L",
+    "d": "B16 zásuvka",
+    "acc": [
+     "L@z"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "z"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "mounts": [
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -1.2,
+    "y": 2.3,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "back",
+    "a": 0.3,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "flood",
+    "acc": "flood",
+    "wall": "back",
+    "a": 2.4,
+    "y": 2.35,
+    "n": "Reflektor",
+    "sn": "Reflektor"
+   },
+   {
+    "id": "pz",
+    "acc": "ip44",
+    "wall": "left",
+    "a": 0.8,
+    "y": 0.5,
+    "n": "Záhradná zásuvka",
+    "sn": "Zásuvka"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "flood",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "pz",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "sky"
+   ],
+   [
+    "trees"
+   ],
+   [
+    "hedge"
+   ],
+   [
+    "door",
+    "back",
+    1.1
+   ],
+   [
+    "window",
+    -0.95,
+    1.6
+   ],
+   [
+    "gazebo",
+    1.8,
+    0.9
+   ],
+   [
+    "gbench",
+    -1,
+    0.6
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -2.6,
+    "z": 1.8,
+    "r": 0.3
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": -1.6,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 1.8,
+    "y": 0.77,
+    "z": 0.9,
+    "r": 0.5
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -1.8,
+    "z": -2.45,
+    "r": 0,
+    "msg": "Kvetináče a vrece hliny."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd",
+    "in": "c1"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "c15o",
+    "in": "k1"
+   },
+   {
+    "t": "switch",
+    "at": [
+     -1,
+     0.47,
+     0.6
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -0.2,
+     0,
+     1.9
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     0.6,
+     0,
+     -1.4
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     -2.9,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "flood",
+    "at": [
+     -0.6,
+     0,
+     2.4
+    ]
+   },
+   {
+    "t": "ip44",
+    "at": [
+     3.4,
+     0,
+     -1.6
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     -0.2,
+     0,
+     -0.6
+    ],
+    "msg": "Kábel prehryzený od kuny. Do zeme ani na stenu ho nedáš."
+   }
+  ],
+  "intro": [
+   [
+    "m",
+    "Ďakujem, že si {prišla|prišiel} aj v takú hodinu. O šiestej tu budú stánkari a potrebujú svetlo aj zásuvku."
+   ],
+   [
+    "o",
+    "Vonku platí to isté čo v pivnici: zásuvka IP44 a chránič. Reflektor nech ide cez vypínač pri dverách a cez krabicu, ako u Hrušovej."
+   ],
+   [
+    "e",
+    "Plot je drevený, kábel povediem nízko popri ňom. A na dvore je tma, čelovka zostáva zapnutá."
+   ]
+  ],
+  "outro": [
+   [
+    "m",
+    "Svieti to ako na námestí! Stánkari budú nadšení."
+   ],
+   [
+    "m",
+    "Ešte jedna vec… Kultúrny dom je od búrky bez prúdu a dnes večer máme Katarínsku zábavu. Celá dedina sa teší."
+   ],
+   [
+    "o",
+    "To je veľký rozvádzač s viacerými obvodmi. Zvládneš to, {N}. Len si žily pekne ukladaj po krajoch."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 6 · Katarínska zábava",
+  "short": "Katarínska zábava",
+  "env": "hall",
+  "start": [
+   0,
+   0.4
+  ],
+  "floor": "parquet",
+  "wall": 14272931,
+  "storm": false,
+  "amb": 0.06,
+  "moon": 0.18,
+  "fillI": 0.15,
+  "panel": {
+   "wall": "left",
+   "a": 1.8,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "mcb16",
+   "mcb10"
+  ],
+  "circ": [
+   {
+    "id": "z",
+    "n": "Zásuvky",
+    "need": "b16",
+    "devs": [
+     "s1",
+     "s2"
+    ]
+   },
+   {
+    "id": "a",
+    "n": "Svetlá sála",
+    "need": "b10",
+    "devs": [
+     "box",
+     "sw",
+     "lamp1",
+     "lamp2"
+    ]
+   }
+  ],
+  "din": [],
+  "pterms": [
+   {
+    "id": "Lz",
+    "n": "L",
+    "d": "B16 zásuvky",
+    "acc": [
+     "L@z"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "z"
+   },
+   {
+    "id": "La",
+    "n": "L",
+    "d": "B10 svetlo 1",
+    "acc": [
+     "L@a"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "a"
+   },
+   {
+    "id": "Lb",
+    "n": "L",
+    "d": "B10 svetlo 2",
+    "acc": [
+     "L@b"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "b"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 4
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 4
+   }
+  ],
+  "mounts": [
+   {
+    "id": "lamp1",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": -1.6,
+    "z": -0.4,
+    "n": "Svetlo 1",
+    "sn": "Svetlo 1"
+   },
+   {
+    "id": "lamp2",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 1.6,
+    "z": -0.4,
+    "n": "Svetlo 2",
+    "sn": "Svetlo 2"
+   },
+   {
+    "id": "s1",
+    "acc": "socket",
+    "wall": "back",
+    "a": 3.3,
+    "y": 0.4,
+    "n": "Zásuvka pri pódiu",
+    "sn": "Pódium"
+   },
+   {
+    "id": "s2",
+    "acc": "socket",
+    "wall": "right",
+    "a": -1.5,
+    "y": 0.4,
+    "n": "Zásuvka pri bare",
+    "sn": "Bar"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "left",
+    "a": 0.3,
+    "y": 2.5,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "left",
+    "a": -0.4,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "s1",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "s1",
+    "s2",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@a",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@a",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp1",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "lamp2",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "stage",
+    -0.1,
+    -2.55
+   ],
+   [
+    "curtain",
+    -2.6,
+    2.4
+   ],
+   [
+    "rtable",
+    -2,
+    1.7
+   ],
+   [
+    "rtable",
+    1.1,
+    1.8
+   ],
+   [
+    "disco",
+    0,
+    2.6,
+    0.5
+   ],
+   [
+    "window",
+    1.4,
+    1.7,
+    "right"
+   ],
+   [
+    "door",
+    "left",
+    -1.2
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 3.1,
+    "z": 2.2,
+    "r": -0.2
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -3.3,
+    "z": -1.5,
+    "r": 0.2
+   },
+   {
+    "id": "c3",
+    "k": "crate",
+    "x": 2.2,
+    "z": -1.3,
+    "r": 0.1
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": 3.72,
+    "z": -0.75,
+    "r": -1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 1.1,
+    "y": 0.77,
+    "z": 1.8,
+    "r": 0.3
+   }
+  ],
+  "items": [
+   {
+    "t": "mcb16",
+    "in": "c1"
+   },
+   {
+    "t": "socket",
+    "in": "c2"
+   },
+   {
+    "t": "mcb10",
+    "in": "k1"
+   },
+   {
+    "t": "switch",
+    "in": "c3"
+   },
+   {
+    "t": "c15",
+    "in": "t1"
+   },
+   {
+    "t": "socket",
+    "at": [
+     -1,
+     0.42,
+     -2.45
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -2.9,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -0.9,
+     0,
+     -0.9
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     2.4,
+     0,
+     0.3
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     0.6,
+     0.42,
+     -2.45
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     -1.8,
+     0.77,
+     1.55
+    ]
+   },
+   {
+    "t": "wago",
+    "at": [
+     -3.2,
+     0,
+     -0.4
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "burnt",
+    "at": [
+     3.2,
+     0,
+     -1.4
+    ],
+    "msg": "Spálený istič z kultúrneho domu. Búrka si ho našla."
+   }
+  ],
+  "intro": [
+   [
+    "m",
+    "Toto je náš kultúrny dom. O ôsmej začína Katarínska zábava a zatiaľ tu nesvieti ani jedna žiarovka."
+   ],
+   [
+    "o",
+    "Dva obvody: zásuvky pri pódiu a pri bare cez istič B16 a obe svetlá cez istič B10. Svetlá sa budú zapínať vypínačom pri dverách cez krabicu."
+   ],
+   [
+    "o",
+    "Rozvádzač je prázdny, ističe rozmiestniš na DIN lištu {sama|sám}. Dobrý zvyk je rozložiť obvody na rôzne fázy L1, L2, L3."
+   ],
+   [
+    "o",
+    "V rozvádzači nech každý obvod ide na svoj istič. Žily ukladaj do lišty po krajoch, nech nezakryješ svorky ani popisy."
+   ],
+   [
+    "e",
+    "Takto nejako asi vyzerá skúška z praxe."
+   ]
+  ],
+  "outro": [
+   [
+    "m",
+    "Hudba hrá, svetlá svietia! {N}, prvý tanec je tvoj."
+   ],
+   [
+    "o",
+    "Dokrivkal som sa sem o barlách, aby som to videl na vlastné oči. Si {elektrikárka|elektrikár}, ako sa patrí."
+   ],
+   [
+    "a",
+    "Prepáčte, že ruším pri zábave. Som farár Anton. Na fare mi od búrky nejde bojler a v kúpeľni je tma. Prišli by ste zajtra?"
+   ],
+   [
+    "e",
+    "Prídem, pán farár. Búrka nadelila prácu na celý týždeň."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 7 · Bojler na fare",
+  "short": "Bojler na fare",
+  "env": "bath",
+  "floor": "tile",
+  "frep": 8,
+  "wtex": "wtile",
+  "wrep": 5,
+  "wall": 11122363,
+  "storm": false,
+  "amb": 0.1,
+  "moon": 0.12,
+  "fillI": 0.2,
+  "panel": {
+   "wall": "right",
+   "a": 1.9,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Svetlo a ventilátor",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "lamp",
+     "fan"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Bojler",
+    "need": "rcbo",
+    "devs": [
+     "boiler"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     2
+    ],
+    "pre": "s"
+   },
+   {
+    "t": "b16",
+    "slot": 5,
+    "in": [
+     1
+    ],
+    "lbl": "Kuchyňa fary",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 4
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 4
+   }
+  ],
+  "mounts": [
+   {
+    "id": "boiler",
+    "acc": "boiler",
+    "wall": "back",
+    "a": 2.6,
+    "y": 1.78,
+    "n": "Ohrievač vody",
+    "sn": "Bojler"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -0.6,
+    "y": 2.45,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": -0.7,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": -0.4,
+    "z": -0.3,
+    "n": "Svietidlo",
+    "sn": "Svetlo"
+   },
+   {
+    "id": "fan",
+    "acc": "fan",
+    "wall": "back",
+    "a": -2.4,
+    "y": 2.35,
+    "n": "Ventilátor",
+    "sn": "Ventilátor"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "fan",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "boiler",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "bathtub",
+    -2.6,
+    -2.6
+   ],
+   [
+    "sink",
+    0.9,
+    -2.78
+   ],
+   [
+    "mirror",
+    0.9,
+    1.55
+   ],
+   [
+    "washer",
+    2.6,
+    -2.66
+   ],
+   [
+    "towels",
+    1.1,
+    1.35
+   ],
+   [
+    "door",
+    "right",
+    0.25
+   ]
+  ],
+  "cont": [
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 0.8,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 2.6,
+    "z": 1.8,
+    "r": -0.3
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 2.6,
+    "y": 0.86,
+    "z": -2.62,
+    "r": 0.1
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -2.4,
+    "z": 1.9,
+    "r": 0.3,
+    "msg": "Staré kalendáre a kostolné spevníky."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd",
+    "in": "c1"
+   },
+   {
+    "t": "fan",
+    "in": "k1"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "lamp",
+    "in": "c2"
+   },
+   {
+    "t": "boiler",
+    "at": [
+     -0.6,
+     0,
+     1.5
+    ]
+   },
+   {
+    "t": "switch",
+    "at": [
+     -3,
+     0,
+     1.2
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     1.2,
+     0,
+     0.6
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     0.2,
+     0,
+     -1.2
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     -1.6,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     1.8,
+     0,
+     1.2
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     -1.2,
+     0,
+     -1.4
+    ],
+    "msg": "Hliníkový kábel spred päťdesiatich rokov. Ten už do inštalácie nepatrí."
+   }
+  ],
+  "intro": [
+   [
+    "a",
+    "Pochválen buď, {N}. Od búrky nemám teplú vodu a v kúpeľni nesvieti. A ventilátor tiež mlčí, zrkadlo je stále zarosené."
+   ],
+   [
+    "o",
+    "Kúpeľňa je mokrý priestor, takže bojler pôjde cez chránič s ističom 30 mA a kábel 3×2,5. Bojler sa nepripája do zásuvky, ale napevno na svorky L, N a PE."
+   ],
+   [
+    "o",
+    "Svetlo a ventilátor zapínaj jedným vypínačom pri dverách. V krabici spoj spínanú fázu od vypínača so svetlom aj s ventilátorom, budú v jednej WAGO svorke."
+   ],
+   [
+    "o",
+    "Ešte novinka: keď zamieriš na prístroj alebo rozvádzač, môžeš ho otvoriť zeleným tlačidlom Otvoriť. Nemusíš pritom nič odkladať z ruky."
+   ],
+   [
+    "e",
+    "Bojler, svetlo, ventilátor. A chránič. Dobre."
+   ]
+  ],
+  "outro": [
+   [
+    "a",
+    "Teplá voda tečie a zrkadlo je čisté! Nech ti Pán Boh žehná, {N}."
+   ],
+   [
+    "k",
+    "{N}, to som ja, Kováč. Syn mi priviezol starý kompresor a v dielni mi chýbajú zásuvky pri ponku. Pomôžeš?"
+   ],
+   [
+    "e",
+    "Kompresor je trojfázový, to bude zaujímavé. Idem."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 8 · Kompresor v dielni",
+  "short": "Kompresor v dielni",
+  "floor": "concrete",
+  "wtex": "brick",
+  "wrep": 2,
+  "wall": 14208964,
+  "storm": false,
+  "amb": 0.09,
+  "moon": 0.1,
+  "fillI": 0.2,
+  "panel": {
+   "wall": "left",
+   "a": -1.8,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd3",
+   "mcb16"
+  ],
+  "circ": [
+   {
+    "id": "m",
+    "n": "Kompresor",
+    "need": "rcbo3",
+    "devs": [
+     "motor"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvky pri ponku",
+    "need": "b16",
+    "devs": [
+     "s1",
+     "s2"
+    ]
+   },
+   {
+    "id": "s",
+    "n": "Svetlo dielňa",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "lamp"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     3
+    ],
+    "pre": "s"
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 4
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 4
+   }
+  ],
+  "mounts": [
+   {
+    "id": "motor",
+    "acc": "motor",
+    "wall": "back",
+    "a": 2.7,
+    "y": 0.37,
+    "n": "Kompresor",
+    "sn": "Kompresor"
+   },
+   {
+    "id": "s1",
+    "acc": "socket",
+    "wall": "back",
+    "a": -1.3,
+    "y": 1.12,
+    "n": "Zásuvka pri ponku 1",
+    "sn": "Ponk 1"
+   },
+   {
+    "id": "s2",
+    "acc": "socket",
+    "wall": "back",
+    "a": 0.2,
+    "y": 1.12,
+    "n": "Zásuvka pri ponku 2",
+    "sn": "Ponk 2"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "right",
+    "a": -1.1,
+    "y": 2.45,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": 0.9,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 0.5,
+    "z": -0.2,
+    "n": "Svietidlo",
+    "sn": "Svetlo"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "motor",
+    "c525"
+   ],
+   [
+    "panel",
+    "s1",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "s1",
+    "s2",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "workbench",
+    -0.55,
+    -2.62
+   ],
+   [
+    "pegboard",
+    1.35,
+    1.75
+   ],
+   [
+    "tires",
+    3.3,
+    1.8
+   ],
+   [
+    "barrels",
+    -3.2,
+    2
+   ],
+   [
+    "shelf",
+    3.78,
+    -2.2,
+    "R"
+   ],
+   [
+    "door",
+    "right",
+    2
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 1.2,
+    "z": 1.9,
+    "r": 0.3
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 0.9,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": -0.2,
+    "y": 0.91,
+    "z": -2.6,
+    "r": 0.2
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -1.6,
+    "z": 2.1,
+    "r": -0.2,
+    "msg": "Staré pneumatiky na bicykel a kanister."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd3",
+    "in": "c1"
+   },
+   {
+    "t": "mcb16",
+    "in": "k1"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "switch",
+    "in": "c2"
+   },
+   {
+    "t": "motor",
+    "at": [
+     0.8,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     3.75,
+     0.95,
+     -2
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     3.75,
+     0.45,
+     -2.5
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -1,
+     0.91,
+     -2.45
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -2.3,
+     0,
+     0.2
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     2,
+     0,
+     -0.8
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     -1.2,
+     0,
+     -0.9
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     2.2,
+     0,
+     1
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     3.75,
+     1.45,
+     -2.3
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "burnt",
+    "at": [
+     -2.6,
+     0,
+     -1
+    ],
+    "msg": "Istič, ktorý niekto „opravil“ drôtom. Do koša s ním."
+   }
+  ],
+  "intro": [
+   [
+    "k",
+    "Tu je to moje kráľovstvo. Kompresor stojí v rohu a pri ponku nemám ani jednu zásuvku. Svetlo funguje, len ho treba nanovo zapojiť cez krabicu."
+   ],
+   [
+    "o",
+    "Kompresor má motor 400 V. Ťahaj kábel 5×2,5 a v rozvádzači osaď trojfázový chránič s ističom. Na svorkovnicu motora idú L1, L2, L3 na U1, V1, W1 a PE na kostru. Modrý nulák zaizoluj."
+   ],
+   [
+    "o",
+    "Dve zásuvky pri ponku daj na jeden istič B16, druhú pripoj z prvej. Svetelný istič B10 už v rozvádzači je."
+   ],
+   [
+    "o",
+    "Tri obvody, tri káble do rozvádzača. Ukladaj žily pekne do žľabov, nech sa v tom vyznáš."
+   ],
+   [
+    "e",
+    "Najprv rozvádzač, potom ponk a nakoniec kompresor."
+   ]
+  ],
+  "outro": [
+   [
+    "k",
+    "Kompresor nafukuje, akoby mal tridsať rokov! A pri ponku konečne zapojím aj brúsku."
+   ],
+   [
+    "z",
+    "Dobrý deň, tu Zuzana, riaditeľka školy. Na chodbe máme dvoje dverí a svetlo sa dá zapnúť len pri jedných. Deti sa v zime boja chodiť potme."
+   ],
+   [
+    "o",
+    "Na to sú schodiskové vypínače, {N}. Zapojenie si vysvetlíme na mieste."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 9 · Chodba v škole",
+  "short": "Chodba v škole",
+  "floor": "lino",
+  "frep": 3,
+  "wall": 15326392,
+  "storm": false,
+  "amb": 0.05,
+  "moon": 0.14,
+  "fillI": 0.12,
+  "panel": {
+   "wall": "back",
+   "a": -3,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "mcb10"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Svetlo chodba",
+    "need": "b10",
+    "devs": [
+     "box",
+     "swa",
+     "swb",
+     "lamp1",
+     "lamp2"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvka na upratovanie",
+    "need": "b16",
+    "pre": "z",
+    "devs": [
+     "s1"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b16",
+    "slot": 5,
+    "in": [
+     2
+    ],
+    "pre": "z"
+   },
+   {
+    "t": "b16",
+    "slot": 6,
+    "in": [
+     3
+    ],
+    "lbl": "Trieda",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 4
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 4
+   }
+  ],
+  "mounts": [
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": 0,
+    "y": 2.45,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "swa",
+    "acc": "sw6",
+    "wall": "left",
+    "a": 0.45,
+    "y": 1.2,
+    "n": "Vypínač pri triede",
+    "sn": "Vypínač A"
+   },
+   {
+    "id": "swb",
+    "acc": "sw6",
+    "wall": "right",
+    "a": 0.45,
+    "y": 1.2,
+    "n": "Vypínač pri kabinete",
+    "sn": "Vypínač B"
+   },
+   {
+    "id": "lamp1",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": -1.8,
+    "z": -0.3,
+    "n": "Svetlo 1",
+    "sn": "Svetlo 1"
+   },
+   {
+    "id": "lamp2",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 1.8,
+    "z": -0.3,
+    "n": "Svetlo 2",
+    "sn": "Svetlo 2"
+   },
+   {
+    "id": "s1",
+    "acc": "socket",
+    "wall": "back",
+    "a": 3.3,
+    "y": 0.4,
+    "n": "Zásuvka na upratovanie",
+    "sn": "Zásuvka"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "swa",
+    "c15o",
+    [
+     "L@s",
+     "T1",
+     "T2"
+    ]
+   ],
+   [
+    "box",
+    "swb",
+    "c15o",
+    [
+     "Lsw",
+     "T1",
+     "T2"
+    ]
+   ],
+   [
+    "box",
+    "lamp1",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "lamp2",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "s1",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "lockers",
+    -2.4,
+    -0.6
+   ],
+   [
+    "notice",
+    1,
+    1.6
+   ],
+   [
+    "sbench",
+    -3.55,
+    -1.8,
+    1.5707963267948966
+   ],
+   [
+    "door",
+    "left",
+    1.4
+   ],
+   [
+    "door",
+    "right",
+    1.4
+   ],
+   [
+    "window",
+    2.6,
+    1.7
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 2.9,
+    "z": 1.8,
+    "r": -0.3
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": 3.72,
+    "z": -1.7,
+    "r": -1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": -3.55,
+    "y": 0.48,
+    "z": -1.6,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -2.6,
+    "z": 2,
+    "r": 0.2
+   }
+  ],
+  "items": [
+   {
+    "t": "mcb10",
+    "in": "k1"
+   },
+   {
+    "t": "sw6",
+    "in": "c1"
+   },
+   {
+    "t": "sw6",
+    "at": [
+     0.3,
+     0,
+     1.2
+    ]
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "c15o",
+    "in": "c2"
+   },
+   {
+    "t": "c15o",
+    "at": [
+     2.2,
+     0,
+     -1.6
+    ],
+    "extra": 1
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -1.4,
+     0,
+     0.9
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     1.6,
+     0,
+     0.2
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -0.8,
+     0,
+     -1.8
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     -3,
+     0,
+     0.9
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     0.9,
+     0,
+     -2
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     3,
+     0,
+     0.6
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     2,
+     0,
+     1.7
+    ],
+    "msg": "Žiak si tu skúšal pájkovať. Tento kábel už neposlúži."
+   }
+  ],
+  "intro": [
+   [
+    "z",
+    "Toto je naša chodba. Vypínač je len pri triede a pani upratovačka chodí ku kabinetu potme. A zásuvku na vysávač tu tiež nemáme."
+   ],
+   [
+    "o",
+    "Schodiskové zapojenie, {N}. Pri oboch dverách bude schodiskový vypínač. Každý má spoločnú svorku L a dve prepínacie svorky 1 a 2."
+   ],
+   [
+    "o",
+    "Z krabice ťaháš ku každému vypínaču CYKY-O 3×1,5. Pri prvom vypínači: hnedá je fáza z rozvádzača na L, čierna a sivá sú prepínacie vodiče na 1 a 2."
+   ],
+   [
+    "o",
+    "Pri druhom vypínači ide na L spínaná fáza pre svetlá. Prepínacie vodiče spoj v krabici: jednotku s jednotkou, dvojku s dvojkou."
+   ],
+   [
+    "o",
+    "Do rozvádzača treba nový istič B10. Zásuvkový istič B16 tam už je."
+   ],
+   [
+    "e",
+    "Fáza, dva prepínacie vodiče a spínaná fáza. Rozmyslím si to v krabici."
+   ]
+  ],
+  "outro": [
+   [
+    "z",
+    "Zapnem pri triede, vypnem pri kabinete, aj naopak! Deti budú nadšené."
+   ],
+   [
+    "l",
+    "{N}? Tu Lucia, minulý týždeň sme mali svadbu. V novej kuchyni nám chýba sporák, zásuvky pri linke a svetlo. Hostia prídu v nedeľu…"
+   ],
+   [
+    "e",
+    "Sporák na 400 V. Idem."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 10 · Kuchyňa pre novomanželov",
+  "short": "Kuchyňa pre novomanželov",
+  "floor": "tile",
+  "frep": 6,
+  "wall": 14207410,
+  "storm": false,
+  "amb": 0.08,
+  "moon": 0.12,
+  "fillI": 0.18,
+  "panel": {
+   "wall": "right",
+   "a": 2.1,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd3",
+   "mcb16",
+   "mcb10"
+  ],
+  "circ": [
+   {
+    "id": "k",
+    "n": "Sporák",
+    "need": "rcbo3",
+    "devs": [
+     "stove"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvky pri linke",
+    "need": "b16",
+    "devs": [
+     "s1",
+     "s2"
+    ]
+   },
+   {
+    "id": "s",
+    "n": "Svetlo kuchyňa",
+    "need": "b10",
+    "devs": [
+     "box",
+     "sw",
+     "ledp"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b16",
+    "slot": 10,
+    "in": [
+     1
+    ],
+    "lbl": "Kúpeľňa",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 4
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 4
+   }
+  ],
+  "mounts": [
+   {
+    "id": "stove",
+    "acc": "stove",
+    "wall": "back",
+    "a": -0.6,
+    "y": 0.44,
+    "n": "Sporák",
+    "sn": "Sporák"
+   },
+   {
+    "id": "s1",
+    "acc": "socket",
+    "wall": "back",
+    "a": -2.3,
+    "y": 1.15,
+    "n": "Zásuvka pri linke 1",
+    "sn": "Linka 1"
+   },
+   {
+    "id": "s2",
+    "acc": "socket",
+    "wall": "back",
+    "a": 0.6,
+    "y": 1.15,
+    "n": "Zásuvka pri linke 2",
+    "sn": "Linka 2"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "right",
+    "a": -1.1,
+    "y": 2.45,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": 1.2,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "ledp",
+    "acc": "ledp",
+    "wall": "ceil",
+    "x": 0,
+    "z": -0.5,
+    "n": "LED panel",
+    "sn": "LED panel"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "stove",
+    "c525"
+   ],
+   [
+    "panel",
+    "s1",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "s1",
+    "s2",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "ledp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "counter",
+    -3.95,
+    -0.92
+   ],
+   [
+    "counter",
+    -0.28,
+    1.55
+   ],
+   [
+    "fridge",
+    2.35,
+    -2.62
+   ],
+   [
+    "table",
+    0.3,
+    1
+   ],
+   [
+    "window",
+    -1,
+    1.6,
+    "left"
+   ],
+   [
+    "kettle",
+    -3.1,
+    -2.68
+   ],
+   [
+    "door",
+    "right",
+    0.35
+   ]
+  ],
+  "cont": [
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 1.4,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 2.9,
+    "z": 1.9,
+    "r": -0.2
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 0.5,
+    "y": 0.765,
+    "z": 1.05,
+    "r": 0.3
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -2,
+    "z": 2.1,
+    "r": 0.3,
+    "msg": "Svadobné dary: tri rovnaké mixéry."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd3",
+    "in": "c1"
+   },
+   {
+    "t": "mcb16",
+    "in": "k1"
+   },
+   {
+    "t": "mcb10",
+    "in": "c2"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "stove",
+    "at": [
+     -1.6,
+     0,
+     0.6
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     1.2,
+     0.91,
+     -2.7
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     -1.2,
+     0.91,
+     -2.7
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     3,
+     0,
+     0.3
+    ]
+   },
+   {
+    "t": "switch",
+    "at": [
+     -1.9,
+     0.91,
+     -2.7
+    ]
+   },
+   {
+    "t": "ledp",
+    "at": [
+     1.3,
+     0,
+     0
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     -2.8,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     1.7,
+     0,
+     1.5
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     -0.8,
+     0,
+     1.9
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     2.6,
+     0,
+     -1
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     0.9,
+     0,
+     -1.6
+    ],
+    "msg": "Predlžovačka s ohryzeným káblom. S ňou by sa varilo naposledy."
+   }
+  ],
+  "intro": [
+   [
+    "l",
+    "Vitaj v našej kuchyni! Linka je hotová, len sporák stojí v obývačke a zásuvky ani svetlo nefungujú."
+   ],
+   [
+    "o",
+    "Sporák sa pripája trojfázovo káblom 5×2,5 a tentoraz potrebuje aj nulák: L1, L2, L3, N a PE, každá žila na svoju svorku."
+   ],
+   [
+    "o",
+    "Do rozvádzača osaď trojfázový chránič s ističom, istič B16 na zásuvky pri linke a istič B10 na svetlo. Rozvádzač je skoro prázdny, rozvrhni si miesto na DIN lište."
+   ],
+   [
+    "o",
+    "Fázy si rozlož rozumne: sporák berie všetky tri, zásuvky a svetlo daj každé na inú fázu."
+   ],
+   [
+    "e",
+    "Tri obvody, tri nové prístroje v rozvádzači. Nedeľný obed bude."
+   ]
+  ],
+  "outro": [
+   [
+    "l",
+    "Platne hrejú, kanvica vrie a LED panel svieti ako v obchode! Prídeš v nedeľu na obed?"
+   ],
+   [
+    "j",
+    "{N}, tu gazda Jano z kopca. V maštali mi nejde čerpadlo na napájačky, kravy nemajú vodu a svetlá blikajú. Ráno sa dojí…"
+   ],
+   [
+    "o",
+    "Tam bude veľa práce: dva vypínače, tri svetlá, čerpadlo aj zásuvka do vlhka. Ale ty to už vieš."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 11 · Maštaľ u gazdu Jana",
+  "short": "Maštaľ u gazdu Jana",
+  "floor": "straw",
+  "frep": 4,
+  "wtex": "planks",
+  "wrep": 2,
+  "wall": 12098170,
+  "ctex": "planks",
+  "ceil": 9072728,
+  "storm": true,
+  "amb": 0.04,
+  "moon": 0.25,
+  "fillI": 0.1,
+  "panel": {
+   "wall": "left",
+   "a": -2.2,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd3",
+   "rcd"
+  ],
+  "circ": [
+   {
+    "id": "m",
+    "n": "Čerpadlo napájačky",
+    "need": "rcbo3",
+    "devs": [
+     "motor"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvka maštaľ",
+    "need": "rcbo",
+    "devs": [
+     "pz"
+    ]
+   },
+   {
+    "id": "s",
+    "n": "Svetlá maštaľ",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw1",
+     "sw2",
+     "lamp1",
+     "lamp2",
+     "flood"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "pre": "s"
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 4
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 4
+   }
+  ],
+  "mounts": [
+   {
+    "id": "motor",
+    "acc": "motor",
+    "wall": "back",
+    "a": 2.9,
+    "y": 0.37,
+    "n": "Čerpadlo napájačky",
+    "sn": "Čerpadlo"
+   },
+   {
+    "id": "pz",
+    "acc": "ip44",
+    "wall": "back",
+    "a": 1.4,
+    "y": 0.6,
+    "n": "Zásuvka IP44",
+    "sn": "Zásuvka"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -1,
+    "y": 2.45,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw1",
+    "acc": "switch",
+    "wall": "right",
+    "a": -1.4,
+    "y": 1.2,
+    "n": "Vypínač maštaľ",
+    "sn": "Vypínač 1"
+   },
+   {
+    "id": "sw2",
+    "acc": "switch",
+    "wall": "right",
+    "a": 0.3,
+    "y": 1.2,
+    "n": "Vypínač vráta",
+    "sn": "Vypínač 2"
+   },
+   {
+    "id": "lamp1",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": -1.2,
+    "z": -0.2,
+    "n": "Svetlo maštaľ 1",
+    "sn": "Svetlo 1",
+    "sw": "sw1"
+   },
+   {
+    "id": "lamp2",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 1.2,
+    "z": -0.2,
+    "n": "Svetlo maštaľ 2",
+    "sn": "Svetlo 2",
+    "sw": "sw1"
+   },
+   {
+    "id": "flood",
+    "acc": "flood",
+    "wall": "right",
+    "a": 1.5,
+    "y": 2.45,
+    "n": "Reflektor nad vrátami",
+    "sn": "Reflektor",
+    "sw": "sw2"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "motor",
+    "c525"
+   ],
+   [
+    "panel",
+    "pz",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw1",
+    "c15o",
+    [
+     "L@s",
+     "Lsw@1",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "sw2",
+    "c15o",
+    [
+     "L@s",
+     "Lsw@2",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp1",
+    "c15",
+    [
+     "Lsw@1",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "lamp2",
+    "c15",
+    [
+     "Lsw@1",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "flood",
+    "c15",
+    [
+     "Lsw@2",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "hay",
+    -2.5,
+    -2.5,
+    2
+   ],
+   [
+    "hay",
+    -1.4,
+    -2.55,
+    1
+   ],
+   [
+    "hay",
+    2.3,
+    1.9,
+    1
+   ],
+   [
+    "trough",
+    -3.4,
+    1.1
+   ],
+   [
+    "door",
+    "right",
+    1.5
+   ],
+   [
+    "window",
+    -0.2,
+    1.7,
+    "left"
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": 0.4,
+    "z": 2.1,
+    "r": 0.2
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": -0.4,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 2.3,
+    "y": 0.46,
+    "z": 1.9,
+    "r": -0.3
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": 3,
+    "z": -0.8,
+    "r": -0.4,
+    "msg": "Vedro, struhadlo a kefa na kravy."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd3",
+    "in": "c1"
+   },
+   {
+    "t": "rcd",
+    "in": "k1"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "switch",
+    "in": "c2"
+   },
+   {
+    "t": "switch",
+    "at": [
+     -1.4,
+     0.46,
+     -2.55
+    ]
+   },
+   {
+    "t": "motor",
+    "at": [
+     1,
+     0,
+     0.6
+    ]
+   },
+   {
+    "t": "ip44",
+    "at": [
+     -2.5,
+     0.92,
+     -2.5
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     0,
+     0,
+     -1.4
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -1.6,
+     0,
+     0.9
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     1.8,
+     0,
+     0.2
+    ]
+   },
+   {
+    "t": "flood",
+    "at": [
+     -0.6,
+     0,
+     1.7
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     2.6,
+     0,
+     -1.8
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     -2.6,
+     0,
+     0.2
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     1.2,
+     0,
+     -1.9
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     -0.8,
+     0,
+     0.2
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     3,
+     0,
+     0.9
+    ],
+    "extra": 1
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     2.1,
+     0,
+     1.1
+    ],
+    "msg": "Tento kábel prehrýzli potkany. Takéto sa v maštali stávajú."
+   }
+  ],
+  "intro": [
+   [
+    "j",
+    "Vitaj v maštali. Čerpadlo pre napájačky je v rohu, ale nejde. Svetlá chcem zvlášť: jeden vypínač pre maštaľ a druhý pre reflektor nad vrátami."
+   ],
+   [
+    "o",
+    "Čerpadlo má trojfázový motor, takže zase kábel 5×2,5 a trojfázový chránič s ističom. V maštali je vlhko, zásuvka bude IP44 cez chránič 30 mA."
+   ],
+   [
+    "o",
+    "Svetlá idú z jedného ističa B10 cez jednu krabicu, ale každý vypínač má vlastnú spínanú fázu. Tie dve spínané fázy v krabici nesmieš spojiť do jednej svorky!"
+   ],
+   [
+    "o",
+    "Fázu z rozvádzača spoj v krabici s prívodom do oboch vypínačov. Svetlá v maštali patria k prvému vypínaču, reflektor k druhému."
+   ],
+   [
+    "o",
+    "A čelovku nevypínaj, vonku sa blýska a v maštali je tma ako vo vreci."
+   ],
+   [
+    "e",
+    "Päť WAGO svoriek v jednej krabici. To bude skladačka."
+   ]
+  ],
+  "outro": [
+   [
+    "j",
+    "Čerpadlo hučí a kravy pijú! Svetlo v maštali aj reflektor zvlášť, presne ako som chcel. Tu máš syr a fľašu mlieka."
+   ],
+   [
+    "m",
+    "{N}, tu starostka. Celá dedina o tebe hovorí. Zajtra otvárame novú škôlku a elektrika tam ešte nie je. Si naša posledná nádej."
+   ],
+   [
+    "o",
+    "To je majstrovská skúška, {N}. Všetko, čo si sa naučil{a|}, v jednej miestnosti. Rozvádzač bude plný do posledného miesta."
+   ]
+  ]
+ },
+ {
+  "name": "Kapitola 12 · Nová škôlka",
+  "short": "Nová škôlka",
+  "floor": "lino",
+  "frep": 3,
+  "wall": 15983311,
+  "storm": false,
+  "amb": 0.07,
+  "moon": 0.18,
+  "fillI": 0.15,
+  "party": 1,
+  "panel": {
+   "wall": "left",
+   "a": 2,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "mcb10",
+   "rcd",
+   "mcb16",
+   "rcd3"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Svetlo trieda",
+    "need": "b10",
+    "devs": [
+     "box",
+     "swa",
+     "swb",
+     "ledp1",
+     "ledp2"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvky pre deti",
+    "need": "rcbo",
+    "devs": [
+     "s1",
+     "s2"
+    ]
+   },
+   {
+    "id": "o",
+    "n": "Ohrievač vody",
+    "need": "b16",
+    "devs": [
+     "boiler"
+    ]
+   },
+   {
+    "id": "k",
+    "n": "Sporák kuchynka",
+    "need": "rcbo3",
+    "devs": [
+     "stove"
+    ]
+   }
+  ],
+  "din": [],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 6
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 6
+   }
+  ],
+  "mounts": [
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -1,
+    "y": 2.45,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "swa",
+    "acc": "sw6",
+    "wall": "left",
+    "a": -0.45,
+    "y": 1.2,
+    "n": "Vypínač pri vchode",
+    "sn": "Vypínač A"
+   },
+   {
+    "id": "swb",
+    "acc": "sw6",
+    "wall": "right",
+    "a": -0.45,
+    "y": 1.2,
+    "n": "Vypínač pri herni",
+    "sn": "Vypínač B"
+   },
+   {
+    "id": "ledp1",
+    "acc": "ledp",
+    "wall": "ceil",
+    "x": -1.6,
+    "z": -0.4,
+    "n": "LED panel 1",
+    "sn": "Panel 1"
+   },
+   {
+    "id": "ledp2",
+    "acc": "ledp",
+    "wall": "ceil",
+    "x": 1.6,
+    "z": -0.4,
+    "n": "LED panel 2",
+    "sn": "Panel 2"
+   },
+   {
+    "id": "s1",
+    "acc": "socket",
+    "wall": "back",
+    "a": -2.6,
+    "y": 0.4,
+    "n": "Zásuvka v hracom kútiku",
+    "sn": "Kútik"
+   },
+   {
+    "id": "s2",
+    "acc": "socket",
+    "wall": "right",
+    "a": -2,
+    "y": 0.4,
+    "n": "Zásuvka pri okne",
+    "sn": "Pri okne"
+   },
+   {
+    "id": "boiler",
+    "acc": "boiler",
+    "wall": "back",
+    "a": 3.4,
+    "y": 1.8,
+    "n": "Ohrievač vody",
+    "sn": "Bojler"
+   },
+   {
+    "id": "stove",
+    "acc": "stove",
+    "wall": "back",
+    "a": 2.4,
+    "y": 0.44,
+    "n": "Sporák",
+    "sn": "Sporák"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "swa",
+    "c15o",
+    [
+     "L@s",
+     "T1",
+     "T2"
+    ]
+   ],
+   [
+    "box",
+    "swb",
+    "c15o",
+    [
+     "Lsw",
+     "T1",
+     "T2"
+    ]
+   ],
+   [
+    "box",
+    "ledp1",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "ledp2",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "s1",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "s1",
+    "s2",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "boiler",
+    "c25",
+    [
+     "L@o",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "stove",
+    "c525"
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "counter",
+    0.55,
+    2.05
+   ],
+   [
+    "ktable",
+    -1.6,
+    0.6
+   ],
+   [
+    "ktable",
+    0.6,
+    0.2
+   ],
+   [
+    "rug",
+    -1.8,
+    -1.6,
+    2.4,
+    1.6
+   ],
+   [
+    "toyshelf",
+    3.55,
+    1.7,
+    -1.5707963267948966
+   ],
+   [
+    "window",
+    -2,
+    1.6,
+    "left"
+   ],
+   [
+    "door",
+    "left",
+    0.4
+   ],
+   [
+    "door",
+    "right",
+    0.5
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -0.2,
+    "z": 2.1,
+    "r": 0.2
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": -1.1,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 0.6,
+    "y": 0.54,
+    "z": 0.2,
+    "r": 0.4
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": 2.2,
+    "z": 2,
+    "r": -0.3
+   },
+   {
+    "id": "c3",
+    "k": "crate",
+    "x": -3,
+    "z": 1.9,
+    "r": 0.4,
+    "msg": "Plyšové hračky a farbičky."
+   }
+  ],
+  "items": [
+   {
+    "t": "mcb10",
+    "in": "k1"
+   },
+   {
+    "t": "rcd",
+    "in": "c1"
+   },
+   {
+    "t": "mcb16",
+    "in": "c2"
+   },
+   {
+    "t": "rcd3",
+    "at": [
+     1.3,
+     0.92,
+     -2.7
+    ]
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "sw6",
+    "at": [
+     -2.6,
+     0,
+     1
+    ]
+   },
+   {
+    "t": "sw6",
+    "at": [
+     2.8,
+     0,
+     0.3
+    ]
+   },
+   {
+    "t": "ledp",
+    "at": [
+     -1,
+     0,
+     -0.6
+    ]
+   },
+   {
+    "t": "ledp",
+    "at": [
+     1.4,
+     0,
+     1.5
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     -3,
+     0,
+     -0.2
+    ]
+   },
+   {
+    "t": "socket",
+    "at": [
+     3.55,
+     1,
+     1.5
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -2.2,
+     0,
+     -2
+    ]
+   },
+   {
+    "t": "boiler",
+    "at": [
+     2,
+     0,
+     -1.3
+    ]
+   },
+   {
+    "t": "stove",
+    "at": [
+     -0.5,
+     0,
+     -1.7
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     -1.8,
+     0,
+     2
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     0.9,
+     0,
+     1.6
+    ]
+   },
+   {
+    "t": "c15o",
+    "in": "c3",
+    "extra": 1
+   },
+   {
+    "t": "c25",
+    "at": [
+     2.6,
+     0,
+     1
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     -3.2,
+     0,
+     1
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     0.2,
+     0,
+     -1
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "burnt",
+    "at": [
+     -1.3,
+     0,
+     1.7
+    ],
+    "msg": "Istič z kontajnera. Do škôlky dáme len nové veci."
+   }
+  ],
+  "intro": [
+   [
+    "m",
+    "Toto bude naša škôlka. Zajtra o ôsmej prídu deti a nesvieti tu nič. Rozvádzač je úplne prázdny."
+   ],
+   [
+    "o",
+    "Štyri obvody, {N}. Svetlo cez dva schodiskové vypínače pri oboch dverách na istič B10. Zásuvky pre deti vždy cez chránič 30 mA. Bojler na istič B16 a sporák v kuchynke na trojfázový chránič s ističom."
+   ],
+   [
+    "o",
+    "Na DIN lište je miesto presne na všetky štyri prístroje. Ukladaj ich tesne vedľa seba, inak sa tam nezmestia."
+   ],
+   [
+    "o",
+    "A nezabudni: kým obvod nepripojíš v rozvádzači, môžeš robiť bez vypínania. Potom vždy vypni, over skúšačkou a až potom pracuj."
+   ],
+   [
+    "e",
+    "Toto je moja majstrovská skúška. Dám to."
+   ]
+  ],
+  "outro": [
+   [
+    "m",
+    "Svieti to tu ako v rozprávke! Zajtra prestrihneme pásku a deti dostanú teplý obed z novej kuchynky."
+   ],
+   [
+    "o",
+    "Počul som všetko po telefóne, {N}. Keď mi dajú dole sadru, už nebudeš môj učeň. Budeš môj kolega."
+   ],
+   [
+    "e",
+    "Lipovec svieti. Od fary až po maštaľ."
+   ]
+  ]
+ }
+]
