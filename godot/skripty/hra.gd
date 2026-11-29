@@ -683,9 +683,16 @@ func _osad(m: Dictionary, zn: Node3D) -> Node3D:
 # --- vstup ------------------------------------------------------------------------
 
 func vyber(i: int) -> void:
+	# políčko 1 je prázdna ruka, ďalšie sú predmety
+	if i == 0:
+		sel = null
+		caka = null
+		ui.obnov()
+		return
 	var zoznam: Array = inv.keys()
-	if i >= 0 and i < zoznam.size():
-		sel = null if sel == zoznam[i] else zoznam[i]
+	if i - 1 < zoznam.size():
+		sel = null if sel == zoznam[i - 1] else zoznam[i - 1]
+		zv.hraj("cvak", -16.0, 1.6)
 		ui.obnov()
 
 
@@ -705,6 +712,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					pouzi()
 			KEY_U:
 				ui.prepni_ulohy()
+			KEY_H:
+				ui.oznam(rada(), 6.0)
 			_:
 				if e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
 					vyber(e.physical_keycode - KEY_1)
@@ -1053,3 +1062,33 @@ func _menu_pohyb(dt: float) -> void:
 	var u := _menu_cas
 	menu_kamera.position = Vector3(sin(u) * 1.6 + 0.8, 1.55 + sin(u * 1.7) * 0.08, 1.4 + cos(u) * 0.5)
 	menu_kamera.look_at(Vector3(sin(u * 0.7) * 1.5 - 0.5, 1.3, -2.6))
+
+
+
+## Rada: čo robiť ďalej (podľa pôvodnej hry).
+func rada() -> String:
+	var r := potrebne()
+	for t in r:
+		if ziskane.get(t, 0) < r[t]:
+			for c in klik:
+				if c["druh"] == "predmet" and c["t"] == t:
+					return "Chýba %s. Leží niekde v miestnosti – hľadaj." % IT[t]["n"]
+			return "Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky." % IT[t]["n"]
+	if not tv:
+		return "Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N."
+	for m in k["mounts"]:
+		if not namontovane.has(m["id"]):
+			return "Vyber %s v inventári a namier na modrý krúžok, kam patrí." % IT[m["acc"]]["n"]
+	if el.osadene() < el.treba_osadit():
+		return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else "Otvor rozvádzač a osaď nový istič na voľné miesto DIN lišty, potom prepoj jeho vstup na fázu L1, L2 alebo L3."
+	for w in k["wires"]:
+		if not kable.has(w[0] + "|" + w[1]):
+			return "Vyber kábel %s a klikni na %s, potom na %s." % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])]
+	for d in el.zariadenia():
+		if not el.hotove(d):
+			if d == "panel":
+				return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else "Otvor rozvádzač a zapoj žily: fáza na istič, modrý na lištu N, zelenožltý na PE.")
+			return "Podíď k: %s, zameraj ho a stlač E. Zapoj žily do správnych svoriek." % nazov(d)
+	if not svieti:
+		return "Všetko je zapojené. Zapni hlavný vypínač a všetky ističe."
+	return "Rozsvieť svetlo vypínačom."
