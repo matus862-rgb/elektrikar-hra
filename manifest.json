@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.124:\n• NOVINKA: Hra s kamarátom – multiplayer pre dvoch hráčov cez internet v jednej kapitole (v menu „Hra s kamarátom“): vytvoríš hru, kamarát ju nájde v zozname otvorených hier alebo zadá kód; spolu montujete, ťaháte káble aj zapájate rozvádzač\n• schéma zapojenia v rozvádzači je prehľadnejšia",
- "sha256": "a093a6365934ea1d1cbbb50303aeb42417cb96a2545a76e8cf45bf9047ea243b",
- "size": 1395044,
- "version": 1124,
+ "notes": "Verzia 1.125:\n• hra s kamarátom má čakáreň: založíš ju v menu, kamarát sa pripojí zo zoznamu alebo kódom, obaja vidíte, kto je pripojený, vyberieš kapitolu a spustíš hru\n• kamarát v hre drží v ruke to, čo práve nesie\n• NOVÉ: klávesom Q vyhodíš predmet z ruky na zem (zdvihneš ho tlačidlom Použiť) – funguje aj s kamarátom\n• stav pripojenia je vpravo hore a neprekrýva hlášky hry",
+ "sha256": "57cdd10d4a5c55fb5efba76ca10a30a5d957033019b5ebc6082a424f57fd0deb",
+ "size": 1400006,
+ "version": 1125,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
