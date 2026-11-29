@@ -859,6 +859,23 @@ func _testovacie_kroky() -> void:
 	if argy.has("drz"):
 		sel = argy["drz"]
 		ui.obnov()
+	if argy.has("obrazovka"):
+		# ukážka obrazovky zapojenia (po --vsetko a ťahaní káblov)
+		for w in k.get("wires", []):
+			sel = w[2]
+			_svorka(w[0])
+			_svorka(w[1])
+		sel = null
+		var d: String = argy["obrazovka"]
+		var zz: Array = el.zily(d)
+		if zz.size() > 1:
+			el.tp(d)[zz[0]["k"]] = el.svorky(d)[0]["id"]
+		if d == "panel":
+			prepni_istic("main")
+			ui.obr.panel_meranie = true
+			ui.obr.otvor_panel()
+		else:
+			ui.obr.otvor_zapojenie(d)
 	if argy.has("dialog"):
 		ui.dialog(PROLOG)
 	if argy.has("snimka"):
