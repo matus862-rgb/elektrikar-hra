@@ -34,6 +34,7 @@ func _ready() -> void:
 	_menu()
 	_hud()
 	_dialog_panel()
+	move_child(menu, -1)
 	obr = preload("res://skripty/obrazovky.gd").new()
 	obr.h = hra
 	add_child(obr)
@@ -167,25 +168,11 @@ func ukaz_menu(kapitoly: Array) -> void:
 		b.add_theme_font_size_override("font_size", 16)
 		b.pressed.connect(func(): hra.spusti(i))
 		mriezka.add_child(b)
-	var gr := HBoxContainer.new()
-	gr.alignment = BoxContainer.ALIGNMENT_CENTER
-	gr.add_child(_label("Grafika:  ", 17, Color(1, 1, 1, 0.7)))
-	var M = preload("res://skripty/miestnost.gd")
-	for i in 4:
-		var q := Button.new()
-		q.text = ["Nízka", "Stredná", "Vysoká", "Ultra"][i]
-		q.toggle_mode = true
-		q.button_pressed = M.kvalita == i
-		q.custom_minimum_size = Vector2(100, 34)
-		q.pressed.connect(func():
-			M.kvalita = i
-			var cf := ConfigFile.new()
-			cf.load("user://nastavenia.cfg")
-			cf.set_value("grafika", "kvalita", i)
-			cf.save("user://nastavenia.cfg")
-			ukaz_menu(kapitoly))
-		gr.add_child(q)
-	menu_stlpec.add_child(gr)
+	var nb := Button.new()
+	nb.text = "Nastavenia"
+	nb.custom_minimum_size.y = 44
+	nb.pressed.connect(func(): ukaz_nastavenia(false))
+	menu_stlpec.add_child(nb)
 	var kb := Button.new()
 	kb.text = "Ukončiť hru"
 	kb.custom_minimum_size.y = 40
@@ -194,6 +181,181 @@ func ukaz_menu(kapitoly: Array) -> void:
 	menu.visible = true
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Úvodná obrazovka: názov, blesk s hromom, „Klikni alebo stlač ľubovoľný kláves“.
+signal uvod_hotovy
+var _uvod: Control
+
+
+func ukaz_uvod() -> void:
+	_uvod = Control.new()
+	_uvod.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_uvod)
+	var poz := ColorRect.new()
+	poz.color = Color.hex(0x07090fff)
+	poz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_uvod.add_child(poz)
+	var stred := CenterContainer.new()
+	stred.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_uvod.add_child(stred)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 10)
+	stred.add_child(v)
+	var t := _label("ELEKTRIKÁR", 140)
+	t.add_theme_font_override("font", NADPIS)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var pas := HBoxContainer.new()
+	pas.alignment = BoxContainer.ALIGNMENT_CENTER
+	pas.add_theme_constant_override("separation", 0)
+	for f in [Color.hex(0x7a4a24ff), Color.hex(0x2f6fd6ff), Color.hex(0x9bc53dff), Color.hex(0x1c1c1cff), Color.hex(0x9b9b9bff)]:
+		var r := ColorRect.new()
+		r.color = f
+		r.custom_minimum_size = Vector2(110, 7)
+		pas.add_child(r)
+	v.add_child(pas)
+	var st := _label("NOC V LIPOVCI", 38, ZLTA)
+	st.add_theme_font_override("font", NADPIS)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(st)
+	var pr := _label("Klikni alebo stlač ľubovoľný kláves", 18, Color(1, 1, 1, 0.55))
+	pr.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	pr.offset_top = -80
+	pr.offset_left = -200
+	pr.offset_right = 200
+	pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_uvod.add_child(pr)
+	var tw := create_tween().set_loops()
+	tw.tween_property(pr, "modulate:a", 0.3, 0.9)
+	tw.tween_property(pr, "modulate:a", 1.0, 0.9)
+	_uvod.modulate.a = 0.0
+	create_tween().tween_property(_uvod, "modulate:a", 1.0, 0.8)
+	# blesk s hromom
+	get_tree().create_timer(1.6).timeout.connect(func():
+		if is_instance_valid(_uvod):
+			var b := ColorRect.new()
+			b.color = Color(0.85, 0.9, 1.0, 0.85)
+			b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_uvod.add_child(b)
+			var tb := create_tween()
+			tb.tween_property(b, "color:a", 0.0, 0.08)
+			tb.tween_property(b, "color:a", 0.6, 0.05)
+			tb.tween_property(b, "color:a", 0.0, 0.5)
+			tb.tween_callback(b.queue_free)
+			hra.zv.hraj("hrom", -3.0))
+
+
+func _zavri_uvod() -> void:
+	if _uvod == null:
+		return
+	var u := _uvod
+	_uvod = null
+	var tw := create_tween()
+	tw.tween_property(u, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(u.queue_free)
+	uvod_hotovy.emit()
+
+
+## Pauza počas hry.
+func ukaz_pauzu() -> void:
+	hra.hrac.aktivny = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hra._zapis_stav()
+	for c in menu_stlpec.get_children():
+		c.queue_free()
+	menu.visible = true
+	hud.visible = false
+	var t := _label("PAUZA", 64)
+	t.add_theme_font_override("font", NADPIS)
+	menu_stlpec.add_child(t)
+	menu_stlpec.add_child(_label(hra.k.get("name", ""), 20, ZLTA))
+	var med := Control.new()
+	med.custom_minimum_size.y = 12
+	menu_stlpec.add_child(med)
+	for x in [["Pokračovať v hre", func(): pokracuj()], ["Nastavenia", func(): ukaz_nastavenia(true)], ["Hlavné menu", func():
+		if hra.siet.zapnute():
+			hra.siet.odpoj()
+		ukaz_menu(hra.kapitoly)], ["Ukončiť hru", func():
+		hra._zapis_stav()
+		get_tree().quit()]]:
+		var b := Button.new()
+		b.text = x[0]
+		b.custom_minimum_size.y = 50
+		b.add_theme_font_size_override("font_size", 20)
+		b.pressed.connect(x[1])
+		menu_stlpec.add_child(b)
+
+
+func pokracuj() -> void:
+	menu.visible = false
+	hud.visible = true
+	hra.hrac.aktivny = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Nastavenia: hlasitosť, citlivosť myši, celá obrazovka, kvalita grafiky.
+func ukaz_nastavenia(z_pauzy := false) -> void:
+	menu.visible = true
+	hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	for c in menu_stlpec.get_children():
+		c.queue_free()
+	var t := _label("NASTAVENIA", 54)
+	t.add_theme_font_override("font", NADPIS)
+	menu_stlpec.add_child(t)
+	var N: Dictionary = hra.nastavenia
+	var posuvnik := func(nazov: String, kluc: String, od: float, do_: float, krok: float):
+		menu_stlpec.add_child(_label(nazov, 17, Color(1, 1, 1, 0.75)))
+		var sl := HSlider.new()
+		sl.min_value = od
+		sl.max_value = do_
+		sl.step = krok
+		sl.value = N[kluc]
+		sl.custom_minimum_size = Vector2(500, 30)
+		sl.value_changed.connect(func(v):
+			N[kluc] = v
+			hra.pouzi_nastavenia())
+		menu_stlpec.add_child(sl)
+	posuvnik.call("Hlasitosť", "hlasitost", 0, 100, 1)
+	posuvnik.call("Citlivosť myši", "citlivost", 0.2, 3.0, 0.05)
+	posuvnik.call("Zorný uhol", "fov", 50, 80, 1)
+	var cel := CheckButton.new()
+	cel.text = "Celá obrazovka"
+	cel.button_pressed = N["cela"]
+	cel.add_theme_font_size_override("font_size", 18)
+	cel.toggled.connect(func(v):
+		N["cela"] = v
+		hra.pouzi_nastavenia())
+	menu_stlpec.add_child(cel)
+	var gr := HBoxContainer.new()
+	gr.add_child(_label("Grafika:  ", 17, Color(1, 1, 1, 0.75)))
+	var M = preload("res://skripty/miestnost.gd")
+	for i in 4:
+		var q := Button.new()
+		q.text = ["Nízka", "Stredná", "Vysoká", "Ultra"][i]
+		q.toggle_mode = true
+		q.button_pressed = M.kvalita == i
+		q.custom_minimum_size = Vector2(110, 36)
+		q.pressed.connect(func():
+			N["kvalita"] = i
+			hra.pouzi_nastavenia()
+			ukaz_nastavenia(z_pauzy))
+		gr.add_child(q)
+	menu_stlpec.add_child(gr)
+	menu_stlpec.add_child(_label("Zmena grafiky sa prejaví pri ďalšom spustení kapitoly.", 14, Color(1, 1, 1, 0.5)))
+	var sp := Button.new()
+	sp.text = "Späť"
+	sp.custom_minimum_size.y = 46
+	sp.pressed.connect(func():
+		hra.uloz_nastavenia()
+		if z_pauzy:
+			ukaz_pauzu()
+		else:
+			ukaz_menu(hra.kapitoly))
+	menu_stlpec.add_child(sp)
 
 
 func ukaz_online(kapitoly: Array) -> void:
@@ -432,10 +594,7 @@ func _hud() -> void:
 	hore.offset_top = 10
 	hore.add_theme_constant_override("separation", 8)
 	hud.add_child(hore)
-	hore.add_child(_tlacidlo("☰", "", func():
-		hra._zapis_stav()
-		hra.hrac.aktivny = false
-		ukaz_menu(hra.kapitoly)))
+	hore.add_child(_tlacidlo("☰", "", func(): ukaz_pauzu()))
 	var chip := PanelContainer.new()
 	chip.add_theme_stylebox_override("panel", styl(PANEL, 12, Color(1, 1, 1, 0.08)))
 	chip.custom_minimum_size.y = 44
@@ -814,6 +973,10 @@ func dialog_zavri() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if _uvod and ((e is InputEventKey and e.pressed) or (e is InputEventMouseButton and e.pressed)):
+		get_viewport().set_input_as_handled()
+		_zavri_uvod()
+		return
 	if not _dlg_bezi:
 		return
 	var stlacil := false

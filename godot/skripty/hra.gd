@@ -14,6 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2}
 
 var miestnost
 var zv  # zvuky
@@ -64,7 +65,12 @@ func _ready() -> void:
 		argy[p[0]] = p[1] if p.size() > 1 else "1"
 	var cf := ConfigFile.new()
 	if cf.load("user://nastavenia.cfg") == OK:
-		Miestnost.kvalita = cf.get_value("grafika", "kvalita", 2)
+		for kl in nastavenia:
+			nastavenia[kl] = cf.get_value("nastavenia", kl, nastavenia[kl])
+		nastavenia["kvalita"] = cf.get_value("grafika", "kvalita", nastavenia["kvalita"])
+	Miestnost.kvalita = int(nastavenia["kvalita"])
+	if not argy.has("kapitola") and not argy.has("menu"):
+		pouzi_nastavenia()
 	var hd = citaj_postup("hrdina", {})
 	if hd is Dictionary and hd.has("meno"):
 		hrdina = hd
@@ -107,6 +113,13 @@ func _ready() -> void:
 		await _testovacie_kroky()
 	else:
 		ui.ukaz_menu(kapitoly)
+		if not argy.has("menu"):
+			ui.ukaz_uvod()
+		if argy.has("uvod"):
+			ui.ukaz_uvod()
+			await get_tree().create_timer(1.0).timeout
+			get_viewport().get_texture().get_image().save_png(argy["uvod"])
+			get_tree().quit()
 		if argy.has("menu"):
 			for i in 20:
 				await get_tree().process_frame
@@ -184,6 +197,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if not hrac:
 		hrac = Hrac.new()
 		add_child(hrac)
+		if not argy.has("kapitola"):
+			pouzi_nastavenia()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	ui.zacni_kapitolu(k["name"])
 	if stav is Dictionary:
@@ -702,9 +717,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE:
-				_zapis_stav()
-				hrac.aktivny = false
-				ui.ukaz_menu(kapitoly)
+				ui.ukaz_pauzu()
 			KEY_E:
 				pouzi()
 			KEY_F:
@@ -876,6 +889,10 @@ func _testovacie_kroky() -> void:
 			ui.obr.otvor_panel()
 		else:
 			ui.obr.otvor_zapojenie(d)
+	if argy.has("pauza"):
+		ui.ukaz_pauzu()
+	if argy.has("nastavenia"):
+		ui.ukaz_nastavenia(true)
 	if argy.has("dialog"):
 		ui.dialog(PROLOG)
 	if argy.has("snimka"):
@@ -1109,3 +1126,25 @@ func rada() -> String:
 	if not svieti:
 		return "Všetko je zapojené. Zapni hlavný vypínač a všetky ističe."
 	return "Rozsvieť svetlo vypínačom."
+
+
+
+func pouzi_nastavenia() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(max(float(nastavenia["hlasitost"]) / 100.0, 0.0001)))
+	Miestnost.kvalita = int(nastavenia["kvalita"])
+	if hrac:
+		hrac.citlivost = 0.0025 * float(nastavenia["citlivost"])
+		hrac.kamera.fov = float(nastavenia["fov"])
+	var cela: bool = nastavenia["cela"]
+	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != rezim:
+		DisplayServer.window_set_mode(rezim)
+
+
+func uloz_nastavenia() -> void:
+	var cf := ConfigFile.new()
+	cf.load("user://nastavenia.cfg")
+	for kl in nastavenia:
+		cf.set_value("nastavenia", kl, nastavenia[kl])
+	cf.set_value("grafika", "kvalita", int(nastavenia["kvalita"]))
+	cf.save("user://nastavenia.cfg")
