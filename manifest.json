@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.125:\n• hra s kamarátom má čakáreň: založíš ju v menu, kamarát sa pripojí zo zoznamu alebo kódom, obaja vidíte, kto je pripojený, vyberieš kapitolu a spustíš hru\n• kamarát v hre drží v ruke to, čo práve nesie\n• NOVÉ: klávesom Q vyhodíš predmet z ruky na zem (zdvihneš ho tlačidlom Použiť) – funguje aj s kamarátom\n• stav pripojenia je vpravo hore a neprekrýva hlášky hry",
- "sha256": "57cdd10d4a5c55fb5efba76ca10a30a5d957033019b5ebc6082a424f57fd0deb",
- "size": 1400006,
- "version": 1125,
+ "notes": "Verzia 1.126:\n• hra s kamarátom je hneď v hlavnom menu: čakáreň, zakladateľ vyberá z kapitol, ktoré má odomknuté; dohraté kapitoly sa započítajú aj do klasickej hry a rozohraná klasická hra sa nestratí\n• každý hráč si v multiplayeri berie vlastnú skúšačku\n• načítavacia obrazovka: do kapitoly ťa pustí až keď sú nahraté všetky modely a textúry\n• menej záťaže: pri prechode na inú kapitolu sa predchádzajúca uvoľní z grafickej karty\n• rukavice a rukávy majú látkový povrch, nový izolovaný skrutkovač elektrikára v päste pri montáži\n• kufrík na náradie má povrch lakovaného plechu",
+ "sha256": "5e2e138888a344cbfa8e20ae914cd20e531013aaffc945c51db3b0bc9917b56a",
+ "size": 1405973,
+ "version": 1126,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
