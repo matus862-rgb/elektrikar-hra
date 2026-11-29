@@ -36,4 +36,11 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Hráč: chôdza, beh, myš, čelovka, kolízie so stenami a nábytkom
 - [x] Nábytok kapitoly 1: dvere, okno, regál, stôl, krabice (model), rebrík
 - [x] Kontajnery: debna, skrinka, kufrík s náradím (otváranie klávesom F)
-- [ ] Ostatný nábytok (zatiaľ sivé kvádre), predmety, ruky, rozvádzač, zapájanie …
+- [x] Predmety na zemi aj v kontajneroch, zbieranie (E), inventár 1–9 / koliesko
+- [x] Dialógy postáv (prológ, úvod kapitoly), oznamy, zoznam úloh (U)
+- [x] Montáž krabice, vypínača a svietidla na vyznačené miesta
+- [x] Ťahanie káblov medzi rozvádzačom a zariadeniami (kontrola typu kábla a dĺžky)
+- [ ] Zapájanie žíl do svoriek (obrazovka zapojenia), krabica s WAGO, rozvádzač a ističe
+- [ ] Skúšačka a meranie, zapnutie obvodu, svetlo, koniec kapitoly
+- [ ] Ruky v rukaviciach a predmet v ruke
+- [ ] Ostatný nábytok (zatiaľ sivé kvádre), modely, ostatné kapitoly
