@@ -453,18 +453,20 @@ func _aktualizuj_svetla() -> void:
 		create_tween().tween_property(svetla[id], "light_energy", cie, 0.6)
 		var d: Node3D = namontovane.get(id)
 		if d:
-			for mi in d.find_children("*", "MeshInstance3D", true, false):
-				var mt = mi.material_override
-				if mt is StandardMaterial3D and mt.albedo_color.r > 0.95 and mt.albedo_color.b < 0.9:
-					var kopia: StandardMaterial3D = mt.duplicate()
-					kopia.emission_enabled = on
-					kopia.emission = Color(1, 0.85, 0.6)
-					kopia.emission_energy_multiplier = 2.5
-					mi.material_override = kopia
+			for z in d.find_children("Ziarovka", "MeshInstance3D", true, false):
+				var kopia: StandardMaterial3D = z.material_override.duplicate()
+				kopia.emission_enabled = on
+				kopia.emission = Color(1, 0.86, 0.62)
+				kopia.emission_energy_multiplier = 3.0
+				z.material_override = kopia
 
 
 func prepni_vypinac(id: String) -> void:
 	vyp[id] = not vyp.get(id, false)
+	var d: Node3D = namontovane.get(id)
+	if d:
+		for r in d.find_children("Kolieska", "MeshInstance3D", true, false):
+			r.rotation.x = -0.12 if vyp[id] else 0.12
 	_aktualizuj_svetla()
 	_skontroluj_koniec()
 
