@@ -17,7 +17,8 @@ const MT := {
 	"rcbo": {"n": "Chránič s ističom B16 / 30 mA", "w": 2, "ph": 1, "lab": "FI B16"},
 	"rcbo3": {"n": "Chránič s ističom 3f C16 / 30 mA", "w": 4, "ph": 3, "lab": "FI 3f"},
 }
-const BOX_SVORKY := ["A", "B", "C", "D"]
+const BOX_SVORKY := ["A", "B", "C", "D", "E", "F"]
+const I2M := {"mcb10": "b10", "mcb16": "b16", "rcd": "rcbo", "rcd3": "rcbo3"}
 
 var h  # hra
 
@@ -160,8 +161,60 @@ func zariadenia() -> Array:
 	return s.keys()
 
 
+func treba_osadit() -> int:
+	return h.k.get("panelMounts", []).size()
+
+
+func osadene() -> int:
+	return h.mods.filter(func(m): return m.get("inv", false)).size()
+
+
+func obsadenie(okrem = null) -> Array:
+	var o: Array = []
+	o.resize(12)
+	for m in h.mods:
+		if m == okrem:
+			continue
+		for x in range(m["slot"], m["slot"] + MT[m["t"]]["w"]):
+			if x < 12:
+				o[x] = m
+	return o
+
+
+func volne_sloty(typ: String) -> Array:
+	var o := obsadenie()
+	var w: int = MT[typ]["w"]
+	var r: Array = []
+	for s in range(0, 13 - w):
+		var ok := true
+		for x in range(s, s + w):
+			if o[x] != null:
+				ok = false
+		if ok:
+			r.append(s)
+	return r
+
+
+func osad(predmet: String, slot: int) -> Dictionary:
+	var t: String = I2M[predmet]
+	var ph: int = MT[t]["ph"]
+	var ins: Array = []
+	for i in ph:
+		ins.append(0)
+	var m := {"id": "n%d" % h.mods.size(), "t": t, "slot": slot, "in": ins, "on": false, "inv": true, "nin": t not in ["rcbo", "rcbo3"]}
+	h.mods.append(m)
+	h.inv[predmet] -= 1
+	if h.inv[predmet] <= 0:
+		h.inv.erase(predmet)
+		if h.sel == predmet:
+			h.sel = null
+	return m
+
+
 func komplet() -> bool:
 	if h.namontovane.size() < h.k["mounts"].size():
+		return false
+	if osadene() < treba_osadit():
 		return false
 	for w in h.k["wires"]:
 		if not ma_kabel(w):
@@ -289,6 +342,17 @@ func chyby_panel(cid := "") -> Array:
 				er.append("Rozvádzač: obvod „%s“ ide cez chránič %s – modrý nulák musí ísť na jeho spodnú svorku N." % [c["n"], MT[t]["lab"]])
 			elif not rcd and nT != "N":
 				er.append("Rozvádzač: modrý nulák obvodu „%s“ patrí na nulovú lištu N." % c["n"])
+		if t in ["rcbo", "rcbo3"] and not m.get("nin", true):
+			er.append("Rozvádzač: %s na pozícii %d nemá prepojený vstup N s nulovou lištou." % [MT[t]["lab"], m["slot"] + 1])
+		var fd: Array = m["in"].filter(func(v): return v)
+		if fd.size() < MT[t]["ph"]:
+			er.append("Rozvádzač: %s na pozícii %d nemá vstup prepojený na fázový hrebeň." % [MT[t]["lab"], m["slot"] + 1])
+		elif MT[t]["ph"] == 3:
+			var u := {}
+			for v in fd:
+				u[v] = 1
+			if u.size() < 3:
+				er.append("Rozvádzač: na %s musia ísť tri rôzne fázy L1, L2 a L3." % MT[t]["lab"])
 		var need: String = c.get("need", "")
 		if need == "b10" and t != "b10":
 			er.append("Rozvádzač: „%s“ má kábel 1,5 mm² – patrí na istič B10, nie na %s." % [c["n"], MT[t]["lab"]])
@@ -307,7 +371,7 @@ func napajany(m: Dictionary) -> bool:
 	for v in m["in"]:
 		if not v:
 			return false
-	return true
+	return m.get("nin", true)
 
 
 func zivy(c: Dictionary) -> bool:
