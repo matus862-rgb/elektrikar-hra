@@ -191,6 +191,8 @@ func obrys(n: Node3D) -> AABB:
 
 
 func _process(_dt: float) -> void:
+	if hrac and hrac.ruky:
+		hrac.ruky.drz(sel, IT)
 	if not (ui.v_hre() and miestnost and hrac):
 		return
 	var kam: Camera3D = hrac.kamera
@@ -246,6 +248,8 @@ func _text_vyzvy() -> String:
 func pouzi() -> void:
 	if ciel == null or zamok:
 		return
+	if hrac.ruky:
+		hrac.ruky.siahni()
 	match ciel["druh"]:
 		"predmet":
 			_zober(ciel)
