@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.126:\n• hra s kamarátom je hneď v hlavnom menu: čakáreň, zakladateľ vyberá z kapitol, ktoré má odomknuté; dohraté kapitoly sa započítajú aj do klasickej hry a rozohraná klasická hra sa nestratí\n• každý hráč si v multiplayeri berie vlastnú skúšačku\n• načítavacia obrazovka: do kapitoly ťa pustí až keď sú nahraté všetky modely a textúry\n• menej záťaže: pri prechode na inú kapitolu sa predchádzajúca uvoľní z grafickej karty\n• rukavice a rukávy majú látkový povrch, nový izolovaný skrutkovač elektrikára v päste pri montáži\n• kufrík na náradie má povrch lakovaného plechu",
- "sha256": "5e2e138888a344cbfa8e20ae914cd20e531013aaffc945c51db3b0bc9917b56a",
- "size": 1405973,
- "version": 1126,
+ "notes": "Verzia 1.127:\n• „Pokračovať“ v hlavnom menu otvorí kapitolu, ktorú si hrala naposledy (aj s rozohraným stavom), nie najvyššiu odomknutú\n• „Hra s kamarátom (online)“ je v menu hneď po spustení hry, priamo pod Pokračovať a Nová hra\n• opravené: pri spustení sa hneď načíta posledné uloženie",
+ "sha256": "7266638d1d173348f8626a4b72e1da0fb931ca3207b36718e1387d916c346cbe",
+ "size": 1406634,
+ "version": 1127,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
