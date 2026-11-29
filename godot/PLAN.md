@@ -1,0 +1,30 @@
+# Elektrikár – prechod na Godot 4 (natívna hra pre Windows, neskôr Steam)
+
+Súčasná hra (Elektrikar.exe + Elektrikar.dat) beží ďalej a dostáva opravy,
+kým nová verzia nebude hotová a otestovaná.
+
+## Postup
+
+1. **Základ** – Godot 4 (GDScript, bez .NET), projekt v `godot/`, export
+   pre Windows (.exe), automatický test kapitol cez Godot bez okna.
+2. **Dáta kapitol** – `data/kapitoly.json` je vytiahnuté priamo zo súčasnej
+   hry (12 kapitol: miestnosti, rozvádzač, ističe, svorky, káble, nábytok,
+   kontajnery, úlohy, texty). Nová hra ich načíta, takže sa nič neprepisuje ručne.
+3. **Hráč** – pohyb, myš, ruky v rukaviciach, držanie predmetov, vyhodenie Q,
+   inventár, čelovka.
+4. **Stavba miestností** – steny, podlahy, okná, dvere, nábytok, modely
+   (.glb z `balik/modely`), textúry (`balik/materialy`), svetlá a tiene.
+5. **Elektrina** – montáž krabíc, zásuviek, vypínačov, zapájanie vodičov do
+   svoriek, ističe B10/B16/FI, skúšačka, meranie, kontrola zapojenia.
+6. **Rozhranie** – hlavné menu, kapitoly, nastavenia grafiky, schéma zapojenia,
+   dialógy, úlohy, načítavanie kapitol, ukladanie a pokračovanie.
+7. **Licencie a aktualizácie** – rovnaký aktivačný server a balíky ako dnes.
+8. **Hra s kamarátom** – rovnaký online server (Cloudflare), Godot WebSocket.
+9. **Doladenie** – grafika (lepšie tiene, odrazy, osvetlenie), výkon, zvuky.
+10. **Steam** – GodotSteam (úspechy, cloudové uloženie, priatelia),
+    obchodná stránka, poplatok Steam Direct 100 USD za hru.
+
+## Čo treba
+
+- Pripojený počítač (Claude desktop) na sťahovanie Godotu a skúšanie hry.
+- Alebo zapnutý prístup na internet pre inštalácie v nastaveniach Claude.
