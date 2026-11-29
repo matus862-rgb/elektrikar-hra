@@ -233,6 +233,8 @@ func _svetla() -> void:
 
 
 func _process(dt: float) -> void:
+	if _zn_mat:
+		_zn_mat.albedo_color.a = 0.45 + 0.35 * sin(Time.get_ticks_msec() * 0.004)
 	# búrka: občas blesk za oknom
 	if not kap.get("storm", false) or mesiac_lucy.is_empty():
 		return
@@ -338,20 +340,52 @@ func panel_stav(zap: bool) -> void:
 		panel_led.emission = c
 
 
+var _zn_mat: StandardMaterial3D
+var _zn_mesh: ArrayMesh
+
+
+func _znacka_mat() -> StandardMaterial3D:
+	if _zn_mat == null:
+		_zn_mat = StandardMaterial3D.new()
+		_zn_mat.albedo_color = Color(0.435, 0.72, 1.0, 0.7)
+		_zn_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_zn_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_zn_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_zn_mat.no_depth_test = false
+	return _zn_mat
+
+
+## Prstenec ako v pôvodnej hre (vnútorný polomer 0,11, vonkajší 0,155).
+func _kruh_mesh() -> ArrayMesh:
+	if _zn_mesh:
+		return _zn_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 40
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var p := [Vector3(cos(a0) * 0.11, sin(a0) * 0.11, 0), Vector3(cos(a0) * 0.155, sin(a0) * 0.155, 0),
+			Vector3(cos(a1) * 0.11, sin(a1) * 0.11, 0), Vector3(cos(a1) * 0.155, sin(a1) * 0.155, 0)]
+		for k in [0, 1, 2, 1, 3, 2]:
+			st.set_normal(Vector3.BACK)
+			st.add_vertex(p[k])
+	_zn_mesh = st.commit()
+	return _zn_mesh
+
+
 func _znacka(m: Dictionary) -> void:
 	var p := wpos(m)
 	var g := skupina(p, WR.get(m.get("wall", "back"), 0.0))
 	g.name = "Miesto_" + str(m.get("id", ""))
 	if m.get("wall") == "ceil":
 		g.rotation.x = PI / 2
-	var zm := StandardMaterial3D.new()
-	zm.albedo_color = Color(0.3, 0.75, 1.0, 0.35)
-	zm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	zm.emission_enabled = true
-	zm.emission = Color(0.2, 0.6, 1.0)
-	zm.emission_energy_multiplier = 0.6
-	zm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	kvader(0.12, 0.12, 0.02, zm, Vector3(0, 0, 0.012), g, false)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _kruh_mesh()
+	mi.material_override = _znacka_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 0, 0.012)
+	g.add_child(mi)
 	g.set_meta("montaz", m)
 	znacky.append(g)
 
