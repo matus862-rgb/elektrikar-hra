@@ -10,6 +10,9 @@ const SHADER := preload("res://shadery/ruky.gdshader")
 var prava: Node3D
 var lava: Node3D
 var slot: Node3D
+var lslot: Node3D
+var _kab = null  # [telo, hrot, mesh]
+var _lstisk := 0.0
 var drzane = "-"
 var hrac
 var _cas := 0.0
@@ -70,6 +73,9 @@ func _ready() -> void:
 	slot = Node3D.new()
 	slot.position = Vector3(0, 0.04, -0.33)
 	prava.add_child(slot)
+	lslot = Node3D.new()
+	lslot.position = Vector3(0, 0, -0.34)
+	lava.add_child(lslot)
 
 
 func _cy(r: Node3D, r1: float, r2: float, h: float, m: Material, p: Vector3, rotx := PI / 2, seg := 18) -> MeshInstance3D:
@@ -151,6 +157,11 @@ func drz(t, it: Dictionary) -> void:
 	drzane = t
 	for c in slot.get_children():
 		c.queue_free()
+	for c in lslot.get_children():
+		c.queue_free()
+	if _kab and is_instance_valid(_kab[2]):
+		_kab[2].queue_free()
+	_kab = null
 	_cielovy_stisk = 0.0
 	if t == null:
 		return
@@ -166,6 +177,19 @@ func drz(t, it: Dictionary) -> void:
 		o.scale = Vector3.ONE * 1.25
 		o.rotation = Vector3(0.62, -0.3, 0.18)
 		o.position = Vector3(-0.02, 0.022, -0.03)
+		var p2: Node3D = o.find_child("DruhyHrot", true, false)
+		var kb: Node = o.find_child("KabelHrotov", true, false)
+		if kb:
+			kb.queue_free()
+		if p2:
+			p2.get_parent().remove_child(p2)
+			lslot.add_child(p2)
+			p2.position = Vector3.ZERO
+			p2.rotation = Vector3(0.35, 0.1, 0)
+			p2.scale = Vector3.ONE * 1.25
+			var mesh := MeshInstance3D.new()
+			add_child(mesh)
+			_kab = [o, p2, mesh]
 	elif t in ["lamp", "ledp"]:
 		o.scale = Vector3.ONE * 0.45
 		o.rotation = Vector3(-PI / 2, 0, 0)
@@ -174,6 +198,7 @@ func drz(t, it: Dictionary) -> void:
 		o.rotation = Vector3(0.6, 0.3, 0)
 		o.position = Vector3(-0.01, 0.0, -0.02)
 	prevod(o)
+	prevod(lslot)
 
 
 func siahni() -> void:
@@ -204,6 +229,22 @@ func _process(dt: float) -> void:
 		J[0].rotation.x = -(1.0 * f) - k * 0.04 * f
 		J[1].rotation.x = -(1.3 * f)
 		J[2].rotation.x = -(0.9 * f)
+	_lstisk = lerp(_lstisk, 1.0 if _kab else 0.0, min(1.0, dt * 10))
+	for k in lava.get_meta("prsty").size():
+		var J: Array = lava.get_meta("prsty")[k].get_meta("klby")
+		J[0].rotation.x = -1.05 * _lstisk - k * 0.04 * _lstisk
+		J[1].rotation.x = -1.4 * _lstisk
+		J[2].rotation.x = -1.0 * _lstisk
+	if _kab:
+		var inv := global_transform.affine_inverse()
+		var a: Vector3 = inv * (_kab[0] as Node3D).to_global(Vector3(0, 0.02, 0.085))
+		var b: Vector3 = inv * (_kab[1] as Node3D).to_global(Vector3(0, 0, 0.048))
+		var mid := a.lerp(b, 0.5) + Vector3(0, -0.09, 0)
+		var body := PackedVector3Array([a, a.lerp(mid, 0.35) + Vector3(0, -0.02, 0), mid, b.lerp(mid, 0.35) + Vector3(0, -0.02, 0), b])
+		var nova: MeshInstance3D = preload("res://skripty/kable.gd").trubica(body, Color.hex(0x141517ff), 0.0036)
+		(_kab[2] as MeshInstance3D).mesh = nova.mesh
+		(_kab[2] as MeshInstance3D).material_override = smat(0x141517, "", 1.0, 0.4)
+		nova.free()
 	var pal: Node3D = prava.get_meta("palec")
 	pal.rotation.y = 0.9 - 0.75 * f
 	pal.rotation.x = 0.35 - 0.25 * f
