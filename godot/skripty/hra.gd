@@ -42,6 +42,8 @@ var caka_gula: MeshInstance3D
 var el                     # elektrická logika
 var mods: Array = []       # prístroje v rozvádzači
 var tp := {}               # zariadenie -> {žila: svorka}
+var kryt := {}             # zariadenie -> {st, s}
+var odiz := {}             # "zariadenie@kábel" -> odizolovaný
 var hlavny := true         # hlavný vypínač
 var tv := false            # skúšačka overená na prívode
 var okP := false           # overené, že za hlavným vypínačom je 0 V
@@ -166,6 +168,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	caka = null
 	el = EL.new(self)
 	tp = {}
+	kryt = {}
+	odiz = {}
 	hlavny = true
 	tv = false
 	okP = false
@@ -434,6 +438,9 @@ func _svorka(id: String) -> void:
 # --- rozvádzač, istenie, svetlo ------------------------------------------------------
 
 func prepni_istic(id: String) -> void:
+	if id == "main" and not hlavny and el.kryt("panel")["st"] != "on":
+		ui.oznam("Najprv priskrutkuj kryt rozvádzača, až potom zapni hlavný vypínač.")
+		return
 	zv.hraj("istic", -2.0)
 	if id == "main":
 		hlavny = not hlavny
@@ -793,7 +800,11 @@ func _vyries() -> void:
 		for i in m["in"].size():
 			m["in"][i] = i + 1
 		m["nin"] = true
-	# 3. žily v zariadeniach
+	# 3. žily v zariadeniach (kryty dole, káble odizolované, potom kryty späť)
+	for d in el.zariadenia():
+		for c in el.zily(d):
+			odiz[d + "@" + c["k"].split("#")[0]] = true
+		el.kryt(d)
 	var wago := {"L": "A", "N": "B", "PE": "C", "Lsw": "D", "T1": "E", "T2": "F", "X": "X", "L1": "A", "L2": "E", "L3": "F"}
 	sel = null
 	for d in el.zariadenia():
@@ -877,10 +888,12 @@ func _testovacie_kroky() -> void:
 			_svorka(w[0])
 			_svorka(w[1])
 		prepni_istic("main")
-		print("TEST pred: inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny)
+		el.kryt("box")["st"] = "off"
+		odiz["box@test"] = true
+		print("TEST pred: kryt=", kryt, " odiz=", odiz, " inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny)
 		_zapis_stav()
 		await spusti(kap_i, false, nacitaj_stav())
-		print("TEST po:   inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " klik=", klik.size())
+		print("TEST po:   kryt=", kryt, " odiz=", odiz, " inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " klik=", klik.size())
 	if argy.has("pozicia"):
 		var c: Array = Array(argy["pozicia"].split(",")).map(func(x): return float(x))
 		hrac.umiestni(Vector3(c[0], 0, c[2]), c[3])
@@ -900,7 +913,14 @@ func _testovacie_kroky() -> void:
 		var zz: Array = el.zily(d)
 		if zz.size() > 1:
 			el.tp(d)[zz[0]["k"]] = el.svorky(d)[0]["id"]
-		if d == "panel":
+		if argy.get("kryt", "") == "dole":
+			var c: Dictionary = el.kryt(d)
+			c["st"] = "off"
+			c["s"] = c["s"].map(func(_v): return 0)
+			if zz.size() > 0:
+				odiz[d + "@" + zz[0]["k"].split("#")[0]] = true
+			ui.obr.otvor_zapojenie(d)
+		elif d == "panel":
 			prepni_istic("main")
 			ui.obr.panel_meranie = true
 			ui.obr.otvor_panel()
@@ -953,7 +973,7 @@ func stav_slovnik() -> Dictionary:
 	return {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
-		"kable": kable.keys(), "tp": tp, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
+		"kable": kable.keys(), "tp": tp, "kryt": kryt, "odiz": odiz, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
 	}
@@ -1051,6 +1071,10 @@ func zluc_stav(st: Dictionary) -> void:
 		if w and svorky.has(w[0]) and svorky.has(w[1]):
 			_poloz_kabel(kl, K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024), w[2])
 	tp = st["tp"]
+	kryt = st.get("kryt", {})
+	for x in kryt:
+		kryt[x]["s"] = kryt[x]["s"].map(func(v): return int(v))
+	odiz = st.get("odiz", {})
 	mods = st["mods"]
 	for m in mods:
 		m["slot"] = int(m["slot"])
@@ -1144,8 +1168,10 @@ func rada() -> String:
 	for d in el.zariadenia():
 		if not el.hotove(d):
 			if d == "panel":
-				return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else "Otvor rozvádzač a zapoj žily: fáza na istič, modrý na lištu N, zelenožltý na PE.")
-			return "Podíď k: %s, zameraj ho a stlač E. Zapoj žily do správnych svoriek." % nazov(d)
+				return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač, daj Zapojiť žily, odskrutkuj kryt a zapoj: fáza na istič, modrý na lištu N, zelenožltý na PE."))
+			if el.vsetko_zapojene(d):
+				return "%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d)
+			return "Podíď k: %s, zameraj ho a stlač E. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % nazov(d)
 	if not svieti:
 		return "Všetko je zapojené. Zapni hlavný vypínač a všetky ističe."
 	return "Rozsvieť svetlo vypínačom."

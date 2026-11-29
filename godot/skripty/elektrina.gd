@@ -150,7 +150,23 @@ func hotove(id: String) -> bool:
 	for w in h.k["wires"]:
 		if id in [w[0], w[1]] and not ma_kabel(w):
 			return false
-	return vsetko_zapojene(id)
+	return vsetko_zapojene(id) and kryt(id)["st"] == "on"
+
+
+## Kryt prístroja: st = "on" (priskrutkovaný), "loose" (nasadený, skrutky voľné), "off" (dole).
+## Skrutky: 2 = dotiahnutá, 3 = vložená voľne, 0 = vyskrutkovaná.
+func kryt(id: String) -> Dictionary:
+	if not h.kryt.has(id):
+		var n := 4 if id == "panel" else 2
+		var sk: Array = []
+		for i in n:
+			sk.append(2)
+		h.kryt[id] = {"st": "on", "s": sk}
+	return h.kryt[id]
+
+
+func odizolovany(id: String, kabel: String) -> bool:
+	return h.odiz.has(id + "@" + kabel)
 
 
 func zariadenia() -> Array:
