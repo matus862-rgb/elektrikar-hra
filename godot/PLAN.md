@@ -58,4 +58,5 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Ukladanie: postup kapitol, rozohraná kapitola (predmety, montáž, káble, žily, ističe, merania, poloha), Pokračovať v menu, zamknuté kapitoly
 - [x] Nastavenia grafiky (nízka, stredná, vysoká, ultra)
 - [ ] Výber hrdinu, krajšie hlavné menu
-- [ ] Zvuky, búrka, hra s kamarátom, licencie a aktualizácie, Windows .exe
+- [x] Zvuky: dážď, hrom pri bleskoch, kroky, cvaknutie vypínača a ističa, vypadnutie, rana prúdom, skúšačka, montáž, kábel, otváranie
+- [ ] Hra s kamarátom, licencie a aktualizácie, Windows .exe
