@@ -648,8 +648,14 @@ func _vyries() -> void:
 		_svorka(w[0])
 		_svorka(w[1])
 	print("TEST kable=", kable.keys())
+	for pr in k.get("panelMounts", []):
+		var t: String = EL.I2M[pr]
+		var m: Dictionary = el.osad(pr, el.volne_sloty(t)[0])
+		for i in m["in"].size():
+			m["in"][i] = i + 1
+		m["nin"] = true
 	# 3. žily v zariadeniach
-	var wago := {"L": "A", "N": "B", "PE": "C", "Lsw": "D", "X": "X"}
+	var wago := {"L": "A", "N": "B", "PE": "C", "Lsw": "D", "T1": "E", "T2": "F", "X": "X", "L1": "A", "L2": "E", "L3": "F"}
 	sel = null
 	for d in el.zariadenia():
 		var p: Dictionary = el.tp(d)
@@ -658,10 +664,31 @@ func _vyries() -> void:
 			var r: String = c["rola"]
 			if d == "panel":
 				var ci = el.obvod_zariadenia(k["wires"].filter(func(w): return w[0] + "|" + w[1] == c["k"].split("#")[0])[0][1])
-				var m = el.modul_obvodu(ci)
-				p[c["k"]] = ("o:%s:0" % m["id"]) if EL.je_faza(r) else EL.zaklad(r)
+				var m = null
+				for x in mods:
+					if ci.has("pre") and x.get("pre") == ci["id"]:
+						m = x
+				if m == null:
+					for x in mods:
+						if x.get("inv", false) and x["t"] == ci.get("need", ""):
+							m = x
+				var pol := 0
+				var zr := EL.zaklad(r)
+				if zr in ["L1", "L2", "L3"]:
+					pol = int(zr.substr(1)) - 1
+				if EL.je_faza(r):
+					p[c["k"]] = "o:%s:%d" % [m["id"], pol]
+				elif zr == "N" and m["t"] in ["rcbo", "rcbo3"]:
+					p[c["k"]] = "n:" + m["id"]
+				else:
+					p[c["k"]] = zr
 			elif el.pristroj(d) == "box":
-				p[c["k"]] = wago[EL.zaklad(r)]
+				if r == "X":
+					p[c["k"]] = "X"
+				else:
+					if not wago.has(d + r):
+						wago[d + r] = EL.BOX_SVORKY[wago.keys().filter(func(x): return x.begins_with(d)).size()]
+					p[c["k"]] = wago[d + r]
 			else:
 				for t in T:
 					if r in t.get("acc", []) or EL.zaklad(r) in t.get("acc", []):
@@ -675,12 +702,16 @@ func _vyries() -> void:
 				p[c["k"]] = "N"
 	# 4. zapnúť
 	prepni_istic("main")
+	for m in mods:
+		if not m["on"]:
+			prepni_istic(m["id"])
 	print("TEST istice=", mods.map(func(m): return m["on"]))
 	print("TEST svieti=", svieti)
 	for d in el.zariadenia():
 		if el.je_vypinac(d):
 			prepni_vypinac(d)
 	await get_tree().create_timer(1.3).timeout
+	print("TEST svetla=", svietidla().map(func(x): return [x, svieti_svetlo(x)]), " vyp=", vyp)
 	print("TEST hotovo=", hotovo)
 
 

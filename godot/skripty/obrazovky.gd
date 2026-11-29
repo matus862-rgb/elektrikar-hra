@@ -148,6 +148,40 @@ func _panel() -> void:
 				mena.append(c["n"])
 		var popis: String = ", ".join(mena) if mena.size() else m.get("lbl", "nič nenapája")
 		rad.add_child(_istic("%s · poz. %d" % [E.MT[m["t"]]["lab"], m["slot"] + 1], popis, m["on"], func(): h.prepni_istic(m["id"])))
+	# osadenie nových prístrojov na DIN lištu a prepojenie hrebeňom
+	var nove: Array = h.inv.keys().filter(func(x): return E.I2M.has(x))
+	for pr in nove:
+		var t: String = E.I2M[pr]
+		var riadok := HFlowContainer.new()
+		riadok.add_child(_l("Osadiť %s na pozíciu: " % h.IT[pr]["n"], 16, UI.ZLTA))
+		for sl in h.el.volne_sloty(t):
+			riadok.add_child(_b(str(sl + 1), func():
+				if not h.el.bezpecny_panel():
+					return
+				h.el.osad(pr, sl)
+				h.ui.oznam("Osadené na pozícii %d. Teraz prepoj vstup na fázový hrebeň." % (sl + 1))
+				prekresli(), false, 44))
+		obsah.add_child(riadok)
+	for m in h.mods:
+		if not m.get("inv", false):
+			continue
+		var riadok := HFlowContainer.new()
+		riadok.add_child(_l("%s poz. %d – vstup: " % [E.MT[m["t"]]["lab"], m["slot"] + 1], 16, UI.ZLTA))
+		for p in m["in"].size():
+			for f in [1, 2, 3]:
+				var aktivny: bool = m["in"][p] == f
+				riadok.add_child(_b(("● " if aktivny else "") + ("L%d" % f if m["in"].size() == 1 else "pól %d → L%d" % [p + 1, f]), func():
+					if not h.el.bezpecny_panel():
+						return
+					m["in"][p] = f
+					prekresli(), false, 70))
+		if m["t"] in ["rcbo", "rcbo3"]:
+			riadok.add_child(_b(("● " if m["nin"] else "") + "N vstup na lištu N", func():
+				if not h.el.bezpecny_panel():
+					return
+				m["nin"] = not m["nin"]
+				prekresli(), false))
+		obsah.add_child(riadok)
 	obsah.add_child(HSeparator.new())
 	if h.inv.has("tester"):
 		obsah.add_child(_b("Merať skúšačkou", otvor_meranie, true))
