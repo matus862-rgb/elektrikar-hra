@@ -1,0 +1,431 @@
+extends Node3D
+## Stavba miestnosti kapitoly z dát (data/kapitoly.json).
+## Rozmery a súradnice sú rovnaké ako v pôvodnej hre: miestnosť 8 × 6 m, výška 3 m.
+
+const Z := preload("res://skripty/zdroje.gd")
+const W := 4.0
+const D := 3.0
+const H := 3.0
+const WR := {"back": 0.0, "left": PI / 2, "right": -PI / 2, "front": PI}
+
+var kap: Dictionary
+var pevne: Array[AABB] = []   # prekážky pre hráča
+var znacky: Array[Node3D] = []
+var kontajnery := {}
+
+
+func postav(k: Dictionary) -> void:
+	kap = k
+	_povrchy()
+	_svetla()
+	for f in kap.get("furn", []):
+		_nabytok(f)
+	_rozvadzac(kap["panel"])
+	for m in kap.get("mounts", []):
+		_znacka(m)
+	for c in kap.get("cont", []):
+		_kontajner(c)
+	_kolizie()
+
+
+# --- pomocné ---------------------------------------------------------------
+
+static func wpos(m: Dictionary) -> Vector3:
+	var w: String = m.get("wall", "back")
+	if w == "ceil":
+		return Vector3(m.get("x", 0.0), H, m.get("z", 0.0))
+	if w == "back":
+		return Vector3(m.get("a", 0.0), m.get("y", 0.0), -D)
+	if w == "left":
+		return Vector3(-W, m.get("y", 0.0), m.get("a", 0.0))
+	return Vector3(W, m.get("y", 0.0), m.get("a", 0.0))
+
+
+func skupina(pos: Vector3, ry := 0.0, rodic: Node3D = null) -> Node3D:
+	var g := Node3D.new()
+	(rodic if rodic else self).add_child(g)
+	g.position = pos
+	g.rotation.y = ry
+	return g
+
+
+func na_stenu(stena: String, a: float, y: float) -> Node3D:
+	var g := skupina(wpos({"wall": stena, "a": a, "y": y}), WR.get(stena, 0.0))
+	return g
+
+
+func kvader(sx: float, sy: float, sz: float, mat: Material, pos: Vector3, rodic: Node3D = null, tien := true) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(sx, sy, sz)
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tien else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(rodic if rodic else self).add_child(mi)
+	return mi
+
+
+func valec(r: float, h: float, mat: Material, pos: Vector3, rodic: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = h
+	cm.radial_segments = 16
+	mi.mesh = cm
+	mi.material_override = mat
+	mi.position = pos
+	(rodic if rodic else self).add_child(mi)
+	return mi
+
+
+func plocha(w: float, h: float, mat: Material, pos: Vector3, ry := 0.0, rx := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	mi.mesh = q
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = Vector3(rx, ry, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
+
+
+static func mat(c: int, drsnost := 0.7, kov := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Z.farba(c)
+	m.roughness = drsnost
+	m.metallic = kov
+	return m
+
+
+func pevny(uzol: Node3D) -> void:
+	# celý uzol ako prekážka (podľa jeho obrysu)
+	var bb := AABB()
+	var prvy := true
+	for mi in uzol.find_children("*", "MeshInstance3D", true, false) + ([uzol] if uzol is MeshInstance3D else []):
+		var b: AABB = mi.global_transform * mi.get_aabb()
+		bb = b if prvy else bb.merge(b)
+		prvy = false
+	if not prvy:
+		pevne.append(bb)
+
+
+# --- miestnosť --------------------------------------------------------------
+
+func _povrchy() -> void:
+	var zahrada: bool = kap.get("env") == "garden"
+	var fl_druh: String = kap.get("floor", "wood")
+	var fw := 34.0 if zahrada else 2 * W
+	var fh := 30.0 if zahrada else 6.0
+	var podlaha := kvader(fw, 0.25, fh, Z.povrch(fl_druh, fw, fh, Color.WHITE), Vector3(0, -0.125, 2.0 if zahrada else 0.0), null, false)
+	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if zahrada:
+		return
+	var stena: String = kap.get("wtex", "plaster")
+	var cw := Z.farba(kap.get("wall", 0xd8c6a6))
+	var cs := Z.farba(kap.get("ceil", 0xe8e6e0))
+	plocha(2 * W, H, Z.povrch(stena, 2 * W, H, cw), Vector3(0, H / 2, -D))
+	plocha(6, H, Z.povrch(stena, 6, H, cw), Vector3(-W, H / 2, 0), PI / 2)
+	plocha(6, H, Z.povrch(stena, 6, H, cw), Vector3(W, H / 2, 0), -PI / 2)
+	plocha(2 * W, H, Z.povrch(stena, 2 * W, H, cw), Vector3(0, H / 2, 3), PI)
+	plocha(2 * W, 6, Z.povrch(kap.get("ctex", "plaster"), 2 * W, 6, cs), Vector3(0, H, 0), 0, PI / 2)
+	if not stena in ["planks", "stone"]:
+		var lis := mat(0x6b5a48, 0.55)
+		if stena == "wtile":
+			lis = mat(0xdfe6e9, 0.3)
+		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, -D + 0.011))
+		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
+		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
+		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
+
+
+func _svetla() -> void:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.hex(0x0e1014ff)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color.hex(0x9fb0d0ff)
+	env.ambient_light_energy = float(kap.get("amb", 0.38)) * 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.ssao_enabled = true
+	env.ssao_radius = 0.6
+	env.ssao_intensity = 1.6
+	env.glow_enabled = true
+	env.glow_intensity = 0.4
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_light_color = Color.hex(0x0b0d12ff)
+	env.fog_density = float(kap.get("fog", 0.022))
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var mesiac := DirectionalLight3D.new()
+	mesiac.light_color = Color.hex(0x8fa8ffff)
+	mesiac.light_energy = float(kap.get("moon", 0.35))
+	mesiac.shadow_enabled = true
+	add_child(mesiac)
+	mesiac.look_at_from_position(Vector3(2, 5, 6), Vector3.ZERO)
+
+
+# --- rozvádzač a montážne miesta ---------------------------------------------
+
+func _rozvadzac(p: Dictionary) -> void:
+	var g := na_stenu(p.get("wall", "back"), p.get("a", 0.0), p.get("y", 1.5))
+	g.name = "Rozvadzac"
+	var plech := mat(0xe8e8e4, 0.45)
+	kvader(0.5, 0.72, 0.11, plech, Vector3(0, 0.36, 0.055), g)
+	kvader(0.44, 0.6, 0.01, mat(0x3a3d42, 0.6), Vector3(0, 0.36, 0.115), g)
+	pevny(g)
+
+
+func _znacka(m: Dictionary) -> void:
+	var p := wpos(m)
+	var g := skupina(p, WR.get(m.get("wall", "back"), 0.0))
+	g.name = "Miesto_" + str(m.get("id", ""))
+	if m.get("wall") == "ceil":
+		g.rotation.x = PI / 2
+	var zm := StandardMaterial3D.new()
+	zm.albedo_color = Color(0.3, 0.75, 1.0, 0.35)
+	zm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	zm.emission_enabled = true
+	zm.emission = Color(0.2, 0.6, 1.0)
+	zm.emission_energy_multiplier = 0.6
+	zm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	kvader(0.12, 0.12, 0.02, zm, Vector3(0, 0, 0.012), g, false)
+	g.set_meta("montaz", m)
+	znacky.append(g)
+
+
+# --- nábytok ---------------------------------------------------------------
+
+func _nabytok(f: Array) -> void:
+	var t: String = f[0]
+	var a := f.slice(1)
+	match t:
+		"door":
+			_dvere(a[0], float(a[1]))
+		"window":
+			_okno(float(a[0]), float(a[1]), a[2] if a.size() > 2 else "back")
+		"shelf":
+			_regal(float(a[0]), float(a[1]), a[2] if a.size() > 2 else "L")
+		"bench":
+			_stol(float(a[0]), float(a[1]), float(a[2]) if a.size() > 2 else 0.0)
+		"boxes":
+			_krabice(float(a[0]), float(a[1]))
+		"ladder":
+			_rebrik(float(a[0]))
+		_:
+			_zastupca(t, a)
+
+
+func _dvere(stena: String, a: float) -> void:
+	var g := na_stenu(stena, a, 0)
+	var drevo := mat(0x6b4a30, 0.5)
+	var ram := mat(0xe9e6df, 0.4)
+	kvader(0.9, 2.02, 0.045, drevo, Vector3(0, 1.01, 0.022), g)
+	for yh in [[1.48, 0.72], [0.5, 0.72]]:
+		for x in [-0.2, 0.2]:
+			kvader(0.32, yh[1], 0.016, drevo, Vector3(x, yh[0], 0.05), g)
+	kvader(1.02, 0.07, 0.07, ram, Vector3(0, 2.055, 0.035), g)
+	kvader(0.06, 2.09, 0.07, ram, Vector3(-0.48, 1.045, 0.035), g)
+	kvader(0.06, 2.09, 0.07, ram, Vector3(0.48, 1.045, 0.035), g)
+	var kov := mat(0xc9ced3, 0.22, 1.0)
+	kvader(0.04, 0.2, 0.012, kov, Vector3(0.36, 1.0, 0.052), g)
+	kvader(0.13, 0.02, 0.022, kov, Vector3(0.3, 1.04, 0.075), g)
+
+
+func _okno(a: float, y: float, stena: String) -> void:
+	var g := na_stenu(stena, a, y)
+	g.translate_object_local(Vector3(0, 0, 0.01))
+	var vyhlad := StandardMaterial3D.new()
+	vyhlad.albedo_color = Color.hex(0x1a2232ff)
+	vyhlad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var v := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.0, 0.8)
+	v.mesh = q
+	v.material_override = vyhlad
+	v.position = Vector3(0, 0, 0.003)
+	g.add_child(v)
+	var sklo := StandardMaterial3D.new()
+	sklo.albedo_color = Color(0.13, 0.19, 0.28, 0.28)
+	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sklo.roughness = 0.03
+	sklo.metallic_specular = 1.0
+	var s := MeshInstance3D.new()
+	s.mesh = q
+	s.material_override = sklo
+	s.position = Vector3(0, 0, 0.02)
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(s)
+	var ram := mat(0xf2f0ea, 0.35)
+	for r in [[1.12, 0.07, 0, 0.435], [1.12, 0.07, 0, -0.435], [0.07, 0.94, -0.525, 0], [0.07, 0.94, 0.525, 0], [0.05, 0.82, 0, 0]]:
+		kvader(r[0], r[1], 0.07, ram, Vector3(r[2], r[3], 0.03), g)
+	kvader(1.24, 0.035, 0.2, mat(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09), g)
+
+
+func _regal(x: float, z: float, strana: String) -> void:
+	var g := skupina(Vector3(x, 0, z), PI / 2 if strana == "L" else -PI / 2)
+	var kov := mat(0x7d838a, 0.5, 0.5)
+	var drevo := Z.material_sady("weathered_brown_planks", Vector2(1, 0.4), Color(0.85, 0.75, 0.62)) if Z.ma_sadu("weathered_brown_planks") else mat(0x8a6a48)
+	for sx in [-0.78, 0.78]:
+		for sz in [-0.19, 0.19]:
+			kvader(0.04, 1.8, 0.04, kov, Vector3(sx, 0.9, sz), g)
+	for y in [0.41, 0.91, 1.41]:
+		kvader(1.62, 0.04, 0.42, drevo, Vector3(0, y, 0), g)
+	pevny(g)
+
+
+func _stol(x: float, z: float, r: float) -> void:
+	var g := skupina(Vector3(x, 0, z), r)
+	var drevo := mat(0x5a3d26, 0.6)
+	kvader(1.6, 0.06, 0.7, drevo, Vector3(0, 0.87, 0), g)
+	for sx in [-0.74, 0.74]:
+		for sz in [-0.3, 0.3]:
+			kvader(0.06, 0.84, 0.06, drevo, Vector3(sx, 0.42, sz), g)
+	kvader(1.5, 0.03, 0.6, drevo, Vector3(0, 0.25, 0), g)
+	pevny(g)
+
+
+func _krabice(x: float, z: float) -> void:
+	var g := skupina(Vector3(x, 0, z))
+	var m1 := Z.model("cardboard_box_01")
+	if m1:
+		g.add_child(m1)
+		_prisposob(m1, Vector3(0.6, 0.45, 0.5), Vector3(0, 0, 0))
+		var m2 := Z.model("cardboard_box_01")
+		g.add_child(m2)
+		_prisposob(m2, Vector3(0.48, 0.34, 0.42), Vector3(0.04, 0.45, 0.02))
+		m2.rotation.y = -0.3
+	else:
+		var lep := mat(0xb08a5a, 0.85)
+		kvader(0.6, 0.45, 0.5, lep, Vector3(0, 0.225, 0), g).rotation.y = 0.1
+		kvader(0.48, 0.34, 0.42, lep, Vector3(0.04, 0.62, 0.02), g).rotation.y = -0.2
+	pevny(g)
+
+
+func _rebrik(x: float) -> void:
+	var g := skupina(Vector3(x, 0, -D + 0.36))
+	g.rotation.x = -0.13
+	var al := mat(0xb9c0c6, 0.4, 0.6)
+	for s in [-0.2, 0.2]:
+		kvader(0.04, 2.4, 0.05, al, Vector3(s, 1.2, 0), g)
+	var y := 0.3
+	while y < 2.4:
+		kvader(0.4, 0.03, 0.04, al, Vector3(0, y, 0), g)
+		y += 0.3
+
+
+## Dočasný zástupca nábytku, ktorý ešte nie je prenesený.
+func _zastupca(t: String, a: Array) -> void:
+	if a.size() < 2 or not (a[0] is float or a[0] is int) or not (a[1] is float or a[1] is int):
+		return
+	var g := skupina(Vector3(float(a[0]), 0, float(a[1])))
+	g.name = "Zastupca_" + t
+	kvader(0.8, 0.9, 0.6, mat(0x777777, 0.8), Vector3(0, 0.45, 0), g)
+	pevny(g)
+
+
+## Natiahne model do zadaného kvádra (spodok na zemi, stred v strede).
+func _prisposob(n: Node3D, velkost: Vector3, pos: Vector3) -> void:
+	var bb := AABB()
+	var prvy := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (n.global_transform.affine_inverse() * mi.global_transform) * mi.get_aabb()
+		bb = b if prvy else bb.merge(b)
+		prvy = false
+	if prvy or bb.size.x <= 0:
+		return
+	var k: float = min(velkost.x / bb.size.x, min(velkost.y / bb.size.y, velkost.z / bb.size.z))
+	n.scale = Vector3.ONE * k
+	n.position = pos - Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * k
+
+
+# --- kolízie ------------------------------------------------------------------
+
+func _kolizie() -> void:
+	var telo := StaticBody3D.new()
+	add_child(telo)
+	var stena := func(stred: Vector3, vel: Vector3):
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = vel
+		cs.shape = bs
+		cs.position = stred
+		telo.add_child(cs)
+	stena.call(Vector3(0, -0.5, 0), Vector3(40, 1, 40))
+	if kap.get("env") != "garden":
+		stena.call(Vector3(0, H / 2, -D - 0.5), Vector3(2 * W + 2, H + 2, 1))
+		stena.call(Vector3(0, H / 2, 3.5), Vector3(2 * W + 2, H + 2, 1))
+		stena.call(Vector3(-W - 0.5, H / 2, 0), Vector3(1, H + 2, 8))
+		stena.call(Vector3(W + 0.5, H / 2, 0), Vector3(1, H + 2, 8))
+	else:
+		stena.call(Vector3(0, 1.5, -D - 0.5), Vector3(20, 3, 1))
+		stena.call(Vector3(0, 1.5, 9), Vector3(20, 3, 1))
+		stena.call(Vector3(-W - 0.5, 1.5, 3), Vector3(1, 3, 14))
+		stena.call(Vector3(W + 3, 1.5, 3), Vector3(1, 3, 14))
+	for b in pevne:
+		stena.call(b.get_center(), b.size)
+
+
+# --- kontajnery (debna, skrinka, kufrík s náradím) ---------------------------
+
+func _kontajner(cd: Dictionary) -> void:
+	var g := skupina(Vector3(cd.get("x", 0.0), cd.get("y", 0.0), cd.get("z", 0.0)), cd.get("r", 0.0))
+	g.name = "Kontajner_" + str(cd["id"])
+	var veko := Node3D.new()
+	var k: String = cd.get("k", "crate")
+	if k == "crate":
+		var w: Material = Z.material_sady("planks_037a", Vector2(1, 1), Color.hex(0xe8dccbff)) if Z.ma_sadu("planks_037a") else mat(0x9b7650)
+		var dk: Material = Z.material_sady("planks_037a", Vector2(1, 1), Color.hex(0x9a8a74ff)) if Z.ma_sadu("planks_037a") else mat(0x6e5236)
+		kvader(0.8, 0.04, 0.55, w, Vector3(0, 0.02, 0), g)
+		kvader(0.8, 0.5, 0.04, w, Vector3(0, 0.27, 0.255), g)
+		kvader(0.8, 0.5, 0.04, w, Vector3(0, 0.27, -0.255), g)
+		kvader(0.04, 0.5, 0.55, w, Vector3(0.38, 0.27, 0), g)
+		kvader(0.04, 0.5, 0.55, w, Vector3(-0.38, 0.27, 0), g)
+		kvader(0.82, 0.05, 0.57, dk, Vector3(0, 0.14, 0), g)
+		kvader(0.82, 0.05, 0.57, dk, Vector3(0, 0.42, 0), g)
+		veko.position = Vector3(0, 0.52, -0.275)
+		g.add_child(veko)
+		kvader(0.82, 0.04, 0.57, w, Vector3(0, 0.02, 0.275), veko)
+		kvader(0.84, 0.05, 0.06, dk, Vector3(0, 0.02, 0.52), veko)
+		pevny(g)
+	elif k == "tool":
+		var tr: Material = Z.material_sady("toolbox_paint", Vector2(1, 1), Color.WHITE, true) if Z.ma_sadu("toolbox_paint") else mat(0xa8241b, 0.5)
+		var tk := Z.material_sady("rubber_004", Vector2(0.6, 0.6), Color.hex(0x3a3a3aff)) if Z.ma_sadu("rubber_004") else mat(0x1c1d20, 0.7)
+		var tm := mat(0xc3c9ce, 0.25, 1.0)
+		kvader(0.46, 0.165, 0.22, tr, Vector3(0, 0.0925, 0), g)
+		kvader(0.464, 0.022, 0.224, tk, Vector3(0, 0.011, 0), g)
+		for sx in [-0.15, 0.15]:
+			kvader(0.036, 0.052, 0.012, tm, Vector3(sx, 0.15, 0.114), g)
+		veko.position = Vector3(0, 0.175, -0.11)
+		g.add_child(veko)
+		kvader(0.47, 0.05, 0.23, tr, Vector3(0, 0.025, 0.115), veko)
+		var rukovat := MeshInstance3D.new()
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.054
+		tor.outer_radius = 0.076
+		rukovat.mesh = tor
+		rukovat.material_override = tk
+		rukovat.rotation = Vector3(PI / 2, 0, 0)
+		rukovat.position = Vector3(0, 0.06, 0.115)
+		rukovat.scale = Vector3(1, 1, 0.5)
+		veko.add_child(rukovat)
+	else:
+		var bm := mat(0x5f7f7b, 0.6)
+		var dm := mat(0x6c8e89, 0.6)
+		var km := mat(0x9aa0a6, 0.4, 0.7)
+		kvader(0.8, 0.9, 0.5, bm, Vector3(0, 0.45, 0), g)
+		for y in [0.2, 0.48]:
+			kvader(0.74, 0.26, 0.02, dm, Vector3(0, y, 0.26), g)
+			kvader(0.2, 0.025, 0.03, km, Vector3(0, y, 0.28), g)
+		g.add_child(veko)
+		kvader(0.74, 0.24, 0.03, dm, Vector3(0, 0.76, 0.265), veko)
+		kvader(0.2, 0.025, 0.03, km, Vector3(0, 0.76, 0.295), veko)
+		pevny(g)
+	g.set_meta("kontajner", cd)
+	kontajnery[cd["id"]] = {"g": g, "veko": veko, "druh": k, "otvoreny": false}

@@ -1,0 +1,134 @@
+extends RefCounted
+## Načítavanie textúr a modelov z priečinka „balik“ (rovnaké balíky ako v súčasnej hre).
+## Súbory sa čítajú priamo z disku, takže sa dajú aktualizovať bez nového vydania hry.
+
+static var _koren := ""
+static var _tex := {}
+static var _mat := {}
+static var _mdl := {}
+
+## Fotografické povrchy miestností: druh -> [balík, veľkosť dlaždice v metroch, farbiť farbou steny]
+const FOTO := {
+	"plaster": ["painted_plaster_wall", 2.0, true],
+	"concrete": ["concrete_floor_worn_001", 3.0, false],
+	"brick": ["red_brick_03", 1.0, false],
+	"stone": ["rustic_stone_wall_02", 1.5, false],
+	"planks": ["weathered_brown_planks", 1.8, false],
+	"wood": ["wood_floor", 1.7, false],
+	"parquet": ["laminate_floor_02", 1.7, false],
+	"tile": ["large_floor_tiles_02", 1.5, true],
+	"wtile": ["large_floor_tiles_02", 1.1, true],
+	"lino": ["linoleum_brown", 2.0, false],
+	"grass": ["leafy_grass", 2.5, false],
+	"straw": ["withered_grass", 2.0, false],
+}
+
+
+static func koren() -> String:
+	if _koren != "":
+		return _koren
+	var kandidati := [
+		OS.get_executable_path().get_base_dir().path_join("balik"),
+		ProjectSettings.globalize_path("res://").path_join("balik"),
+		ProjectSettings.globalize_path("res://").path_join("../balik"),
+	]
+	for k in kandidati:
+		if DirAccess.dir_exists_absolute(k):
+			_koren = k.simplify_path()
+			return _koren
+	_koren = kandidati[0]
+	return _koren
+
+
+static func cesta(rel: String) -> String:
+	return koren().path_join(rel)
+
+
+static func existuje(rel: String) -> bool:
+	return FileAccess.file_exists(cesta(rel))
+
+
+## Textúra z balíka; srgb=false pre normálové a drsnostné mapy.
+static func textura(rel: String, srgb := true) -> Texture2D:
+	var k := rel + ("|s" if srgb else "|l")
+	if _tex.has(k):
+		return _tex[k]
+	var t: Texture2D = null
+	if existuje(rel):
+		var img := Image.load_from_file(cesta(rel))
+		if img:
+			img.generate_mipmaps()
+			t = ImageTexture.create_from_image(img)
+	_tex[k] = t
+	return t
+
+
+static func ma_sadu(id: String) -> bool:
+	for x in ["diff", "nor", "arm"]:
+		if not existuje("materialy/%s_%s.jpg" % [id, x]):
+			return false
+	return true
+
+
+## Fyzikálny materiál z fotografickej sady (farba, normála, drsnosť v zelenom kanáli).
+static func material_sady(id: String, mierka: Vector2, farba := Color.WHITE, kov := false) -> StandardMaterial3D:
+	var k := "%s|%s|%s|%s" % [id, mierka, farba.to_html(), kov]
+	if _mat.has(k):
+		return _mat[k]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = farba
+	if ma_sadu(id):
+		var b := "materialy/%s_" % id
+		m.albedo_texture = textura(b + "diff.jpg", true)
+		m.normal_enabled = true
+		m.normal_texture = textura(b + "nor.jpg", false)
+		m.roughness_texture = textura(b + "arm.jpg", false)
+		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		m.roughness = 1.0
+		if kov:
+			m.metallic_texture = m.roughness_texture
+			m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+			m.metallic = 1.0
+	else:
+		m.roughness = 0.85
+	m.uv1_scale = Vector3(mierka.x, mierka.y, 1)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_mat[k] = m
+	return m
+
+
+## Materiál povrchu miestnosti (podlaha, stena, strop) pre plochu w × h metrov.
+static func povrch(druh: String, w: float, h: float, farba: Color) -> StandardMaterial3D:
+	if FOTO.has(druh):
+		var f: Array = FOTO[druh]
+		var tint: Color = farba if f[2] else Color.WHITE
+		return material_sady(f[0], Vector2(w / f[1], h / f[1]), tint)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = farba
+	m.roughness = 0.9
+	return m
+
+
+## Model .glb z balik/modely – vráti novú kópiu alebo null.
+static func model(id: String) -> Node3D:
+	if not _mdl.has(id):
+		var rel := "modely/%s.glb" % id
+		var sc: PackedScene = null
+		if existuje(rel):
+			var doc := GLTFDocument.new()
+			var st := GLTFState.new()
+			if doc.append_from_file(cesta(rel), st) == OK:
+				var n := doc.generate_scene(st)
+				if n:
+					sc = PackedScene.new()
+					sc.pack(n)
+					n.free()
+		_mdl[id] = sc
+	var p: PackedScene = _mdl[id]
+	return p.instantiate() if p else null
+
+
+static func farba(c) -> Color:
+	if c == null:
+		return Color.WHITE
+	return Color.hex((int(c) << 8) | 0xff)

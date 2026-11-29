@@ -28,3 +28,12 @@ kým nová verzia nebude hotová a otestovaná.
 
 - Pripojený počítač (Claude desktop) na sťahovanie Godotu a skúšanie hry.
 - Alebo zapnutý prístup na internet pre inštalácie v nastaveniach Claude.
+
+## Stav
+
+- [x] Godot 4.7.2, projekt sa spúšťa, menu s 12 kapitolami
+- [x] Stavba miestnosti z dát: podlahy, steny, strop, lišty s fotografickými textúrami
+- [x] Hráč: chôdza, beh, myš, čelovka, kolízie so stenami a nábytkom
+- [x] Nábytok kapitoly 1: dvere, okno, regál, stôl, krabice (model), rebrík
+- [x] Kontajnery: debna, skrinka, kufrík s náradím (otváranie klávesom F)
+- [ ] Ostatný nábytok (zatiaľ sivé kvádre), predmety, ruky, rozvádzač, zapájanie …
