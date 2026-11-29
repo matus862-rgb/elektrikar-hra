@@ -175,19 +175,7 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 		return g
 	match t:
 		"tester":
-			var y := Z.material_sady("tester_body", Vector2(4, 4), Color.WHITE) if Z.ma_sadu("tester_body") else plast(0xf2cf1d)
-			var cierna := m(0x1b1d20, 0.65)
-			kvader(g, Vector3(0.055, 0.034, 0.16), y, Vector3(0, 0.017, 0))
-			kvader(g, Vector3(0.036, 0.004, 0.052), cierna, Vector3(0, 0.035, -0.03))
-			var displej := m(0x1d3a2a, 0.1, 0.0, 1.0)
-			displej.emission_enabled = true
-			displej.emission = Color(0.1, 0.25, 0.15)
-			kvader(g, Vector3(0.03, 0.002, 0.044), displej, Vector3(0, 0.0375, -0.03))
-			valec(g, 0.009, 0.006, 0.05, cierna, Vector3(0, 0.017, -0.105), Vector3(PI / 2, 0, 0), 12)
-			valec(g, 0.0018, 0.0012, 0.016, m(0xc8ccd0, 0.2, 1.0), Vector3(0, 0.017, -0.138), Vector3(PI / 2, 0, 0), 8)
-			# druhý hrot
-			kvader(g, Vector3(0.026, 0.022, 0.1), y, Vector3(0.08, 0.011, 0.02))
-			valec(g, 0.006, 0.004, 0.03, cierna, Vector3(0.08, 0.011, -0.045), Vector3(PI / 2, 0, 0), 10)
+			_skusacka(g)
 		"switch", "sw6":
 			kvader(g, Vector3(0.086, 0.086, 0.012), plast(0xf4f2ec), Vector3(0, 0.043, 0))
 			kvader(g, Vector3(0.05, 0.062, 0.01), plast(0xe7e3da), Vector3(0, 0.043, 0.01))
@@ -279,3 +267,101 @@ static func namontuj(t: String, it: Dictionary) -> Node3D:
 		_:
 			p.rotation.x = PI / 2
 	return g
+
+
+## Dvojpólová skúšačka podľa pôvodnej hry: žlté telo, gumená rukoväť, displej so stupnicou, druhý hrot na kábli.
+static func _skusacka(g: Node3D) -> void:
+	var y: Material = Z.material_sady("tester_body", Vector2(9, 9), Color.WHITE) if Z.ma_sadu("tester_body") else TV.plast(0xf2cf1d, 0.42, 0.5)
+	if y is StandardMaterial3D:
+		y = y.duplicate()
+		y.clearcoat_enabled = true
+		y.clearcoat = 0.25
+		y.uv1_triplanar = true
+		y.uv1_scale = Vector3(9, 9, 9)
+	var bk: Material = Z.material_sady("rubber_004", Vector2(14, 14), Color(0.54, 0.54, 0.54)) if Z.ma_sadu("rubber_004") else TV.plast(0x1b1d20, 0.62, 0.15)
+	if bk is StandardMaterial3D:
+		bk = bk.duplicate()
+		bk.uv1_triplanar = true
+		bk.uv1_scale = Vector3(14, 14, 14)
+	var rd := TV.plast(0xc8281e, 0.4)
+	var hrot := TV.kov(0xd3d8dc, 0.18)
+	var telo := TV.rb(g, 0.048, 0.165, 0.028, 0.013, y, Vector3(0, 0.02, -0.005))
+	telo.rotation.x = -PI / 2
+	var ruk := TV.rb(g, 0.052, 0.075, 0.031, 0.014, bk, Vector3(0, 0.02, 0.035))
+	ruk.rotation.x = -PI / 2
+	for k in 5:
+		TV.bx(g, Vector3(0.054, 0.003, 0.006), bk, Vector3(0, 0.02, 0.006 + k * 0.013))
+	var ram := TV.rb(g, 0.036, 0.052, 0.003, 0.004, bk, Vector3(0, 0.0335, -0.03))
+	ram.rotation.x = -PI / 2
+	# displej so stupnicou
+	var d := Node3D.new()
+	d.position = Vector3(0, 0.0352, -0.03)
+	d.rotation.x = -PI / 2
+	g.add_child(d)
+	var dm := StandardMaterial3D.new()
+	dm.albedo_color = Color.hex(0x16241bff)
+	dm.roughness = 0.08
+	dm.clearcoat_enabled = true
+	dm.clearcoat = 1.0
+	dm.emission_enabled = true
+	dm.emission = Color(0.05, 0.09, 0.06)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.03, 0.045)
+	TV.mi(d, q, dm, Vector3.ZERO)
+	var hodnoty := ["400", "230", "120", "50", "24", "12"]
+	for k in 6:
+		var yy := 0.019 - k * 0.0066
+		var led := CylinderMesh.new()
+		led.top_radius = 0.0019
+		led.bottom_radius = 0.0019
+		led.height = 0.0005
+		var lm := StandardMaterial3D.new()
+		lm.albedo_color = Color.hex(0x3a1410ff) if k < 2 else Color.hex(0x13301bff)
+		var l := TV.mi(d, led, lm, Vector3(-0.0093, yy, 0.0003), Vector3(PI / 2, 0, 0))
+		l.name = "Led%d" % k
+		var t := Label3D.new()
+		t.text = hodnoty[k] + " V"
+		t.font_size = 32
+		t.pixel_size = 0.00012
+		t.modulate = Color(0.85, 0.89, 0.85)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		t.position = Vector3(-0.0055, yy, 0.0004)
+		t.double_sided = false
+		d.add_child(t)
+	# potlač
+	var n := Node3D.new()
+	n.position = Vector3(0, 0.0346, 0.012)
+	n.rotation.x = -PI / 2
+	g.add_child(n)
+	var nm := StandardMaterial3D.new()
+	nm.albedo_color = Color.hex(0x16171aff)
+	var q2 := QuadMesh.new()
+	q2.size = Vector2(0.036, 0.018)
+	TV.mi(n, q2, nm, Vector3.ZERO)
+	for r in [["SKÚŠAČKA", Color(0.95, 0.82, 0.13), 0.0045, 0.00016], ["12 – 1000 V  AC/DC", Color(0.91, 0.91, 0.91), -0.001, 0.0001], ["CAT IV 600 V · IP65", Color(0.78, 0.78, 0.78), -0.0058, 0.00008]]:
+		var t := Label3D.new()
+		t.text = r[0]
+		t.font_size = 32
+		t.pixel_size = r[3]
+		t.modulate = r[1]
+		t.position = Vector3(0, r[2], 0.0003)
+		t.double_sided = false
+		n.add_child(t)
+	# hrot
+	TV.cy(g, 0.012, 0.008, 0.022, bk, Vector3(0, 0.02, -0.095), Vector3(PI / 2, 0, 0), 20)
+	TV.cy(g, 0.0055, 0.0042, 0.018, rd, Vector3(0, 0.02, -0.113), Vector3(PI / 2, 0, 0), 14)
+	TV.cy(g, 0.0022, 0.0012, 0.016, hrot, Vector3(0, 0.02, -0.128), Vector3(PI / 2, 0, 0), 10)
+	# druhý hrot
+	var p2 := Node3D.new()
+	p2.name = "DruhyHrot"
+	p2.position = Vector3(0.08, 0.012, 0.02)
+	g.add_child(p2)
+	TV.cy(p2, 0.0105, 0.0105, 0.085, bk, Vector3.ZERO, Vector3(PI / 2, 0, 0), 18)
+	TV.cy(p2, 0.012, 0.012, 0.012, y, Vector3(0, 0, 0.032), Vector3(PI / 2, 0, 0), 18)
+	TV.cy(p2, 0.0055, 0.0042, 0.018, rd, Vector3(0, 0, -0.05), Vector3(PI / 2, 0, 0), 14)
+	TV.cy(p2, 0.0022, 0.0012, 0.016, hrot, Vector3(0, 0, -0.066), Vector3(PI / 2, 0, 0), 10)
+	# kábel medzi hrotmi
+	var body := PackedVector3Array([Vector3(0, 0.02, 0.08), Vector3(0.005, 0.016, 0.12), Vector3(0.03, 0.008, 0.16), Vector3(0.07, 0.004, 0.14), Vector3(0.085, 0.008, 0.1), Vector3(0.08, 0.012, 0.065)])
+	var kab := preload("res://skripty/kable.gd").trubica(body, Color.hex(0x141517ff), 0.0032)
+	kab.name = "KabelHrotov"
+	g.add_child(kab)
