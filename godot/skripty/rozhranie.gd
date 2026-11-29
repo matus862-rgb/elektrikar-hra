@@ -259,6 +259,72 @@ func _zavri_uvod() -> void:
 	uvod_hotovy.emit()
 
 
+func obnov_zivoty() -> void:
+	if srdcia:
+		var z: int = clamp(hra.zivoty, 0, 3)
+		srdcia.text = "♥".repeat(z) + "♡".repeat(3 - z)
+
+
+## Obrazovka po dokončení kapitoly so štatistikou.
+func ukaz_koniec_kapitoly() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.visible = false
+	for c in menu_stlpec.get_children():
+		c.queue_free()
+	menu.visible = true
+	var posledna: bool = hra.kap_i == hra.kapitoly.size() - 1
+	var st: Dictionary = hra.stat
+	if posledna:
+		menu_stlpec.add_child(_label("Koniec príbehu", 20, ZLTA))
+		var t := _label("LIPOVEC SVIETI", 72)
+		t.add_theme_font_override("font", NADPIS)
+		menu_stlpec.add_child(t)
+		menu_stlpec.add_child(_label(hra.G("Pani Hrušová má svetlo, Kováč kávu aj kompresor, hasiči sirénu, Gregušová suchú pivnicu, farár teplú vodu, škola schodiskové svetlo, novomanželia kuchyňu, gazda Jano vodu pre kravy a deti novú škôlku. A {N} si {vyslúžila|vyslúžil} miesto vedľa majstra."), 18, INK))
+	else:
+		menu_stlpec.add_child(_label("Kapitola %d z %d hotová" % [hra.kap_i + 1, hra.kapitoly.size()], 20, ZLTA))
+		var t := _label(str(hra.k.get("short", "")).to_upper(), 64)
+		t.add_theme_font_override("font", NADPIS)
+		menu_stlpec.add_child(t)
+	var mriezka := GridContainer.new()
+	mriezka.columns = 4
+	mriezka.add_theme_constant_override("h_separation", 10)
+	for x in [["%s m" % String.num(st["kabel"], 1).replace(".", ","), "natiahnutého kábla"], ["%d/3" % hra.zivoty, "zdravie"], [str(st["zasahy"]), "zásahy prúdom"], [str(st["chyby"]), "chyby v zapojení"]]:
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", styl(PANEL, 12, Color(1, 1, 1, 0.08)))
+		p.custom_minimum_size = Vector2(138, 86)
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		var a := _label(x[0], 30, INK)
+		a.add_theme_font_override("font", NADPIS)
+		a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(a)
+		var b := _label(x[1], 13, MUT)
+		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(b)
+		p.add_child(v)
+		mriezka.add_child(p)
+	menu_stlpec.add_child(mriezka)
+	if not posledna:
+		var d := Button.new()
+		d.text = "Ďalšia kapitola"
+		d.custom_minimum_size.y = 54
+		d.add_theme_font_size_override("font_size", 21)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = ZLTA
+		sb.set_corner_radius_all(10)
+		d.add_theme_stylebox_override("normal", sb)
+		d.add_theme_stylebox_override("hover", sb)
+		d.add_theme_color_override("font_color", Color.BLACK)
+		d.add_theme_color_override("font_hover_color", Color.BLACK)
+		d.pressed.connect(func(): hra.spusti(hra.kap_i + 1))
+		menu_stlpec.add_child(d)
+	var m := Button.new()
+	m.text = "Do menu"
+	m.custom_minimum_size.y = 46
+	m.pressed.connect(func(): ukaz_menu(hra.kapitoly))
+	menu_stlpec.add_child(m)
+
+
 ## Pauza počas hry.
 func ukaz_pauzu() -> void:
 	hra.hrac.aktivny = false
@@ -521,6 +587,7 @@ const MUT := Color(0.655, 0.671, 0.694)
 const PE1 := Color(0.184, 0.659, 0.29)
 const PE2 := Color(0.945, 0.824, 0.125)
 var lampa_b: Button
+var srdcia: Label
 var ulohy_b: Button
 var sel_l: RichTextLabel
 var sel_panel: PanelContainer
@@ -604,6 +671,12 @@ func _hud() -> void:
 	nazov.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	chip.add_child(nazov)
 	hore.add_child(chip)
+	var chip2 := PanelContainer.new()
+	chip2.add_theme_stylebox_override("panel", styl(PANEL, 12, Color(1, 1, 1, 0.08)))
+	srdcia = _label("♥♥♥", 22, Color.hex(0xe5483bff))
+	srdcia.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	chip2.add_child(srdcia)
+	hore.add_child(chip2)
 	var med := Control.new()
 	med.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -711,6 +784,7 @@ func zacni_kapitolu(meno: String) -> void:
 	menu.visible = false
 	hud.visible = true
 	obnov_lampu()
+	obnov_zivoty()
 
 
 func obnov_lampu() -> void:

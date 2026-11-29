@@ -53,6 +53,8 @@ var svieti := false
 var hotovo := false
 var svetla := {}
 var kap_i := 0
+var zivoty := 3
+var stat := {"kabel": 0.0, "zasahy": 0, "chyby": 0}
 var zobrate: Array = []     # indexy zobratých predmetov
 var _ulozit := false
 const SUBOR_POSTUP := "user://postup.cfg"
@@ -149,6 +151,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	k = kapitoly[i]
 	kap_i = i
 	zobrate = []
+	zivoty = 3
+	stat = {"kabel": 0.0, "zasahy": 0, "chyby": 0}
 	inv = {}
 	metre = {}
 	ziskane = {}
@@ -418,6 +422,7 @@ func _svorka(id: String) -> void:
 		ui.oznam("Kábla je málo. Hľadaj ďalší kotúč.")
 		return
 	metre[sel] -= dl
+	stat["kabel"] += dl
 	zv.hraj("kabel", -4.0)
 	_poloz_kabel(kluc, body, sel)
 	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
@@ -461,12 +466,23 @@ func prepni_istic(id: String) -> void:
 
 func zasah() -> void:
 	zv.hraj("zasah", -2.0)
+	stat["zasahy"] += 1
+	zivoty -= 1
+	ui.obnov_zivoty()
+	if zivoty <= 0:
+		ui.blesk(Color(1, 1, 1, 1))
+		ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
+		await get_tree().create_timer(2.5).timeout
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
+		spusti(kap_i, false)
+		return
 	ui.oznam("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou.", 4.5)
 	ui.blesk(Color(1, 1, 1, 0.8))
 
 
 func vypadok(c: Dictionary, er: Array) -> void:
 	zv.hraj("vypadok")
+	stat["chyby"] += 1
 	var m = el.modul_obvodu(c)
 	if m:
 		m["on"] = false
@@ -573,8 +589,7 @@ func _skontroluj_koniec() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
 	hrac.aktivny = false
 	await ui.dialog(k.get("outro", []))
-	ui.oznam("Kapitola dokončená!", 4.0)
-	ui.ukaz_menu(kapitoly)
+	ui.ukaz_koniec_kapitoly()
 
 
 func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String) -> void:
@@ -889,6 +904,8 @@ func _testovacie_kroky() -> void:
 			ui.obr.otvor_panel()
 		else:
 			ui.obr.otvor_zapojenie(d)
+	if argy.has("koniec"):
+		ui.ukaz_koniec_kapitoly()
 	if argy.has("pauza"):
 		ui.ukaz_pauzu()
 	if argy.has("nastavenia"):
@@ -935,7 +952,7 @@ func stav_slovnik() -> Dictionary:
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
 		"kable": kable.keys(), "tp": tp, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
-		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti,
+		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
 	}
 
@@ -1044,6 +1061,10 @@ func zluc_stav(st: Dictionary) -> void:
 	mz = st["mz"]
 	vyp = st["vyp"]
 	svieti = st["svieti"]
+	if st.has("zivoty") and not siet.zapnute():
+		zivoty = int(st["zivoty"])
+		stat = st["stat"]
+	ui.obnov_zivoty()
 	miestnost.panel_stav(hlavny)
 	_aktualizuj_svetla()
 	ui.obnov()
