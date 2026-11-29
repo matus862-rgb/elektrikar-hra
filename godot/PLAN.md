@@ -61,3 +61,10 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Zvuky: dážď, hrom pri bleskoch, kroky, cvaknutie vypínača a ističa, vypadnutie, rana prúdom, skúšačka, montáž, kábel, otváranie
 - [x] Hra s kamarátom: rovnaký server, zoznam hier, kód, postava kamaráta s menom a predmetom v ruke, zdieľaný postup (overené dvomi hrami naraz)
 - [ ] Licencie a aktualizácie, Windows .exe (potrebný pripojený počítač)
+
+## Spúšťač a vydanie (2026-11-29)
+- [x] hra overí licenciu cez spúšťač (/over) a posiela /ping každé 4 s; bez spúšťača sa nespustí (okrem skúšobných prepínačov)
+- [x] export_presets.cfg pre Windows (pck zvlášť)
+- [x] spúšťač: godot.go – spustí hra/godot/ElektrikarHra.exe s --port, --t, --balik (nevydané, čaká na skúšku na PC)
+- [ ] exportné šablóny pre Windows (zostaviť na PC alebo stiahnuť)
+- [ ] pridať ElektrikarHra.exe + .pck do manifestu ako balíky a nocna_obloha.jpg

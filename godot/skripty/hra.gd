@@ -91,6 +91,8 @@ func _ready() -> void:
 	ui = UI.new()
 	ui.hra = self
 	add_child(ui)
+	if not await _over_licenciu():
+		return
 	if argy.has("mpserver"):
 		siet.SERVER = argy["mpserver"]
 		siet.WS = "ws"
@@ -1169,3 +1171,52 @@ func uloz_nastavenia() -> void:
 		cf.set_value("nastavenia", kl, nastavenia[kl])
 	cf.set_value("grafika", "kvalita", int(nastavenia["kvalita"]))
 	cf.save("user://nastavenia.cfg")
+
+
+
+# --- licencia cez spúšťač ------------------------------------------------------------
+
+## Hru spúšťa Elektrikar.exe (spúšťač) s portom a kľúčom relácie. Hra sa ho opýta,
+## či je licencia platná, a každé 4 sekundy mu dá vedieť, že beží.
+func _over_licenciu() -> bool:
+	var port := str(argy.get("port", ""))
+	var t := str(argy.get("t", ""))
+	if port == "" or t == "":
+		# bez spúšťača sa dá hrať len pri vývoji a skúšaní
+		if OS.has_feature("editor") or argy.has("kapitola") or argy.has("menu") or argy.has("mphost") or argy.has("mpguest") or argy.has("uvod"):
+			return true
+		_blokuj("Hru spusti cez Elektrikár (spúšťač), ktorý overí licenciu.")
+		return false
+	var r := HTTPRequest.new()
+	add_child(r)
+	r.timeout = 6.0
+	r.request("http://127.0.0.1:%s/over?t=%s" % [port, t])
+	var vys: Array = await r.request_completed
+	r.queue_free()
+	var ok := false
+	if vys[1] == 200:
+		var d = JSON.parse_string(vys[3].get_string_from_utf8())
+		ok = d is Dictionary and d.get("ok", false) and d.get("lic", false)
+	if not ok:
+		_blokuj("Licencia nie je overená. Zavri hru a spusti ju znova cez Elektrikár.")
+		return false
+	var tm := Timer.new()
+	tm.wait_time = 4.0
+	tm.autostart = true
+	add_child(tm)
+	tm.timeout.connect(func():
+		var p := HTTPRequest.new()
+		add_child(p)
+		p.request_completed.connect(func(_a, _b, _c, _d): p.queue_free())
+		p.request("http://127.0.0.1:%s/ping?t=%s" % [port, t]))
+	return true
+
+
+func _blokuj(text: String) -> void:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", 26)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui.add_child(l)
+	ui.menu.visible = false
