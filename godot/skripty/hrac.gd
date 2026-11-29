@@ -6,6 +6,7 @@ const BEH := 4.2
 const VYSKA_OCI := 1.62
 
 var kamera: Camera3D
+var ruky
 var celovka: SpotLight3D
 var citlivost := 0.0025
 var yaw := 0.0
@@ -40,6 +41,10 @@ func _ready() -> void:
 	celovka.light_size = 0.03
 	celovka.position = Vector3(0, 0.1, 0.16)
 	kamera.add_child(celovka)
+	ruky = preload("res://skripty/ruky.gd").new()
+	ruky.hrac = self
+	kamera.add_child(ruky)
+	ruky.visible = false  # ruky sa ešte prerábajú
 	_vstupy()
 
 
