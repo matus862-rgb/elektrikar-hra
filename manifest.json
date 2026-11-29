@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.119:\n• skutočná chladnička v kuchyniach a práčka v kúpeľni (3D modely)\n• na pracovnom stole v dielni kliešťový multimeter, kliešte a sada skrutkovačov",
- "sha256": "2acec12295ee277b9c29b69903fb5284f129ef48e0117a0eda0dbd4cc922e853",
- "size": 1375667,
- "version": 1119,
+ "notes": "Verzia 1.120:\n• schéma zapojenia v rozvádzači: nulák obvodu s chráničom (FI) ide na spodnú svorku N chrániča, nie na nulovú lištu – schéma to už ukazuje správne aj s vysvetlením\n• v schéme sú pomenované všetky ističe (B10, B16, FI B16, FI 3f) aj s názvom obvodu a pozíciou v rozvádzači",
+ "sha256": "37ca5e09e8dd5564e36cda57f7d85df8298f4aee0ba875b966fdf5d948f8e278",
+ "size": 1376790,
+ "version": 1120,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
