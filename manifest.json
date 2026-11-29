@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.117:\n• drevené stoličky okolo stolov na zábave (3D model)\n• skutočná kanvica v kuchyni (3D model)",
- "sha256": "6ef48fa004cd50c218da53450aae0c6d1a7ae5fdb9fde5f80f53945376d6a60c",
- "size": 1373376,
- "version": 1117,
+ "notes": "Verzia 1.118:\n• nové 3D modely z Blendera: zásuvky a vypínače (štvorcová séria), kompresor\n• liatinový radiátor pod oknom v sále\n• na pracovnom stole v dielni vŕtačka a kufrík s náradím",
+ "sha256": "53a4929624d0d9efb30361b45c708118b62a57dba8c31e3a1a4ddf9162dc9595",
+ "size": 1375061,
+ "version": 1118,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
@@ -432,6 +432,16 @@
    "size": 7768868
   },
   {
+   "f": "balik/modely/kompresor.glb",
+   "sha": "7947c37b757d4a736e0493349c55c7ff92a27424c1b7ce7085b91e639e38739a",
+   "size": 3227352
+  },
+  {
+   "f": "balik/modely/kufrik_naradie.glb",
+   "sha": "310172c8c8b1e00cd41c1e9e3b69ed16856501cf0f991bac0487906b2d8a4f9a",
+   "size": 891808
+  },
+  {
    "f": "balik/modely/old_tyre.glb",
    "sha": "4cf3afbd144f3b56cf09218928c35ea8146794f600f14d0c54e27c5b640af608",
    "size": 8669876
@@ -447,6 +457,11 @@
    "size": 4874508
   },
   {
+   "f": "balik/modely/radiator_clankovy.glb",
+   "sha": "e6fd68a02e766fbe0caf44155e1ce1d4ede7486e5a639077580d622737567504",
+   "size": 1235800
+  },
+  {
    "f": "balik/modely/steel_frame_shelves_02.glb",
    "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
    "size": 1521092
@@ -455,6 +470,16 @@
    "f": "balik/modely/vintage_electric_kettle.glb",
    "sha": "e24b8fc881623183eb1fb6814e2e73d17bd389d7b6029088d86baf92c7b8b748",
    "size": 2969656
+  },
+  {
+   "f": "balik/modely/vrtacka.glb",
+   "sha": "7e520e75314a8bf1cef97c28622fd32a302fc4185fc7210d24c7f080cb3dbce7",
+   "size": 439928
+  },
+  {
+   "f": "balik/modely/vypinac_4.glb",
+   "sha": "99a4d735108f5b30d314de0b3753bfc5e832951cbcf5e7bc019423fec91d4e35",
+   "size": 65132
   },
   {
    "f": "balik/modely/wine_barrel_01.glb",
@@ -470,6 +495,11 @@
    "f": "balik/modely/wooden_table_02.glb",
    "sha": "b597a3b641c2fac4ba559eff960766233d5899cc8672225386ddc5ecf9887785",
    "size": 1946960
+  },
+  {
+   "f": "balik/modely/zasuvka_3.glb",
+   "sha": "9a99381d32acffb6155d7c03ed5476dd2c82a56dd34d4700cddf6e01977d2071",
+   "size": 75224
   }
  ]
 }
