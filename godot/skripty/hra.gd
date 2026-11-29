@@ -6,6 +6,7 @@ const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
 const K := preload("res://skripty/kable.gd")
+const EL := preload("res://skripty/elektrina.gd")
 const HH := {"switch": 0.044, "sw6": 0.044, "socket": 0.044, "box": 0.05, "ip44": 0.06, "flood": 0.1, "siren": 0.16, "fan": 0.08, "boiler": 0.44, "stove": 0.44, "motor": 0.24}
 
 var kapitoly: Array = []
@@ -33,6 +34,19 @@ var svorky := {}           # id -> {p, e, wall}
 var kable := {}            # "a|b" -> body trasy
 var caka = null            # prvý koniec ťahaného kábla
 var caka_gula: MeshInstance3D
+var el                     # elektrická logika
+var mods: Array = []       # prístroje v rozvádzači
+var tp := {}               # zariadenie -> {žila: svorka}
+var hlavny := true         # hlavný vypínač
+var tv := false            # skúšačka overená na prívode
+var okP := false           # overené, že za hlavným vypínačom je 0 V
+var mpN := false
+var mpPE := false
+var mz := {}               # overené merania ističov
+var vyp := {}              # stav vypínačov
+var svieti := false
+var hotovo := false
+var svetla := {}
 
 
 func _ready() -> void:
@@ -80,6 +94,23 @@ func spusti(i: int, s_dialogom := true) -> void:
 	svorky = {}
 	kable = {}
 	caka = null
+	el = EL.new(self)
+	tp = {}
+	hlavny = true
+	tv = false
+	okP = false
+	mpN = false
+	mpPE = false
+	mz = {}
+	vyp = {}
+	svieti = false
+	hotovo = false
+	svetla = {}
+	mods = [{"id": "main", "t": "main", "slot": 0, "in": [1, 2, 3], "on": true}]
+	var di: Array = k.get("din", [])
+	for j in di.size():
+		var d: Dictionary = di[j]
+		mods.append({"id": "p%d" % j, "t": d["t"], "slot": d["slot"], "in": d["in"].duplicate(), "on": d.get("on", true) != false, "pre": d.get("pre"), "lbl": d.get("lbl", ""), "nin": true})
 	miestnost = Miestnost.new()
 	miestnost.name = "Miestnost"
 	add_child(miestnost)
@@ -187,6 +218,13 @@ func _text_vyzvy() -> String:
 			return "" if c["otvoreny"] else "F – otvoriť"
 		"svorka":
 			var meno := nazov(ciel["id"])
+			if not je_kabel(sel):
+				if ciel["id"] == "panel":
+					return "E – rozvádzač"
+				if el.je_vypinac(ciel["id"]) and svieti:
+					return "E – prepnúť vypínač"
+				if not el.zily(ciel["id"]).is_empty():
+					return "E – zapojiť žily: " + meno
 			if je_kabel(sel):
 				if caka == ciel["id"]:
 					return "E – zrušiť ťahanie kábla"
@@ -242,7 +280,21 @@ func kabel_hlaska(t: String) -> String:
 
 func _svorka(id: String) -> void:
 	if not je_kabel(sel):
-		ui.oznam("%s. Najprv sem natiahni kábel: vyber ho v inventári." % nazov(id))
+		if id == "panel":
+			ui.obr.otvor_panel()
+			return
+		if el.je_vypinac(id) and el.hotove(id) and svieti:
+			prepni_vypinac(id)
+			return
+		if el.zily(id).is_empty():
+			ui.oznam("%s. Najprv sem natiahni kábel: vyber ho v inventári." % nazov(id))
+			return
+		if el.pristroj(id) == "box" and not inv.has("wago"):
+			ui.oznam("V krabici budeš spájať žily svorkami WAGO. Najprv ich nájdi.")
+			return
+		if not el.bezpecny(el.obvod_zariadenia(id)):
+			return
+		ui.obr.otvor_zapojenie(id)
 		return
 	if caka == null:
 		caka = id
@@ -278,6 +330,8 @@ func _svorka(id: String) -> void:
 	if w[2] != sel:
 		ui.oznam(kabel_hlaska(w[2]), 4.0)
 		return
+	if not el.bezpecny(el.obvod_kabla(w)):
+		return
 	var body := K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024)
 	var dl := K.dlzka(body)
 	if metre.get(sel, 0.0) < dl:
@@ -289,6 +343,144 @@ func _svorka(id: String) -> void:
 	miestnost.add_child(t)
 	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
 	ui.obnov()
+
+
+# --- rozvádzač, istenie, svetlo ------------------------------------------------------
+
+func prepni_istic(id: String) -> void:
+	if id == "main":
+		hlavny = not hlavny
+		if hlavny:
+			mz = {}
+			okP = false
+			mpN = false
+			mpPE = false
+			ui.oznam("Hlavný vypínač zapnutý.")
+		else:
+			ui.oznam("Hlavný vypínač vypnutý. Celý rozvádzač za ním je bez napätia, ale prívod hore ostáva živý. Over to skúšačkou.", 4.6)
+	else:
+		var m = el.modul(id)
+		m["on"] = not m["on"]
+		var lab: String = EL.MT[m["t"]]["lab"]
+		if m["on"]:
+			for kk in mz.keys():
+				if kk.begins_with(id + "|"):
+					mz.erase(kk)
+			ui.oznam("%s na pozícii %d zapnutý." % [lab, m["slot"] + 1])
+		else:
+			ui.oznam("%s na pozícii %d vypnutý. Teraz over skúšačkou, že je bez napätia." % [lab, m["slot"] + 1], 4.2)
+	var r: String = el.vyhodnot()
+	if r == "fin":
+		ui.obr.zavri()
+		finale()
+	_aktualizuj_svetla()
+	ui.obnov()
+
+
+func zasah() -> void:
+	ui.oznam("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou.", 4.5)
+	ui.blesk(Color(1, 1, 1, 0.8))
+
+
+func vypadok(c: Dictionary, er: Array) -> void:
+	var m = el.modul_obvodu(c)
+	if m:
+		m["on"] = false
+		for kk in mz.keys():
+			if kk.begins_with(m["id"] + "|"):
+				mz.erase(kk)
+	ui.blesk(Color(1, 0.9, 0.6, 0.5))
+	ui.oznam("%s (%s) vypadol! %s%s" % [EL.MT[m["t"]]["lab"] if m else "Istič", c["n"], er[0], (" (a ďalšie chyby: %d)" % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
+	if ui.obr.visible:
+		ui.obr.prekresli()
+
+
+func svietidla() -> Array:
+	return k["mounts"].filter(func(m): return m["acc"] in ["lamp", "ledp", "flood", "fan"]).map(func(m): return m["id"])
+
+
+func svieti_svetlo(id: String) -> bool:
+	var c = el.obvod_zariadenia(id)
+	if c == null or not svieti or not el.zivy(c):
+		return false
+	var sw: Array = []
+	for m in k["mounts"]:
+		if m["id"] == id and m.has("sw"):
+			sw = [m["sw"]] if m["sw"] is String else m["sw"]
+	if sw.is_empty():
+		sw = c["devs"].filter(func(d): return el.je_vypinac(d))
+	if sw.is_empty():
+		return true
+	if el.pristroj(sw[0]) == "sw6":
+		var x := false
+		for s in sw:
+			x = x != bool(vyp.get(s, false))
+		return x
+	for s in sw:
+		if not vyp.get(s, false):
+			return false
+	return true
+
+
+func _aktualizuj_svetla() -> void:
+	for id in svietidla():
+		if not svorky.has(id):
+			continue
+		var on := svieti_svetlo(id)
+		if not svetla.has(id):
+			var l := OmniLight3D.new()
+			l.light_color = Color.hex(0xffe2b0ff)
+			l.omni_range = 10.0
+			l.omni_attenuation = 1.4
+			l.shadow_enabled = true
+			l.light_energy = 0.0
+			miestnost.add_child(l)
+			l.global_position = svorky[id]["p"] + Vector3(0, -0.35, 0)
+			svetla[id] = l
+		var cie := 2.2 if on else 0.0
+		create_tween().tween_property(svetla[id], "light_energy", cie, 0.6)
+		var d: Node3D = namontovane.get(id)
+		if d:
+			for mi in d.find_children("*", "MeshInstance3D", true, false):
+				var mt = mi.material_override
+				if mt is StandardMaterial3D and mt.albedo_color.r > 0.95 and mt.albedo_color.b < 0.9:
+					var kopia: StandardMaterial3D = mt.duplicate()
+					kopia.emission_enabled = on
+					kopia.emission = Color(1, 0.85, 0.6)
+					kopia.emission_energy_multiplier = 2.5
+					mi.material_override = kopia
+
+
+func prepni_vypinac(id: String) -> void:
+	vyp[id] = not vyp.get(id, false)
+	_aktualizuj_svetla()
+	_skontroluj_koniec()
+
+
+func finale() -> void:
+	if not svieti:
+		svieti = true
+		ui.oznam("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi.", 4.5)
+	_aktualizuj_svetla()
+	_skontroluj_koniec()
+
+
+func _skontroluj_koniec() -> void:
+	if hotovo or not svieti:
+		return
+	for id in svietidla():
+		if not svieti_svetlo(id):
+			return
+	hotovo = true
+	ui.obnov()
+	await get_tree().create_timer(1.0).timeout
+	if argy.has("kapitola"):
+		print("TEST KAPITOLA DOKONČENÁ")
+		return
+	hrac.aktivny = false
+	await ui.dialog(k.get("outro", []))
+	ui.oznam("Kapitola dokončená!", 4.0)
+	ui.ukaz_menu(kapitoly)
 
 
 static func Z_farba(c: int) -> Color:
@@ -431,6 +623,67 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # --- automatické skúšanie (spúšťa sa z príkazového riadku) -----------------------------
 
+func _bod(id: String) -> Dictionary:
+	for b in el.meracie_body():
+		if b["id"] == id:
+			return b
+	return {}
+
+
+## Automaticky prejde celú kapitolu správnym postupom (na skúšanie).
+func _vyries() -> void:
+	# 1. vypnúť hlavný vypínač a overiť skúšačkou
+	prepni_istic("main")
+	el.zmeraj(_bod("IN1"), _bod("N"))
+	el.zmeraj(_bod("o:main:0"), _bod("N"))
+	el.zmeraj(_bod("o:main:0"), _bod("PE"))
+	for m in mods:
+		if m["t"] != "main":
+			el.zmeraj(_bod("o:%s:0" % m["id"]), _bod("N"))
+			el.zmeraj(_bod("o:%s:0" % m["id"]), _bod("PE"))
+	print("TEST tv=", tv, " okP=", okP)
+	# 2. káble
+	for w in k.get("wires", []):
+		sel = w[2]
+		_svorka(w[0])
+		_svorka(w[1])
+	print("TEST kable=", kable.keys())
+	# 3. žily v zariadeniach
+	var wago := {"L": "A", "N": "B", "PE": "C", "Lsw": "D", "X": "X"}
+	sel = null
+	for d in el.zariadenia():
+		var p: Dictionary = el.tp(d)
+		var T: Array = el.svorky(d)
+		for c in el.zily(d):
+			var r: String = c["rola"]
+			if d == "panel":
+				var ci = el.obvod_zariadenia(k["wires"].filter(func(w): return w[0] + "|" + w[1] == c["k"].split("#")[0])[0][1])
+				var m = el.modul_obvodu(ci)
+				p[c["k"]] = ("o:%s:0" % m["id"]) if EL.je_faza(r) else EL.zaklad(r)
+			elif el.pristroj(d) == "box":
+				p[c["k"]] = wago[EL.zaklad(r)]
+			else:
+				for t in T:
+					if r in t.get("acc", []) or EL.zaklad(r) in t.get("acc", []):
+						p[c["k"]] = t["id"]
+						break
+		print("TEST ", d, " hotove=", el.hotove(d), " chyby=", el.chyby(d))
+	if argy.has("chyba"):
+		var p: Dictionary = el.tp("lamp")
+		for c in el.zily("lamp"):
+			if c["rola"] == "Lsw" or c["rola"] == "L":
+				p[c["k"]] = "N"
+	# 4. zapnúť
+	prepni_istic("main")
+	print("TEST istice=", mods.map(func(m): return m["on"]))
+	print("TEST svieti=", svieti)
+	for d in el.zariadenia():
+		if el.je_vypinac(d):
+			prepni_vypinac(d)
+	await get_tree().create_timer(1.3).timeout
+	print("TEST hotovo=", hotovo)
+
+
 func _testovacie_kroky() -> void:
 	if argy.has("vsetko"):
 		# otvorí kontajnery, zoberie všetko a namontuje, čo sa dá
@@ -444,13 +697,10 @@ func _testovacie_kroky() -> void:
 				sel = c["m"]["acc"]
 				if inv.get(sel, 0) > 0:
 					await _montuj(c["m"])
-		for w in k.get("wires", []):
-			sel = w[2]
-			if svorky.has(w[0]) and svorky.has(w[1]):
-				_svorka(w[0])
-				_svorka(w[1])
-		print("TEST kable=", kable.keys(), " metre=", metre)
+		print("TEST montaz hotova")
 		print("TEST inv=", inv, " namontovane=", namontovane.keys(), " potrebne=", potrebne(), " ziskane=", ziskane)
+	if argy.has("vyries"):
+		await _vyries()
 	if argy.has("pozicia"):
 		var c: Array = Array(argy["pozicia"].split(",")).map(func(x): return float(x))
 		hrac.umiestni(Vector3(c[0], 0, c[2]), c[3])

@@ -40,7 +40,9 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] Dialógy postáv (prológ, úvod kapitoly), oznamy, zoznam úloh (U)
 - [x] Montáž krabice, vypínača a svietidla na vyznačené miesta
 - [x] Ťahanie káblov medzi rozvádzačom a zariadeniami (kontrola typu kábla a dĺžky)
-- [ ] Zapájanie žíl do svoriek (obrazovka zapojenia), krabica s WAGO, rozvádzač a ističe
-- [ ] Skúšačka a meranie, zapnutie obvodu, svetlo, koniec kapitoly
+- [x] Zapájanie žíl do svoriek (obrazovka zapojenia), krabica s WAGO, rozvádzač a ističe
+- [x] Skúšačka a meranie, bezpečnosť (rana prúdom, overenie 0 V), vypadnutie ističa pri chybe
+- [x] Zapnutie obvodu, vypínač, svetlo, záverečný dialóg – kapitola 1 sa dá celá dohrať
+- [x] Fotografické textúry nábytku, regál a krabice ako modely
 - [ ] Ruky v rukaviciach a predmet v ruke
 - [ ] Ostatný nábytok (zatiaľ sivé kvádre), modely, ostatné kapitoly

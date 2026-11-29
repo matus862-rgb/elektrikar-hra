@@ -133,7 +133,7 @@ func _povrchy() -> void:
 	plocha(2 * W, H, Z.povrch(stena, 2 * W, H, cw), Vector3(0, H / 2, 3), PI)
 	plocha(2 * W, 6, Z.povrch(kap.get("ctex", "plaster"), 2 * W, 6, cs), Vector3(0, H, 0), 0, PI / 2)
 	if not stena in ["planks", "stone"]:
-		var lis := mat(0x6b5a48, 0.55)
+		var lis := foto("oak_veneer_01", Vector2(4, 0.1), Color(0.75, 0.62, 0.5))
 		if stena == "wtile":
 			lis = mat(0xdfe6e9, 0.3)
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, -D + 0.011))
@@ -176,9 +176,10 @@ func _svetla() -> void:
 func _rozvadzac(p: Dictionary) -> void:
 	var g := na_stenu(p.get("wall", "back"), p.get("a", 0.0), p.get("y", 1.5))
 	g.name = "Rozvadzac"
-	var plech := mat(0xe8e8e4, 0.45)
+	var plech := foto("plast_010", Vector2(1, 1), Color(0.93, 0.93, 0.9))
 	kvader(0.5, 0.72, 0.11, plech, Vector3(0, 0.36, 0.055), g)
-	kvader(0.44, 0.6, 0.01, mat(0x3a3d42, 0.6), Vector3(0, 0.36, 0.115), g)
+	kvader(0.44, 0.6, 0.01, foto("plast_010", Vector2(1, 1), Color(0.82, 0.83, 0.82)), Vector3(0, 0.36, 0.115), g)
+	kvader(0.3, 0.05, 0.012, mat(0x2a2c30, 0.5), Vector3(0, 0.5, 0.122), g)
 	pevny(g)
 
 
@@ -224,8 +225,8 @@ func _nabytok(f: Array) -> void:
 
 func _dvere(stena: String, a: float) -> void:
 	var g := na_stenu(stena, a, 0)
-	var drevo := mat(0x6b4a30, 0.5)
-	var ram := mat(0xe9e6df, 0.4)
+	var drevo := foto("oak_veneer_01", Vector2(1, 2), Color(0.85, 0.72, 0.6))
+	var ram := foto("plast_010", Vector2(1, 1), Color(0.95, 0.94, 0.9))
 	kvader(0.9, 2.02, 0.045, drevo, Vector3(0, 1.01, 0.022), g)
 	for yh in [[1.48, 0.72], [0.5, 0.72]]:
 		for x in [-0.2, 0.2]:
@@ -233,7 +234,7 @@ func _dvere(stena: String, a: float) -> void:
 	kvader(1.02, 0.07, 0.07, ram, Vector3(0, 2.055, 0.035), g)
 	kvader(0.06, 2.09, 0.07, ram, Vector3(-0.48, 1.045, 0.035), g)
 	kvader(0.06, 2.09, 0.07, ram, Vector3(0.48, 1.045, 0.035), g)
-	var kov := mat(0xc9ced3, 0.22, 1.0)
+	var kov := foto("metal_009", Vector2(0.3, 0.3), Color(0.9, 0.92, 0.95), true)
 	kvader(0.04, 0.2, 0.012, kov, Vector3(0.36, 1.0, 0.052), g)
 	kvader(0.13, 0.02, 0.022, kov, Vector3(0.3, 1.04, 0.075), g)
 
@@ -262,7 +263,7 @@ func _okno(a: float, y: float, stena: String) -> void:
 	s.position = Vector3(0, 0, 0.02)
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(s)
-	var ram := mat(0xf2f0ea, 0.35)
+	var ram := foto("plast_010", Vector2(1, 1), Color(0.97, 0.96, 0.93))
 	for r in [[1.12, 0.07, 0, 0.435], [1.12, 0.07, 0, -0.435], [0.07, 0.94, -0.525, 0], [0.07, 0.94, 0.525, 0], [0.05, 0.82, 0, 0]]:
 		kvader(r[0], r[1], 0.07, ram, Vector3(r[2], r[3], 0.03), g)
 	kvader(1.24, 0.035, 0.2, mat(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09), g)
@@ -270,6 +271,9 @@ func _okno(a: float, y: float, stena: String) -> void:
 
 func _regal(x: float, z: float, strana: String) -> void:
 	var g := skupina(Vector3(x, 0, z), PI / 2 if strana == "L" else -PI / 2)
+	if model_do("steel_frame_shelves_02", g, Vector3(1.62, 1.8, 0.42), Vector3.ZERO, true):
+		pevny(g)
+		return
 	var kov := mat(0x7d838a, 0.5, 0.5)
 	var drevo := Z.material_sady("weathered_brown_planks", Vector2(1, 0.4), Color(0.85, 0.75, 0.62)) if Z.ma_sadu("weathered_brown_planks") else mat(0x8a6a48)
 	for sx in [-0.78, 0.78]:
@@ -282,7 +286,7 @@ func _regal(x: float, z: float, strana: String) -> void:
 
 func _stol(x: float, z: float, r: float) -> void:
 	var g := skupina(Vector3(x, 0, z), r)
-	var drevo := mat(0x5a3d26, 0.6)
+	var drevo := foto("weathered_brown_planks", Vector2(1.2, 0.6), Color(0.9, 0.82, 0.72))
 	kvader(1.6, 0.06, 0.7, drevo, Vector3(0, 0.87, 0), g)
 	for sx in [-0.74, 0.74]:
 		for sz in [-0.3, 0.3]:
@@ -291,15 +295,32 @@ func _stol(x: float, z: float, r: float) -> void:
 	pevny(g)
 
 
+## Model z balíka natiahnutý do kvádra; vráti true, ak sa podarilo.
+func model_do(id: String, g: Node3D, velkost: Vector3, pos := Vector3.ZERO, natiahni := false, ry := 0.0) -> bool:
+	var m := Z.model(id)
+	if m == null:
+		return false
+	g.add_child(m)
+	m.rotation.y = ry
+	_prisposob(m, velkost, pos, natiahni)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return true
+
+
+func foto(id: String, mierka := Vector2.ONE, farba := Color.WHITE, kov := false) -> Material:
+	return Z.material_sady(id, mierka, farba, kov) if Z.ma_sadu(id) else mat(farba.to_rgba32() >> 8)
+
+
 func _krabice(x: float, z: float) -> void:
 	var g := skupina(Vector3(x, 0, z))
 	var m1 := Z.model("cardboard_box_01")
 	if m1:
 		g.add_child(m1)
-		_prisposob(m1, Vector3(0.6, 0.45, 0.5), Vector3(0, 0, 0))
+		_prisposob(m1, Vector3(0.6, 0.45, 0.5), Vector3(0, 0, 0), true)
 		var m2 := Z.model("cardboard_box_01")
 		g.add_child(m2)
-		_prisposob(m2, Vector3(0.48, 0.34, 0.42), Vector3(0.04, 0.45, 0.02))
+		_prisposob(m2, Vector3(0.48, 0.34, 0.42), Vector3(0.04, 0.45, 0.02), true)
 		m2.rotation.y = -0.3
 	else:
 		var lep := mat(0xb08a5a, 0.85)
@@ -311,7 +332,7 @@ func _krabice(x: float, z: float) -> void:
 func _rebrik(x: float) -> void:
 	var g := skupina(Vector3(x, 0, -D + 0.36))
 	g.rotation.x = -0.13
-	var al := mat(0xb9c0c6, 0.4, 0.6)
+	var al := foto("metal_009", Vector2(0.5, 2), Color(0.92, 0.94, 0.97))
 	for s in [-0.2, 0.2]:
 		kvader(0.04, 2.4, 0.05, al, Vector3(s, 1.2, 0), g)
 	var y := 0.3
@@ -331,7 +352,7 @@ func _zastupca(t: String, a: Array) -> void:
 
 
 ## Natiahne model do zadaného kvádra (spodok na zemi, stred v strede).
-func _prisposob(n: Node3D, velkost: Vector3, pos: Vector3) -> void:
+func _prisposob(n: Node3D, velkost: Vector3, pos: Vector3, natiahni := false) -> void:
 	var bb := AABB()
 	var prvy := true
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -340,9 +361,11 @@ func _prisposob(n: Node3D, velkost: Vector3, pos: Vector3) -> void:
 		prvy = false
 	if prvy or bb.size.x <= 0:
 		return
-	var k: float = min(velkost.x / bb.size.x, min(velkost.y / bb.size.y, velkost.z / bb.size.z))
-	n.scale = Vector3.ONE * k
-	n.position = pos - Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * k
+	var sk: Vector3 = Vector3.ONE * min(velkost.x / bb.size.x, min(velkost.y / bb.size.y, velkost.z / bb.size.z))
+	if natiahni:
+		sk = Vector3(velkost.x / max(bb.size.x, 0.001), velkost.y / max(bb.size.y, 0.001), velkost.z / max(bb.size.z, 0.001))
+	n.scale = sk
+	n.position = pos - Vector3(bb.get_center().x * sk.x, bb.position.y * sk.y, bb.get_center().z * sk.z)
 
 
 # --- kolízie ------------------------------------------------------------------
@@ -416,9 +439,9 @@ func _kontajner(cd: Dictionary) -> void:
 		rukovat.scale = Vector3(1, 1, 0.5)
 		veko.add_child(rukovat)
 	else:
-		var bm := mat(0x5f7f7b, 0.6)
-		var dm := mat(0x6c8e89, 0.6)
-		var km := mat(0x9aa0a6, 0.4, 0.7)
+		var bm := foto("chipboard_004", Vector2(1, 1), Color(0.62, 0.78, 0.75))
+		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.7, 0.85, 0.82))
+		var km := foto("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true)
 		kvader(0.8, 0.9, 0.5, bm, Vector3(0, 0.45, 0), g)
 		for y in [0.2, 0.48]:
 			kvader(0.74, 0.26, 0.02, dm, Vector3(0, y, 0.26), g)

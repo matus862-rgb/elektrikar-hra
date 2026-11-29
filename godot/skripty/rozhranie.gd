@@ -7,6 +7,7 @@ const ZLTA := Color(0.95, 0.8, 0.13)
 const TMAVA := Color(0.06, 0.07, 0.09, 0.88)
 
 var hra
+var obr  # obrazovky rozvádzača, zapojenia a merania
 var menu: Control
 var menu_stlpec: VBoxContainer
 var hud: Control
@@ -30,6 +31,9 @@ func _ready() -> void:
 	_menu()
 	_hud()
 	_dialog_panel()
+	obr = preload("res://skripty/obrazovky.gd").new()
+	obr.h = hra
+	add_child(obr)
 
 
 static func panel_styl(farba := TMAVA, okraj := 10) -> StyleBoxFlat:
@@ -100,7 +104,7 @@ func ukaz_menu(kapitoly: Array) -> void:
 
 
 func v_hre() -> bool:
-	return hud.visible and not menu.visible and not _dlg_bezi
+	return hud.visible and not menu.visible and not _dlg_bezi and not (obr and obr.visible)
 
 
 # --- horná lišta a inventár -----------------------------------------------------------
@@ -199,6 +203,17 @@ func _process(dt: float) -> void:
 			oznam_panel.visible = false
 
 
+func blesk(f: Color) -> void:
+	var r := ColorRect.new()
+	r.color = f
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(r)
+	var tw := create_tween()
+	tw.tween_property(r, "color:a", 0.0, 0.35)
+	tw.tween_callback(r.queue_free)
+
+
 func prepni_ulohy() -> void:
 	ulohy.visible = not ulohy.visible
 
@@ -245,6 +260,15 @@ func _ulohy() -> void:
 	for m in hra.k.get("mounts", []):
 		var hot: bool = hra.namontovane.has(m["id"])
 		t += ("[color=#7fd88f]✓[/color] " if hot else "○ ") + "Namontovať: %s\n" % m.get("n", m["id"])
+	t += "\n"
+	for w in hra.k.get("wires", []):
+		var ok: bool = hra.kable.has(w[0] + "|" + w[1])
+		t += ("[color=#7fd88f]✓[/color] " if ok else "○ ") + "Kábel %s – %s (%s)\n" % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
+	if hra.el:
+		for d in hra.el.zariadenia():
+			var ok: bool = hra.el.hotove(d)
+			t += ("[color=#7fd88f]✓[/color] " if ok else "○ ") + "Zapojiť žily: %s\n" % hra.nazov(d)
+		t += ("[color=#7fd88f]✓[/color] " if hra.svieti else "○ ") + "Zapnúť obvod a rozsvietiť\n"
 	if not vsetko:
 		t += "\n[color=#aaaaaa]Hľadaj v debnách, skrinkách a na regáloch.[/color]"
 	ulohy_text.text = t

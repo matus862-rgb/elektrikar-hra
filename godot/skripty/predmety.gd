@@ -139,8 +139,42 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 
 
 ## Namontované zariadenie: stred na stene, predná strana +Z (pre strop dole).
+static func _model(id: String, velkost: Vector3) -> Node3D:
+	var n := Z.model(id)
+	if n == null:
+		return null
+	var w := Node3D.new()
+	w.add_child(n)
+	var bb := AABB()
+	var prvy := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = mi.transform * mi.get_aabb()
+		var p = mi.get_parent()
+		while p != n and p is Node3D:
+			b = p.transform * b
+			p = p.get_parent()
+		bb = b if prvy else bb.merge(b)
+		prvy = false
+	if prvy:
+		return null
+	# predná strana modelu je jeho najtenší rozmer
+	var kk: float = min(velkost.x / bb.size.x, velkost.y / bb.size.y)
+	n.scale = Vector3.ONE * kk
+	n.position = -bb.get_center() * kk
+	n.position.z = -bb.position.z * kk
+	return w
+
+
 static func namontuj(t: String, it: Dictionary) -> Node3D:
 	var g := Node3D.new()
+	var mdl: Node3D = null
+	if t == "switch":
+		mdl = _model("vypinac_4", Vector3(0.086, 0.086, 0.04))
+	elif t == "socket":
+		mdl = _model("zasuvka_3", Vector3(0.086, 0.086, 0.04))
+	if mdl:
+		g.add_child(mdl)
+		return g
 	var p := vytvor(t, it)
 	g.add_child(p)
 	match t:

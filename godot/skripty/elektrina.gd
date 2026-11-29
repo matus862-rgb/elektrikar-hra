@@ -1,0 +1,481 @@
+extends RefCounted
+## Elektrická logika kapitoly – rovnaké pravidlá ako v pôvodnej hre:
+## žily káblov, svorky zariadení, krabica s WAGO, rozvádzač, ističe, meranie a chyby.
+
+const CORES := {
+	"c15": [["hnedá", "L"], ["modrá", "N"], ["zelenožltá", "PE"]],
+	"c25": [["hnedá", "L"], ["modrá", "N"], ["zelenožltá", "PE"]],
+	"c525": [["hnedá", "L1"], ["čierna", "L2"], ["sivá", "L3"], ["modrá", "N"], ["zelenožltá", "PE"]],
+	"c15o": [["hnedá", "L"], ["čierna", "Lsw"], ["sivá", "X"]],
+}
+const FARBA_ZILY := {"hnedá": "#7a4a24", "modrá": "#2f6fd6", "čierna": "#1c1c1c", "sivá": "#9b9b9b", "zelenožltá": "#9bc53d"}
+const ROLE := {"L": "fáza L", "Lsw": "spínaná fáza", "N": "nulák N", "PE": "ochranný PE", "L1": "fáza L1", "L2": "fáza L2", "L3": "fáza L3", "X": "rezerva", "T1": "prepínací vodič 1", "T2": "prepínací vodič 2"}
+const MT := {
+	"main": {"n": "Hlavný vypínač", "w": 3, "ph": 3, "lab": "0/1"},
+	"b10": {"n": "Istič B10", "w": 1, "ph": 1, "lab": "B10"},
+	"b16": {"n": "Istič B16", "w": 1, "ph": 1, "lab": "B16"},
+	"rcbo": {"n": "Chránič s ističom B16 / 30 mA", "w": 2, "ph": 1, "lab": "FI B16"},
+	"rcbo3": {"n": "Chránič s ističom 3f C16 / 30 mA", "w": 4, "ph": 3, "lab": "FI 3f"},
+}
+const BOX_SVORKY := ["A", "B", "C", "D"]
+
+var h  # hra
+
+
+func _init(hra) -> void:
+	h = hra
+
+
+static func zaklad(r: String) -> String:
+	return r.split("@")[0]
+
+
+static func je_faza(r: String) -> bool:
+	return zaklad(r) in ["L", "Lsw", "L1", "L2", "L3"]
+
+
+func pristroj(id: String) -> String:
+	if id == "panel":
+		return "panel"
+	for m in h.k["mounts"]:
+		if m["id"] == id:
+			return m["acc"]
+	return ""
+
+
+func je_vypinac(id: String) -> bool:
+	return pristroj(id) in ["switch", "sw6"]
+
+
+func obvody() -> Array:
+	return h.k.get("circ", [])
+
+
+func obvod_zariadenia(id: String) -> Variant:
+	for c in obvody():
+		if id in c["devs"]:
+			return c
+	return null
+
+
+func obvod_kabla(w: Array) -> Variant:
+	return obvod_zariadenia(w[1] if w[0] == "panel" else w[0])
+
+
+static func kluc(w: Array) -> String:
+	return w[0] + "|" + w[1]
+
+
+func ma_kabel(w: Array) -> bool:
+	return h.kable.has(kluc(w))
+
+
+## Svorky zariadenia: [{id, n, d, acc, cap, iso, wago}]
+func svorky(id: String) -> Array:
+	var a := pristroj(id)
+	var t3 := func(cap: int, lab: String) -> Array:
+		return [{"id": "L", "n": "L", "d": lab, "acc": ["L", "Lsw"], "cap": cap}, {"id": "N", "n": "N", "d": "nulák", "acc": ["N"], "cap": cap}, {"id": "PE", "n": "PE", "d": "ochranný", "acc": ["PE"], "cap": cap}]
+	match a:
+		"panel":
+			return panel_svorky()
+		"switch":
+			return [{"id": "L", "n": "L", "d": "prívod", "acc": ["L"], "cap": 1}, {"id": "S", "n": "↑", "d": "vývod", "acc": ["Lsw"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true}]
+		"socket", "ip44", "lamp", "flood", "ledp", "fan":
+			return t3.call(2, "fáza")
+		"boiler":
+			return t3.call(1, "fáza")
+		"sw6":
+			return [{"id": "C", "n": "L", "d": "spoločná", "acc": ["L", "Lsw"], "cap": 1}, {"id": "P1", "n": "1", "d": "prepínací", "acc": ["T1"], "cap": 1}, {"id": "P2", "n": "2", "d": "prepínací", "acc": ["T2"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true}]
+		"stove":
+			return [{"id": "1", "n": "L1", "d": "fáza", "acc": ["L1"], "cap": 1}, {"id": "2", "n": "L2", "d": "fáza", "acc": ["L2"], "cap": 1}, {"id": "3", "n": "L3", "d": "fáza", "acc": ["L3"], "cap": 1}, {"id": "N", "n": "N", "d": "nulák", "acc": ["N"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}]
+		"siren", "motor":
+			return [{"id": "U", "n": "U1", "d": "fáza", "acc": ["L1"], "cap": 1}, {"id": "V", "n": "V1", "d": "fáza", "acc": ["L2"], "cap": 1}, {"id": "W", "n": "W1", "d": "fáza", "acc": ["L3"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X", "N"], "cap": 2, "iso": true}]
+		"box":
+			var o: Array = []
+			for s in BOX_SVORKY:
+				o.append({"id": s, "n": "WAGO " + s, "d": "spojka", "wago": true, "cap": 5})
+			o.append({"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true})
+			return o
+	return []
+
+
+func panel_svorky() -> Array:
+	var o: Array = []
+	for m in h.mods:
+		if m["t"] == "main":
+			continue
+		for p in MT[m["t"]]["ph"]:
+			o.append({"id": "o:%s:%d" % [m["id"], p], "n": "%s poz. %d%s" % [MT[m["t"]]["lab"], m["slot"] + 1, (" L%d" % (p + 1)) if MT[m["t"]]["ph"] > 1 else ""], "d": "výstup ističa", "cap": 1})
+		if m["t"] in ["rcbo", "rcbo3"]:
+			o.append({"id": "n:" + m["id"], "n": "N %s poz. %d" % [MT[m["t"]]["lab"], m["slot"] + 1], "d": "nulák chrániča", "cap": 1})
+	o.append({"id": "N", "n": "Lišta N", "d": "nulová lišta", "cap": 6})
+	o.append({"id": "PE", "n": "Lišta PE", "d": "ochranná lišta", "cap": 6})
+	return o
+
+
+## Žily, ktoré prichádzajú do zariadenia natiahnutými káblami.
+func zily(id: String) -> Array:
+	var out: Array = []
+	for w in h.k["wires"]:
+		if not ma_kabel(w) or not (id in [w[0], w[1]]):
+			continue
+		var cc: Array = CORES[w[2]]
+		var roly: Array = w[3] if w.size() > 3 else cc.map(func(c): return c[1])
+		var druhy: String = w[1] if w[0] == id else w[0]
+		var ob = obvod_kabla(w)
+		for i in cc.size():
+			out.append({"k": kluc(w) + "#" + str(i), "ci": ob["id"] if ob else "", "kabel": w[2], "farba": cc[i][0], "rola": roly[i], "od": h.nazov(druhy)})
+	return out
+
+
+func tp(id: String) -> Dictionary:
+	if not h.tp.has(id):
+		h.tp[id] = {}
+	return h.tp[id]
+
+
+func vsetko_zapojene(id: String) -> bool:
+	var cs := zily(id)
+	if cs.is_empty():
+		return false
+	var p := tp(id)
+	for c in cs:
+		if not p.has(c["k"]):
+			return false
+	return true
+
+
+func hotove(id: String) -> bool:
+	for w in h.k["wires"]:
+		if id in [w[0], w[1]] and not ma_kabel(w):
+			return false
+	return vsetko_zapojene(id)
+
+
+func zariadenia() -> Array:
+	var s := {}
+	for w in h.k["wires"]:
+		s[w[0]] = 1
+		s[w[1]] = 1
+	return s.keys()
+
+
+func komplet() -> bool:
+	if h.namontovane.size() < h.k["mounts"].size():
+		return false
+	for w in h.k["wires"]:
+		if not ma_kabel(w):
+			return false
+	for d in zariadenia():
+		if not hotove(d):
+			return false
+	return true
+
+
+# --- chyby zapojenia ------------------------------------------------------------
+
+func _sedi(t: Dictionary, r: String) -> bool:
+	return r in t.get("acc", []) or zaklad(r) in t.get("acc", [])
+
+
+func chyby(id: String, cid := "") -> Array:
+	if id == "panel":
+		return chyby_panel(cid)
+	var T := svorky(id)
+	var p := tp(id)
+	var er: Array = []
+	var nm: String = h.nazov(id)
+	var cs := zily(id).filter(func(c): return cid == "" or c["ci"] == cid)
+	if pristroj(id) == "box":
+		var podla := {}
+		for c in cs:
+			var t = p.get(c["k"])
+			if t == null:
+				continue
+			if t == "X":
+				if c["rola"] != "X":
+					er.append("%s: %s žila (od: %s) je zaizolovaná, ale patrí do WAGO svorky." % [nm, c["farba"], c["od"]])
+				continue
+			if c["rola"] == "X":
+				er.append("%s: nevyužitá sivá žila nepatrí do WAGO, zaizoluj ju." % nm)
+				continue
+			if not podla.has(t):
+				podla[t] = []
+			podla[t].append(c)
+		var videl := {}
+		for t in podla:
+			var rs := {}
+			for c in podla[t]:
+				rs[c["rola"]] = 1
+			if rs.size() > 1:
+				er.append("%s: vo WAGO %s sú spojené rôzne vodiče (%s). To je skrat!" % [nm, t, " + ".join(rs.keys().map(func(r): return ROLE[zaklad(r)]))])
+			for r in rs:
+				if videl.has(r) and videl[r] != t:
+					er.append("%s: %s je rozdelená do dvoch WAGO svoriek, obvod nebude fungovať." % [nm, ROLE[zaklad(r)]])
+				videl[r] = t
+		return er
+	for c in cs:
+		var tid = p.get(c["k"])
+		if tid == null:
+			continue
+		for t in T:
+			if t["id"] == tid and not _sedi(t, c["rola"]):
+				er.append("%s: %s žila z kábla od %s (%s) je na svorke %s%s." % [nm, c["farba"], c["od"], ROLE[zaklad(c["rola"])], t["n"], (" – " + t["d"]) if not t.get("iso") else ""])
+	return er
+
+
+func modul(id: String) -> Variant:
+	for m in h.mods:
+		if m["id"] == id:
+			return m
+	return null
+
+
+func modul_obvodu(c: Dictionary) -> Variant:
+	var P := tp("panel")
+	for q in zily("panel"):
+		if q["ci"] == c["id"] and je_faza(q["rola"]) and str(P.get(q["k"], "")).begins_with("o:"):
+			var m = modul(P[q["k"]].split(":")[1])
+			if m:
+				return m
+	if c.has("pre"):
+		for m in h.mods:
+			if m.get("pre") == c["id"]:
+				return m
+	return null
+
+
+func chyby_panel(cid := "") -> Array:
+	var er: Array = []
+	var P := tp("panel")
+	for c in obvody():
+		if cid != "" and c["id"] != cid:
+			continue
+		var cs := zily("panel").filter(func(q): return q["ci"] == c["id"])
+		if cs.is_empty():
+			continue
+		var ms := {}
+		var nT = null
+		for q in cs:
+			var t = P.get(q["k"])
+			if t == null:
+				continue
+			var b := zaklad(q["rola"])
+			if je_faza(q["rola"]):
+				if t == "N" or t == "PE":
+					er.append("Rozvádzač: %s žila (%s) obvodu „%s“ je na lište %s. To je skrat!" % [q["farba"], ROLE[b], c["n"], t])
+					continue
+				if t.begins_with("n:"):
+					er.append("Rozvádzač: %s žila (%s) obvodu „%s“ je na svorke N chrániča. Fáza tam nepatrí!" % [q["farba"], ROLE[b], c["n"]])
+					continue
+				ms[t.split(":")[1]] = 1
+			elif b == "N":
+				if t != "N" and not t.begins_with("n:"):
+					er.append("Rozvádzač: modrý nulák obvodu „%s“ nie je na nulovej lište N." % c["n"])
+				else:
+					nT = t
+			elif b == "PE" and t != "PE":
+				er.append("Rozvádzač: zelenožltý ochranný vodič obvodu „%s“ nie je na lište PE." % c["n"])
+		if ms.size() > 1:
+			er.append("Rozvádzač: fázy obvodu „%s“ sú na rôznych prístrojoch." % c["n"])
+			continue
+		var m = modul(ms.keys()[0]) if ms.size() else null
+		if m == null:
+			continue
+		var t: String = m["t"]
+		var rcd: bool = t in ["rcbo", "rcbo3"]
+		if nT != null:
+			if rcd and nT != "n:" + m["id"]:
+				er.append("Rozvádzač: obvod „%s“ ide cez chránič %s – modrý nulák musí ísť na jeho spodnú svorku N." % [c["n"], MT[t]["lab"]])
+			elif not rcd and nT != "N":
+				er.append("Rozvádzač: modrý nulák obvodu „%s“ patrí na nulovú lištu N." % c["n"])
+		var need: String = c.get("need", "")
+		if need == "b10" and t != "b10":
+			er.append("Rozvádzač: „%s“ má kábel 1,5 mm² – patrí na istič B10, nie na %s." % [c["n"], MT[t]["lab"]])
+		if need == "b16" and t != "b16" and t != "rcbo":
+			er.append("Rozvádzač: „%s“ patrí na istič B16 (kábel 2,5 mm²), %s by pri záťaži vypadával." % [c["n"], MT[t]["lab"]])
+		if need == "rcbo" and t != "rcbo":
+			er.append("Rozvádzač: „%s“ je vo vlhku alebo vonku – musí ísť cez chránič s ističom 30 mA." % c["n"])
+		if need == "rcbo3" and t != "rcbo3":
+			er.append("Rozvádzač: „%s“ je trojfázový spotrebič – patrí na trojfázový chránič s ističom." % c["n"])
+	return er
+
+
+# --- napätie, istenie, meranie ----------------------------------------------------------
+
+func napajany(m: Dictionary) -> bool:
+	for v in m["in"]:
+		if not v:
+			return false
+	return true
+
+
+func zivy(c: Dictionary) -> bool:
+	var m = modul_obvodu(c)
+	return h.hlavny and m != null and m["on"] and napajany(m)
+
+
+func overeny(c: Dictionary) -> bool:
+	var m = modul_obvodu(c)
+	if m == null:
+		return true
+	if not h.tv:
+		return false
+	var n := false
+	for p in MT[m["t"]]["ph"]:
+		if not h.mz.has("%s|%d|PE" % [m["id"], p]):
+			return false
+		if h.mz.has("%s|%d|N" % [m["id"], p]):
+			n = true
+	return n
+
+
+func pripojeny(c: Dictionary) -> bool:
+	var P := tp("panel")
+	for q in zily("panel"):
+		if q["ci"] == c["id"] and je_faza(q["rola"]) and str(P.get(q["k"], "")).begins_with("o:"):
+			return true
+	return false
+
+
+## Smie sa na obvode pracovať? (inak zásah prúdom alebo upozornenie)
+func bezpecny(c) -> bool:
+	if c == null or not pripojeny(c):
+		return true
+	if zivy(c):
+		h.zasah()
+		return false
+	if not overeny(c):
+		var m = modul_obvodu(c)
+		h.ui.oznam("Najprv skúšačkou over, že obvod „%s“ je bez napätia: zmeraj výstup ističa %s proti N aj proti PE." % [c["n"], ("%s na pozícii %d" % [MT[m["t"]]["lab"], m["slot"] + 1]) if m else ""], 4.6)
+		return false
+	return true
+
+
+func bezpecny_panel() -> bool:
+	if h.hlavny:
+		h.ui.oznam("Do rozvádzača siahni až po vypnutí hlavného vypínača.", 3.4)
+		return false
+	if not h.okP:
+		h.ui.oznam("Za vypnutým hlavným vypínačom zmeraj skúšačkou výstup hlavného vypínača (alebo ističa) proti N aj proti PE.", 4.4)
+		return false
+	return true
+
+
+func obvod_pripraveny(c: Dictionary) -> bool:
+	for w in h.k["wires"]:
+		if obvod_kabla(w) == c and not ma_kabel(w):
+			return false
+	for d in c["devs"]:
+		if not hotove(d):
+			return false
+	var P := tp("panel")
+	var pc := zily("panel").filter(func(q): return q["ci"] == c["id"])
+	if pc.is_empty():
+		return false
+	for q in pc:
+		if not P.has(q["k"]):
+			return false
+	return true
+
+
+## Po prepnutí ističa: "trip" (vypadol), "fin" (všetko hotové) alebo "".
+func vyhodnot() -> String:
+	for c in obvody():
+		if zivy(c) and obvod_pripraveny(c):
+			var er: Array = []
+			for d in c["devs"]:
+				er += chyby(d)
+			er += chyby_panel(c["id"])
+			if not er.is_empty():
+				h.vypadok(c, er)
+				return "trip"
+	if not h.hlavny:
+		return ""
+	for c in obvody():
+		if not zivy(c):
+			return ""
+	if not komplet():
+		return ""
+	for d in zariadenia():
+		if not chyby(d).is_empty():
+			return ""
+	return "fin"
+
+
+## Meracie body skúšačky: prívod, výstup hlavného vypínača, výstupy ističov, lišty N a PE.
+func meracie_body() -> Array:
+	var P: Array = []
+	for ph in [1, 2, 3]:
+		P.append({"id": "IN%d" % ph, "n": "L%d prívod" % ph, "inn": ph})
+	var hl = modul("main")
+	for p in 3:
+		P.append({"id": "o:main:%d" % p, "m": hl, "p": p, "n": "hlavný vypínač L%d výstup" % (p + 1)})
+	for m in h.mods:
+		if m["t"] == "main":
+			continue
+		for p in MT[m["t"]]["ph"]:
+			P.append({"id": "o:%s:%d" % [m["id"], p], "m": m, "p": p, "n": "%s poz. %d%s" % [MT[m["t"]]["lab"], m["slot"] + 1, (" L%d" % (p + 1)) if MT[m["t"]]["ph"] > 1 else ""]})
+	P.append({"id": "N", "z": true, "n": "lišta N"})
+	P.append({"id": "PE", "z": true, "pe": true, "n": "lišta PE"})
+	return P
+
+
+func potencial(p: Dictionary) -> int:
+	if p.get("z"):
+		return 0
+	if p.has("inn"):
+		return p["inn"]
+	var m: Dictionary = p["m"]
+	if m["t"] == "main":
+		return p["p"] + 1 if h.hlavny else 0
+	return int(m["in"][p["p"]]) if (h.hlavny and m["on"] and m["in"][p["p"]]) else 0
+
+
+func napatie(a: Dictionary, b: Dictionary) -> int:
+	var x := potencial(a)
+	var y := potencial(b)
+	if x == 0 and y == 0:
+		return 0
+	if x != 0 and y != 0:
+		return 0 if x == y else 400
+	return 230
+
+
+## Meranie medzi dvoma bodmi; vráti napätie a zapíše overenie.
+func zmeraj(a: Dictionary, b: Dictionary) -> int:
+	var v := napatie(a, b)
+	if v > 0:
+		if a.has("inn") or b.has("inn"):
+			if not h.tv:
+				h.tv = true
+				h.ui.oznam("Skúšačka ukazuje %d V. Funguje, môžeš ňou overovať." % v, 3.6)
+			else:
+				h.ui.oznam("%d V na prívode." % v)
+		else:
+			h.ui.oznam("Pozor: %d V! Tu je napätie." % v, 3.2)
+		return v
+	var lp = a if a.has("m") else (b if b.has("m") else null)
+	var zp = a if a.get("z") else (b if b.get("z") else null)
+	if lp == null or zp == null:
+		h.ui.oznam("0 V. Toto meranie o obvode nič nehovorí – meraj výstup ističa proti N alebo PE.", 3.6)
+		return 0
+	if not h.tv:
+		h.ui.oznam("0 V… ale nevieš, či skúšačka vôbec funguje. Najprv ju over na prívode: L1 prívod proti N.", 4.4)
+		return 0
+	var pred := obvody().map(func(c): return overeny(c))
+	h.mz["%s|%d|%s" % [lp["m"]["id"], lp["p"], "PE" if zp.get("pe") else "N"]] = 1
+	if not h.hlavny:
+		if zp.get("pe"):
+			h.mpPE = true
+		else:
+			h.mpN = true
+	h.ui.oznam("0 V medzi %s a %s." % [lp["n"], zp["n"]], 2.4)
+	var obv := obvody()
+	for i in obv.size():
+		if not pred[i] and overeny(obv[i]) and modul_obvodu(obv[i]) != null:
+			h.ui.oznam("Obvod „%s“ je bez napätia. Môžeš na ňom pracovať." % obv[i]["n"], 3.8)
+	if not h.hlavny and not h.okP and h.mpN and h.mpPE:
+		h.okP = true
+		h.ui.oznam("Za hlavným vypínačom je bez napätia. Do rozvádzača môžeš siahnuť.", 3.8)
+	return 0
