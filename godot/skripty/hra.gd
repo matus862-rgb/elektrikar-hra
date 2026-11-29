@@ -17,6 +17,8 @@ var hrdina := {"zena": true, "meno": "Ela"}
 
 var miestnost
 var zv  # zvuky
+var menu_kamera: Camera3D
+var _menu_cas := 0.0
 var hrac
 var ui
 var argy := {}
@@ -62,6 +64,9 @@ func _ready() -> void:
 	var cf := ConfigFile.new()
 	if cf.load("user://nastavenia.cfg") == OK:
 		Miestnost.kvalita = cf.get_value("grafika", "kvalita", 2)
+	var hd = citaj_postup("hrdina", {})
+	if hd is Dictionary and hd.has("meno"):
+		hrdina = hd
 	if argy.has("kvalita"):
 		Miestnost.kvalita = int(argy["kvalita"])
 	kapitoly = JSON.parse_string(FileAccess.get_file_as_string("res://data/kapitoly.json"))
@@ -99,6 +104,9 @@ func G(t: String) -> String:
 # --- kapitola -----------------------------------------------------------------
 
 func spusti(i: int, s_dialogom := true, stav = null) -> void:
+	if menu_kamera:
+		menu_kamera.queue_free()
+		menu_kamera = null
 	if miestnost:
 		miestnost.queue_free()
 		await get_tree().process_frame
@@ -215,6 +223,7 @@ func obrys(n: Node3D) -> AABB:
 
 
 func _process(_dt: float) -> void:
+	_menu_pohyb(_dt)
 	if hrac and hrac.ruky:
 		hrac.ruky.drz(sel, IT)
 	if not (ui.v_hre() and miestnost and hrac):
@@ -948,3 +957,44 @@ func _obnov_stav(st: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_zapis_stav()
+
+
+
+## Pozadie hlavného menu: posledná kapitola v tme, kamera pomaly obchádza miestnosť.
+func pozadie_menu() -> void:
+	if hrac:
+		hrac.aktivny = false
+	if menu_kamera:
+		menu_kamera.make_current()
+		return
+	if miestnost == null:
+		var i: int = clamp(int(citaj_postup("posledna", 0)), 0, kapitoly.size() - 1)
+		k = kapitoly[i]
+		miestnost = Miestnost.new()
+		add_child(miestnost)
+		miestnost.postav(k)
+		for z in miestnost.znacky:
+			z.visible = false
+		if k.get("storm", false):
+			zv.dazd_zapni(k.get("env") == "garden")
+	menu_kamera = Camera3D.new()
+	menu_kamera.fov = 55
+	add_child(menu_kamera)
+	var cel := SpotLight3D.new()
+	cel.light_color = Color.hex(0xfff0d8ff)
+	cel.light_energy = 3.0
+	cel.spot_range = 12
+	cel.spot_angle = 32
+	cel.shadow_enabled = true
+	cel.light_volumetric_fog_energy = 1.0
+	menu_kamera.add_child(cel)
+	menu_kamera.make_current()
+
+
+func _menu_pohyb(dt: float) -> void:
+	if menu_kamera == null or not menu_kamera.current:
+		return
+	_menu_cas += dt * 0.06
+	var u := _menu_cas
+	menu_kamera.position = Vector3(sin(u) * 1.6 + 0.8, 1.55 + sin(u * 1.7) * 0.08, 1.4 + cos(u) * 0.5)
+	menu_kamera.look_at(Vector3(sin(u * 0.7) * 1.5 - 0.5, 1.3, -2.6))
