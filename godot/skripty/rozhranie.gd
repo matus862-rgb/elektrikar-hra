@@ -93,6 +93,25 @@ func ukaz_menu(kapitoly: Array) -> void:
 		b.add_theme_font_size_override("font_size", 18)
 		b.pressed.connect(func(): hra.spusti(i))
 		menu_stlpec.add_child(b)
+	var gr := HBoxContainer.new()
+	gr.alignment = BoxContainer.ALIGNMENT_CENTER
+	gr.add_child(_label("Grafika:  ", 17, Color(1, 1, 1, 0.7)))
+	var M = preload("res://skripty/miestnost.gd")
+	for i in 4:
+		var q := Button.new()
+		q.text = ["Nízka", "Stredná", "Vysoká", "Ultra"][i]
+		q.toggle_mode = true
+		q.button_pressed = M.kvalita == i
+		q.custom_minimum_size = Vector2(100, 34)
+		q.pressed.connect(func():
+			M.kvalita = i
+			var cf := ConfigFile.new()
+			cf.load("user://nastavenia.cfg")
+			cf.set_value("grafika", "kvalita", i)
+			cf.save("user://nastavenia.cfg")
+			ukaz_menu(kapitoly))
+		gr.add_child(q)
+	menu_stlpec.add_child(gr)
 	var kb := Button.new()
 	kb.text = "Ukončiť hru"
 	kb.custom_minimum_size.y = 40
