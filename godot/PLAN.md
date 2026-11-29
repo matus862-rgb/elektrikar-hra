@@ -57,6 +57,6 @@ kým nová verzia nebude hotová a otestovaná.
 - [ ] Krajšie zariadenia (krabica, svietidlo, bojler, sporák, motor, siréna …) a rozvádzač s ističmi v 3D
 - [x] Ukladanie: postup kapitol, rozohraná kapitola (predmety, montáž, káble, žily, ističe, merania, poloha), Pokračovať v menu, zamknuté kapitoly
 - [x] Nastavenia grafiky (nízka, stredná, vysoká, ultra)
-- [ ] Výber hrdinu, krajšie hlavné menu
+- [x] Výber hrdinu (Ela / Erik, vlastné meno), hlavné menu s 3D miestnosťou v pozadí, písmo Barlow ako v pôvodnej hre
 - [x] Zvuky: dážď, hrom pri bleskoch, kroky, cvaknutie vypínača a ističa, vypadnutie, rana prúdom, skúšačka, montáž, kábel, otváranie
 - [ ] Hra s kamarátom, licencie a aktualizácie, Windows .exe
