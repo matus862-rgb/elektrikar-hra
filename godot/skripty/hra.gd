@@ -532,6 +532,16 @@ func prepni_istic(id: String) -> void:
 	ui.obnov()
 
 
+## Hodnotenie kapitoly: 3 hviezdy, mínus jedna za zásah prúdom a jedna za chybu v zapojení.
+func hviezdy() -> int:
+	var h := 3
+	if int(stat.get("zasahy", 0)) > 0:
+		h -= 1
+	if int(stat.get("chyby", 0)) > 0:
+		h -= 1
+	return max(1, h)
+
+
 func zasah() -> void:
 	zv.hraj("zasah", -2.0)
 	ui.zasah_efekt()
@@ -721,6 +731,9 @@ func _skontroluj_koniec() -> void:
 		return
 	var odomk: int = citaj_postup("odomknute", 0)
 	zapis_postup("odomknute", max(odomk, kap_i + 1))
+	var hv: Dictionary = citaj_postup("hviezdy", {})
+	hv[str(kap_i)] = max(int(hv.get(str(kap_i), 0)), hviezdy())
+	zapis_postup("hviezdy", hv)
 	zapis_postup("posledna", min(kap_i + 1, kapitoly.size() - 1))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
 	hrac.aktivny = false
