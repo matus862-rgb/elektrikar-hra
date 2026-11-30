@@ -9,6 +9,8 @@ var kamera: Camera3D
 var ruky
 var celovka: SpotLight3D
 var citlivost := 0.0025
+var pohupovanie := true
+var obratena_os := false
 var yaw := 0.0
 var pitch := 0.0
 var aktivny := false
@@ -77,7 +79,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= e.relative.x * citlivost
-		pitch = clamp(pitch - e.relative.y * citlivost, -1.45, 1.45)
+		pitch = clamp(pitch - e.relative.y * citlivost * (-1.0 if obratena_os else 1.0), -1.45, 1.45)
 		_otoc()
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -121,7 +123,7 @@ func _physics_process(dt: float) -> void:
 			var pod: String = h.k.get("floor", "wood") if h.get("k") is Dictionary else "wood"
 			var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
 			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0))
-	kamera.position.y = VYSKA_OCI + sin(_krok) * 0.018 * min(1.0, hor / RYCHLOST)
+	kamera.position.y = VYSKA_OCI + (sin(_krok) * 0.018 * min(1.0, hor / RYCHLOST) if pohupovanie else 0.0)
 
 
 

@@ -634,6 +634,15 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 		N["cela"] = v
 		hra.pouzi_nastavenia())
 	menu_stlpec.add_child(cel)
+	for x in [["Pohupovanie pri chôdzi", "pohupovanie"], ["Obrátená os pohľadu", "obratena"]]:
+		var cb := CheckButton.new()
+		cb.text = x[0]
+		cb.button_pressed = bool(N.get(x[1], x[1] == "pohupovanie"))
+		cb.add_theme_font_size_override("font_size", 18)
+		cb.toggled.connect(func(v):
+			N[x[1]] = v
+			hra.pouzi_nastavenia())
+		menu_stlpec.add_child(cb)
 	var gr := HBoxContainer.new()
 	gr.add_child(_label("Grafika:  ", 17, Color(1, 1, 1, 0.75)))
 	var M = preload("res://skripty/miestnost.gd")

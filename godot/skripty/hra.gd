@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false}
 
 var miestnost
 var zv  # zvuky
@@ -1359,6 +1359,8 @@ func pouzi_nastavenia() -> void:
 	if hrac:
 		hrac.citlivost = 0.0025 * float(nastavenia["citlivost"])
 		hrac.kamera.fov = float(nastavenia["fov"])
+		hrac.pohupovanie = bool(nastavenia.get("pohupovanie", true))
+		hrac.obratena_os = bool(nastavenia.get("obratena", false))
 	var cela: bool = nastavenia["cela"]
 	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != rezim:
