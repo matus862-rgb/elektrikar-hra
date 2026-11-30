@@ -194,6 +194,9 @@ func dvierka_rozvadzaca(otvorit: bool) -> void:
 	var d: Node3D = get_node_or_null("Rozvadzac/Dvierka")
 	if d == null:
 		return
+	var h = get_parent()
+	if h and h.get("zv") and abs(d.rotation.y - (-1.9 if otvorit else 0.0)) > 0.1:
+		h.zv.hraj("otvor", -10.0, 1.25 if otvorit else 1.05)
 	var tw := create_tween()
 	tw.tween_property(d, "rotation:y", -1.9 if otvorit else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
