@@ -22,6 +22,7 @@ uniform float skvrny = 0.0;      // mapy od vody na strope
 uniform float vlhkost = 0.0;     // vlhké spodky stien (pivnica)
 uniform float prekryv = 0.5;
 uniform vec2 mierka_uv = vec2(1.0);
+uniform float lesk = 1.0;    // násobí drsnosť (olejový náter < 1)
 // obklad (druh 4): glazované dlaždice so škárami a farebným pásom
 uniform vec4 obklad_farba : source_color = vec4(0.93, 0.93, 0.9, 1.0);
 uniform vec4 pas_farba : source_color = vec4(0.22, 0.42, 0.5, 1.0);
@@ -181,6 +182,7 @@ void fragment() {
 		drs = clamp(drs + 0.1, 0.0, 1.0);
 	}
 
+	drs *= lesk;
 	ALBEDO = alb * mix(1.0, ao, 0.75);
 	NORMAL_MAP = nor;
 	ROUGHNESS = drs;
