@@ -277,6 +277,9 @@ func _svetla() -> void:
 
 
 func _process(dt: float) -> void:
+	var dg := get_node_or_null("Disko")
+	if dg:
+		dg.rotation.y += dt * 0.35
 	if _zn_mat:
 		_zn_mat.albedo_color.a = 0.45 + 0.35 * sin(Time.get_ticks_msec() * 0.004)
 	# búrka: občas blesk za oknom
