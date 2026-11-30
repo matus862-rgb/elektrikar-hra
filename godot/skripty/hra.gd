@@ -525,6 +525,8 @@ func prepni_istic(id: String) -> void:
 
 func zasah() -> void:
 	zv.hraj("zasah", -2.0)
+	ui.zasah_efekt()
+	_tras_kamerou(0.45, 0.035)
 	stat["zasahy"] += 1
 	zivoty -= 1
 	ui.obnov_zivoty()
@@ -537,6 +539,21 @@ func zasah() -> void:
 		return
 	ui.oznam("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou.", 4.5)
 	ui.blesk(Color(1, 1, 1, 0.8))
+
+
+## Krátke trasenie pohľadu (zásah prúdom).
+func _tras_kamerou(cas: float, sila: float) -> void:
+	if not hrac or not hrac.kamera:
+		return
+	var kam: Camera3D = hrac.kamera
+	var tw := create_tween()
+	var n := int(cas / 0.03)
+	for i in n:
+		var s := sila * (1.0 - float(i) / n)
+		tw.tween_property(kam, "h_offset", randf_range(-s, s), 0.03)
+		tw.parallel().tween_property(kam, "v_offset", randf_range(-s, s), 0.03)
+	tw.tween_property(kam, "h_offset", 0.0, 0.05)
+	tw.parallel().tween_property(kam, "v_offset", 0.0, 0.05)
 
 
 func vypadok(c: Dictionary, er: Array) -> void:
@@ -1056,6 +1073,9 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("snimka"):
 		for i in 40:
+			await get_tree().process_frame
+		if argy.has("zasah"):
+			ui.zasah_efekt()
 			await get_tree().process_frame
 		if argy.has("blesk"):
 			miestnost.zablesk(true)
