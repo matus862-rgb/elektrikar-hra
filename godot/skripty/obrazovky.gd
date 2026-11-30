@@ -51,6 +51,8 @@ func otvorena() -> bool:
 
 func zavri() -> void:
 	h.uloz()
+	if h.miestnost and (druh == "panel" or zariadenie == "panel"):
+		h.miestnost.dvierka_rozvadzaca(false)
 	visible = false
 	druh = ""
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -65,10 +67,14 @@ func _otvor(d: String) -> void:
 
 
 func otvor_panel() -> void:
+	if h.miestnost:
+		h.miestnost.dvierka_rozvadzaca(true)
 	_otvor("panel")
 
 
 func otvor_zapojenie(id: String) -> void:
+	if id == "panel" and h.miestnost:
+		h.miestnost.dvierka_rozvadzaca(true)
 	zariadenie = id
 	vybrana_zila = null
 	_otvor("zapojenie")
