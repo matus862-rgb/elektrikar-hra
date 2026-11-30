@@ -659,6 +659,7 @@ func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String) -> void:
 	kable[kluc] = body
 	var t := K.trubica(body, Z_farba(IT[druh].get("col", 0xd9d8d0)))
 	miestnost.add_child(t)
+	t.add_child(K.prichytky(body))
 	uloz()
 
 

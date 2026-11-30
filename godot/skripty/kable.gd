@@ -155,3 +155,59 @@ static func trubica(pts: PackedVector3Array, farba: Color, r := 0.0085) -> MeshI
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	return mi
+
+
+## Príchytky kábla po stene a strope (každých ~30 cm, nie v ohyboch).
+static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89)) -> Node3D:
+	var g := Node3D.new()
+	g.name = "Prichytky"
+	var TV = load("res://skripty/tvary.gd")
+	var mesh: ArrayMesh = TV.rb_mesh(0.018, 0.026, 0.012, 0.004)
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = farba
+	mt.roughness = 0.45
+	var klinec := CylinderMesh.new()
+	klinec.top_radius = 0.0025
+	klinec.bottom_radius = 0.0025
+	klinec.height = 0.002
+	klinec.radial_segments = 8
+	var km := StandardMaterial3D.new()
+	km.albedo_color = Color(0.55, 0.57, 0.6)
+	km.metallic = 0.8
+	km.roughness = 0.35
+	var roviny := [[0, -W, Vector3(1, 0, 0)], [0, W, Vector3(-1, 0, 0)], [2, -D, Vector3(0, 0, 1)], [2, 3.0, Vector3(0, 0, -1)], [1, H, Vector3(0, -1, 0)], [1, 0.0, Vector3(0, 1, 0)]]
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		var dl := a.distance_to(b)
+		if dl < 0.2:
+			continue
+		var t := (b - a) / dl
+		var s := 0.12
+		while s < dl - 0.1:
+			var p := a + t * s
+			s += 0.3
+			var n := Vector3.ZERO
+			for r in roviny:
+				if abs(p[r[0]] - r[1]) < 0.06:
+					n = r[2]
+					break
+			if n == Vector3.ZERO or abs(n.dot(t)) > 0.1:
+				continue
+			var x := t
+			var z := t.cross(n).normalized()
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.material_override = mt
+			# mostík cez kábel: dlhá strana naprieč káblom
+			mi.basis = Basis(x, -z, n)
+			mi.position = p + n * 0.004
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.add_child(mi)
+			var k := MeshInstance3D.new()
+			k.mesh = klinec
+			k.material_override = km
+			k.basis = Basis(x, n, z)
+			k.position = p + n * 0.0105
+			g.add_child(k)
+	return g
