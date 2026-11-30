@@ -21,6 +21,14 @@ func c(hex: int, drs := 0.6, kov := 0.0) -> StandardMaterial3D:
 	return m.mat(hex, drs, kov)
 
 
+## Plochý zaoblený kváder (zaoblené rohy pri pohľade zhora).
+func doska(g: Node3D, w: float, h: float, d: float, r: float, mt: Material, pos: Vector3) -> MeshInstance3D:
+	var TV = preload("res://skripty/tvary.gd")
+	var x: MeshInstance3D = TV.rb(g, w, d, h, r, mt, pos)
+	x.rotation.x = PI / 2
+	return x
+
+
 func postav(t: String, a: Array) -> bool:
 	var n := a.map(func(x): return float(x) if (x is float or x is int) else x)
 	match t:
@@ -654,30 +662,98 @@ func trough(x: float, z: float) -> void:
 # --- škôlka ------------------------------------------------------------------------
 
 func ktable(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z))
-	var farby := [Color(0.95, 0.76, 0.29), Color(0.37, 0.7, 0.65), Color(0.91, 0.44, 0.37)]
-	var t = m.mat(0xffffff, 0.5)
-	t.albedo_color = farby[int(abs(x * 10)) % 3]
-	m.kvader(1.1, 0.04, 0.7, t, Vector3(0, 0.52, 0), g)
-	for sx in [-0.48, 0.48]:
-		for sz in [-0.28, 0.28]:
-			m.valec(0.025, 0.5, f("oak_veneer_01", Vector2(0.2, 0.5)), Vector3(sx, 0.25, sz), g)
+	var farby := [0xf2c24a, 0x5fb3a6, 0xe8705f, 0x7a8fe0]
+	var fi := int(abs(x * 10)) % 3
+	var buk = f("oak_veneer_01", Vector2(0.2, 0.5), Color(1, 0.95, 0.85))
+	doska(g, 1.1, 0.035, 0.7, 0.1, TV.plast(0xf3efe6, 0.4, 0.4), Vector3(0, 0.5, 0))
+	doska(g, 1.08, 0.008, 0.68, 0.1, TV.plast(farby[fi], 0.4, 0.5), Vector3(0, 0.52, 0))
+	for sx in [-0.46, 0.46]:
+		for sz in [-0.26, 0.26]:
+			TV.cy(g, 0.025, 0.03, 0.5, buk, Vector3(sx, 0.25, sz), Vector3.ZERO, 12)
+	# detské stoličky okolo
+	var poz := [[-0.3, 0.55, 0.0], [0.3, 0.55, 0.0], [-0.3, -0.55, PI], [0.3, -0.55, PI]]
+	for k in poz.size():
+		var st = m.skupina(Vector3(poz[k][0], 0, poz[k][1]), poz[k][2], g)
+		var fs := TV.plast(farby[(fi + k + 1) % 4], 0.4, 0.4)
+		doska(st, 0.3, 0.025, 0.28, 0.05, fs, Vector3(0, 0.3, 0))
+		TV.rb(st, 0.3, 0.2, 0.025, 0.05, fs, Vector3(0, 0.46, 0.13))
+		for sx in [-0.12, 0.12]:
+			for sz in [-0.11, 0.11]:
+				TV.cy(st, 0.014, 0.016, 0.3, buk, Vector3(sx, 0.15, sz), Vector3.ZERO, 8)
+	# výkres a pastelky na stole
+	doska(g, 0.3, 0.002, 0.21, 0.004, TV.mat(0xfbfaf5, 0.8), Vector3(0.15, 0.526, 0.05))
+	for k in 5:
+		TV.cy(g, 0.005, 0.005, 0.12, TV.plast([0xe23a2a, 0x2f6fd0, 0x2a9b4a, 0xf1c24a, 0x8a4ab8][k], 0.4, 0.2), Vector3(-0.25 + k * 0.02, 0.531, -0.12), Vector3(PI / 2, 0, 0.3 + k * 0.1), 6)
 	m.pevny(g)
 
 
 func rug(x: float, z: float, w: float, d: float) -> void:
-	var mi = m.kvader(w, 0.008, d, f("carpet_016", Vector2(w / 1.5, d / 1.5), Color(0.85, 0.75, 0.95)), Vector3(x, 0.004, z))
+	var TV = preload("res://skripty/tvary.gd")
+	var g = m.skupina(Vector3(x, 0, z))
+	var mi = doska(g, w, 0.012, d, 0.12, f("carpet_016", Vector2(w / 1.5, d / 1.5), Color(0.85, 0.75, 0.95)), Vector3(0, 0.006, 0))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var o = doska(g, w + 0.08, 0.008, d + 0.08, 0.16, TV.mat(0x5fb3a6, 0.95), Vector3(0, 0.004, 0))
+	o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func toyshelf(x: float, z: float, r: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), r)
-	var w := f("oak_veneer_01", Vector2(1, 0.4), Color(0.95, 0.9, 0.8))
+	var w = f("oak_veneer_01", Vector2(1, 0.4), Color(0.95, 0.9, 0.8))
 	for yy in [0.02, 0.5, 0.98]:
-		m.kvader(1.4, 0.04, 0.4, w, Vector3(0, yy, 0), g)
+		TV.rb(g, 1.4, 0.04, 0.4, 0.015, w, Vector3(0, yy, 0))
 	for sx in [-0.68, 0.0, 0.68]:
-		m.kvader(0.04, 1.0, 0.4, w, Vector3(sx, 0.5, 0), g)
-	var farby := [0xe8705f, 0x5fb3a6, 0xf1c24a, 0x7a8fe0]
-	for i in 6:
-		m.kvader(0.16, 0.16, 0.16, m.mat(farby[i % 4], 0.5), Vector3(-0.5 + (i % 3) * 0.45, 0.12 + (i / 3) * 0.48, 0), g)
+		TV.rb(g, 0.04, 1.0, 0.4, 0.015, w, Vector3(sx, 0.5, 0))
+	TV.bx(g, Vector3(1.4, 1.0, 0.01), TV.mat(0xe9e4d8, 0.8), Vector3(0, 0.5, -0.195))
+	var farby := [0xe8705f, 0x5fb3a6, 0xf1c24a, 0x7a8fe0, 0x8ac06a]
+	var gula := func(rr: float, mt: Material, pos: Vector3):
+		var b := MeshInstance3D.new()
+		var bs := SphereMesh.new()
+		bs.radius = rr
+		bs.height = rr * 2
+		b.mesh = bs
+		b.material_override = mt
+		b.position = pos
+		g.add_child(b)
+	# kocky s písmenami
+	var pis := ["A", "B", "C"]
+	for i in 3:
+		var kk: MeshInstance3D = TV.rb(g, 0.11, 0.11, 0.11, 0.012, TV.plast(farby[i], 0.4, 0.3), Vector3(-0.56 + i * 0.12, 0.095, 0.05))
+		kk.rotation.y = 0.15 * i
+		TV.napis(kk, pis[i], 0.08, 0.08, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 0, 0.056), 40)
+	TV.rb(g, 0.11, 0.11, 0.11, 0.012, TV.plast(farby[3], 0.4, 0.3), Vector3(-0.5, 0.205, 0.04))
+	# lopta
+	gula.call(0.13, TV.plast(0xe23a2a, 0.35, 0.6), Vector3(-0.2, 0.17, 0.02))
+	# skladacie krúžky na tyčke
+	TV.cy(g, 0.07, 0.08, 0.02, TV.plast(0xf3efe6, 0.4, 0.3), Vector3(0.32, 0.05, 0), Vector3.ZERO, 20)
+	TV.cy(g, 0.012, 0.012, 0.22, TV.plast(0xf3efe6, 0.4, 0.3), Vector3(0.32, 0.15, 0), Vector3.ZERO, 8)
+	for k in 4:
+		var t := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.015
+		tm.outer_radius = 0.07 - k * 0.011
+		t.mesh = tm
+		t.material_override = TV.plast(farby[k], 0.35, 0.5)
+		t.position = Vector3(0.32, 0.075 + k * 0.042, 0)
+		t.scale = Vector3(1, 1.6, 1)
+		g.add_child(t)
+	# medvedík
+	var hneda := TV.mat(0xa8794a, 0.95)
+	for t2 in [[0.0, 0.62, 0.11], [0.0, 0.79, 0.08], [-0.06, 0.85, 0.03], [0.06, 0.85, 0.03], [-0.09, 0.6, 0.04], [0.09, 0.6, 0.04], [-0.05, 0.54, 0.045], [0.05, 0.54, 0.045]]:
+		gula.call(t2[2], hneda, Vector3(-0.35 + t2[0], t2[1], 0.02))
+	gula.call(0.03, TV.mat(0xd9b48a, 0.95), Vector3(-0.35, 0.775, 0.085))
+	gula.call(0.013, TV.mat(0x2a1d14, 0.4), Vector3(-0.35, 0.78, 0.112))
+	for ex in [-0.028, 0.028]:
+		gula.call(0.009, TV.mat(0x1a1410, 0.3), Vector3(-0.35 + ex, 0.81, 0.093))
+	# autíčko
+	TV.rb(g, 0.22, 0.07, 0.1, 0.03, TV.plast(0x2f6fd0, 0.3, 0.6), Vector3(0.3, 0.57, 0.04))
+	TV.rb(g, 0.12, 0.06, 0.09, 0.025, TV.plast(0xd8eef8, 0.2, 0.6), Vector3(0.28, 0.63, 0.04))
+	for sx in [-0.07, 0.07]:
+		for sz in [-0.05, 0.05]:
+			TV.cy(g, 0.025, 0.025, 0.02, TV.mat(0x1d1f22, 0.7), Vector3(0.3 + sx, 0.545, 0.04 + sz), Vector3(PI / 2, 0, 0), 14)
+	# knižky hore
+	for k in 5:
+		TV.rb(g, 0.03, 0.2 + (k % 2) * 0.03, 0.15, 0.004, TV.plast(farby[k], 0.6, 0.1), Vector3(0.45 + k * 0.035, 1.1 + (k % 2) * 0.015, 0))
 	m.pevny(g)
