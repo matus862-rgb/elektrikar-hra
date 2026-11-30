@@ -613,6 +613,11 @@ func _aktualizuj_svetla() -> void:
 				kopia.emission = Color(1, 0.86, 0.62)
 				kopia.emission_energy_multiplier = 3.0
 				z.material_override = kopia
+	var nieco := false
+	for x in svietidla():
+		if svorky.has(x) and svieti_svetlo(x):
+			nieco = true
+	_disko_svetla(nieco)
 
 
 ## V sále sa po rozsvietení roztočí aj zrkadlová guľa a po stenách behajú svetielka.
@@ -662,11 +667,6 @@ func prepni_vypinac(id: String) -> void:
 		for r in d.find_children("Kolieska", "MeshInstance3D", true, false):
 			r.rotation.x = -0.12 if vyp[id] else 0.12
 	_aktualizuj_svetla()
-	var nieco := false
-	for x in svietidla():
-		if svorky.has(x) and svieti_svetlo(x):
-			nieco = true
-	_disko_svetla(nieco)
 	_skontroluj_koniec()
 
 
