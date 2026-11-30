@@ -89,7 +89,14 @@ func counter(x0: float, x1: float) -> void:
 	m.kvader(dl + 0.02, 0.04, 0.62, f("granite_002a", Vector2(dl, 0.6)), Vector3(0, 0.88, 0.01), g)
 	TV.rb(g, dl + 0.02, 0.04, 0.02, 0.008, f("granite_002a", Vector2(dl, 0.1)), Vector3(0, 0.88, 0.32))
 	# obklad nad doskou
-	m.kvader(dl, 0.3, 0.003, f("large_floor_tiles_02", Vector2(dl / 0.3, 1), Color(0.95, 0.96, 0.97)), Vector3(0, 1.05, -0.2985), g)
+	var Zd = preload("res://skripty/zdroje.gd")
+	var ob := {"dlazdica": 0.1, "pas_od": 9.0, "spina": 0.0, "kut": 0.0, "obklad_farba": Color(0.93, 0.91, 0.86)}
+	match m.kap.get("short", ""):
+		"Kuchyňa pre novomanželov":
+			ob = {"dlazdica": 0.2, "mierka_uv": Vector2(1, 2), "vazba": 0.5, "pas_od": 9.0, "spina": 0.0, "kut": 0.0, "obklad_farba": Color(0.97, 0.97, 0.96)}
+		"Nová škôlka":
+			ob = {"dlazdica": 0.15, "pas_od": 9.0, "spina": 0.0, "kut": 0.0, "pestre": 1.0, "obklad_farba": Color(0.97, 0.97, 0.95)}
+	m.kvader(dl, 0.3, 0.004, Zd.povrch_izby("plaster", 4, Color.WHITE, ob), Vector3(0, 1.05, -0.298), g)
 	# dvierka a zásuvky po 60 cm
 	var n := maxi(1, int(round(dl / 0.6)))
 	var sir := dl / n

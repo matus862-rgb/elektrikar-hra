@@ -167,6 +167,8 @@ func _povrchy() -> void:
 	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ns := izba.duplicate()
 	ns["spina"] = op[0]
+	if op[0] <= 0.15:
+		ns["premena"] = 0.07
 	ns["vlhkost"] = op[2]
 	if stena in ["stone", "brick", "planks"]:
 		ns["kut"] = 0.55
@@ -207,6 +209,8 @@ func _povrchy() -> void:
 	plocha(2 * W, 6, Z.povrch_izby(strop, 2, cs if strop == "plaster" else cs.lerp(Color.WHITE, 0.4), nc), Vector3(0, H, 0), 0, PI / 2)
 	if (stena == "plaster" or stena == "wtile") and strop == "plaster":
 		_rimsa(cs.lerp(cw, 0.25).lerp(Color.WHITE, 0.15))
+		if kap.get("short", "") in ["Tma u pani Hrušovej", "Katarínska zábava", "Bojler na fare"]:
+			_rozety(cs.lerp(Color(0.86, 0.84, 0.8), 0.5))
 	if not stena in ["planks", "stone"]:
 		var lis := foto("oak_veneer_01", Vector2(4, 0.1), Color(0.75, 0.62, 0.5))
 		if stena == "wtile":
@@ -215,6 +219,23 @@ func _povrchy() -> void:
 		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
 		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
+
+
+## Štukové rozety na strope okolo svietidiel (staré domy).
+func _rozety(farba: Color) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	# stredový gombík, venček lístkov (zvlnenie), žliabky a vyvýšené prúžky smerom k okraju
+	var prof := [[0.0, -0.06], [0.025, -0.058], [0.04, -0.045], [0.05, -0.05], [0.062, -0.03],
+		[0.07, -0.036], [0.085, -0.044], [0.1, -0.04], [0.112, -0.022], [0.125, -0.02],
+		[0.135, -0.032], [0.15, -0.034], [0.162, -0.018], [0.172, -0.012], [0.182, -0.022],
+		[0.195, -0.022], [0.205, -0.01], [0.222, -0.008], [0.232, -0.014], [0.24, -0.004], [0.246, 0.0]]
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = farba
+	mt.roughness = 0.85
+	for mo in kap.get("mounts", []):
+		if mo.get("wall", "") == "ceil":
+			var p := wpos(mo)
+			TV.lathe(self, prof, mt, Vector3(p.x, H - 0.001, p.z), Vector3.ZERO, 48)
 
 
 ## Štuková rímsa pod stropom – profil (vzdialenosť od steny, výška pod stropom) vytiahnutý pozdĺž stien.

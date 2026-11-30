@@ -28,6 +28,8 @@ uniform vec4 pas_farba : source_color = vec4(0.22, 0.42, 0.5, 1.0);
 uniform vec4 sparovka : source_color = vec4(0.62, 0.6, 0.56, 1.0);
 uniform float pas_od = 1.4;
 uniform float pas_do = 1.6;
+uniform float vazba = 0.0;   // posun každého druhého radu (0.5 = metro obklad)
+uniform float pestre = 0.0;  // pestrofarebné dlaždice (škôlka)
 uniform float spary = 0.0;       // rezané škáry v betóne (každé 2 m)     // miešanie druhej vzorky proti opakovaniu
 
 varying vec3 wp;
@@ -97,14 +99,18 @@ void fragment() {
 	float drs = arm.g;
 
 	if (druh == 4) {
-		vec2 c = floor(uv);
-		vec2 f = fract(uv);
+		float rad = floor(uv.y);
+		vec2 uvd = vec2(uv.x + vazba * mod(rad, 2.0), uv.y);
+		vec2 c = floor(uvd);
+		vec2 f = fract(uvd);
 		float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
 		float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
 		float g = 0.022;
 		float sp = 1.0 - smoothstep(g * 0.6, g, e);
 		bool pas = wp.y > pas_od && wp.y < pas_do;
 		vec3 dl = pas ? pas_farba.rgb : obklad_farba.rgb;
+		vec3 pf = 0.62 + 0.3 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
+		dl = mix(dl, pf, pestre * step(0.45, fract(h * 7.31)));
 		dl *= 0.95 + 0.07 * h;
 		// zaoblené hrany dlaždíc
 		float sir = 0.08;
