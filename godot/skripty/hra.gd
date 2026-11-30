@@ -292,7 +292,34 @@ func _process(_dt: float) -> void:
 		if bod != null and od.distance_to(bod) < naj:
 			naj = od.distance_to(bod)
 			ciel = c
+	_zvyrazni(ciel["uzol"] if ciel != null and ciel["druh"] == "predmet" else null)
 	ui.vyzva(_text_vyzvy())
+
+
+var _zvyr_uzol = null
+var _zvyr_mat: ShaderMaterial
+
+
+## Mierený predmet dostane jemný pulzujúci žltý okraj, aby bol v tme lepšie vidieť.
+func _zvyrazni(u) -> void:
+	if u == _zvyr_uzol:
+		return
+	if _zvyr_uzol != null and is_instance_valid(_zvyr_uzol):
+		for mi in _zvyr_uzol.find_children("*", "GeometryInstance3D", true, false):
+			mi.material_overlay = null
+		if _zvyr_uzol is GeometryInstance3D:
+			_zvyr_uzol.material_overlay = null
+	_zvyr_uzol = u
+	if u == null:
+		return
+	if _zvyr_mat == null:
+		_zvyr_mat = ShaderMaterial.new()
+		_zvyr_mat.shader = preload("res://shadery/zvyraznenie.gdshader")
+	for mi in u.find_children("*", "GeometryInstance3D", true, false):
+		if not mi is Label3D:
+			mi.material_overlay = _zvyr_mat
+	if u is GeometryInstance3D:
+		u.material_overlay = _zvyr_mat
 
 
 func _text_vyzvy() -> String:
