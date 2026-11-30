@@ -124,9 +124,15 @@ func _ready() -> void:
 			ui.ukaz_uvod()
 		if argy.has("uvod"):
 			ui.ukaz_uvod()
-			await get_tree().create_timer(1.0).timeout
+			await get_tree().create_timer(2.2).timeout
 			get_viewport().get_texture().get_image().save_png(argy["uvod"])
 			get_tree().quit()
+		if argy.has("obrazovka_menu"):
+			match argy["obrazovka_menu"]:
+				"kapitoly": ui.ukaz_kapitoly(kapitoly)
+				"pomoc": ui.ukaz_pomoc(func(): pass)
+				"hrdina": ui.ukaz_hrdinu(kapitoly)
+				"online": ui.ukaz_online(kapitoly)
 		if argy.has("menu"):
 			for i in 20:
 				await get_tree().process_frame
