@@ -181,6 +181,24 @@ func _povrchy() -> void:
 	plocha(6, H, ms, Vector3(-W, H / 2, 0), PI / 2)
 	plocha(6, H, ms, Vector3(W, H / 2, 0), -PI / 2)
 	plocha(2 * W, H, ms, Vector3(0, H / 2, 3), PI)
+	if kap.get("short", "") == "Chodba v škole":
+		# školská chodba: spodok steny natretý olejovou farbou, navrchu tmavá linka
+		var vn := 1.45
+		var nn := ns.duplicate()
+		nn["lesk"] = 0.3
+		nn["premena"] = 0.1
+		var mn := Z.povrch_izby("plaster", 1, Color(0.36, 0.55, 0.5), nn)
+		var o2 := 0.003
+		plocha(2 * W, vn, mn, Vector3(0, vn / 2, -D + o2))
+		plocha(6, vn, mn, Vector3(-W + o2, vn / 2, 0), PI / 2)
+		plocha(6, vn, mn, Vector3(W - o2, vn / 2, 0), -PI / 2)
+		plocha(2 * W, vn, mn, Vector3(0, vn / 2, 3 - o2), PI)
+		var ln := mat(0x1f3a36, 0.4)
+		var o3 := 0.0035
+		plocha(2 * W, 0.02, ln, Vector3(0, vn, -D + o3))
+		plocha(6, 0.02, ln, Vector3(-W + o3, vn, 0), PI / 2)
+		plocha(6, 0.02, ln, Vector3(W - o3, vn, 0), -PI / 2)
+		plocha(2 * W, 0.02, ln, Vector3(0, vn, 3 - o3), PI)
 	if obklad:
 		# kúpeľňa: obklad do výšky 1,6 m, nad ním omietka, na hrane lišta
 		var vo := 1.6
