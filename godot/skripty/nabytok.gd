@@ -927,3 +927,167 @@ func toyshelf(x: float, z: float, r: float) -> void:
 	for k in 5:
 		TV.rb(g, 0.03, 0.2 + (k % 2) * 0.03, 0.15, 0.004, TV.plast(farby[k], 0.6, 0.1), Vector3(0.45 + k * 0.035, 1.1 + (k % 2) * 0.015, 0))
 	m.pevny(g)
+
+
+
+# --- výzdoba prednej steny (nebola v pôvodnej hre, oživuje prázdnu stenu) --------------
+
+func _na_prednu(x: float, y: float) -> Node3D:
+	return m.skupina(Vector3(x, y, 3.0 - 0.005), PI)
+
+
+func _obrazok_krajina(sirka: int, vyska: int, seed_: int) -> ImageTexture:
+	var img := Image.create(sirka, vyska, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var f1 := rng.randf_range(2.0, 4.0)
+	var f2 := rng.randf_range(5.0, 9.0)
+	for x in sirka:
+		var u := float(x) / sirka
+		var h1 := 0.55 + 0.12 * sin(u * f1 + 1.0) + 0.05 * sin(u * 11.0)
+		var h2 := 0.72 + 0.07 * sin(u * f2 + 2.0)
+		for y in vyska:
+			var v := float(y) / vyska
+			var c := Color(0.55, 0.7, 0.88).lerp(Color(0.95, 0.85, 0.7), v * 0.9)
+			if Vector2(u - 0.72, (v - 0.28) * vyska / sirka).length() < 0.07:
+				c = Color(1.0, 0.92, 0.65)
+			if v > h1:
+				c = Color(0.33, 0.45, 0.32).lerp(Color(0.25, 0.35, 0.25), (v - h1) * 2)
+			if v > h2:
+				c = Color(0.45, 0.58, 0.3).lerp(Color(0.38, 0.5, 0.26), (v - h2) * 3)
+			# ťahy štetca
+			c = c.darkened(rng.randf() * 0.06)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+func _obraz(x: float, y: float, w: float, h: float, seed_: int) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var g := _na_prednu(x, y)
+	TV.rb(g, w + 0.1, h + 0.1, 0.03, 0.01, f("oak_veneer_01", Vector2(0.5, 0.5), Color(0.6, 0.42, 0.25)), Vector3(0, 0, 0.015))
+	var pl := StandardMaterial3D.new()
+	pl.albedo_texture = _obrazok_krajina(160, int(160 * h / w), seed_)
+	pl.roughness = 0.7
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	TV.mi(g, q, pl, Vector3(0, 0, 0.0315))
+
+
+func _hodiny(x: float, y: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var g := _na_prednu(x, y)
+	TV.cy(g, 0.17, 0.17, 0.04, TV.plast(0x2a2c30, 0.4, 0.4), Vector3(0, 0, 0.02), Vector3(PI / 2, 0, 0), 40)
+	TV.cy(g, 0.155, 0.155, 0.006, TV.mat(0xf4f1e8, 0.6), Vector3(0, 0, 0.042), Vector3(PI / 2, 0, 0), 40)
+	for i in 12:
+		var u := i * TAU / 12
+		var d := 0.025 if i % 3 == 0 else 0.012
+		var t := TV.bx(g, Vector3(0.006, d, 0.002), TV.mat(0x1d1f22, 0.5), Vector3(sin(u) * 0.13, cos(u) * 0.13, 0.046))
+		t.rotation.z = -u
+	# 23:47 – noc pred búrkou
+	var hod := TV.bx(g, Vector3(0.01, 0.075, 0.003), TV.mat(0x1d1f22, 0.5), Vector3.ZERO)
+	var uh := TAU * (11.0 + 47.0 / 60.0) / 12.0
+	hod.position = Vector3(sin(uh) * 0.035, cos(uh) * 0.035, 0.048)
+	hod.rotation.z = -uh
+	var mn := TV.bx(g, Vector3(0.007, 0.11, 0.003), TV.mat(0x1d1f22, 0.5), Vector3.ZERO)
+	var um := TAU * 47.0 / 60.0
+	mn.position = Vector3(sin(um) * 0.055, cos(um) * 0.055, 0.05)
+	mn.rotation.z = -um
+	TV.cy(g, 0.008, 0.008, 0.008, TV.kov(0xc9a64a, 0.3), Vector3(0, 0, 0.052), Vector3(PI / 2, 0, 0), 12)
+
+
+func _hasiaci_pristroj(x: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var g := _na_prednu(x, 0.0)
+	TV.rb(g, 0.12, 0.08, 0.02, 0.01, TV.kov(0x5a5f66, 0.4), Vector3(0, 0.95, 0.01))
+	TV.lathe(g, [[0.0, 0.0], [0.075, 0.0], [0.08, 0.02], [0.08, 0.5], [0.06, 0.56], [0.025, 0.58], [0.0, 0.58]], TV.plast(0xc8282a, 0.3, 0.6), Vector3(0, 0.45, 0.1), Vector3.ZERO, 28)
+	TV.cy(g, 0.022, 0.022, 0.06, TV.mat(0x1d1f22, 0.5), Vector3(0, 1.06, 0.1), Vector3.ZERO, 12)
+	TV.rb(g, 0.12, 0.02, 0.03, 0.006, TV.mat(0x1d1f22, 0.5), Vector3(0.03, 1.1, 0.1))
+	TV.cy(g, 0.012, 0.012, 0.35, TV.mat(0x1d1f22, 0.6), Vector3(0.07, 0.9, 0.12), Vector3(0, 0, 0.12), 8)
+	TV.rb(g, 0.11, 0.16, 0.002, 0.006, TV.mat(0xf4f1e8, 0.6), Vector3(0, 0.72, 0.181)).rotation.x = 0
+	TV.napis(g, "PRÁŠKOVÝ\n6 kg", 0.1, 0.022, Color(0, 0, 0, 0), Color(0.15, 0.15, 0.15), Vector3(0, 0.72, 0.183), 28)
+	# značka nad prístrojom
+	TV.rb(g, 0.22, 0.22, 0.004, 0.01, TV.mat(0xc8282a, 0.5), Vector3(0, 1.4, 0.004))
+	TV.napis(g, "HASIACI\nPRÍSTROJ", 0.2, 0.03, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 1.4, 0.007), 30)
+
+
+func _plagat_pozor(x: float, y: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var g := _na_prednu(x, y)
+	TV.rb(g, 0.42, 0.56, 0.004, 0.005, TV.mat(0xf1d220, 0.6), Vector3(0, 0, 0.003))
+	TV.rb(g, 0.38, 0.52, 0.002, 0.004, TV.mat(0xf4f1e8, 0.7), Vector3(0, 0, 0.006))
+	var tr := MeshInstance3D.new()
+	var pm := PrismMesh.new()
+	pm.size = Vector3(0.26, 0.22, 0.003)
+	tr.mesh = pm
+	tr.material_override = TV.mat(0xf1d220, 0.5)
+	tr.position = Vector3(0, 0.1, 0.009)
+	g.add_child(tr)
+	TV.napis(g, "!", 0.1, 0.12, Color(0, 0, 0, 0), Color(0.1, 0.1, 0.1), Vector3(0, 0.08, 0.012), 60)
+	TV.napis(g, "POZOR!\nELEKTRICKÉ\nZARIADENIE", 0.3, 0.045, Color(0, 0, 0, 0), Color(0.1, 0.1, 0.1), Vector3(0, -0.13, 0.009), 30)
+
+
+func _detske_kresby(x0: float, y: float, n: int) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var farby := [0xe23a2a, 0x2f6fd0, 0x2a9b4a, 0xf1c24a, 0x8a4ab8, 0xe8705f]
+	for i in n:
+		var g := _na_prednu(x0 + i * 0.42, y + rng.randf_range(-0.06, 0.06))
+		g.rotation.z = rng.randf_range(-0.08, 0.08)
+		TV.bx(g, Vector3(0.32, 0.23, 0.002), TV.mat(0xfbfaf5, 0.8), Vector3(0, 0, 0.002))
+		# slnko, domček alebo kvet zo základných tvarov
+		TV.cy(g, 0.03, 0.03, 0.001, TV.mat(0xf1c24a, 0.7), Vector3(0.1, 0.06, 0.004), Vector3(PI / 2, 0, 0), 16)
+		TV.bx(g, Vector3(0.12, 0.08, 0.001), TV.mat(farby[i % 6], 0.7), Vector3(-0.05, -0.05, 0.004))
+		var st := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.15, 0.06, 0.001)
+		st.mesh = pm
+		st.material_override = TV.mat(farby[(i + 2) % 6], 0.7)
+		st.position = Vector3(-0.05, 0.02, 0.004)
+		g.add_child(st)
+		TV.bx(g, Vector3(0.32, 0.015, 0.001), TV.mat(0x2a9b4a, 0.7), Vector3(0, -0.1, 0.004))
+		# pripináčik
+		TV.cy(g, 0.008, 0.008, 0.006, TV.plast(farby[(i + 4) % 6], 0.3, 0.5), Vector3(0, 0.1, 0.006), Vector3(PI / 2, 0, 0), 10)
+
+
+func _podkova_a_vidly(x: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var g := _na_prednu(x, 1.9)
+	var t := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.055
+	tm.outer_radius = 0.075
+	t.mesh = tm
+	t.material_override = TV.kov(0x5a5048, 0.6)
+	t.rotation = Vector3(PI / 2, 0, 0)
+	t.position = Vector3(0, 0, 0.012)
+	g.add_child(t)
+	TV.bx(g, Vector3(0.05, 0.05, 0.03), TV.mat(0x4a4038, 0.9), Vector3(0, -0.075, 0.012))
+	# vidly opreté o stenu
+	var v := _na_prednu(x + 0.6, 0.0)
+	var drevo = f("oak_veneer_01", Vector2(0.2, 1), Color(0.7, 0.55, 0.4))
+	var ra := TV.cy(v, 0.017, 0.017, 1.4, drevo, Vector3(0, 0.7, 0.12), Vector3(-0.08, 0, 0), 10)
+	ra.position = Vector3(0, 0.7, 0.12)
+	for k in 3:
+		TV.cy(v, 0.006, 0.004, 0.32, TV.kov(0x6a6e72, 0.5), Vector3(-0.04 + k * 0.04, 1.52, 0.06), Vector3(-0.08, 0, 0), 6)
+	TV.rb(v, 0.11, 0.03, 0.02, 0.008, TV.kov(0x6a6e72, 0.5), Vector3(0, 1.38, 0.07))
+
+
+func vyzdoba() -> void:
+	var typy: Array = m.kap.get("furn", []).map(func(f): return f[0])
+	var env: String = m.kap.get("env", "")
+	if env in ["garden", "cellar", "bath", "hall"]:
+		return
+	if "helmets" in typy:
+		_hasiaci_pristroj(-1.2)
+		_plagat_pozor(1.0, 1.6)
+	elif "workbench" in typy:
+		_plagat_pozor(-1.0, 1.6)
+		_hasiaci_pristroj(1.4)
+	elif "hay" in typy:
+		_podkova_a_vidly(-0.8)
+	elif "ktable" in typy or "lockers" in typy:
+		_detske_kresby(-1.6, 1.45, 5)
+	else:
+		_obraz(-1.0, 1.6, 0.7, 0.5, int(abs(m.kap.get("panel", {}).get("a", 0.0) * 100)) + typy.size())
+		_hodiny(1.3, 2.05)

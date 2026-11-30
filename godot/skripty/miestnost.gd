@@ -21,6 +21,7 @@ func postav(k: Dictionary) -> void:
 	_svetla()
 	for f in kap.get("furn", []):
 		_nabytok(f)
+	preload("res://skripty/nabytok.gd").new(self).vyzdoba()
 	_rozvadzac(kap["panel"])
 	for m in kap.get("mounts", []):
 		_znacka(m)
