@@ -396,10 +396,55 @@ func workbench(x: float, z: float) -> void:
 
 
 func pegboard(a: float, y: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.na_stenu("back", a, y)
 	m.kvader(1.0, 0.7, 0.015, f("chipboard_004", Vector2(1, 0.7), Color(0.94, 0.9, 0.85)), Vector3(0, 0, 0.008), g)
-	for i in 5:
-		m.kvader(0.03, 0.18, 0.02, f("metal_009", Vector2(0.1, 0.2), Color(0.7, 0.72, 0.75), true), Vector3(-0.4 + i * 0.2, -0.05, 0.03), g)
+	# dierky perforovanej dosky
+	var di := TV.mat(0x2a221a, 0.9)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.006
+	dm.bottom_radius = 0.006
+	dm.height = 0.002
+	dm.radial_segments = 8
+	mm.mesh = dm
+	mm.instance_count = 19 * 13
+	var i := 0
+	for ix in 19:
+		for iy in 13:
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-0.45 + ix * 0.05, -0.3 + iy * 0.05, 0.016)))
+			i += 1
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = di
+	g.add_child(mmi)
+	var kov := TV.kov(0xb9bec4, 0.3)
+	var hak := func(x: float, yy: float):
+		TV.cy(g, 0.004, 0.004, 0.05, kov, Vector3(x, yy, 0.04), Vector3(PI / 2, 0, 0), 8)
+	# kladivo
+	hak.call(-0.35, 0.2)
+	TV.rb(g, 0.035, 0.3, 0.025, 0.008, TV.mat(0x9a6b3e, 0.6), Vector3(-0.35, 0.03, 0.06))
+	TV.rb(g, 0.13, 0.04, 0.035, 0.006, TV.kov(0x5a5f66, 0.35), Vector3(-0.35, 0.2, 0.06))
+	# kliešte
+	hak.call(-0.15, 0.2)
+	for s0 in [-1, 1]:
+		var r := TV.rb(g, 0.02, 0.2, 0.012, 0.006, TV.plast(0xc8302a, 0.4, 0.2), Vector3(-0.15 + s0 * 0.025, 0.02, 0.055))
+		r.rotation.z = s0 * 0.12
+	TV.rb(g, 0.04, 0.07, 0.014, 0.008, kov, Vector3(-0.15, 0.17, 0.055))
+	# skrutkovače
+	for k in 3:
+		var x := 0.05 + k * 0.07
+		hak.call(x, 0.2)
+		TV.cy(g, 0.016, 0.018, 0.1, TV.plast([0xf1d220, 0x2f6fd0, 0xc8302a][k], 0.4, 0.2), Vector3(x, 0.12, 0.06), Vector3.ZERO, 12)
+		TV.cy(g, 0.004, 0.004, 0.12, kov, Vector3(x, 0.01, 0.06), Vector3.ZERO, 8)
+	# kľúče
+	for k in 4:
+		var x := 0.33 + k * 0.035
+		TV.rb(g, 0.014, 0.14 + k * 0.02, 0.005, 0.004, kov, Vector3(x, 0.12 - k * 0.01, 0.05))
+	# zvitok izolačky
+	TV.cy(g, 0.04, 0.04, 0.02, TV.plast(0x1d1f22, 0.4, 0.3), Vector3(0.38, -0.2, 0.05), Vector3(PI / 2, 0, 0), 20)
+	TV.cy(g, 0.04, 0.04, 0.02, TV.plast(0x2f6fd0, 0.4, 0.3), Vector3(0.28, -0.2, 0.05), Vector3(PI / 2, 0, 0), 20)
 
 
 func tires(x: float, z: float) -> void:
@@ -421,15 +466,35 @@ func tires(x: float, z: float) -> void:
 # --- škola ------------------------------------------------------------------------
 
 func lockers(x0: float, x1: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var n := int(round((x1 - x0) / 0.4))
+	var chrom := TV.kov(0xd8dde2, 0.2)
+	var tmava := TV.mat(0x1d2024, 0.6)
 	for k in n:
 		var x := x0 + 0.2 + k * 0.4
 		var farba := Color(0.25, 0.44, 0.62) if k % 2 == 0 else Color(0.31, 0.5, 0.69)
+		var lak := StandardMaterial3D.new()
+		lak.albedo_color = farba
+		lak.metallic = 0.35
+		lak.roughness = 0.38
+		lak.clearcoat_enabled = true
+		lak.clearcoat = 0.3
 		var g = m.skupina(Vector3(x, 0, -D + 0.23))
-		m.kvader(0.38, 1.8, 0.45, f("metal_009", Vector2(0.5, 2), farba), Vector3(0, 0.9, 0), g)
-		for yy in [1.55, 1.6, 1.65]:
-			m.kvader(0.2, 0.012, 0.004, c(0x26292d), Vector3(0, yy, 0.227), g)
-		m.kvader(0.02, 0.12, 0.02, f("metal_009", Vector2(0.1, 0.1), Color(0.9, 0.92, 0.95), true), Vector3(0.14, 1.0, 0.23), g)
+		# korpus na sokli a dvierka s mierne zaoblenými hranami
+		TV.rb(g, 0.38, 1.72, 0.45, 0.01, lak, Vector3(0, 0.94, 0))
+		TV.bx(g, Vector3(0.36, 0.08, 0.42), tmava, Vector3(0, 0.04, -0.01))
+		TV.rb(g, 0.34, 1.62, 0.02, 0.012, lak, Vector3(0, 0.95, 0.232))
+		# vetracie štrbiny hore a dole
+		for yy in [1.5, 1.54, 1.58, 1.62, 0.3, 0.34, 0.38]:
+			TV.rb(g, 0.2, 0.014, 0.006, 0.004, tmava, Vector3(0, yy, 0.244))
+		# menovka, rukoväť a zámok
+		TV.rb(g, 0.12, 0.05, 0.004, 0.004, TV.mat(0xeceae3, 0.6), Vector3(0, 1.35, 0.244))
+		TV.rb(g, 0.03, 0.13, 0.03, 0.01, chrom, Vector3(0.12, 1.0, 0.255))
+		TV.cy(g, 0.012, 0.012, 0.012, chrom, Vector3(0.12, 0.9, 0.247), Vector3(PI / 2, 0, 0), 14)
+		TV.bx(g, Vector3(0.003, 0.012, 0.004), tmava, Vector3(0.12, 0.9, 0.254))
+		# pánty
+		for yy in [0.4, 1.5]:
+			TV.cy(g, 0.008, 0.008, 0.07, chrom, Vector3(-0.17, yy, 0.24))
 		m.pevny(g)
 
 
