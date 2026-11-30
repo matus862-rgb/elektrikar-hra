@@ -1083,9 +1083,87 @@ func _podkova_a_vidly(x: float) -> void:
 	TV.rb(v, 0.11, 0.03, 0.02, 0.008, TV.kov(0x6a6e72, 0.5), Vector3(0, 1.38, 0.07))
 
 
+static var _pavucina_tex: ImageTexture
+
+
+static func pavucina_textura() -> ImageTexture:
+	if _pavucina_tex:
+		return _pavucina_tex
+	var n := 192
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1, 1, 1, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var stred := Vector2(n / 2.0, 0)
+	var luce: Array = []
+	for i in 11:
+		luce.append(deg_to_rad(8 + i * 16.4 + rng.randf_range(-4, 4)))
+	var ciara := func(a: Vector2, b: Vector2, alfa: float):
+		var k := int(a.distance_to(b)) + 1
+		for j in k:
+			var p := a.lerp(b, float(j) / k)
+			for ox in 2:
+				for oy in 2:
+					var x := int(p.x) + ox
+					var y := int(p.y) + oy
+					if x >= 0 and y >= 0 and x < n and y < n:
+						var c := img.get_pixel(x, y)
+						img.set_pixel(x, y, Color(1, 1, 1, max(c.a, alfa)))
+	for u in luce:
+		ciara.call(stred, stred + Vector2(cos(u), sin(u)) * n * 1.2, 0.75)
+	var r := 8.0
+	while r < n * 0.95:
+		for i in range(luce.size() - 1):
+			var a: float = luce[i]
+			var b: float = luce[i + 1]
+			var pa: Vector2 = stred + Vector2(cos(a), sin(a)) * r
+			var pb: Vector2 = stred + Vector2(cos(b), sin(b)) * (r + rng.randf_range(-3, 4))
+			var sr := (pa + pb) / 2.0 * 0.96
+			ciara.call(pa, sr, 0.55)
+			ciara.call(sr, pb, 0.55)
+		r += rng.randf_range(9, 15)
+	img.generate_mipmaps()
+	_pavucina_tex = ImageTexture.create_from_image(img)
+	return _pavucina_tex
+
+
+## Pavučiny v horných rohoch (pivnica, maštaľ, dielňa, zbrojnica).
+func pavuciny() -> void:
+	var mt := StandardMaterial3D.new()
+	mt.albedo_texture = pavucina_textura()
+	mt.albedo_color = Color(0.78, 0.78, 0.75, 0.42)
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.roughness = 1.0
+	mt.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for roh in [[-W, -D, 1, 1], [W, -D, -1, 1], [-W, 3.0, 1, -1], [W, 3.0, -1, -1]]:
+		if rng.randf() < 0.2:
+			continue
+		var q := QuadMesh.new()
+		var d := rng.randf_range(0.16, 0.28)
+		var v := d * 2.0
+		q.size = Vector2(v, v * 0.8)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = mt
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.add_child(mi)
+		# štvorec pavučiny s rohom v kúte miestnosti, šikmo cez roh
+		var sx: float = roh[2]
+		var sz: float = roh[3]
+		# rovina šikmo cez kút: stred pavučiny pri strope, okraje na oboch stenách
+		var smer := Vector3(sx, 0, sz).normalized()
+		mi.position = Vector3(roh[0], H - v * 0.4 - 0.01, roh[1]) + smer * d * 1.414
+		mi.look_at(mi.position + smer, Vector3.UP)
+
+
 func vyzdoba() -> void:
 	var typy: Array = m.kap.get("furn", []).map(func(f): return f[0])
 	var env: String = m.kap.get("env", "")
+	if env == "cellar" or "hay" in typy or "workbench" in typy or "helmets" in typy:
+		pavuciny()
 	if env in ["garden", "cellar", "bath", "hall"]:
 		return
 	if "helmets" in typy:
