@@ -102,7 +102,18 @@ func counter(x0: float, x1: float) -> void:
 	# drez s batériou v strede linky
 	if dl > 1.7:
 		var nerez := TV.kov(0xc8ccd0, 0.22)
+		# drez tam, kde je najďalej od zásuviek a prístrojov na zadnej stene
 		var sx := -dl / 2 + sir * (int(n / 2) + 0.5)
+		var najlepsie := -1.0
+		for i in n:
+			var kx := -dl / 2 + sir * (i + 0.5)
+			var vzd := 99.0
+			for mo in m.kap.get("mounts", []):
+				if mo.get("wall", "") == "back":
+					vzd = min(vzd, abs(float(mo.get("a", 0.0)) - (cx + kx)))
+			if vzd > najlepsie:
+				najlepsie = vzd
+				sx = kx
 		TV.rb(g, 0.5, 0.42, 0.012, 0.03, nerez, Vector3(sx, 0.902, 0.02)).rotation.x = PI / 2
 		TV.rb(g, 0.42, 0.34, 0.01, 0.04, TV.kov(0x8e9296, 0.3), Vector3(sx, 0.905, 0.02)).rotation.x = PI / 2
 		TV.cy(g, 0.022, 0.026, 0.06, nerez, Vector3(sx, 0.93, -0.22), Vector3.ZERO, 14)
