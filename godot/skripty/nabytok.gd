@@ -301,31 +301,65 @@ func disco(x: float, y: float, z: float) -> void:
 # --- kúpeľňa -------------------------------------------------------------------------
 
 func bathtub(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z))
-	var porc := f("porcelain_001", Vector2(1, 1), Color(0.98, 0.98, 0.96))
-	m.kvader(1.7, 0.58, 0.76, porc, Vector3(0, 0.29, 0), g)
-	m.kvader(1.5, 0.06, 0.56, c(0xd9e4e8, 0.05, 0.1), Vector3(0, 0.56, 0), g)
+	var sm := TV.plast(0xf7f6f2, 0.15, 0.8)
+	var vn := TV.plast(0xeef2f3, 0.1, 0.8)
+	# dutá vaňa: steny so zaoblenou hranou, dno a vnútro
+	TV.rb(g, 1.7, 0.58, 0.1, 0.045, sm, Vector3(0, 0.29, 0.33))
+	TV.rb(g, 1.7, 0.58, 0.1, 0.045, sm, Vector3(0, 0.29, -0.33))
+	TV.rb(g, 0.12, 0.58, 0.58, 0.045, sm, Vector3(0.79, 0.29, 0))
+	TV.rb(g, 0.12, 0.58, 0.58, 0.045, sm, Vector3(-0.79, 0.29, 0))
+	TV.rb(g, 1.5, 0.2, 0.58, 0.08, vn, Vector3(0, 0.12, 0))
+	# odtok a batéria
+	TV.cy(g, 0.03, 0.03, 0.006, TV.kov(0xd8dde2, 0.15), Vector3(0.6, 0.222, 0), Vector3.ZERO, 20)
+	TV.cy(g, 0.022, 0.026, 0.14, TV.kov(0xd8dde2, 0.15), Vector3(-0.79, 0.65, -0.24))
+	TV.cy(g, 0.013, 0.013, 0.14, TV.kov(0xd8dde2, 0.15), Vector3(-0.73, 0.71, -0.24), Vector3(0, 0, PI / 2))
+	TV.rb(g, 0.05, 0.03, 0.08, 0.012, TV.kov(0xd8dde2, 0.15), Vector3(-0.79, 0.735, -0.24))
+	# sprcha v držiaku
+	TV.cy(g, 0.02, 0.028, 0.22, TV.plast(0xe9e9e6, 0.3, 0.3), Vector3(-0.79, 0.86, -0.3), Vector3(0.25, 0, 0))
+	TV.cy(g, 0.04, 0.04, 0.03, TV.kov(0xc3c9ce, 0.2), Vector3(-0.79, 0.98, -0.27), Vector3(0.25, 0, 0))
 	m.pevny(g)
 
 
 func sink(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z))
-	var porc := f("porcelain_001", Vector2(0.5, 0.5), Color(0.98, 0.98, 0.96))
-	m.kvader(0.6, 0.16, 0.45, porc, Vector3(0, 0.82, 0), g)
-	m.kvader(0.46, 0.04, 0.32, c(0xe3e8ea, 0.1, 0.1), Vector3(0, 0.9, 0.02), g)
-	m.valec(0.06, 0.74, porc, Vector3(0, 0.37, -0.05), g)
-	m.valec(0.012, 0.18, f("metal_009", Vector2(0.2, 0.2), Color(0.9, 0.92, 0.95), true), Vector3(0, 0.99, -0.16), g)
+	var sm := TV.plast(0xf7f6f2, 0.15, 0.8)
+	var vn: StandardMaterial3D = TV.plast(0xe3e8ea, 0.1, 0.8).duplicate()
+	vn.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# misa so zaoblenými okrajmi
+	TV.rb(g, 0.6, 0.16, 0.06, 0.025, sm, Vector3(0, 0.83, 0.195))
+	TV.rb(g, 0.6, 0.16, 0.08, 0.025, sm, Vector3(0, 0.83, -0.185))
+	TV.rb(g, 0.07, 0.16, 0.45, 0.025, sm, Vector3(0.265, 0.83, 0))
+	TV.rb(g, 0.07, 0.16, 0.45, 0.025, sm, Vector3(-0.265, 0.83, 0))
+	TV.lathe(g, [[0.0, 0.0], [0.19, 0.0], [0.22, 0.05], [0.235, 0.13]], vn, Vector3(0, 0.77, 0.01), Vector3.ZERO, 32).scale = Vector3(1, 1, 0.72)
+	TV.cy(g, 0.022, 0.022, 0.004, TV.kov(0xc3c9ce, 0.2), Vector3(0, 0.773, 0.01))
+	# stĺp a batéria
+	TV.cy(g, 0.07, 0.09, 0.7, sm, Vector3(0, 0.38, -0.08), Vector3.ZERO, 24)
+	TV.cy(g, 0.022, 0.026, 0.12, TV.kov(0xd8dde2, 0.15), Vector3(0, 0.97, -0.17))
+	TV.cy(g, 0.011, 0.011, 0.11, TV.kov(0xd8dde2, 0.15), Vector3(0, 1.02, -0.12), Vector3(PI / 2, 0, 0))
+	TV.rb(g, 0.016, 0.02, 0.09, 0.006, TV.kov(0xd8dde2, 0.15), Vector3(0, 1.045, -0.2))
 	m.pevny(g)
 
 
 func mirror(a: float, y: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.na_stenu("back", a, y)
-	m.kvader(0.6, 0.8, 0.02, f("metal_009", Vector2(0.4, 0.4), Color(0.85, 0.87, 0.9)), Vector3(0, 0, 0.01), g)
+	TV.rb(g, 0.6, 0.8, 0.02, 0.012, TV.kov(0xc3c9ce, 0.3), Vector3(0, 0, 0.01))
 	var zr := StandardMaterial3D.new()
-	zr.albedo_color = Color(0.7, 0.75, 0.78)
-	zr.metallic = 1.0
-	zr.roughness = 0.02
-	m.kvader(0.56, 0.76, 0.004, zr, Vector3(0, 0, 0.022), g)
+	zr.albedo_color = Color(0.62, 0.69, 0.73)
+	zr.metallic = 0.9
+	zr.roughness = 0.06
+	# jemný odlesk, aby zrkadlo v tme nebolo čierna diera
+	zr.emission_enabled = true
+	zr.emission = Color(0.55, 0.6, 0.64)
+	zr.emission_energy_multiplier = 0.05
+	TV.bx(g, Vector3(0.56, 0.76, 0.004), zr, Vector3(0, 0, 0.022))
+	# polička pod zrkadlom
+	TV.rb(g, 0.5, 0.015, 0.11, 0.006, TV.plast(0xf2f4f5, 0.1, 0.8), Vector3(0, -0.46, 0.06))
+	TV.cy(g, 0.028, 0.026, 0.1, TV.plast(0x6fa8c8, 0.3, 0.4), Vector3(-0.14, -0.4, 0.06))
+	TV.cy(g, 0.022, 0.022, 0.13, TV.plast(0xf0e2c0, 0.3, 0.4), Vector3(0.12, -0.39, 0.06))
 
 
 func washer(x: float, z: float) -> void:

@@ -67,7 +67,7 @@ static func rb_mesh(w: float, h: float, d: float, r: float) -> ArrayMesh:
 			var p0: Vector2 = obrys[i]
 			var p1: Vector2 = obrys[(i + 1) % n]
 			var tri := [Vector3(0, 0, z), Vector3(p0.x, p0.y, z), Vector3(p1.x, p1.y, z)]
-			if strana < 0:
+			if strana > 0:
 				tri = [tri[0], tri[2], tri[1]]
 			for v in tri:
 				st.set_uv(Vector2(v.x, v.y))
