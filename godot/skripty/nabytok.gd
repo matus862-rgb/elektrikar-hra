@@ -282,6 +282,21 @@ func puddle(x: float, z: float, r: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.add_child(mi)
 	mi.position = Vector3(x, 0.004, z)
+	# kvapkanie zo stropu – priestorový zvuk z miesta kaluže
+	var zv := AudioStreamPlayer3D.new()
+	zv.unit_size = 2.0
+	zv.volume_db = -16.0
+	zv.max_distance = 9.0
+	mi.add_child(zv)
+	var tm := Timer.new()
+	tm.wait_time = randf_range(1.8, 4.5)
+	tm.autostart = true
+	mi.add_child(tm)
+	tm.timeout.connect(func():
+		zv.stream = load("res://zvuky/kvapka%d.wav" % (randi() % 3))
+		zv.pitch_scale = randf_range(0.9, 1.15)
+		zv.play()
+		tm.wait_time = randf_range(1.8, 4.5))
 
 
 func sump(x: float, z: float) -> void:
