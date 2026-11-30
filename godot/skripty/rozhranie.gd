@@ -1089,6 +1089,24 @@ func _process(dt: float) -> void:
 			oznam_panel.visible = false
 
 
+## Zásah prúdom: červený pulzujúci okraj obrazovky.
+func zasah_efekt() -> void:
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shadery/okraj_zasah.gdshader")
+	r.material = sm
+	add_child(r)
+	move_child(r, 0)
+	var tw := create_tween()
+	tw.tween_method(func(v): sm.set_shader_parameter("sila", v), 0.0, 1.0, 0.06)
+	tw.tween_method(func(v): sm.set_shader_parameter("sila", v), 1.0, 0.45, 0.15)
+	tw.tween_method(func(v): sm.set_shader_parameter("sila", v), 0.45, 0.8, 0.1)
+	tw.tween_method(func(v): sm.set_shader_parameter("sila", v), 0.8, 0.0, 1.1)
+	tw.tween_callback(r.queue_free)
+
+
 func blesk(f: Color) -> void:
 	var r := ColorRect.new()
 	r.color = f
