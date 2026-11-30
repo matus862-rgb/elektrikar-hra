@@ -272,21 +272,16 @@ func bottles(x: float, y: float, z: float) -> void:
 
 func puddle(x: float, z: float, r: float) -> void:
 	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r
-	cm.height = 0.004
-	cm.radial_segments = 32
-	mi.mesh = cm
-	mi.scale = Vector3(1, 1, 0.7)
-	var vm := StandardMaterial3D.new()
-	vm.albedo_color = Color(0.05, 0.07, 0.08, 0.85)
-	vm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	vm.roughness = 0.02
-	vm.metallic = 0.3
-	mi.material_override = vm
+	var q := PlaneMesh.new()
+	q.size = Vector2(r * 2.0, r * 1.4)
+	mi.mesh = q
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shadery/kaluz.gdshader")
+	sm.set_shader_parameter("semienko", x * 3.1 + z)
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.add_child(mi)
-	mi.position = Vector3(x, 0.003, z)
+	mi.position = Vector3(x, 0.004, z)
 
 
 func sump(x: float, z: float) -> void:
