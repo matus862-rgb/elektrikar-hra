@@ -617,6 +617,9 @@ func svieti_svetlo(id: String) -> bool:
 	return true
 
 
+var _tw_svetla := {}
+
+
 func _aktualizuj_svetla() -> void:
 	for id in svietidla():
 		if not svorky.has(id):
@@ -635,13 +638,49 @@ func _aktualizuj_svetla() -> void:
 			miestnost.add_child(l)
 			l.global_position = svorky[id]["p"] + Vector3(0, -0.35, 0)
 			svetla[id] = l
+			# jemná žiara okolo svietidla (vidno ju aj priamo, nielen osvetlenie)
+			var zi := MeshInstance3D.new()
+			zi.name = "Ziara"
+			var gr := GradientTexture2D.new()
+			gr.width = 128
+			gr.height = 128
+			gr.fill = GradientTexture2D.FILL_RADIAL
+			gr.fill_from = Vector2(0.5, 0.5)
+			gr.fill_to = Vector2(1.0, 0.5)
+			var gg := Gradient.new()
+			gg.set_color(0, Color(1, 0.88, 0.65, 0.7))
+			gg.set_color(1, Color(1, 0.8, 0.5, 0.0))
+			gg.add_point(0.3, Color(1, 0.85, 0.6, 0.22))
+			gr.gradient = gg
+			var qm := QuadMesh.new()
+			qm.size = Vector2(1.3, 1.3)
+			zi.mesh = qm
+			var zm := StandardMaterial3D.new()
+			zm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			zm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			zm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			zm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			zm.albedo_texture = gr
+			zm.albedo_color = Color(1, 1, 1, 0)
+			zm.disable_receive_shadows = true
+			zi.material_override = zm
+			zi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			l.add_child(zi)
+			zi.position = Vector3(0, 0.22, 0)
 		var cie := 2.2 if on else 0.0
+		var zia: MeshInstance3D = svetla[id].get_node_or_null("Ziara")
+		if zia:
+			create_tween().tween_property(zia.material_override, "albedo_color:a", 1.0 if on else 0.0, 0.5)
 		var bolo: float = svetla[id].light_energy
+		# predchádzajúce prechody tohto svetla zrušiť, inak by prepísali nový stav
+		if _tw_svetla.has(id) and _tw_svetla[id].is_valid():
+			_tw_svetla[id].kill()
 		var tw := create_tween()
+		_tw_svetla[id] = tw
 		if on and bolo < 0.1:
 			# žiarovka pri zapnutí krátko blikne, kým sa ustáli
-			for k in [[1.5, 0.05], [0.15, 0.06], [2.0, 0.07], [0.6, 0.05], [cie, 0.25]]:
-				tw.tween_property(svetla[id], "light_energy", k[0], k[1])
+			for kr in [[1.5, 0.05], [0.15, 0.06], [2.0, 0.07], [0.6, 0.05], [cie, 0.25]]:
+				tw.tween_property(svetla[id], "light_energy", float(kr[0]), float(kr[1]))
 		else:
 			tw.tween_property(svetla[id], "light_energy", cie, 0.6)
 		var d: Node3D = namontovane.get(id)
@@ -1005,6 +1044,8 @@ func _vyries() -> void:
 		if el.je_vypinac(d):
 			prepni_vypinac(d)
 	await get_tree().create_timer(1.3).timeout
+	for sid in svetla:
+		print("TEST L ", sid, " ", svetla[sid].light_energy)
 	print("TEST svetla=", svietidla().map(func(x): return [x, svieti_svetlo(x)]), " vyp=", vyp)
 	print("TEST hotovo=", hotovo)
 
