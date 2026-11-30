@@ -23,6 +23,7 @@ uniform float vlhkost = 0.0;     // vlhké spodky stien (pivnica)
 uniform float prekryv = 0.5;
 uniform vec2 mierka_uv = vec2(1.0);
 uniform float lesk = 1.0;    // násobí drsnosť (olejový náter < 1)
+uniform float trhliny = 0.0;  // vlasové praskliny v omietke
 // obklad (druh 4): glazované dlaždice so škárami a farebným pásom
 uniform vec4 obklad_farba : source_color = vec4(0.93, 0.93, 0.9, 1.0);
 uniform vec4 pas_farba : source_color = vec4(0.22, 0.42, 0.5, 1.0);
@@ -141,6 +142,11 @@ void fragment() {
 		drs = mix(drs, 1.0, prach * 0.6);
 		float stred = smoothstep(0.6, 1.6, okraj);
 		drs *= mix(1.0, 0.82, stred);
+		// vlhké fľaky (pivnica)
+		float vf = smoothstep(0.52, 0.62, texture(sum, uv * 0.3 + vec2(0.77, 0.13)).r) * vlhkost;
+		vf = max(vf, (1.0 - smoothstep(0.0, 0.6, okraj)) * vlhkost * 0.8);
+		alb *= 1.0 - vf * 0.35;
+		drs = mix(drs, 0.3, vf * 0.8);
 		// fľaky od oleja – tmavé a lesklé
 		float ol = texture(sum, uv * 0.6 + vec2(0.29, 0.71)).r;
 		float olej = smoothstep(0.7, 0.75, ol) * skvrny;
@@ -182,6 +188,16 @@ void fragment() {
 		drs = clamp(drs + 0.1, 0.0, 1.0);
 	}
 
+	if (trhliny > 0.0 && (druh == 1 || druh == 2)) {
+		// tenké kľukaté čiary tam, kde šum prechádza stredom; druhý šum ich obmedzí na pár miest
+		float t1 = texture(sum, uv * 0.9 + vec2(0.17, 0.43)).r;
+		float t2 = texture(sum, uv * 4.0 + vec2(0.61, 0.07)).r;
+		float ciara = abs(t1 - 0.5 + (t2 - 0.5) * 0.08);
+		float maska = smoothstep(0.5, 0.58, texture(sum, uv * 0.25 + vec2(0.4, 0.9)).r);
+		float tr = (1.0 - smoothstep(0.003, 0.008, ciara)) * maska * trhliny;
+		alb *= 1.0 - tr * 0.45;
+		nor = mix(nor, vec3(0.5, 0.5, 0.8), tr * 0.5);
+	}
 	drs *= lesk;
 	ALBEDO = alb * mix(1.0, ao, 0.75);
 	NORMAL_MAP = nor;
