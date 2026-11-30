@@ -444,10 +444,28 @@ func notice(a: float, y: float) -> void:
 # --- stajňa ------------------------------------------------------------------------
 
 func hay(x: float, z: float, st: float) -> void:
-	var sl := f("withered_grass", Vector2(1, 1), Color(1, 0.9, 0.6))
+	var TV = preload("res://skripty/tvary.gd")
+	var sl = f("withered_grass", Vector2(1, 1), Color(1, 0.9, 0.6))
+	if sl is StandardMaterial3D:
+		sl = sl.duplicate()
+		sl.uv1_triplanar = true
+		sl.uv1_scale = Vector3(1.6, 1.6, 1.6)
+		sl.roughness = 1.0
+	var spag := TV.mat(0x8a5a2a, 0.8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(x * 100 + z * 10)
 	for k in int(st):
-		var g = m.skupina(Vector3(x, k * 0.42, z), k * 0.3)
-		m.kvader(0.9, 0.42, 0.5, sl, Vector3(0, 0.21, 0), g)
+		var g = m.skupina(Vector3(x, k * 0.46, z), rng.randf_range(-0.1, 0.1))
+		TV.rb(g, 1.0, 0.45, 0.5, 0.06, sl, Vector3(0, 0.225, 0))
+		# motúzy okolo balíka
+		for sx in [-0.25, 0.25]:
+			TV.bx(g, Vector3(0.012, 0.462, 0.012), spag, Vector3(sx, 0.225, 0.252))
+			TV.bx(g, Vector3(0.012, 0.462, 0.012), spag, Vector3(sx, 0.225, -0.252))
+			TV.bx(g, Vector3(0.012, 0.012, 0.51), spag, Vector3(sx, 0.457, 0))
+		# vytŕčajúce steblá
+		for i in 10:
+			var st2 := TV.bx(g, Vector3(0.006, 0.006, rng.randf_range(0.06, 0.14)), TV.mat(0xd9be6a, 0.9), Vector3(rng.randf_range(-0.48, 0.48), rng.randf_range(0.05, 0.44), 0.26 * (1 if i % 2 == 0 else -1)))
+			st2.rotation = Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.8, 0.8), 0)
 		m.pevny(g)
 
 
