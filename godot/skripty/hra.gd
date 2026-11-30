@@ -1315,9 +1315,9 @@ func obnov_kryty() -> void:
 			for i in 3:
 				var zila := MeshInstance3D.new()
 				var cm := CylinderMesh.new()
-				cm.top_radius = 0.0035
-				cm.bottom_radius = 0.0035
-				cm.height = 0.09
+				cm.top_radius = 0.005
+				cm.bottom_radius = 0.005
+				cm.height = 0.13
 				cm.radial_segments = 8
 				zila.mesh = cm
 				var mt := StandardMaterial3D.new()
@@ -1325,7 +1325,7 @@ func obnov_kryty() -> void:
 				mt.roughness = 0.45
 				zila.material_override = mt
 				var u := -0.5 + i * 0.5
-				zila.position = Vector3(u * 0.03 + sin(u) * 0.02, -0.01 - abs(u) * 0.01, 0.06)
+				zila.position = Vector3(u * 0.045, -0.02 - abs(u) * 0.01, 0.075)
 				zila.rotation = Vector3(PI / 2 - 0.35, 0, u * 0.6)
 				z.add_child(zila)
 				# obnažená meď na konci
@@ -1340,6 +1340,6 @@ func obnov_kryty() -> void:
 				mk.metallic = 0.9
 				mk.roughness = 0.3
 				med.material_override = mk
-				med.position = Vector3(0, 0.05, 0)
+				med.position = Vector3(0, 0.07, 0)
 				zila.add_child(med)
 		z.visible = otv
