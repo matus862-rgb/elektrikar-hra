@@ -204,27 +204,80 @@ func sump(x: float, z: float) -> void:
 
 # --- záhrada ----------------------------------------------------------------------
 
+func _listie(farba: Color, mierka: float) -> Material:
+	var Z = preload("res://skripty/zdroje.gd")
+	if not Z.ma_sadu("forest_leaves_04"):
+		return c(farba.to_rgba32() >> 8, 0.9)
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shadery/listie.gdshader")
+	sm.set_shader_parameter("tex_diff", Z.textura("materialy/forest_leaves_04_diff.jpg", true))
+	sm.set_shader_parameter("tex_nor", Z.textura("materialy/forest_leaves_04_nor.jpg", false))
+	sm.set_shader_parameter("farba", farba)
+	sm.set_shader_parameter("mierka", mierka)
+	return sm
+
+
+func _hrca(r: float, lis: Material, pos: Vector3, rodic: Node3D) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 1.7
+	sm.radial_segments = 32
+	sm.rings = 18
+	mi.mesh = sm
+	mi.material_override = lis
+	mi.position = pos
+	rodic.add_child(mi)
+
+
 func trees() -> void:
-	var kora := f("bark_brown_02", Vector2(1, 2), Color(0.8, 0.75, 0.7))
-	var lis := f("forest_leaves_04", Vector2(2, 2), Color(0.55, 0.7, 0.5))
+	var TV = preload("res://skripty/tvary.gd")
+	var kora = f("bark_brown_02", Vector2(1, 2), Color(0.8, 0.75, 0.7))
+	if kora is StandardMaterial3D:
+		kora = kora.duplicate()
+		kora.uv1_triplanar = true
+		kora.uv1_scale = Vector3(1.5, 1.5, 1.5)
+	var tony := [Color(0.5, 0.66, 0.45), Color(0.42, 0.58, 0.4), Color(0.58, 0.7, 0.48)]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
 	for p in [Vector3(-3.2, 0, 6.5), Vector3(3.6, 0, 7.5), Vector3(-1.0, 0, 9.0), Vector3(5.5, 0, 4.0)]:
-		m.valec(0.18, 3.2, kora, p + Vector3(0, 1.6, 0))
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 1.4
-		sm.height = 2.4
-		mi.mesh = sm
-		mi.material_override = lis
-		m.add_child(mi)
-		mi.position = p + Vector3(0, 3.6, 0)
+		var g = m.skupina(p, rng.randf() * TAU)
+		var vys := rng.randf_range(2.6, 3.2)
+		TV.cy(g, 0.11, 0.22, vys, kora, Vector3(0, vys / 2, 0), Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05)), 12)
+		# rozšírená päta kmeňa
+		TV.cy(g, 0.2, 0.34, 0.35, kora, Vector3(0, 0.17, 0), Vector3.ZERO, 12)
+		# konáre
+		var konce := []
+		for k in 4:
+			var u := k * TAU / 4 + rng.randf_range(-0.4, 0.4)
+			var dl := rng.randf_range(0.8, 1.2)
+			var y0 := vys * rng.randf_range(0.6, 0.85)
+			var smer := Vector3(cos(u) * 0.7, 0.7, sin(u) * 0.7).normalized()
+			var kon := TV.cy(g, 0.035, 0.08, dl, kora, Vector3(0, y0, 0) + smer * dl / 2, Vector3.ZERO, 8)
+			kon.basis = Basis(Quaternion(Vector3.UP, smer))
+			konce.append(Vector3(0, y0, 0) + smer * dl)
+		# koruna z niekoľkých chumáčov
+		var lis := _listie(tony[rng.randi() % 3], 1.4)
+		_hrca(1.05, lis, Vector3(0, vys + 0.55, 0), g)
+		for kk in konce:
+			_hrca(rng.randf_range(0.7, 0.9), lis, kk + Vector3(0, 0.25, 0), g)
+		for k in 3:
+			var u := rng.randf() * TAU
+			_hrca(rng.randf_range(0.55, 0.75), _listie(tony[(k + 1) % 3], 1.6), Vector3(cos(u) * 0.6, vys + rng.randf_range(0.9, 1.3), sin(u) * 0.6), g)
 
 
 func hedge() -> void:
-	var lis := f("forest_leaves_04", Vector2(1, 1), Color(0.5, 0.65, 0.45))
-	var z := -2.8
-	while z <= 2.8:
-		m.kvader(0.8, 1.3, 0.75, lis, Vector3(W + 0.45, 0.65, z))
-		z += 0.7
+	var lis := _listie(Color(0.48, 0.63, 0.43), 2.0)
+	var tm := _listie(Color(0.4, 0.55, 0.38), 2.2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var g = m.skupina(Vector3.ZERO)
+	var z := -2.9
+	while z <= 2.9:
+		_hrca(rng.randf_range(0.48, 0.58), lis if rng.randf() < 0.6 else tm, Vector3(W + 0.45 + rng.randf_range(-0.08, 0.08), rng.randf_range(0.45, 0.6), z), g)
+		_hrca(rng.randf_range(0.4, 0.5), lis if rng.randf() < 0.5 else tm, Vector3(W + 0.45 + rng.randf_range(-0.1, 0.1), rng.randf_range(1.0, 1.15), z + 0.2), g)
+		z += 0.45
+	m.kvader(0.8, 0.9, 6.0, tm, Vector3(W + 0.45, 0.45, 0))
 
 
 func gazebo(x: float, z: float) -> void:
