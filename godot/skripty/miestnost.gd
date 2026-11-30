@@ -907,21 +907,26 @@ func _kontajner(cd: Dictionary) -> void:
 		var tr: Material = Z.material_sady("toolbox_paint", Vector2(1, 1), Color.WHITE, true) if Z.ma_sadu("toolbox_paint") else mat(0xa8241b, 0.5)
 		var tk := Z.material_sady("rubber_004", Vector2(0.6, 0.6), Color.hex(0x3a3a3aff)) if Z.ma_sadu("rubber_004") else mat(0x1c1d20, 0.7)
 		var tm := mat(0xc3c9ce, 0.25, 1.0)
-		kvader(0.46, 0.165, 0.22, tr, Vector3(0, 0.0925, 0), g)
+		# dutý kufrík: dno a štyri steny, aby bolo náradie naozaj vo vnútri
+		kvader(0.46, 0.02, 0.22, tr, Vector3(0, 0.02, 0), g)
+		kvader(0.46, 0.165, 0.012, tr, Vector3(0, 0.0925, 0.104), g)
+		kvader(0.46, 0.165, 0.012, tr, Vector3(0, 0.0925, -0.104), g)
+		kvader(0.012, 0.165, 0.22, tr, Vector3(0.224, 0.0925, 0), g)
+		kvader(0.012, 0.165, 0.22, tr, Vector3(-0.224, 0.0925, 0), g)
 		kvader(0.464, 0.022, 0.224, tk, Vector3(0, 0.011, 0), g)
 		for sx in [-0.15, 0.15]:
 			kvader(0.036, 0.052, 0.012, tm, Vector3(sx, 0.15, 0.114), g)
 		# vnútorná polica s náradím (vidno ju po otvorení veka)
 		var TVk = preload("res://skripty/tvary.gd")
-		kvader(0.43, 0.008, 0.19, mat(0x1d1f22, 0.8), Vector3(0, 0.165, 0), g)
+		kvader(0.43, 0.008, 0.19, mat(0x1d1f22, 0.8), Vector3(0, 0.1, 0), g)
 		for k2 in 3:
 			var x2 := -0.12 + k2 * 0.06
-			TVk.cy(g, 0.011, 0.012, 0.09, TVk.plast([0xf1d220, 0xc8282a, 0x2f6fd0][k2], 0.4, 0.2), Vector3(x2, 0.175, -0.02), Vector3(PI / 2, 0, 0), 10)
-			TVk.cy(g, 0.003, 0.003, 0.1, TVk.kov(0xc3c9ce, 0.25), Vector3(x2, 0.175, 0.07), Vector3(PI / 2, 0, 0), 6)
+			TVk.cy(g, 0.011, 0.012, 0.09, TVk.plast([0xf1d220, 0xc8282a, 0x2f6fd0][k2], 0.4, 0.2), Vector3(x2, 0.115, -0.02), Vector3(PI / 2, 0, 0), 10)
+			TVk.cy(g, 0.003, 0.003, 0.1, TVk.kov(0xc3c9ce, 0.25), Vector3(x2, 0.115, 0.07), Vector3(PI / 2, 0, 0), 6)
 		for s3 in [-1, 1]:
-			var rk = TVk.rb(g, 0.016, 0.012, 0.12, 0.005, TVk.plast(0xc8282a, 0.4, 0.2), Vector3(0.1 + s3 * 0.014, 0.176, -0.01))
+			var rk = TVk.rb(g, 0.016, 0.012, 0.12, 0.005, TVk.plast(0xc8282a, 0.4, 0.2), Vector3(0.1 + s3 * 0.014, 0.112, -0.01))
 			rk.rotation.y = s3 * 0.15
-		TVk.rb(g, 0.035, 0.012, 0.045, 0.006, TVk.kov(0x6a6e72, 0.35), Vector3(0.1, 0.176, 0.065))
+		TVk.rb(g, 0.035, 0.012, 0.045, 0.006, TVk.kov(0x6a6e72, 0.35), Vector3(0.1, 0.112, 0.065))
 		veko.position = Vector3(0, 0.175, -0.11)
 		g.add_child(veko)
 		kvader(0.47, 0.05, 0.23, tr, Vector3(0, 0.025, 0.115), veko)

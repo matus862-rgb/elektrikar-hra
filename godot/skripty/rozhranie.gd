@@ -85,18 +85,11 @@ func _menu() -> void:
 	th.set_font("font", "Button", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
 	th.set_font_size("font_size", "Button", 19)
 	menu.theme = th
-	# ako v pôvodnej hre: stred stmavený viac, okraje menej – vzadu je 3D miestnosť
-	var grad := Gradient.new()
-	grad.set_color(0, Color(10 / 255.0, 11 / 255.0, 14 / 255.0, 0.9))
-	grad.set_color(1, Color(10 / 255.0, 11 / 255.0, 14 / 255.0, 0.55))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 1.0)
-	var poz := TextureRect.new()
-	poz.texture = gt
-	poz.stretch_mode = TextureRect.STRETCH_SCALE
+	# ako v pôvodnej hre: rozmazaná scéna, stred stmavený viac, okraje menej
+	var poz := ColorRect.new()
+	var pm := ShaderMaterial.new()
+	pm.shader = preload("res://shadery/menu_pozadie.gdshader")
+	poz.material = pm
 	poz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(poz)
 	var stred := CenterContainer.new()
