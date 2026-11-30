@@ -507,7 +507,15 @@ func _okno(a: float, y: float, stena: String) -> void:
 	sklo.roughness = 0.03
 	sklo.emission_enabled = true
 	sklo.emission = Color.hex(0x1a2a50ff) * 0.25
-	TV.mi(g, q, sklo, Vector3(0, 0, 0.02)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sklo_mat: Material = sklo
+	if kvalita >= 1 and not zahrada:
+		# dážď stekajúci po skle (v búrke lejak, inak mrholenie)
+		var sm := ShaderMaterial.new()
+		sm.shader = preload("res://shadery/dazd_sklo.gdshader")
+		sm.set_shader_parameter("velkost", q.size)
+		sm.set_shader_parameter("dazd", 1.0 if kap.get("storm", false) else 0.45)
+		sklo_mat = sm
+	TV.mi(g, q, sklo_mat, Vector3(0, 0, 0.02)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for r in [[1.12, 0.07, 0, 0.435], [1.12, 0.07, 0, -0.435], [0.07, 0.94, -0.525, 0], [0.07, 0.94, 0.525, 0], [0.05, 0.82, 0, 0]]:
 		TV.rb(g, r[0], r[1], 0.07, 0.01, ram, Vector3(r[2], r[3], 0.03))
 	for sx in [-0.25, 0.25]:
