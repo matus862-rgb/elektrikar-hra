@@ -184,6 +184,18 @@ func _povrchy() -> void:
 	plocha(6, H, ms, Vector3(-W, H / 2, 0), PI / 2)
 	plocha(6, H, ms, Vector3(W, H / 2, 0), -PI / 2)
 	plocha(2 * W, H, ms, Vector3(0, H / 2, 3), PI)
+	if kap.get("short", "") == "Zbrojnica pred polnocou":
+		# žlté vyznačenie miesta pre čerpadlo a hadice na betóne (ošúchaná farba)
+		var zl := Z.povrch_izby("plaster", 0, Color(0.95, 0.72, 0.08), {"dlazdica": 0.6, "premena": 0.45, "spina": 0.0, "kut": 0.0, "prekryv": 0.0})
+		var x0 := -1.7
+		var x1 := 1.5
+		var z0 := 0.05
+		var z1 := 2.45
+		var sir := 0.08
+		for z in [z0, z1]:
+			plocha(x1 - x0, sir, zl, Vector3((x0 + x1) / 2, 0.002, z), 0, -PI / 2)
+		for x in [x0, x1]:
+			plocha(sir, z1 - z0 - sir, zl, Vector3(x, 0.002, (z0 + z1) / 2), 0, -PI / 2)
 	if kap.get("short", "") == "Chodba v škole":
 		# školská chodba: spodok steny natretý olejovou farbou, navrchu tmavá linka
 		var vn := 1.45
