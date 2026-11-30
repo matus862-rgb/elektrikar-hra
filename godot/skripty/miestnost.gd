@@ -635,15 +635,31 @@ func _krabice(x: float, z: float) -> void:
 
 
 func _rebrik(x: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g := skupina(Vector3(x, 0, -D + 0.36))
 	g.rotation.x = -0.13
-	var al := foto("metal_009", Vector2(0.5, 2), Color(0.92, 0.94, 0.97))
-	for s in [-0.2, 0.2]:
-		kvader(0.04, 2.4, 0.05, al, Vector3(s, 1.2, 0), g)
+	var al = foto("metal_009", Vector2(0.5, 2), Color(0.92, 0.94, 0.97), true)
+	var guma := TV.mat(0x1d1f22, 0.85)
+	for s0 in [-0.2, 0.2]:
+		# profil v tvare U: čelo a dve bočnice
+		TV.rb(g, 0.012, 2.4, 0.06, 0.004, al, Vector3(s0, 1.2, 0))
+		TV.rb(g, 0.04, 2.4, 0.008, 0.003, al, Vector3(s0 - sign(s0) * 0.014, 1.2, 0.026))
+		TV.rb(g, 0.04, 2.4, 0.008, 0.003, al, Vector3(s0 - sign(s0) * 0.014, 1.2, -0.026))
+		# gumené pätky a čiapočky
+		TV.rb(g, 0.05, 0.06, 0.075, 0.012, guma, Vector3(s0, 0.03, 0))
+		TV.rb(g, 0.05, 0.03, 0.07, 0.012, guma, Vector3(s0, 2.405, 0))
 	var y := 0.3
 	while y < 2.4:
-		kvader(0.4, 0.03, 0.04, al, Vector3(0, y, 0), g)
+		# drážkovaná priečka s nitmi
+		TV.rb(g, 0.4, 0.03, 0.04, 0.01, al, Vector3(0, y, 0))
+		for k in 3:
+			TV.bx(g, Vector3(0.38, 0.003, 0.002), TV.kov(0x9aa0a6, 0.4), Vector3(0, y + 0.0155, -0.012 + k * 0.012))
+		for s0 in [-0.2, 0.2]:
+			TV.cy(g, 0.007, 0.007, 0.006, TV.kov(0xc3c9ce, 0.3), Vector3(s0 + sign(s0) * 0.008, y, 0), Vector3(0, 0, PI / 2), 10)
 		y += 0.3
+	# nálepka s výstrahou
+	TV.rb(g, 0.035, 0.2, 0.002, 0.003, TV.mat(0xf1d220, 0.6), Vector3(0.214, 1.1, 0.0))
+	TV.bx(g, Vector3(0.002, 0.2, 0.035), TV.mat(0xf1d220, 0.6), Vector3(0.208, 1.1, 0.0))
 
 
 ## Dočasný zástupca nábytku, ktorý ešte nie je prenesený.
