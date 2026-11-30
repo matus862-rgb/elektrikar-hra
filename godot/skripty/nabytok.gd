@@ -243,8 +243,9 @@ func hose(a: float, y: float) -> void:
 func beams() -> void:
 	var TV = preload("res://skripty/tvary.gd")
 	var Zd = preload("res://skripty/zdroje.gd")
-	var drevo: Material = Zd.povrch_izby("oak_veneer_01", 3, Color(0.44, 0.34, 0.26), {"dlazdica": 1.1})
-	var tmave: Material = Zd.povrch_izby("oak_veneer_01", 3, Color(0.36, 0.28, 0.21), {"dlazdica": 1.1})
+	var nt := {"dlazdica": 2.0, "mierka_uv": Vector2(1, 4), "prekryv": 0.0}
+	var drevo: Material = Zd.povrch_izby("tram_dub", 3, Color(1.0, 0.95, 0.9), nt)
+	var tmave: Material = Zd.povrch_izby("tram_dub", 3, Color(0.8, 0.75, 0.7), nt)
 	var zelezo := TV.kov(0x2b2724, 0.7)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
