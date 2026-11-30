@@ -232,6 +232,11 @@ func siahni() -> void:
 	_siahnutie = 1.0
 
 
+var _kyv := Vector2.ZERO
+var _posl_yaw := 0.0
+var _posl_pitch := 0.0
+
+
 func _process(dt: float) -> void:
 	_cas += dt
 	_stisk = lerp(_stisk, _cielovy_stisk, min(1.0, dt * 10))
@@ -239,12 +244,22 @@ func _process(dt: float) -> void:
 	var pohyb := 0.0
 	if hrac:
 		pohyb = clamp(Vector2(hrac.velocity.x, hrac.velocity.z).length() / 2.6, 0, 1)
+	# ruky sa pri otáčaní pohľadu jemne oneskorujú (zotrvačnosť)
+	if hrac:
+		var dy: float = wrapf(hrac.yaw - _posl_yaw, -PI, PI)
+		var dp: float = hrac.pitch - _posl_pitch
+		_posl_yaw = hrac.yaw
+		_posl_pitch = hrac.pitch
+		var ciel := Vector2(clamp(dy * 0.9, -0.05, 0.05), clamp(-dp * 0.9, -0.05, 0.05))
+		_kyv = _kyv.lerp(ciel, min(1.0, dt * 9.0))
 	var t := _cas * 6.2
 	var dych := sin(_cas * 1.7) * 0.004
 	var ox: float = cos(t) * 0.01 * pohyb
 	var oy: float = -abs(sin(t)) * 0.014 * pohyb + dych
 	var siah := sin(_siahnutie * PI)
 	var f := _stisk
+	ox += _kyv.x
+	oy += _kyv.y
 	prava.position = Vector3(0.27 + ox, -0.3 + oy + 0.04 * siah, -0.42 - 0.12 * siah)
 	prava.rotation = Vector3(0.12 - 0.08 * f + 0.25 * siah, -0.18, 0.05 - 0.12 * f)
 	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8, -0.36)
