@@ -1073,6 +1073,11 @@ func _testovacie_kroky() -> void:
 		ui.ukaz_nastavenia(true)
 	if argy.has("dialog"):
 		ui.dialog(PROLOG)
+	if argy.has("kontajnery"):
+		for kc in miestnost.kontajnery.values():
+			var vk = kc.get("veko")
+			if vk:
+				vk.rotation.x = -1.62 if kc.get("druh", "") == "crate" else -1.22
 	if argy.has("dvierka"):
 		var dd: Node3D = miestnost.get_node_or_null("Rozvadzac/Dvierka")
 		if dd:
