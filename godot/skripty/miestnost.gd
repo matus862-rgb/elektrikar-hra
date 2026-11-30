@@ -203,6 +203,7 @@ func dvierka_rozvadzaca(otvorit: bool) -> void:
 
 ## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
 static var kvalita := 2
+static var jas := 1.0  # nastavenie jasu (expozícia)
 var env: Environment
 var mesiac_lucy: Array[SpotLight3D] = []
 var okna_obloha: Array[StandardMaterial3D] = []
@@ -261,7 +262,7 @@ func _svetla() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	# filmové podanie farieb
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.35
+	env.tonemap_exposure = 1.35 * jas
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.08
