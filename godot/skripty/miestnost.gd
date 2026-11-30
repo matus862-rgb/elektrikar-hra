@@ -193,6 +193,47 @@ func _dom_a_plot(kap: Dictionary) -> void:
 static var kvalita := 2
 var env: Environment
 var mesiac_lucy: Array[SpotLight3D] = []
+var okna_obloha: Array[StandardMaterial3D] = []
+var okna_blesky: Array[MeshInstance3D] = []
+static var _blesk_tex: ImageTexture
+
+
+## Kľukatý blesk nakreslený do textúry (raz za hru).
+static func blesk_textura() -> ImageTexture:
+	if _blesk_tex:
+		return _blesk_tex
+	var w := 128
+	var hh := 160
+	var img := Image.create(w, hh, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var vetvy := [[Vector2(w * 0.55, 0), 1.0]]
+	var i := 0
+	while i < vetvy.size() and i < 6:
+		var p: Vector2 = vetvy[i][0]
+		var hrubka: float = vetvy[i][1]
+		while p.y < hh and hrubka > 0.2:
+			var q := p + Vector2(rng.randf_range(-9, 9), rng.randf_range(5, 12))
+			for k in 12:
+				var b := p.lerp(q, k / 11.0)
+				for dx in range(-4, 5):
+					for dy in range(-4, 5):
+						var x := int(b.x) + dx
+						var y := int(b.y) + dy
+						if x < 0 or y < 0 or x >= w or y >= hh:
+							continue
+						var d := Vector2(dx, dy).length()
+						var a: float = clamp(1.0 - d / (0.7 + 1.6 * hrubka), 0.0, 1.0)
+						var c := img.get_pixel(x, y)
+						img.set_pixel(x, y, Color(1, 1, 1, max(c.a, a * (1.0 if d < 1.2 else 0.5))))
+			p = q
+			if rng.randf() < 0.12 and vetvy.size() < 6:
+				vetvy.append([p, hrubka * 0.5])
+			hrubka -= 0.015
+		i += 1
+	_blesk_tex = ImageTexture.create_from_image(img)
+	return _blesk_tex
 var blesk_cas := 6.0
 signal blesk
 
@@ -289,19 +330,44 @@ func _process(dt: float) -> void:
 	blesk_cas -= dt
 	if blesk_cas <= 0:
 		blesk_cas = randf_range(7.0, 16.0)
-		blesk.emit()
-		var tw := create_tween()
-		for l in mesiac_lucy:
-			var zaklad := l.light_energy
-			tw.parallel().tween_property(l, "light_energy", zaklad * 9.0, 0.05)
-		tw.tween_interval(0.07)
-		for l in mesiac_lucy:
-			tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.12)
-		tw.tween_interval(0.12)
-		for l in mesiac_lucy:
-			tw.parallel().tween_property(l, "light_energy", l.light_energy * 6.0, 0.04)
-		for l in mesiac_lucy:
-			tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.5)
+		zablesk()
+
+
+## Blesk: záblesk mesačného svetla, rozžiarená obloha za oknami a čiara blesku.
+func zablesk(drzat := false) -> void:
+	blesk.emit()
+	var tw := create_tween()
+	for l in mesiac_lucy:
+		var zaklad := l.light_energy
+		tw.parallel().tween_property(l, "light_energy", zaklad * 9.0, 0.05)
+	# obloha za oknami sa rozžiari a v jednom okne vidno blesk
+	for m in okna_obloha:
+		if not m.has_meta("zc"):
+			m.set_meta("zc", m.albedo_color)
+		var zc: Color = m.get_meta("zc")
+		if drzat:
+			m.albedo_color = zc * 2.6
+			continue
+		var tm := create_tween()
+		tm.tween_property(m, "albedo_color", zc * 3.0, 0.05)
+		tm.tween_property(m, "albedo_color", zc * 1.4, 0.08)
+		tm.tween_property(m, "albedo_color", zc * 2.6, 0.05)
+		tm.tween_property(m, "albedo_color", zc, 0.6)
+	if not okna_blesky.is_empty():
+		var b: MeshInstance3D = okna_blesky[randi() % okna_blesky.size()]
+		b.visible = true
+		b.scale.x = -1.0 if randf() < 0.5 else 1.0
+		b.position.x = randf_range(-0.25, 0.25)
+		if not drzat:
+			get_tree().create_timer(0.22).timeout.connect(func(): b.visible = false)
+	tw.tween_interval(0.07)
+	for l in mesiac_lucy:
+		tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.12)
+	tw.tween_interval(0.12)
+	for l in mesiac_lucy:
+		tw.parallel().tween_property(l, "light_energy", l.light_energy * 6.0, 0.04)
+	for l in mesiac_lucy:
+		tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.5)
 
 
 # --- rozvádzač a montážne miesta ---------------------------------------------
@@ -501,6 +567,24 @@ func _okno(a: float, y: float, stena: String) -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 0.8)
 	TV.mi(g, q, vyhlad, Vector3(0, 0, 0.003)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not zahrada:
+		vyhlad = vyhlad.duplicate()
+		g.get_child(g.get_child_count() - 1).material_override = vyhlad
+		okna_obloha.append(vyhlad)
+		if kap.get("storm", false):
+			var bm := StandardMaterial3D.new()
+			bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			# nepriehľadný (orez podľa alfy), aby ho videlo aj zarosené sklo s dažďom
+			bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			bm.alpha_scissor_threshold = 0.35
+			bm.albedo_texture = blesk_textura()
+			bm.albedo_color = Color(0.85, 0.9, 1.0) * 2.5
+			var bq := QuadMesh.new()
+			bq.size = Vector2(0.42, 0.48)
+			var bl := TV.mi(g, bq, bm, Vector3(0, 0.14, 0.006))
+			bl.visible = false
+			bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			okna_blesky.append(bl)
 	var sklo := StandardMaterial3D.new()
 	sklo.albedo_color = Color(0.13, 0.19, 0.28, 0.28)
 	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
