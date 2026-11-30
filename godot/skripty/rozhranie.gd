@@ -65,139 +65,270 @@ func _menu() -> void:
 	menu = Control.new()
 	menu.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(menu)
-	# prechod z tmy vľavo do priehľadna vpravo – vzadu je 3D miestnosť
+	# spoločný vzhľad ostatných tlačidiel a polí v menu (ako v pôvodnej hre)
+	var th := Theme.new()
+	for stav in ["normal", "hover", "pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 1, 1, 0.14) if stav == "hover" else (Color.hex(0x3d7cf0ff) if stav == "pressed" else Color(1, 1, 1, 0.07))
+		sb.border_color = Color(1, 1, 1, 0.1)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(12)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 8
+		th.set_stylebox(stav, "Button", sb)
+		if stav == "normal":
+			th.set_stylebox("normal", "LineEdit", sb)
+	var foc := StyleBoxEmpty.new()
+	th.set_stylebox("focus", "Button", foc)
+	th.set_font("font", "Button", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
+	th.set_font_size("font_size", "Button", 19)
+	menu.theme = th
+	# ako v pôvodnej hre: stred stmavený viac, okraje menej – vzadu je 3D miestnosť
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.03, 0.035, 0.05, 0.96))
-	grad.set_color(1, Color(0.03, 0.035, 0.05, 0.25))
-	grad.add_point(0.45, Color(0.03, 0.035, 0.05, 0.88))
+	grad.set_color(0, Color(10 / 255.0, 11 / 255.0, 14 / 255.0, 0.9))
+	grad.set_color(1, Color(10 / 255.0, 11 / 255.0, 14 / 255.0, 0.55))
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(1, 0)
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 1.0)
 	var poz := TextureRect.new()
 	poz.texture = gt
 	poz.stretch_mode = TextureRect.STRETCH_SCALE
 	poz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(poz)
-	var okraj := MarginContainer.new()
-	okraj.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	okraj.add_theme_constant_override("margin_left", 90)
-	okraj.add_theme_constant_override("margin_top", 60)
-	okraj.add_theme_constant_override("margin_bottom", 40)
-	menu.add_child(okraj)
+	var stred := CenterContainer.new()
+	stred.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(stred)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(600, 0)
+	sc.name = "Posun"
+	sc.custom_minimum_size = Vector2(532, 0)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	okraj.add_child(sc)
+	stred.add_child(sc)
 	menu_stlpec = VBoxContainer.new()
-	menu_stlpec.custom_minimum_size = Vector2(580, 0)
+	menu_stlpec.custom_minimum_size = Vector2(520, 0)
+	menu_stlpec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu_stlpec.add_theme_constant_override("separation", 8)
 	sc.add_child(menu_stlpec)
+	menu.resized.connect(_prisposob_menu)
+
+
+## Výška stĺpca menu podľa obsahu, najviac po okraj obrazovky (vtedy sa posúva).
+func _prisposob_menu() -> void:
+	var sc: ScrollContainer = menu.find_child("Posun", true, false)
+	if sc == null:
+		return
+	var v: float = menu_stlpec.get_combined_minimum_size().y
+	sc.custom_minimum_size.y = min(v + 6, menu.size.y - 40)
+
+
+func _vycisti_menu() -> void:
+	for c in menu_stlpec.get_children():
+		menu_stlpec.remove_child(c)
+		c.queue_free()
+	menu_stlpec.modulate.a = 0.0
+	menu_stlpec.position.y = 0
+	var tw := create_tween()
+	tw.tween_property(menu_stlpec, "modulate:a", 1.0, 0.28).set_ease(Tween.EASE_OUT)
+	menu_stlpec.sort_children.connect(_prisposob_menu, CONNECT_ONE_SHOT)
+	call_deferred("_prisposob_menu")
+
+
+## Ikona blesku (ako v pôvodnom logu).
+static func ikona_blesk(vel: int, farba := "#f1d220") -> TextureRect:
+	var img := Image.new()
+	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="%s"/></svg>' % farba, vel / 24.0 * 2.0)
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(img)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(vel, vel)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+## Tri farebné žily pod nadpisom: hnedá L, modrá N, zelenožltá PE.
+func _drot(sirka := 320.0) -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 3)
+	var okraj := MarginContainer.new()
+	okraj.add_theme_constant_override("margin_top", 12)
+	okraj.add_theme_constant_override("margin_bottom", 16)
+	okraj.add_child(v)
+	for f in [Color.hex(0xa0622dff), Color.hex(0x3d7cf0ff), null]:
+		var pr := Panel.new()
+		pr.custom_minimum_size = Vector2(sirka, 5)
+		pr.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(3)
+		if f != null:
+			sb.bg_color = f
+			pr.add_theme_stylebox_override("panel", sb)
+		else:
+			sb.bg_color = Color(0, 0, 0, 0)
+			pr.add_theme_stylebox_override("panel", sb)
+			pr.clip_contents = true
+			var img := Image.create(32, 1, false, Image.FORMAT_RGB8)
+			for x in 32:
+				img.set_pixel(x, 0, Color.hex(0x2fa84aff) if x < 16 else Color.hex(0xf1d220ff))
+			var tr := TextureRect.new()
+			tr.texture = ImageTexture.create_from_image(img)
+			tr.stretch_mode = TextureRect.STRETCH_TILE
+			tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			pr.add_child(tr)
+		v.add_child(pr)
+	return okraj
+
+
+## Tlačidlo menu ako v pôvodnej hre: nadpis + drobný popis, hlavné je modré.
+func _mb(text: String, pod: String, f: Callable, hlavne := false, zamknute := false) -> Button:
+	var bt := Button.new()
+	bt.custom_minimum_size = Vector2(0, 56)
+	bt.focus_mode = Control.FOCUS_NONE
+	var zaklad := Color.hex(0x3d7cf0ff) if hlavne else Color(1, 1, 1, 0.07)
+	for stav in ["normal", "hover", "pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = zaklad
+		if stav == "hover":
+			sb.bg_color = zaklad.lightened(0.12) if hlavne else Color(1, 1, 1, 0.14)
+		elif stav == "pressed":
+			sb.bg_color = zaklad.darkened(0.1) if hlavne else Color(1, 1, 1, 0.1)
+		sb.border_color = Color(0, 0, 0, 0) if hlavne else Color(1, 1, 1, 0.1)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(12)
+		bt.add_theme_stylebox_override(stav, sb)
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 18
+	vb.offset_right = -18
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	var l1 := _label(text, 21, Color.WHITE)
+	l1.add_theme_font_override("font", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
+	l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(l1)
+	if pod != "":
+		var l2 := _label(pod, 14, Color.hex(0xd0d4daff))
+		l2.add_theme_font_override("font", preload("res://pisma/Barlow-Regular.ttf"))
+		l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		vb.add_child(l2)
+		bt.custom_minimum_size.y = 62
+	bt.add_child(vb)
+	if zamknute:
+		bt.disabled = true
+		bt.modulate.a = 0.45
+	else:
+		bt.mouse_entered.connect(func(): create_tween().tween_property(vb, "offset_left", 24.0, 0.15))
+		bt.mouse_exited.connect(func(): create_tween().tween_property(vb, "offset_left", 18.0, 0.15))
+		bt.pressed.connect(func():
+			if hra.zv:
+				hra.zv.hraj("cvak", -16.0, 1.3)
+			f.call())
+	menu_stlpec.add_child(bt)
+	return bt
+
+
+func _h1(text: String) -> void:
+	var t := _label(text, 92)
+	t.add_theme_font_override("font", NADPIS)
+	t.add_theme_constant_override("line_spacing", -14)
+	t.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
+	t.add_theme_constant_override("shadow_offset_y", 4)
+	t.add_theme_constant_override("shadow_outline_size", 6)
+	menu_stlpec.add_child(t)
+
+
+func _h2(text: String, kick := "") -> void:
+	if kick != "":
+		menu_stlpec.add_child(_label(kick, 16, PE2))
+	var t := _label(text, 46)
+	t.add_theme_font_override("font", NADPIS)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_stlpec.add_child(t)
+	var m := Control.new()
+	m.custom_minimum_size.y = 4
+	menu_stlpec.add_child(m)
 
 
 func ukaz_menu(kapitoly: Array) -> void:
-	for c in menu_stlpec.get_children():
-		c.queue_free()
+	_vycisti_menu()
 	hra.pozadie_menu()
-	var t := _label("ELEKTRIKÁR", 96)
-	t.add_theme_font_override("font", NADPIS)
-	t.add_theme_constant_override("outline_size", 0)
-	menu_stlpec.add_child(t)
-	var drot := ColorRect.new()
-	drot.custom_minimum_size = Vector2(0, 6)
-	menu_stlpec.add_child(drot)
-	var pas := HBoxContainer.new()
-	pas.add_theme_constant_override("separation", 0)
-	for f in [Color.hex(0x7a4a24ff), Color.hex(0x2f6fd6ff), Color.hex(0x9bc53dff), Color.hex(0x1c1c1cff), Color.hex(0x9b9b9bff)]:
-		var r := ColorRect.new()
-		r.color = f
-		r.custom_minimum_size = Vector2(70, 5)
-		pas.add_child(r)
-	menu_stlpec.remove_child(drot)
-	menu_stlpec.add_child(pas)
-	var podt := _label("NOC V LIPOVCI", 26, ZLTA)
-	podt.add_theme_font_override("font", NADPIS)
+	_h1("Elektrikár")
+	var podt := _label("Noc v Lipovci", 24, PE2)
+	podt.add_theme_font_override("font", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
 	menu_stlpec.add_child(podt)
-	var med := Control.new()
-	med.custom_minimum_size.y = 14
-	menu_stlpec.add_child(med)
-	var medzera := Control.new()
-	medzera.custom_minimum_size.y = 12
-	menu_stlpec.add_child(medzera)
+	menu_stlpec.add_child(_drot())
 	var odomk: int = hra.citaj_postup("odomknute", 0)
 	var posl: int = hra.citaj_postup("posledna", -1)
 	var st = hra.nacitaj_stav()
-	var hlavne := func(text: String, pod: String, f: Callable, zvyrazni := false):
-		var bt := Button.new()
-		bt.custom_minimum_size.y = 62 if pod != "" else 44
-		var vb := VBoxContainer.new()
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 22
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.add_theme_constant_override("separation", 0)
-		var farba_t := Color.BLACK if zvyrazni else Color.WHITE
-		var l1 := _label(text, 21, farba_t)
-		l1.add_theme_font_override("font", NADPIS)
-		l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(l1)
-		if pod != "":
-			var l2 := _label(pod, 15, Color(farba_t, 0.7))
-			l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			vb.add_child(l2)
-		bt.add_child(vb)
-		if zvyrazni:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = ZLTA
-			sb.set_corner_radius_all(10)
-			bt.add_theme_stylebox_override("normal", sb)
-			var sb2 := sb.duplicate()
-			sb2.bg_color = ZLTA.lightened(0.15)
-			bt.add_theme_stylebox_override("hover", sb2)
-			bt.add_theme_color_override("font_color", Color.BLACK)
-			bt.add_theme_color_override("font_hover_color", Color.BLACK)
-		bt.pressed.connect(f)
-		menu_stlpec.add_child(bt)
+	var ma_pokracovat := false
 	if st != null and int(st["i"]) < kapitoly.size():
 		var ci := int(st["i"])
-		hlavne.call("Pokračovať", "Kapitola %d · %s · rozohraná" % [ci + 1, kapitoly[ci]["short"]], func(): hra.spusti(ci, false, hra.nacitaj_stav()), true)
+		_mb("Pokračovať", "Kapitola %d · %s · rozohraná" % [ci + 1, kapitoly[ci]["short"]], func(): hra.spusti(ci, false, hra.nacitaj_stav()), true)
+		ma_pokracovat = true
 	elif posl >= 0 and posl < kapitoly.size():
-		hlavne.call("Pokračovať", "Kapitola %d · %s" % [posl + 1, kapitoly[posl]["short"]], func(): hra.spusti(posl), true)
-	hlavne.call("Nová hra", "Začneš od prvej kapitoly" if odomk > 0 else "Búrka, tma a dvanásť zákaziek v Lipovci", func(): ukaz_hrdinu(kapitoly), st == null and posl < 0)
-	hlavne.call("Hra s kamarátom (online)", "Dvaja hráči v jednej kapitole cez internet", func(): ukaz_online(kapitoly))
-	var nad := _label("Kapitoly", 17, Color(1, 1, 1, 0.6))
-	nad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	menu_stlpec.add_child(nad)
-	var mriezka := GridContainer.new()
-	mriezka.columns = 2
-	mriezka.add_theme_constant_override("h_separation", 6)
-	mriezka.add_theme_constant_override("v_separation", 6)
-	menu_stlpec.add_child(mriezka)
-	for i in kapitoly.size():
-		var b := Button.new()
-		var otvorena: bool = i <= odomk
-		b.text = ("%d · %s" % [i + 1, kapitoly[i]["short"]]) if otvorena else ("🔒 %d · %s" % [i + 1, kapitoly[i]["short"]])
-		b.disabled = not otvorena
-		b.custom_minimum_size = Vector2(275, 36)
-		b.add_theme_font_size_override("font_size", 16)
-		b.pressed.connect(func(): hra.spusti(i))
-		mriezka.add_child(b)
-	var nb := Button.new()
-	nb.text = "Nastavenia"
-	nb.custom_minimum_size.y = 44
-	nb.pressed.connect(func(): ukaz_nastavenia(false))
-	menu_stlpec.add_child(nb)
-	var kb := Button.new()
-	kb.text = "Ukončiť hru"
-	kb.custom_minimum_size.y = 40
-	kb.pressed.connect(func(): get_tree().quit())
-	menu_stlpec.add_child(kb)
+		_mb("Pokračovať", "Kapitola %d · %s" % [posl + 1, kapitoly[posl]["short"]], func(): hra.spusti(posl), true)
+		ma_pokracovat = true
+	_mb("Nová hra", "Začneš od prvej kapitoly" if odomk > 0 else "Búrka, tma a dvanásť zákaziek v Lipovci", func(): ukaz_hrdinu(kapitoly), not ma_pokracovat)
+	_mb("Hra s kamarátom (online)", "Čakáreň – spolu si vyberiete kapitolu", func(): ukaz_online(kapitoly))
+	_mb("Kapitoly", "", func(): ukaz_kapitoly(kapitoly))
+	_mb("Nastavenia", "", func(): ukaz_nastavenia(false))
+	_mb("Ako hrať", "", func(): ukaz_pomoc(func(): ukaz_menu(kapitoly)))
+	_mb("Ukončiť hru", "", func(): get_tree().quit())
 	menu.visible = true
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-## Úvodná obrazovka: názov, blesk s hromom, „Klikni alebo stlač ľubovoľný kláves“.
+func ukaz_kapitoly(kapitoly: Array) -> void:
+	_vycisti_menu()
+	_h2("Kapitoly")
+	var mx: int = hra.citaj_postup("odomknute", 0)
+	for i in kapitoly.size():
+		if i <= mx:
+			_mb("%d. %s" % [i + 1, kapitoly[i]["short"]], "Dokončená" if i < mx else "Odomknutá", func(): hra.spusti(i))
+		else:
+			_mb("%d. ???" % (i + 1), "Zamknutá – dokonči predchádzajúcu kapitolu", func(): pass, false, true)
+	_mb("Späť", "", func(): ukaz_menu(kapitoly))
+
+
+func ukaz_pomoc(spat: Callable) -> void:
+	_vycisti_menu()
+	_h2("Ako hrať")
+	var odseky := [
+		["Chôdza:", "klávesy W A S D alebo šípky, so Shiftom bežíš. Rozhliadaš sa myšou."],
+		["Práca:", "zameraj krížik na vec a stlač E. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke."],
+		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších máš veci. Vyberáš ich klávesmi 1 až 9 alebo kolieskom myši."],
+		["Klávesy:", "E Použiť, F Otvoriť, L čelovka, U úlohy, H rada, Esc pauza."],
+		["Kým obvod nie je pripojený v rozvádzači,", "nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie."],
+		["Bezpečnosť:", "v rozvádzači vypni istič obvodu, na ktorom robíš (do rozvádzača samotného siahaj len pri vypnutom hlavnom vypínači). V meraní najprv over skúšačku na prívode (L prívod – N), potom na vypnutom obvode zmeraj L–N aj L–PE. Inak ťa kopne prúd."],
+		["Káble:", "s káblom v ruke použi prvý bod, prejdi k druhému a použi ho. Pozor na správny prierez."],
+		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: klikni na žilu – vľavo ide do ľavého, vpravo do pravého."],
+		["Otvoriť:", "keď zameriaš prístroj, krabicu alebo rozvádzač, stlač F. Otvoríš ho bez ohľadu na to, čo držíš v ruke."],
+		["Schodiskový vypínač:", "má spoločnú svorku L a prepínacie svorky 1 a 2. Prepínacie vodiče oboch vypínačov spoj v krabici: jednotku s jednotkou, dvojku s dvojkou."],
+		["Svorky:", "otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne."],
+		["Rada", "v hornej lište ukáže, čo robiť ďalej. Čelovku zapneš klávesom L."],
+	]
+	for o in odseky:
+		var r := RichTextLabel.new()
+		r.bbcode_enabled = true
+		r.fit_content = true
+		r.scroll_active = false
+		r.add_theme_font_size_override("normal_font_size", 16)
+		r.add_theme_font_size_override("bold_font_size", 16)
+		r.add_theme_font_override("bold_font", TUCNE)
+		r.add_theme_color_override("default_color", INK)
+		r.text = "[b]%s[/b] %s" % [o[0], o[1]]
+		menu_stlpec.add_child(r)
+	_mb("Späť", "", spat, true)
+
+
+## Úvodná obrazovka ako v pôvodnej hre: nočný Lipovec, názov vľavo dole
+## a vpravo karta s tlačidlom „Spustiť hru“.
 signal uvod_hotovy
 var _uvod: Control
 
@@ -206,60 +337,146 @@ func ukaz_uvod() -> void:
 	_uvod = Control.new()
 	_uvod.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_uvod)
-	var poz := ColorRect.new()
-	poz.color = Color.hex(0x07090fff)
-	poz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_uvod.add_child(poz)
-	var stred := CenterContainer.new()
-	stred.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_uvod.add_child(stred)
-	var v := VBoxContainer.new()
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 10)
-	stred.add_child(v)
-	var t := _label("ELEKTRIKÁR", 140)
-	t.add_theme_font_override("font", NADPIS)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	var pas := HBoxContainer.new()
-	pas.alignment = BoxContainer.ALIGNMENT_CENTER
-	pas.add_theme_constant_override("separation", 0)
-	for f in [Color.hex(0x7a4a24ff), Color.hex(0x2f6fd6ff), Color.hex(0x9bc53dff), Color.hex(0x1c1c1cff), Color.hex(0x9b9b9bff)]:
-		var r := ColorRect.new()
-		r.color = f
-		r.custom_minimum_size = Vector2(110, 7)
-		pas.add_child(r)
-	v.add_child(pas)
-	var st := _label("NOC V LIPOVCI", 38, ZLTA)
-	st.add_theme_font_override("font", NADPIS)
-	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(st)
-	var pr := _label("Klikni alebo stlač ľubovoľný kláves", 18, Color(1, 1, 1, 0.55))
-	pr.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	pr.offset_top = -80
-	pr.offset_left = -200
-	pr.offset_right = 200
-	pr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_uvod.add_child(pr)
-	var tw := create_tween().set_loops()
-	tw.tween_property(pr, "modulate:a", 0.3, 0.9)
-	tw.tween_property(pr, "modulate:a", 1.0, 0.9)
-	_uvod.modulate.a = 0.0
-	create_tween().tween_property(_uvod, "modulate:a", 1.0, 0.8)
-	# blesk s hromom
-	get_tree().create_timer(1.6).timeout.connect(func():
-		if is_instance_valid(_uvod):
-			var b := ColorRect.new()
-			b.color = Color(0.85, 0.9, 1.0, 0.85)
-			b.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_uvod.add_child(b)
-			var tb := create_tween()
-			tb.tween_property(b, "color:a", 0.0, 0.08)
-			tb.tween_property(b, "color:a", 0.6, 0.05)
-			tb.tween_property(b, "color:a", 0.0, 0.5)
-			tb.tween_callback(b.queue_free)
-			hra.zv.hraj("hrom", -3.0))
+	var art := preload("res://skripty/uvod_obraz.gd").new()
+	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_uvod.add_child(art)
+	# názov vľavo dole
+	var ttl := VBoxContainer.new()
+	ttl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	ttl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ttl.offset_left = 72
+	ttl.offset_bottom = -80
+	ttl.add_theme_constant_override("separation", 0)
+	_uvod.add_child(ttl)
+	var kick := PanelContainer.new()
+	kick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var ks := StyleBoxFlat.new()
+	ks.bg_color = Color(0.945, 0.824, 0.125, 0.12)
+	ks.border_color = Color(0.945, 0.824, 0.125, 0.35)
+	ks.set_border_width_all(1)
+	ks.set_corner_radius_all(999)
+	ks.content_margin_left = 12
+	ks.content_margin_right = 12
+	ks.content_margin_top = 5
+	ks.content_margin_bottom = 5
+	kick.add_theme_stylebox_override("panel", ks)
+	var kh := HBoxContainer.new()
+	kh.add_theme_constant_override("separation", 6)
+	kh.add_child(ikona_blesk(14))
+	var kl := _label("Hra o elektroinštalácii", 14, PE2)
+	kl.add_theme_font_override("font", TUCNE)
+	kh.add_child(kl)
+	kick.add_child(kh)
+	ttl.add_child(kick)
+	var med := Control.new()
+	med.custom_minimum_size.y = 10
+	ttl.add_child(med)
+	var h1 := _label("ELEKTRIKÁR", 150)
+	h1.add_theme_font_override("font", NADPIS)
+	h1.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.4))
+	h1.add_theme_constant_override("shadow_offset_y", 6)
+	h1.add_theme_constant_override("shadow_outline_size", 10)
+	ttl.add_child(h1)
+	var podc := TextureRect.new()
+	var gr := Gradient.new()
+	gr.set_color(0, Color.hex(0xf1d220ff))
+	gr.set_color(1, Color(0.945, 0.824, 0.125, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.width = 256
+	gt.height = 4
+	podc.texture = gt
+	podc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	podc.stretch_mode = TextureRect.STRETCH_SCALE
+	podc.custom_minimum_size = Vector2(330, 5)
+	podc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	ttl.add_child(podc)
+	var med2 := Control.new()
+	med2.custom_minimum_size.y = 12
+	ttl.add_child(med2)
+	var p := _label("Noc v Lipovci", 24, Color.hex(0xc9d1e0ff))
+	p.add_theme_font_override("font", preload("res://pisma/Barlow-SemiBold.ttf"))
+	ttl.add_child(p)
+	# karta vpravo
+	var side := PanelContainer.new()
+	side.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	side.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	side.grow_vertical = Control.GROW_DIRECTION_BOTH
+	side.offset_right = -64
+	side.custom_minimum_size = Vector2(360, 0)
+	var cs := StyleBoxFlat.new()
+	cs.bg_color = Color(14 / 255.0, 18 / 255.0, 30 / 255.0, 0.62)
+	cs.border_color = Color(1, 1, 1, 0.1)
+	cs.set_border_width_all(1)
+	cs.set_corner_radius_all(22)
+	cs.shadow_color = Color(0, 0, 0, 0.5)
+	cs.shadow_size = 40
+	cs.shadow_offset = Vector2(0, 20)
+	for s2 in ["content_margin_left", "content_margin_right", "content_margin_top", "content_margin_bottom"]:
+		cs.set(s2, 24)
+	side.add_theme_stylebox_override("panel", cs)
+	_uvod.add_child(side)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 14)
+	side.add_child(sv)
+	var mk := HBoxContainer.new()
+	mk.add_theme_constant_override("separation", 10)
+	mk.add_child(ikona_blesk(28))
+	var mkl := _label("Elektrikár", 22, Color.hex(0xe9eaecff))
+	mkl.add_theme_font_override("font", NADPIS)
+	mk.add_child(mkl)
+	sv.add_child(mk)
+	var play := Button.new()
+	play.custom_minimum_size = Vector2(0, 72)
+	play.focus_mode = Control.FOCUS_NONE
+	for stav in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color.hex(0x3a82eeff) if stav != "hover" else Color.hex(0x4a90ffff)
+		sb.set_corner_radius_all(16)
+		sb.shadow_color = Color(42 / 255.0, 111 / 255.0, 219 / 255.0, 0.45 if stav != "hover" else 0.6)
+		sb.shadow_size = 18 if stav != "hover" else 24
+		sb.shadow_offset = Vector2(0, 10)
+		if stav == "hover":
+			sb.border_color = Color(0.945, 0.824, 0.125, 0.8)
+			sb.set_border_width_all(3)
+		play.add_theme_stylebox_override(stav, sb)
+	var ph := HBoxContainer.new()
+	ph.alignment = BoxContainer.ALIGNMENT_CENTER
+	ph.add_theme_constant_override("separation", 12)
+	ph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ti := Image.new()
+	ti.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14l11-7z" fill="#fff"/></svg>', 2.0)
+	var tt := TextureRect.new()
+	tt.texture = ImageTexture.create_from_image(ti)
+	tt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tt.custom_minimum_size = Vector2(26, 26)
+	tt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ph.add_child(tt)
+	var pl := _label("SPUSTIŤ HRU", 30)
+	pl.add_theme_font_override("font", NADPIS)
+	pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ph.add_child(pl)
+	play.add_child(ph)
+	play.pressed.connect(func():
+		hra.zv.hraj("cvak", -10.0, 1.1)
+		_zavri_uvod())
+	play.mouse_entered.connect(func(): create_tween().tween_property(play, "position:y", play.position.y - 2, 0.12))
+	play.mouse_exited.connect(func(): create_tween().tween_property(play, "position:y", 0.0, 0.12))
+	sv.add_child(play)
+	var ver := _label("Elektrikár 2.0 · hra beží bez internetu", 12, Color.hex(0x7d8592ff))
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(ver)
+	# nábeh ako v pôvodnej hre: názov zdola, karta sprava
+	ttl.modulate.a = 0.0
+	side.modulate.a = 0.0
+	var t1 := create_tween().set_parallel()
+	t1.tween_property(ttl, "modulate:a", 1.0, 1.1).set_ease(Tween.EASE_OUT)
+	t1.tween_property(ttl, "offset_top", ttl.offset_top, 1.1).from(ttl.offset_top + 20).set_ease(Tween.EASE_OUT)
+	var t2 := create_tween().set_parallel()
+	t2.tween_property(side, "modulate:a", 1.0, 1.0).set_delay(0.2).set_ease(Tween.EASE_OUT)
+	t2.tween_property(side, "offset_left", side.offset_left, 1.0).from(side.offset_left + 30).set_delay(0.2).set_ease(Tween.EASE_OUT)
 
 
 func _zavri_uvod() -> void:
@@ -268,7 +485,7 @@ func _zavri_uvod() -> void:
 	var u := _uvod
 	_uvod = null
 	var tw := create_tween()
-	tw.tween_property(u, "modulate:a", 0.0, 0.4)
+	tw.tween_property(u, "modulate:a", 0.0, 0.45)
 	tw.tween_callback(u.queue_free)
 	uvod_hotovy.emit()
 
@@ -283,22 +500,19 @@ func obnov_zivoty() -> void:
 func ukaz_koniec_kapitoly() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
-	for c in menu_stlpec.get_children():
-		c.queue_free()
+	_vycisti_menu()
 	menu.visible = true
 	var posledna: bool = hra.kap_i == hra.kapitoly.size() - 1
 	var st: Dictionary = hra.stat
 	if posledna:
-		menu_stlpec.add_child(_label("Koniec príbehu", 20, ZLTA))
-		var t := _label("LIPOVEC SVIETI", 72)
-		t.add_theme_font_override("font", NADPIS)
-		menu_stlpec.add_child(t)
-		menu_stlpec.add_child(_label(hra.G("Pani Hrušová má svetlo, Kováč kávu aj kompresor, hasiči sirénu, Gregušová suchú pivnicu, farár teplú vodu, škola schodiskové svetlo, novomanželia kuchyňu, gazda Jano vodu pre kravy a deti novú škôlku. A {N} si {vyslúžila|vyslúžil} miesto vedľa majstra."), 18, INK))
+		menu_stlpec.add_child(_label("Koniec príbehu", 16, PE2))
+		_h1("Lipovec svieti")
+		menu_stlpec.add_child(_drot())
+		var ptx := _label(hra.G("Pani Hrušová má svetlo, Kováč kávu aj kompresor, hasiči sirénu, Gregušová suchú pivnicu, farár teplú vodu, škola schodiskové svetlo, novomanželia kuchyňu, gazda Jano vodu pre kravy a deti novú škôlku. A {N} si {vyslúžila|vyslúžil} miesto vedľa majstra."), 17, INK)
+		ptx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		menu_stlpec.add_child(ptx)
 	else:
-		menu_stlpec.add_child(_label("Kapitola %d z %d hotová" % [hra.kap_i + 1, hra.kapitoly.size()], 20, ZLTA))
-		var t := _label(str(hra.k.get("short", "")).to_upper(), 64)
-		t.add_theme_font_override("font", NADPIS)
-		menu_stlpec.add_child(t)
+		_h2(str(hra.k.get("short", "")), "Kapitola %d z %d hotová" % [hra.kap_i + 1, hra.kapitoly.size()])
 	var mriezka := GridContainer.new()
 	mriezka.columns = 4
 	mriezka.add_theme_constant_override("h_separation", 10)
@@ -318,25 +532,14 @@ func ukaz_koniec_kapitoly() -> void:
 		p.add_child(v)
 		mriezka.add_child(p)
 	menu_stlpec.add_child(mriezka)
+	var med := Control.new()
+	med.custom_minimum_size.y = 6
+	menu_stlpec.add_child(med)
 	if not posledna:
-		var d := Button.new()
-		d.text = "Ďalšia kapitola"
-		d.custom_minimum_size.y = 54
-		d.add_theme_font_size_override("font_size", 21)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = ZLTA
-		sb.set_corner_radius_all(10)
-		d.add_theme_stylebox_override("normal", sb)
-		d.add_theme_stylebox_override("hover", sb)
-		d.add_theme_color_override("font_color", Color.BLACK)
-		d.add_theme_color_override("font_hover_color", Color.BLACK)
-		d.pressed.connect(func(): hra.spusti(hra.kap_i + 1))
-		menu_stlpec.add_child(d)
-	var m := Button.new()
-	m.text = "Do menu"
-	m.custom_minimum_size.y = 46
-	m.pressed.connect(func(): ukaz_menu(hra.kapitoly))
-	menu_stlpec.add_child(m)
+		_mb("Ďalšia kapitola", "", func(): hra.spusti(hra.kap_i + 1), true)
+		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
+	else:
+		_mb("Do menu", "", func(): ukaz_menu(hra.kapitoly), true)
 
 
 ## Pauza počas hry.
@@ -344,29 +547,23 @@ func ukaz_pauzu() -> void:
 	hra.hrac.aktivny = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hra._zapis_stav()
-	for c in menu_stlpec.get_children():
-		c.queue_free()
+	_vycisti_menu()
 	menu.visible = true
 	hud.visible = false
-	var t := _label("PAUZA", 64)
-	t.add_theme_font_override("font", NADPIS)
-	menu_stlpec.add_child(t)
-	menu_stlpec.add_child(_label(hra.k.get("name", ""), 20, ZLTA))
-	var med := Control.new()
-	med.custom_minimum_size.y = 12
-	menu_stlpec.add_child(med)
-	for x in [["Pokračovať v hre", func(): pokracuj()], ["Nastavenia", func(): ukaz_nastavenia(true)], ["Hlavné menu", func():
+	_h2(hra.k.get("short", hra.k.get("name", "")), "Pauza")
+	_mb("Pokračovať", "", func(): pokracuj(), true)
+	_mb("Nastavenia", "", func(): ukaz_nastavenia(true))
+	_mb("Ako hrať", "", func(): ukaz_pomoc(func(): ukaz_pauzu()))
+	_mb("Reštartovať kapitolu", "", func():
+		menu.visible = false
+		hra.spusti(hra.kap_i, false))
+	_mb("Hlavné menu", "", func():
 		if hra.siet.zapnute():
 			hra.siet.odpoj()
-		ukaz_menu(hra.kapitoly)], ["Ukončiť hru", func():
+		ukaz_menu(hra.kapitoly))
+	_mb("Ukončiť hru", "", func():
 		hra._zapis_stav()
-		get_tree().quit()]]:
-		var b := Button.new()
-		b.text = x[0]
-		b.custom_minimum_size.y = 50
-		b.add_theme_font_size_override("font_size", 20)
-		b.pressed.connect(x[1])
-		menu_stlpec.add_child(b)
+		get_tree().quit())
 
 
 func pokracuj() -> void:
@@ -381,11 +578,8 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 	menu.visible = true
 	hud.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	for c in menu_stlpec.get_children():
-		c.queue_free()
-	var t := _label("NASTAVENIA", 54)
-	t.add_theme_font_override("font", NADPIS)
-	menu_stlpec.add_child(t)
+	_vycisti_menu()
+	_h2("Nastavenia")
 	var N: Dictionary = hra.nastavenia
 	var posuvnik := func(nazov: String, kluc: String, od: float, do_: float, krok: float):
 		menu_stlpec.add_child(_label(nazov, 17, Color(1, 1, 1, 0.75)))
@@ -426,25 +620,18 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 		gr.add_child(q)
 	menu_stlpec.add_child(gr)
 	menu_stlpec.add_child(_label("Zmena grafiky sa prejaví pri ďalšom spustení kapitoly.", 14, Color(1, 1, 1, 0.5)))
-	var sp := Button.new()
-	sp.text = "Späť"
-	sp.custom_minimum_size.y = 46
-	sp.pressed.connect(func():
+	_mb("Späť", "", func():
 		hra.uloz_nastavenia()
 		if z_pauzy:
 			ukaz_pauzu()
 		else:
-			ukaz_menu(hra.kapitoly))
-	menu_stlpec.add_child(sp)
+			ukaz_menu(hra.kapitoly), true)
 
 
 func ukaz_online(kapitoly: Array) -> void:
 	var S = hra.siet
-	for c in menu_stlpec.get_children():
-		c.queue_free()
-	var t := _label("HRA S KAMARÁTOM", 54)
-	t.add_theme_font_override("font", NADPIS)
-	menu_stlpec.add_child(t)
+	_vycisti_menu()
+	_h2("Hra s kamarátom", "Čakáreň")
 	var stav := _label("", 18, ZLTA)
 	stav.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu_stlpec.add_child(stav)
@@ -533,60 +720,94 @@ func ukaz_online(kapitoly: Array) -> void:
 	menu_stlpec.add_child(dole)
 
 
+## Avatar postavy z pôvodnej hry (žena s vlasmi, muž) – SVG.
+static func avatar(zena: bool, vel: int) -> TextureRect:
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="80" height="80"><circle cx="40" cy="40" r="38" fill="#2a2e35"/>'
+	if zena:
+		svg += '<path d="M52 40c10 6 10 20 4 28-2-8-6-14-10-18z" fill="#5a3522"/>'
+	svg += '<rect x="24" y="56" width="32" height="24" rx="10" fill="#2e5aa8"/><rect x="24" y="64" width="32" height="4" fill="#dfe3e6"/><circle cx="40" cy="42" r="15" fill="#e2b596"/><circle cx="34" cy="42" r="2" fill="#1d1f22"/><circle cx="46" cy="42" r="2" fill="#1d1f22"/><path d="M35 50q5 3 10 0" stroke="#9a5a4a" stroke-width="2" fill="none"/><path d="M22 36a18 18 0 0 1 36 0z" fill="#f1d220"/><rect x="19" y="34" width="42" height="5" rx="2" fill="#f1d220"/><circle cx="40" cy="27" r="4" fill="#fff1cc"/></svg>'
+	var img := Image.new()
+	img.load_svg_from_string(svg, vel / 80.0 * 2.0)
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(img)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(vel, vel)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 func ukaz_hrdinu(kapitoly: Array) -> void:
-	for c in menu_stlpec.get_children():
-		c.queue_free()
-	var t := _label("KTO IDE DO SLUŽBY?", 54)
-	t.add_theme_font_override("font", NADPIS)
-	menu_stlpec.add_child(t)
-	menu_stlpec.add_child(_label("Vyber si, za koho budeš hrať. Meno si môžeš zmeniť.", 18, Color(1, 1, 1, 0.7)))
-	var zena: bool = hra.hrdina["zena"]
+	_vycisti_menu()
+	_h2("Kto pôjde do Lipovca?")
 	var meno := LineEdit.new()
 	meno.text = hra.hrdina["meno"]
-	meno.max_length = 16
-	meno.custom_minimum_size.y = 46
-	meno.add_theme_font_size_override("font_size", 22)
-	var dva := HBoxContainer.new()
-	dva.add_theme_constant_override("separation", 10)
+	meno.max_length = 14
+	meno.custom_minimum_size.y = 48
+	meno.add_theme_font_size_override("font_size", 20)
+	var ms := StyleBoxFlat.new()
+	ms.bg_color = Color(1, 1, 1, 0.07)
+	ms.border_color = Color(1, 1, 1, 0.14)
+	ms.set_border_width_all(1)
+	ms.set_corner_radius_all(12)
+	ms.content_margin_left = 14
+	meno.add_theme_stylebox_override("normal", ms)
+	var mf := ms.duplicate()
+	mf.border_color = Color.hex(0x3d7cf0ff)
+	meno.add_theme_stylebox_override("focus", mf)
+	var dva := GridContainer.new()
+	dva.columns = 2
+	dva.add_theme_constant_override("h_separation", 10)
 	menu_stlpec.add_child(dva)
-	for v in [[true, "Ela", "elektrikárka"], [false, "Erik", "elektrikár"]]:
+	var tlacidla := []
+	var nastav_styl := func(b: Button, on: bool):
+		for stav in ["normal", "hover", "pressed"]:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color.hex(0x3d7cf0ff) if on else (Color(1, 1, 1, 0.14) if stav == "hover" else Color(1, 1, 1, 0.07))
+			sb.border_color = Color(1, 1, 1, 0.1)
+			sb.set_border_width_all(1)
+			sb.set_corner_radius_all(12)
+			b.add_theme_stylebox_override(stav, sb)
+	for v in [[true, "Žena", "Ela"], [false, "Muž", "Erik"]]:
 		var b := Button.new()
-		b.text = "%s\n%s" % [v[1], v[2]]
-		b.toggle_mode = true
-		b.button_pressed = zena == v[0]
-		b.custom_minimum_size = Vector2(285, 90)
-		b.add_theme_font_size_override("font_size", 24)
-		b.pressed.connect(func():
-			hra.hrdina["zena"] = v[0]
-			if meno.text in ["Ela", "Erik", ""]:
-				meno.text = v[1]
-			for x in dva.get_children():
-				x.button_pressed = x == b)
+		b.custom_minimum_size = Vector2(255, 150)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.focus_mode = Control.FOCUS_NONE
+		var vb := VBoxContainer.new()
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 6)
+		var av := avatar(v[0], 84)
+		av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		vb.add_child(av)
+		var l := _label(v[1], 20)
+		l.add_theme_font_override("font", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vb.add_child(l)
+		b.add_child(vb)
+		nastav_styl.call(b, hra.hrdina["zena"] == v[0])
+		tlacidla.append([b, v])
 		dva.add_child(b)
-	menu_stlpec.add_child(_label("Meno", 16, Color(1, 1, 1, 0.6)))
+	for x in tlacidla:
+		x[0].pressed.connect(func():
+			hra.hrdina["zena"] = x[1][0]
+			if meno.text in ["Ela", "Erik", ""]:
+				meno.text = x[1][2]
+			for y in tlacidla:
+				nastav_styl.call(y[0], y[0] == x[0]))
+	var med := Control.new()
+	med.custom_minimum_size.y = 6
+	menu_stlpec.add_child(med)
+	menu_stlpec.add_child(_label("Meno postavy", 15, MUT))
 	menu_stlpec.add_child(meno)
-	var zac := Button.new()
-	zac.text = "Začať hru"
-	zac.custom_minimum_size.y = 56
-	zac.add_theme_font_size_override("font_size", 22)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = ZLTA
-	sb.set_corner_radius_all(10)
-	zac.add_theme_stylebox_override("normal", sb)
-	zac.add_theme_stylebox_override("hover", sb)
-	zac.add_theme_color_override("font_color", Color.BLACK)
-	zac.add_theme_color_override("font_hover_color", Color.BLACK)
-	zac.pressed.connect(func():
+	menu_stlpec.add_child(_label("Podľa postavy sa ti budú ľudia v príbehu prihovárať.", 14, MUT))
+	_mb("Začať hru", "", func():
 		hra.hrdina["meno"] = meno.text.strip_edges() if meno.text.strip_edges() != "" else ("Ela" if hra.hrdina["zena"] else "Erik")
 		hra.zapis_postup("hrdina", hra.hrdina)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(hra.SUBOR_STAV))
-		hra.spusti(0))
-	menu_stlpec.add_child(zac)
-	var spat := Button.new()
-	spat.text = "Späť"
-	spat.custom_minimum_size.y = 40
-	spat.pressed.connect(func(): ukaz_menu(kapitoly))
-	menu_stlpec.add_child(spat)
+		hra.spusti(0), true)
+	_mb("Späť", "", func(): ukaz_menu(kapitoly))
 
 
 func v_hre() -> bool:
@@ -1062,9 +1283,10 @@ func dialog_zavri() -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if _uvod and ((e is InputEventKey and e.pressed) or (e is InputEventMouseButton and e.pressed)):
-		get_viewport().set_input_as_handled()
-		_zavri_uvod()
+	if _uvod:
+		if e is InputEventKey and e.pressed and e.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER]:
+			get_viewport().set_input_as_handled()
+			_zavri_uvod()
 		return
 	if not _dlg_bezi:
 		return
