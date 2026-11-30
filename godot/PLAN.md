@@ -75,4 +75,4 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] sála: opona za pódiom, pódium, zrkadlová guľa
 - [x] škola: skrinky; dielňa: perforovaná doska, ponk; maštaľ: balíky, napájačka
 - [x] škôlka: stolíky so stoličkami, koberec, polica s hračkami
-- [ ] pivnica (sudy, fľaše, kaluže), hasičská zbrojnica (prilby, čerpadlo, hadica), altánok
+- [x] pivnica (fľaše, kalové čerpadlo), hasičská zbrojnica (prilby, PS 12, hadica), altánok

@@ -119,46 +119,91 @@ func kettle(x: float, z: float) -> void:
 # --- garáž / hasičská zbrojnica ------------------------------------------------------
 
 func helmets(x: float, y: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	# hasičské prilby: kupola so strechou, štít, reflexný pruh a hrebeň
+	var zlta := TV.plast(0xe7c92e, 0.3, 0.7)
+	var refl := StandardMaterial3D.new()
+	refl.albedo_color = Color(0.85, 0.87, 0.85)
+	refl.metallic = 0.6
+	refl.roughness = 0.25
+	refl.emission_enabled = true
+	refl.emission = Color(0.4, 0.42, 0.4)
+	refl.emission_energy_multiplier = 0.1
+	var stit := StandardMaterial3D.new()
+	stit.albedo_color = Color(0.75, 0.6, 0.2, 0.55)
+	stit.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	stit.roughness = 0.05
 	for dz in [-0.5, 0.0, 0.5]:
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.13
-		sm.height = 0.26
-		sm.is_hemisphere = true
-		mi.mesh = sm
-		mi.material_override = c(0xe7d43a, 0.35)
-		m.add_child(mi)
-		mi.position = Vector3(x, y, z + dz)
-		m.valec(0.15, 0.015, c(0x222222), Vector3(x, y + 0.005, z + dz))
+		var g = m.skupina(Vector3(x, y, z + dz), PI / 2 + 0.25)
+		TV.lathe(g, [[0.17, -0.01], [0.165, 0.0], [0.14, 0.02], [0.135, 0.09], [0.115, 0.15], [0.07, 0.19], [0.0, 0.2]], zlta, Vector3.ZERO, Vector3.ZERO, 32)
+		TV.lathe(g, [[0.142, 0.03], [0.1411, 0.06]], refl, Vector3.ZERO, Vector3.ZERO, 32)
+		TV.rb(g, 0.03, 0.03, 0.26, 0.012, zlta, Vector3(0, 0.19, 0)).rotation.x = 0
+		var st := TV.lathe(g, [[0.152, -0.06], [0.15, 0.02]], stit, Vector3(0, 0.0, 0.0), Vector3.ZERO, 24)
+		st.scale = Vector3(1, 1, 0.5)
+		st.position = Vector3(0, 0.01, 0.04)
+		st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func pump(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), 0.3)
-	var rd := f("toolbox_paint", Vector2(1, 1), Color.WHITE)
-	var kov := f("metal_009", Vector2(0.5, 0.5), Color(0.8, 0.82, 0.85))
-	m.kvader(1.0, 0.04, 0.7, kov, Vector3(0, 0.02, 0), g)
-	m.kvader(0.6, 0.45, 0.5, rd, Vector3(-0.1, 0.3, 0), g)
-	m.valec(0.17, 0.5, rd, Vector3(0.3, 0.3, 0), g).rotation.z = PI / 2
-	for s in [-0.45, 0.45]:
-		m.kvader(0.04, 0.4, 0.04, kov, Vector3(s, 0.2, 0.3), g)
-		m.kvader(0.04, 0.4, 0.04, kov, Vector3(s, 0.2, -0.3), g)
+	var rd := TV.plast(0xc8282a, 0.3, 0.6)
+	var ram := TV.kov(0x2a2c30, 0.4)
+	var chrom := TV.kov(0xd8dde2, 0.15)
+	# rúrkový rám s madlami
+	for sz in [-0.3, 0.3]:
+		TV.cy(g, 0.02, 0.02, 1.0, ram, Vector3(0, 0.05, sz), Vector3(0, 0, PI / 2), 10)
+		TV.cy(g, 0.02, 0.02, 1.0, ram, Vector3(0, 0.7, sz), Vector3(0, 0, PI / 2), 10)
+		for sx in [-0.5, 0.5]:
+			TV.cy(g, 0.02, 0.02, 0.65, ram, Vector3(sx, 0.375, sz), Vector3.ZERO, 10)
+			TV.cy(g, 0.022, 0.022, 0.25, TV.mat(0x1d1f22, 0.8), Vector3(sx + 0.15 * sign(sx), 0.7, sz), Vector3(0, 0, PI / 2), 10)
+	# motor s nádržou
+	TV.rb(g, 0.45, 0.35, 0.42, 0.05, rd, Vector3(-0.15, 0.3, 0))
+	TV.rb(g, 0.4, 0.14, 0.36, 0.06, rd, Vector3(-0.15, 0.56, 0))
+	TV.cy(g, 0.035, 0.035, 0.04, TV.mat(0x1d1f22, 0.6), Vector3(-0.05, 0.65, 0.05), Vector3.ZERO, 14)
+	for k in 6:
+		TV.rb(g, 0.012, 0.25, 0.4, 0.004, TV.kov(0x5a5f66, 0.4), Vector3(-0.35 + k * 0.02, 0.32, 0))
+	# výfuk a čerpadlo
+	TV.cy(g, 0.04, 0.04, 0.18, TV.kov(0x6a6056, 0.5), Vector3(-0.42, 0.45, 0.2), Vector3(0, 0, PI / 2), 12)
+	TV.lathe(g, [[0.0, -0.12], [0.16, -0.12], [0.19, -0.06], [0.19, 0.06], [0.16, 0.12], [0.0, 0.12]], rd, Vector3(0.28, 0.3, 0), Vector3(0, 0, PI / 2), 28)
+	# spojky B (sací a výtlačný hrdlo)
+	TV.cy(g, 0.06, 0.06, 0.1, chrom, Vector3(0.47, 0.3, 0), Vector3(0, 0, PI / 2), 20)
+	TV.cy(g, 0.05, 0.05, 0.12, chrom, Vector3(0.28, 0.5, 0), Vector3.ZERO, 20)
+	for k in 2:
+		TV.rb(g, 0.02, 0.03, 0.15, 0.006, chrom, Vector3(0.53, 0.3, 0)).rotation.x = k * PI / 2
+	TV.napis(g, "PS 12", 0.2, 0.05, Color(0, 0, 0, 0), Color.WHITE, Vector3(-0.15, 0.32, 0.212), 30)
 	m.pevny(g)
 
 
 func hose(a: float, y: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(a, y, -D + 0.02))
-	var rd := c(0xb8302a, 0.45, 0.2)
-	m.valec(0.25, 0.02, f("metal_009", Vector2(0.5, 0.5), Color(0.85, 0.87, 0.9)), Vector3(0, 0, 0.08), g).rotation.x = PI / 2
-	for r in [0.12, 0.16, 0.2]:
+	var drz := TV.kov(0xb9bec4, 0.3)
+	# nástenný držiak
+	TV.rb(g, 0.12, 0.3, 0.02, 0.01, drz, Vector3(0, 0.15, 0.01))
+	TV.cy(g, 0.02, 0.02, 0.18, drz, Vector3(0, 0.0, 0.1), Vector3(PI / 2, 0, 0), 10)
+	# zvinutá plochá hadica – navinuté vrstvy
+	var bl := StandardMaterial3D.new()
+	bl.albedo_color = Color(0.88, 0.86, 0.8)
+	bl.roughness = 0.85
+	if preload("res://skripty/zdroje.gd").ma_sadu("fabric_086"):
+		bl = f("fabric_086", Vector2(2, 2), Color(0.9, 0.88, 0.82))
+	for k in 7:
+		var r := 0.08 + k * 0.022
 		var t := MeshInstance3D.new()
 		var tm := TorusMesh.new()
 		tm.inner_radius = r
-		tm.outer_radius = r + 0.035
+		tm.outer_radius = r + 0.024
+		tm.rings = 32
 		t.mesh = tm
-		t.material_override = rd
+		t.material_override = bl
 		t.rotation.x = PI / 2
-		t.position = Vector3(0, 0, 0.12)
+		t.scale = Vector3(1, 3.0, 1)
+		t.position = Vector3(0, 0, 0.1)
 		g.add_child(t)
+	# spojka na konci
+	TV.cy(g, 0.045, 0.045, 0.06, TV.kov(0xd8dde2, 0.15), Vector3(0.0, -0.27, 0.1), Vector3.ZERO, 18)
+	TV.rb(g, 0.11, 0.015, 0.02, 0.006, TV.kov(0xd8dde2, 0.15), Vector3(0.0, -0.3, 0.1))
 
 
 # --- pivnica ---------------------------------------------------------------------
@@ -178,12 +223,20 @@ func barrels(x: float, z: float) -> void:
 
 
 func bottles(x: float, y: float, z: float) -> void:
-	var sklo := c(0x1d3b22, 0.15, 0.2)
+	var TV = preload("res://skripty/tvary.gd")
+	var farby := [0x1d3b22, 0x3a1d14, 0x24361a]
+	var tvar := [[0.0, 0.0], [0.034, 0.0], [0.036, 0.01], [0.036, 0.19], [0.03, 0.22], [0.013, 0.26], [0.012, 0.31], [0.014, 0.315], [0.0, 0.315]]
 	for yy in [y, y + 0.5]:
 		m.kvader(0.3, 0.03, 1.5, f("weathered_brown_planks", Vector2(0.3, 1.5)), Vector3(x, yy - 0.03, z))
 		for k in range(-6, 7):
-			var b = m.valec(0.035, 0.24, sklo, Vector3(x, yy + 0.04, z + k * 0.11))
-			b.rotation.z = PI / 2
+			var sk := StandardMaterial3D.new()
+			sk.albedo_color = Color.hex((farby[(k + 6) % 3] << 8) | 0xff)
+			sk.roughness = 0.08
+			sk.metallic = 0.3
+			sk.clearcoat_enabled = true
+			var b := TV.lathe(m, tvar, sk, Vector3(x + 0.13, yy + 0.04, z + k * 0.11), Vector3(0, 0, PI / 2), 16)
+			b.rotation = Vector3(0, 0, PI / 2)
+			TV.cy(m, 0.0145, 0.0145, 0.03, TV.mat(0x7a1e1e, 0.6), Vector3(x - 0.18, yy + 0.04, z + k * 0.11), Vector3(0, 0, PI / 2), 10)
 
 
 func puddle(x: float, z: float, r: float) -> void:
@@ -206,8 +259,18 @@ func puddle(x: float, z: float, r: float) -> void:
 
 
 func sump(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	m.kvader(0.7, 0.01, 0.7, c(0x050505), Vector3(x, 0.003, z))
-	m.valec(0.13, 0.35, c(0x2f6fd6, 0.4, 0.3), Vector3(x, 0.18, z))
+	var g = m.skupina(Vector3(x, 0, z))
+	var ram := TV.kov(0x5a5f66, 0.5)
+	for k in 2:
+		TV.bx(g, Vector3(0.72, 0.02, 0.03), ram, Vector3(0, 0.012, -0.35 + k * 0.7))
+		TV.bx(g, Vector3(0.03, 0.02, 0.72), ram, Vector3(-0.35 + k * 0.7, 0.012, 0))
+	# kalové čerpadlo s rukoväťou a káblom
+	TV.lathe(g, [[0.0, 0.0], [0.13, 0.0], [0.14, 0.05], [0.13, 0.3], [0.1, 0.34], [0.0, 0.34]], TV.plast(0x2f6fd6, 0.35, 0.4), Vector3(0.05, 0.01, 0.0), Vector3.ZERO, 28)
+	TV.rb(g, 0.2, 0.08, 0.03, 0.015, TV.plast(0x1d1f22, 0.4, 0.2), Vector3(0.05, 0.4, 0))
+	TV.cy(g, 0.03, 0.03, 0.12, TV.mat(0x1d1f22, 0.6), Vector3(0.18, 0.2, 0), Vector3(0, 0, PI / 2), 12)
+	TV.cy(g, 0.008, 0.008, 0.5, TV.mat(0x1d1f22, 0.6), Vector3(-0.1, 0.32, 0.2), Vector3(1.1, 0, 0.4), 8)
 
 
 # --- záhrada ----------------------------------------------------------------------
@@ -289,17 +352,52 @@ func hedge() -> void:
 
 
 func gazebo(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), 0.2)
-	var w := f("weathered_brown_planks", Vector2(1, 2), Color(0.85, 0.72, 0.6))
+	var w = f("weathered_brown_planks", Vector2(1, 2), Color(0.85, 0.72, 0.6))
 	for sx in [-1.2, 1.2]:
 		for sz in [-1.0, 1.0]:
-			m.kvader(0.1, 2.3, 0.1, w, Vector3(sx, 1.15, sz), g)
-	m.kvader(2.7, 0.08, 2.3, w, Vector3(0, 2.32, 0), g)
-	var str = m.kvader(2.9, 0.06, 1.4, f("weathered_brown_planks", Vector2(2, 1), Color(0.75, 0.4, 0.33)), Vector3(0, 2.62, 0.55), g)
-	str.rotation.x = 0.45
-	var str2 = m.kvader(2.9, 0.06, 1.4, f("weathered_brown_planks", Vector2(2, 1), Color(0.75, 0.4, 0.33)), Vector3(0, 2.62, -0.55), g)
+			m.kvader(0.12, 2.3, 0.12, w, Vector3(sx, 1.15, sz), g)
+			# pätka a vzpery
+			m.kvader(0.2, 0.08, 0.2, c(0x7a7a78, 0.9), Vector3(sx, 0.04, sz), g)
+			var v1 = m.kvader(0.06, 0.45, 0.06, w, Vector3(sx - sign(sx) * 0.14, 2.1, sz), g)
+			v1.rotation.z = sign(sx) * 0.78
+			var v2 = m.kvader(0.06, 0.45, 0.06, w, Vector3(sx, 2.1, sz - sign(sz) * 0.14), g)
+			v2.rotation.x = -sign(sz) * 0.78
+	m.kvader(2.7, 0.1, 0.12, w, Vector3(0, 2.32, -1.0), g)
+	m.kvader(2.7, 0.1, 0.12, w, Vector3(0, 2.32, 1.0), g)
+	m.kvader(0.12, 0.1, 2.3, w, Vector3(-1.2, 2.32, 0), g)
+	m.kvader(0.12, 0.1, 2.3, w, Vector3(1.2, 2.32, 0), g)
+	var krytina = f("weathered_brown_planks", Vector2(2, 1), Color(0.75, 0.4, 0.33))
+	var str1 = m.kvader(2.9, 0.06, 1.45, krytina, Vector3(0, 2.62, 0.56), g)
+	str1.rotation.x = 0.45
+	var str2 = m.kvader(2.9, 0.06, 1.45, krytina, Vector3(0, 2.62, -0.56), g)
 	str2.rotation.x = -0.45
+	m.kvader(2.95, 0.1, 0.1, w, Vector3(0, 2.94, 0), g)
+	# štíty
+	for sx in [-1.36, 1.36]:
+		var st := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(2.2, 0.55, 0.04)
+		st.mesh = pm
+		st.material_override = w
+		st.position = Vector3(sx, 2.64, 0)
+		st.rotation.y = PI / 2
+		g.add_child(st)
+	# podlaha a zábradlie na troch stranách
 	m.kvader(2.5, 0.06, 2.1, w, Vector3(0, 0.03, 0), g)
+	m.kvader(2.4, 0.06, 0.08, w, Vector3(0, 0.9, -1.0), g)
+	m.kvader(0.08, 0.06, 2.0, w, Vector3(-1.2, 0.9, 0), g)
+	m.kvader(0.08, 0.06, 2.0, w, Vector3(1.2, 0.9, 0), g)
+	var xx := -1.05
+	while xx < 1.1:
+		m.kvader(0.04, 0.85, 0.04, w, Vector3(xx, 0.45, -1.0), g)
+		xx += 0.15
+	var zz := -0.85
+	while zz < 0.9:
+		m.kvader(0.04, 0.85, 0.04, w, Vector3(-1.2, 0.45, zz), g)
+		m.kvader(0.04, 0.85, 0.04, w, Vector3(1.2, 0.45, zz), g)
+		zz += 0.15
 
 
 func lavicka(x: float, z: float, r: float) -> void:
