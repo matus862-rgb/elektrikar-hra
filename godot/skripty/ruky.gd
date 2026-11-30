@@ -198,7 +198,7 @@ func drz(t, it: Dictionary) -> void:
 		o.rotation = Vector3(-PI / 2, 0, 0)
 		o.scale = Vector3.ONE * 0.32
 	elif t == "siren":
-		o.scale = Vector3.ONE * 0.7
+		o.scale = Vector3.ONE * 0.45
 		o.rotation = Vector3(0, 0.5, 0)
 	elif t in ["boiler", "stove", "motor"]:
 		o.scale = Vector3.ONE * (0.2 if t == "boiler" else 0.17)
@@ -206,10 +206,10 @@ func drz(t, it: Dictionary) -> void:
 		o.position = Vector3(0.02, -0.02, -0.08)
 	elif t == "flood":
 		o.scale = Vector3.ONE * 0.75
-		o.rotation = Vector3(-0.3, 0, 0)
+		o.rotation = Vector3(0.5, 0.35, 0)
 	elif t == "fan":
 		o.scale = Vector3.ONE * 0.9
-		o.rotation = Vector3(-0.3, 0, 0)
+		o.rotation = Vector3(1.2, 0.3, 0)
 	elif t == "wago":
 		o.scale = Vector3.ONE * 1.8
 	elif t.begins_with("mcb") or t.begins_with("rcd"):
