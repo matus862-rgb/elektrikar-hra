@@ -253,20 +253,41 @@ func lavicka(x: float, z: float, r: float) -> void:
 # --- kultúrna sála -------------------------------------------------------------------
 
 func stage(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z))
-	m.kvader(5, 0.4, 0.9, f("oak_veneer_01", Vector2(4, 0.5), Color(0.75, 0.6, 0.48)), Vector3(0, 0.2, 0), g)
+	var doska = f("weathered_brown_planks", Vector2(4, 0.8), Color(0.62, 0.48, 0.38))
+	m.kvader(5, 0.04, 0.9, doska, Vector3(0, 0.38, 0), g)
+	m.kvader(5, 0.36, 0.86, f("oak_veneer_01", Vector2(4, 0.5), Color(0.42, 0.3, 0.22)), Vector3(0, 0.18, -0.02), g)
+	# predná lišta a mosadzná hrana
 	m.kvader(5.02, 0.05, 0.06, c(0xc9a64a, 0.3, 0.6), Vector3(0, 0.4, 0.45), g)
+	for i in 10:
+		TV.rb(g, 0.46, 0.28, 0.02, 0.01, TV.mat(0x3a281c, 0.55), Vector3(-2.25 + i * 0.5, 0.2, 0.44))
+	# schodíky vpravo
+	for k in 2:
+		m.kvader(0.6, 0.13 * (k + 1), 0.26, doska, Vector3(1.9, 0.065 * (k + 1), 0.58 - k * 0.0 + (1 - k) * 0.24), g)
+	# monitor a stojan na mikrofón
+	TV.rb(g, 0.42, 0.26, 0.3, 0.03, TV.plast(0x1d1f22, 0.5, 0.2), Vector3(-1.2, 0.53, 0.25)).rotation.x = -0.5
+	TV.cy(g, 0.11, 0.12, 0.02, TV.kov(0x2a2c30, 0.4), Vector3(0.3, 0.41, 0.1))
+	TV.cy(g, 0.008, 0.008, 1.3, TV.kov(0x2a2c30, 0.35), Vector3(0.3, 1.06, 0.1))
+	TV.cy(g, 0.022, 0.016, 0.1, TV.kov(0x3a3d42, 0.3), Vector3(0.3, 1.74, 0.13), Vector3(-0.6, 0, 0))
 	m.pevny(g)
 
 
 func curtain(x0: float, x1: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var x := x0
 	var k := 0
 	while x < x1:
-		var p = m.kvader(0.24, 2.5, 0.08, f("velour_velvet", Vector2(0.3, 2), Color(0.75, 0.15, 0.2) if k % 2 else Color(0.85, 0.2, 0.25)), Vector3(x + 0.11, 1.35, 2.85 - (k % 2) * 0.04))
+		var farba := Color.hex(0x6d1420ff) if k % 2 else Color.hex(0x821a28ff)
+		var p = m.valec(0.13, 2.5, f("velour_velvet", Vector2(0.3, 2), farba), Vector3(x + 0.11, 1.62, -D + 0.24 + (k % 2) * 0.05))
+		(p.mesh as CylinderMesh).radial_segments = 10
+		p.scale = Vector3(1, 1, 0.45)
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		x += 0.22
 		k += 1
+	# zásteny (lambrekýn) so zlatým strapcom
+	m.kvader(x1 - x0 + 0.1, 0.3, 0.14, f("velour_velvet", Vector2(3, 0.3), Color.hex(0x5a0f19ff)), Vector3((x0 + x1) / 2, 2.85, -D + 0.33))
+	m.kvader(x1 - x0 + 0.1, 0.04, 0.15, c(0xc9a64a, 0.4, 0.5), Vector3((x0 + x1) / 2, 2.69, -D + 0.33))
 
 
 func rtable(x: float, z: float) -> void:
@@ -284,17 +305,49 @@ func rtable(x: float, z: float) -> void:
 
 
 func disco(x: float, y: float, z: float) -> void:
-	var mi := MeshInstance3D.new()
+	# zrkadlová guľa z plôšok (každá plôška má vlastnú normálu, aby sa ligotala)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rs := 12
+	var ss := 22
+	var r := 0.2
+	var bod := func(i: int, j: int) -> Vector3:
+		var th := PI * i / rs
+		var ph := TAU * j / ss
+		return Vector3(sin(th) * cos(ph), cos(th), sin(th) * sin(ph)) * r
+	for i in rs:
+		for j in ss:
+			var a0: Vector3 = bod.call(i, j)
+			var a1: Vector3 = bod.call(i, j + 1)
+			var b0: Vector3 = bod.call(i + 1, j)
+			var b1: Vector3 = bod.call(i + 1, j + 1)
+			var n := (a0 + a1 + b0 + b1).normalized()
+			# mierne zmenšená plôška = tmavá škára medzi zrkadielkami
+			var ct := (a0 + a1 + b0 + b1) / 4.0
+			var q := [a0.lerp(ct, 0.08), a1.lerp(ct, 0.08), b0.lerp(ct, 0.08), b1.lerp(ct, 0.08)]
+			for v in [q[0], q[2], q[1], q[1], q[2], q[3]]:
+				st.set_normal(n)
+				st.add_vertex(v)
+	var gula := MeshInstance3D.new()
+	gula.mesh = st.commit()
+	var zm := StandardMaterial3D.new()
+	zm.albedo_color = Color(0.85, 0.87, 0.9)
+	zm.metallic = 0.75
+	zm.roughness = 0.12
+	zm.emission_enabled = true
+	zm.emission = Color(0.6, 0.62, 0.7)
+	zm.emission_energy_multiplier = 0.08
+	gula.material_override = zm
+	var jadro := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.2
-	sm.height = 0.4
-	sm.radial_segments = 20
-	sm.rings = 12
-	mi.mesh = sm
-	var mt := c(0xdddddd, 0.12, 1.0)
-	mi.material_override = mt
-	m.add_child(mi)
-	mi.position = Vector3(x, y, z)
+	sm.radius = r * 0.97
+	sm.height = r * 1.94
+	jadro.mesh = sm
+	jadro.material_override = c(0x050505, 0.95)
+	gula.add_child(jadro)
+	gula.name = "Disko"
+	m.add_child(gula)
+	gula.position = Vector3(x, y, z)
 	m.valec(0.005, H - y, c(0x222222), Vector3(x, (H + y) / 2, z))
 
 
