@@ -910,6 +910,7 @@ func _policko(t, i: int, vybrane: bool) -> Control:
 
 
 func obnov() -> void:
+	hra.obnov_kryty()
 	for c in lista.get_children():
 		c.queue_free()
 	lista.add_child(_policko(null, 0, hra.sel == null))
