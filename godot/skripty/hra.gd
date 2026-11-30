@@ -215,6 +215,15 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 		zv.dazd_zapni(k.get("env") == "garden")
 	else:
 		zv.dazd_vypni()
+	var typy: Array = k.get("furn", []).map(func(f): return f[0])
+	if k.get("env") == "garden":
+		zv.vietor_zapni(-10.0)
+	elif "hay" in typy:
+		zv.vietor_zapni(-16.0)
+	elif k.get("storm", false):
+		zv.vietor_zapni(-22.0)
+	else:
+		zv.vietor_vypni()
 	_predmety()
 	for z in miestnost.znacky:
 		klik.append({"uzol": z, "druh": "miesto", "m": z.get_meta("montaz")})

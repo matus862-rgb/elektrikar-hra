@@ -4,6 +4,7 @@ extends Node
 var _hraci: Array[AudioStreamPlayer] = []
 var _cache := {}
 var dazd: AudioStreamPlayer
+var vietor: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -13,6 +14,8 @@ func _ready() -> void:
 		_hraci.append(p)
 	dazd = AudioStreamPlayer.new()
 	add_child(dazd)
+	vietor = AudioStreamPlayer.new()
+	add_child(vietor)
 
 
 func _stream(meno: String) -> AudioStream:
@@ -49,6 +52,24 @@ func dazd_zapni(vonku: bool) -> void:
 
 func dazd_vypni() -> void:
 	dazd.stop()
+
+
+## Vietor v pozadí (vonku a v maštali hlasnejšie, v búrke cez okná tichšie).
+func vietor_zapni(db: float) -> void:
+	var s: AudioStreamWAV = _stream("vietor")
+	if s == null:
+		return
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = 0
+	s.loop_end = s.data.size() / 2
+	vietor.stream = s
+	vietor.volume_db = db
+	if not vietor.playing:
+		vietor.play()
+
+
+func vietor_vypni() -> void:
+	vietor.stop()
 
 
 func hrom() -> void:
