@@ -207,6 +207,7 @@ static var jas := 1.0  # nastavenie jasu (expozícia)
 var env: Environment
 var mesiac_lucy: Array[SpotLight3D] = []
 var okna_obloha: Array[StandardMaterial3D] = []
+var zavesy: Array[Node3D] = []
 var okna_blesky: Array[MeshInstance3D] = []
 static var _blesk_tex: ImageTexture
 
@@ -332,6 +333,14 @@ func _svetla() -> void:
 
 
 func _process(dt: float) -> void:
+	if not zavesy.is_empty():
+		var t := Time.get_ticks_msec() / 1000.0
+		var sila := 0.028 if kap.get("storm", false) else 0.01
+		for i in zavesy.size():
+			var z := zavesy[i]
+			var naraz := pow(max(0.0, sin(t * 0.37 + i * 1.7)), 6.0)
+			z.rotation.x = -(0.5 + 0.5 * sin(t * 1.15 + i * 0.9)) * sila * (0.4 + naraz * 1.6)
+			z.rotation.z = sin(t * 0.8 + i) * sila * 0.25
 	var dg := get_node_or_null("Disko")
 	if dg:
 		dg.rotation.y += dt * 0.35
@@ -650,7 +659,12 @@ func _okno(a: float, y: float, stena: String) -> void:
 			st2.create_from(am, 0)
 			st2.generate_normals()
 			st2.generate_tangents()
-			TV.mi(g, st2.commit(), lat, Vector3(s0 * 0.83, -0.06, 0.06))
+			# záves visí z tyče – pántom navrchu, aby sa mohol jemne hojdať v prievane
+			var zp := Node3D.new()
+			zp.position = Vector3(s0 * 0.83, 0.6, 0.06)
+			g.add_child(zp)
+			TV.mi(zp, st2.commit(), lat, Vector3(0, -0.66, 0))
+			zavesy.append(zp)
 		var tyc = TV.kov(0x8a8f95, 0.3)
 		TV.cy(g, 0.012, 0.012, 2.0, tyc, Vector3(0, 0.6, 0.07), Vector3(0, 0, PI / 2), 10)
 		for s0 in [-1, 1]:
