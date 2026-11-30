@@ -76,19 +76,39 @@ func postav(t: String, a: Array) -> bool:
 # --- kuchyňa ---------------------------------------------------------------------
 
 func counter(x0: float, x1: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var dl := x1 - x0
 	var cx := (x0 + x1) / 2
 	var g = m.skupina(Vector3(cx, 0, -D + 0.3))
-	m.kvader(dl, 0.86, 0.6, f("oak_veneer_01", Vector2(dl, 1), Color(0.95, 0.93, 0.88)), Vector3(0, 0.43, 0), g)
-	m.kvader(dl + 0.02, 0.05, 0.62, f("granite_002a", Vector2(dl, 0.6)), Vector3(0, 0.885, 0.01), g)
-	var x := x0 + 0.6
-	while x < x1 - 0.1:
-		m.kvader(0.012, 0.72, 0.006, c(0x8f8a80), Vector3(x - cx, 0.43, 0.303), g)
-		x += 0.6
-	x = x0 + 0.3
-	while x < x1:
-		m.kvader(0.14, 0.02, 0.02, f("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true), Vector3(x - cx, 0.75, 0.315), g)
-		x += 0.6
+	var korpus := TV.mat(0xe8e4dc, 0.6)
+	var dvierka = f("oak_veneer_01", Vector2(0.6, 0.8), Color(0.95, 0.93, 0.88))
+	var chrom := TV.kov(0xb0b4b8, 0.25)
+	# korpus, zapustený sokel, pracovná doska s hranou
+	m.kvader(dl, 0.76, 0.56, korpus, Vector3(0, 0.48, -0.02), g)
+	m.kvader(dl - 0.02, 0.1, 0.5, TV.mat(0x2a2c30, 0.6), Vector3(0, 0.05, -0.06), g)
+	m.kvader(dl + 0.02, 0.04, 0.62, f("granite_002a", Vector2(dl, 0.6)), Vector3(0, 0.88, 0.01), g)
+	TV.rb(g, dl + 0.02, 0.04, 0.02, 0.008, f("granite_002a", Vector2(dl, 0.1)), Vector3(0, 0.88, 0.32))
+	# obklad nad doskou
+	m.kvader(dl, 0.3, 0.003, f("large_floor_tiles_02", Vector2(dl / 0.3, 1), Color(0.95, 0.96, 0.97)), Vector3(0, 1.05, -0.2985), g)
+	# dvierka a zásuvky po 60 cm
+	var n := maxi(1, int(round(dl / 0.6)))
+	var sir := dl / n
+	for i in n:
+		var x := -dl / 2 + sir * (i + 0.5)
+		TV.rb(g, sir - 0.006, 0.17, 0.02, 0.006, dvierka, Vector3(x, 0.765, 0.27))
+		TV.rb(g, sir - 0.006, 0.58, 0.02, 0.006, dvierka, Vector3(x, 0.385, 0.27))
+		TV.rb(g, 0.16, 0.014, 0.022, 0.006, chrom, Vector3(x, 0.8, 0.292))
+		TV.rb(g, 0.014, 0.16, 0.022, 0.006, chrom, Vector3(x + (sir / 2 - 0.06) * (1 if i % 2 == 0 else -1), 0.55, 0.292))
+	# drez s batériou v strede linky
+	if dl > 1.7:
+		var nerez := TV.kov(0xc8ccd0, 0.22)
+		var sx := -dl / 2 + sir * (int(n / 2) + 0.5)
+		TV.rb(g, 0.5, 0.42, 0.012, 0.03, nerez, Vector3(sx, 0.902, 0.02)).rotation.x = PI / 2
+		TV.rb(g, 0.42, 0.34, 0.01, 0.04, TV.kov(0x8e9296, 0.3), Vector3(sx, 0.905, 0.02)).rotation.x = PI / 2
+		TV.cy(g, 0.022, 0.026, 0.06, nerez, Vector3(sx, 0.93, -0.22), Vector3.ZERO, 14)
+		TV.cy(g, 0.012, 0.012, 0.28, nerez, Vector3(sx, 1.08, -0.22), Vector3.ZERO, 10)
+		TV.cy(g, 0.011, 0.011, 0.2, nerez, Vector3(sx, 1.2, -0.13), Vector3(PI / 2, 0, 0), 10)
+		TV.rb(g, 0.02, 0.012, 0.09, 0.005, nerez, Vector3(sx + 0.03, 1.0, -0.2))
 	m.pevny(g)
 
 
