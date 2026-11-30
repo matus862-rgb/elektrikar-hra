@@ -477,6 +477,28 @@ func _rozvadzac(p: Dictionary) -> void:
 
 
 func panel_stav(zap: bool) -> void:
+	# tiché bzučanie rozvádzača pod prúdom (priestorový zvuk)
+	var r: Node3D = get_node_or_null("Rozvadzac")
+	if r:
+		var bz: AudioStreamPlayer3D = r.get_node_or_null("Bzucanie")
+		if bz == null:
+			bz = AudioStreamPlayer3D.new()
+			bz.name = "Bzucanie"
+			var s: AudioStreamWAV = load("res://zvuky/bzucanie.wav")
+			if s:
+				s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				s.loop_begin = 0
+				s.loop_end = s.data.size() / 2
+				bz.stream = s
+			bz.unit_size = 0.6
+			bz.max_distance = 4.5
+			bz.volume_db = -26.0
+			bz.position = Vector3(0, 0, 0.15)
+			r.add_child(bz)
+		if zap and not bz.playing and bz.stream:
+			bz.play()
+		elif not zap:
+			bz.stop()
 	if panel_paka:
 		panel_paka.position.y = 0.13 if zap else 0.07
 		var c := Color.hex(0x3bd35aff) if zap else Color.hex(0xff3b30ff)
