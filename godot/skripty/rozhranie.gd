@@ -1014,6 +1014,45 @@ func _hud() -> void:
 	hud.visible = false
 
 
+## Titulná karta kapitoly: čierna obrazovka s číslom a názvom, potom sa rozjasní scéna.
+func titulok_kapitoly(i: int, spolu: int, meno: String) -> void:
+	var k := Control.new()
+	k.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(k)
+	var cier := ColorRect.new()
+	cier.color = Color(0.02, 0.025, 0.04, 1.0)
+	cier.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cier.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	k.add_child(cier)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	v.grow_vertical = Control.GROW_DIRECTION_BOTH
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	k.add_child(v)
+	var kick := _label("Kapitola %d z %d" % [i + 1, spolu], 18, PE2)
+	kick.add_theme_font_override("font", TUCNE)
+	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(kick)
+	var t := _label(meno, 84)
+	t.add_theme_font_override("font", NADPIS)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var d := _drot(260)
+	d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(d)
+	v.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(v, "modulate:a", 1.0, 0.6)
+	tw.tween_interval(1.2)
+	tw.tween_property(v, "modulate:a", 0.0, 0.5)
+	tw.parallel().tween_property(cier, "color:a", 0.0, 1.0)
+	tw.tween_callback(k.queue_free)
+	await get_tree().create_timer(1.9).timeout
+
+
 func zacni_kapitolu(meno: String) -> void:
 	nazov.text = meno
 	menu.visible = false

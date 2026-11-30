@@ -145,6 +145,7 @@ func _ready() -> void:
 				"pomoc": ui.ukaz_pomoc(func(): pass)
 				"hrdina": ui.ukaz_hrdinu(kapitoly)
 				"online": ui.ukaz_online(kapitoly)
+				"titulok": ui.titulok_kapitoly(2, 12, "Zbrojnica pred polnocou")
 		if argy.has("menu"):
 			for i in 20:
 				await get_tree().process_frame
@@ -236,6 +237,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 		s_dialogom = false
 	ui.obnov()
 	zapis_postup("posledna", i)
+	if not argy.has("snimka") and not argy.has("kapitola") and not argy.has("mphost") and not argy.has("mpguest"):
+		await ui.titulok_kapitoly(i, kapitoly.size(), str(k.get("short", k.get("name", ""))))
 	if s_dialogom:
 		hrac.aktivny = false
 		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
