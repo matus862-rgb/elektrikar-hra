@@ -615,6 +615,45 @@ func _aktualizuj_svetla() -> void:
 				z.material_override = kopia
 
 
+## V sále sa po rozsvietení roztočí aj zrkadlová guľa a po stenách behajú svetielka.
+func _disko_svetla(zapnut: bool) -> void:
+	var gula: Node3D = miestnost.get_node_or_null("Disko") if miestnost else null
+	if gula == null:
+		return
+	var sp: SpotLight3D = gula.get_node_or_null("Bodky")
+	if sp == null:
+		if not zapnut:
+			return
+		var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+		img.fill(Color.BLACK)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 3
+		for i in 140:
+			var c := Vector2(rng.randf() * 256, rng.randf() * 256)
+			var r := rng.randf_range(1.5, 3.2)
+			for x in range(int(c.x - r), int(c.x + r) + 1):
+				for y in range(int(c.y - r), int(c.y + r) + 1):
+					if x >= 0 and y >= 0 and x < 256 and y < 256 and Vector2(x, y).distance_to(c) <= r:
+						img.set_pixel(x, y, Color.WHITE)
+		for d in [Vector3.DOWN, Vector3(-1, -0.3, 0.4).normalized(), Vector3(1, -0.3, -0.4).normalized()]:
+			var l := SpotLight3D.new()
+			l.name = "Bodky" if d == Vector3.DOWN else "Bodky2"
+			l.light_projector = ImageTexture.create_from_image(img)
+			l.spot_angle = 75.0
+			l.spot_range = 9.0
+			l.spot_attenuation = 0.4
+			l.light_energy = 0.0
+			l.light_color = Color(1.0, 0.95, 0.85)
+			l.shadow_enabled = false
+			gula.add_child(l)
+			l.look_at_from_position(Vector3.ZERO, d + Vector3(0.001, 0.0, 0.001), Vector3.UP if abs(d.y) < 0.5 else Vector3.FORWARD)
+			l.position = Vector3.ZERO
+		sp = gula.get_node("Bodky")
+	for l in gula.get_children():
+		if l is SpotLight3D:
+			create_tween().tween_property(l, "light_energy", 1.8 if zapnut else 0.0, 1.2)
+
+
 func prepni_vypinac(id: String) -> void:
 	vyp[id] = not vyp.get(id, false)
 	zv.hraj("cvak", -4.0)
@@ -623,6 +662,11 @@ func prepni_vypinac(id: String) -> void:
 		for r in d.find_children("Kolieska", "MeshInstance3D", true, false):
 			r.rotation.x = -0.12 if vyp[id] else 0.12
 	_aktualizuj_svetla()
+	var nieco := false
+	for x in svietidla():
+		if svorky.has(x) and svieti_svetlo(x):
+			nieco = true
+	_disko_svetla(nieco)
 	_skontroluj_koniec()
 
 
