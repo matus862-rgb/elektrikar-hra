@@ -168,10 +168,11 @@ func drz(t, it: Dictionary) -> void:
 	var o := P.vytvor(t, it)
 	slot.add_child(o)
 	_cielovy_stisk = 1.0
+	# polohy a mierky ako v pôvodnej hre
 	if it.get(t, {}).get("cable", 0):
-		o.scale = Vector3.ONE * 0.5
-		o.rotation = Vector3(0, PI / 2, 0)
-		o.position = Vector3(0.0, -0.1, 0.0)
+		o.rotation = Vector3(PI / 2, 0, 0)
+		o.scale = Vector3.ONE * 0.6
+		o.position = Vector3(0, 0.02, -0.02)
 		_cielovy_stisk = 0.6
 	elif t == "tester":
 		o.scale = Vector3.ONE * 1.25
@@ -190,13 +191,39 @@ func drz(t, it: Dictionary) -> void:
 			var mesh := MeshInstance3D.new()
 			add_child(mesh)
 			_kab = [o, p2, mesh]
-	elif t in ["lamp", "ledp"]:
-		o.scale = Vector3.ONE * 0.45
+	elif t == "lamp":
 		o.rotation = Vector3(-PI / 2, 0, 0)
-		o.position = Vector3(0, -0.02, -0.04)
+		o.scale = Vector3.ONE * 0.3
+	elif t == "ledp":
+		o.rotation = Vector3(-PI / 2, 0, 0)
+		o.scale = Vector3.ONE * 0.32
+	elif t == "siren":
+		o.scale = Vector3.ONE * 0.7
+		o.rotation = Vector3(0, 0.5, 0)
+	elif t in ["boiler", "stove", "motor"]:
+		o.scale = Vector3.ONE * (0.2 if t == "boiler" else 0.17)
+		o.rotation = Vector3(0, 0.6, 0)
+		o.position = Vector3(0.02, -0.02, -0.08)
+	elif t == "flood":
+		o.scale = Vector3.ONE * 0.75
+		o.rotation = Vector3(-0.3, 0, 0)
+	elif t == "fan":
+		o.scale = Vector3.ONE * 0.9
+		o.rotation = Vector3(-0.3, 0, 0)
+	elif t == "wago":
+		o.scale = Vector3.ONE * 1.8
+	elif t.begins_with("mcb") or t.begins_with("rcd"):
+		o.scale = Vector3.ONE * 1.1
+		o.rotation = Vector3(1.15, 0.3, 0)
+		o.position = Vector3(0, 0.0, -0.01)
+	elif t in ["switch", "sw6", "socket", "ip44", "box"]:
+		# v Godote ležia na zemi lícom hore – v ruke ich natočíme lícom k hráčovi
+		o.scale = Vector3.ONE * 1.2
+		o.rotation = Vector3(0.95, 0.25, 0)
+		o.position = Vector3(0, 0.01, -0.01)
 	else:
-		o.rotation = Vector3(0.6, 0.3, 0)
-		o.position = Vector3(-0.01, 0.0, -0.02)
+		o.scale = Vector3.ONE * 1.4
+		o.rotation = Vector3(-0.3, 0, 0)
 	prevod(o)
 	prevod(lslot)
 
