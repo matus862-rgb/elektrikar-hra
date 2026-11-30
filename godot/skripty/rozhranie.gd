@@ -129,9 +129,23 @@ func ukaz_menu(kapitoly: Array) -> void:
 	var st = hra.nacitaj_stav()
 	var hlavne := func(text: String, pod: String, f: Callable, zvyrazni := false):
 		var bt := Button.new()
-		bt.text = text + ("\n" + pod if pod != "" else "")
-		bt.custom_minimum_size.y = 58 if pod != "" else 44
-		bt.add_theme_font_size_override("font_size", 20)
+		bt.custom_minimum_size.y = 62 if pod != "" else 44
+		var vb := VBoxContainer.new()
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		vb.offset_left = 22
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 0)
+		var farba_t := Color.BLACK if zvyrazni else Color.WHITE
+		var l1 := _label(text, 21, farba_t)
+		l1.add_theme_font_override("font", NADPIS)
+		l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(l1)
+		if pod != "":
+			var l2 := _label(pod, 15, Color(farba_t, 0.7))
+			l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			vb.add_child(l2)
+		bt.add_child(vb)
 		if zvyrazni:
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = ZLTA
