@@ -974,6 +974,9 @@ func _testovacie_kroky() -> void:
 		ui.ukaz_nastavenia(true)
 	if argy.has("dialog"):
 		ui.dialog(PROLOG)
+	if argy.has("otvor"):
+		el.kryt(argy["otvor"])["st"] = "off"
+		ui.obnov()
 	if argy.has("snimka"):
 		for i in 40:
 			await get_tree().process_frame
@@ -1287,3 +1290,56 @@ func _blokuj(text: String) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui.add_child(l)
 	ui.menu.visible = false
+
+
+
+# --- otvorený kryt v 3D --------------------------------------------------------------
+
+## Keď je z prístroja zložený kryt, v miestnosti z neho trčia odizolované žily.
+func obnov_kryty() -> void:
+	if el == null:
+		return
+	for id in namontovane:
+		var d = namontovane[id]
+		if not is_instance_valid(d):
+			continue
+		var z: Node3D = d.get_node_or_null("OtvoreneZily")
+		var otv: bool = kryt.has(id) and kryt[id]["st"] != "on"
+		if z == null:
+			if not otv:
+				continue
+			z = Node3D.new()
+			z.name = "OtvoreneZily"
+			d.add_child(z)
+			var farby := [Color.hex(0x8a5a2aff), Color.hex(0x2f6fd0ff), Color.hex(0x9cc23aff)]
+			for i in 3:
+				var zila := MeshInstance3D.new()
+				var cm := CylinderMesh.new()
+				cm.top_radius = 0.0035
+				cm.bottom_radius = 0.0035
+				cm.height = 0.09
+				cm.radial_segments = 8
+				zila.mesh = cm
+				var mt := StandardMaterial3D.new()
+				mt.albedo_color = farby[i]
+				mt.roughness = 0.45
+				zila.material_override = mt
+				var u := -0.5 + i * 0.5
+				zila.position = Vector3(u * 0.03 + sin(u) * 0.02, -0.01 - abs(u) * 0.01, 0.06)
+				zila.rotation = Vector3(PI / 2 - 0.35, 0, u * 0.6)
+				z.add_child(zila)
+				# obnažená meď na konci
+				var med := MeshInstance3D.new()
+				var mm := CylinderMesh.new()
+				mm.top_radius = 0.0018
+				mm.bottom_radius = 0.0018
+				mm.height = 0.012
+				med.mesh = mm
+				var mk := StandardMaterial3D.new()
+				mk.albedo_color = Color(0.85, 0.5, 0.3)
+				mk.metallic = 0.9
+				mk.roughness = 0.3
+				med.material_override = mk
+				med.position = Vector3(0, 0.05, 0)
+				zila.add_child(med)
+		z.visible = otv
