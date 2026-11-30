@@ -239,10 +239,40 @@ func hose(a: float, y: float) -> void:
 
 # --- pivnica ---------------------------------------------------------------------
 
+## Stropné trámy: tesané drevo so zaoblenými hranami, pomúrnice pri stenách a kované pásy na koncoch.
 func beams() -> void:
-	var w := f("weathered_brown_planks", Vector2(4, 0.3), Color(0.8, 0.7, 0.6))
+	var TV = preload("res://skripty/tvary.gd")
+	var Zd = preload("res://skripty/zdroje.gd")
+	var drevo: Material = Zd.povrch_izby("oak_veneer_01", 3, Color(0.44, 0.34, 0.26), {"dlazdica": 1.1})
+	var tmave: Material = Zd.povrch_izby("oak_veneer_01", 3, Color(0.36, 0.28, 0.21), {"dlazdica": 1.1})
+	var zelezo := TV.kov(0x2b2724, 0.7)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	# pomúrnice – trámy ležiace pozdĺž zadnej a prednej steny, na nich ležia stropné trámy
+	for z in [-D + 0.08, 3 - 0.08]:
+		var p := MeshInstance3D.new()
+		p.mesh = TV.rb_mesh(0.16, 0.14, 2 * W, 0.02)
+		p.material_override = tmave
+		p.rotation.y = PI / 2
+		p.position = Vector3(0, H - 0.07, z)
+		m.add_child(p)
 	for x in [-3.0, -1.5, 0.0, 1.5, 3.0]:
-		m.kvader(0.18, 0.2, 6, w, Vector3(x, H - 0.1, 0))
+		var sw := rng.randf_range(0.17, 0.2)
+		var sh := rng.randf_range(0.2, 0.23)
+		var b := MeshInstance3D.new()
+		b.mesh = TV.rb_mesh(sw, sh, 6.0, 0.022)
+		b.material_override = drevo
+		b.position = Vector3(x + rng.randf_range(-0.03, 0.03), H - sh / 2 - 0.005, 0)
+		b.rotation = Vector3(0, rng.randf_range(-0.006, 0.006), rng.randf_range(-0.01, 0.01))
+		m.add_child(b)
+		# kované pásy s klincami pri oboch koncoch
+		for z in [-2.6, 2.6]:
+			var zz: float = z + rng.randf_range(-0.08, 0.08)
+			TV.bx(m, Vector3(sw + 0.012, 0.006, 0.05), zelezo, Vector3(b.position.x, H - sh - 0.008, zz))
+			TV.bx(m, Vector3(0.006, sh * 0.8, 0.05), zelezo, Vector3(b.position.x - sw / 2 - 0.004, H - sh * 0.6, zz))
+			TV.bx(m, Vector3(0.006, sh * 0.8, 0.05), zelezo, Vector3(b.position.x + sw / 2 + 0.004, H - sh * 0.6, zz))
+			for dx in [-0.05, 0.05]:
+				TV.cy(m, 0.008, 0.008, 0.006, zelezo, Vector3(b.position.x + dx, H - sh - 0.012, zz), Vector3.ZERO, 8)
 
 
 func barrels(x: float, z: float) -> void:
