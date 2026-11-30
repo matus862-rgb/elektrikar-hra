@@ -895,6 +895,9 @@ func _kontajner(cd: Dictionary) -> void:
 		kvader(0.04, 0.5, 0.55, w, Vector3(-0.38, 0.27, 0), g)
 		kvader(0.82, 0.05, 0.57, dk, Vector3(0, 0.14, 0), g)
 		kvader(0.82, 0.05, 0.57, dk, Vector3(0, 0.42, 0), g)
+		# drevitá vlna ako výplň (vidno ju po otvorení)
+		var vlna = Z.material_sady("withered_grass", Vector2(1, 1), Color(0.95, 0.85, 0.62)) if Z.ma_sadu("withered_grass") else mat(0xc9b07a, 0.95)
+		kvader(0.72, 0.06, 0.47, vlna, Vector3(0, 0.33, 0), g)
 		veko.position = Vector3(0, 0.52, -0.275)
 		g.add_child(veko)
 		kvader(0.82, 0.04, 0.57, w, Vector3(0, 0.02, 0.275), veko)
@@ -908,6 +911,17 @@ func _kontajner(cd: Dictionary) -> void:
 		kvader(0.464, 0.022, 0.224, tk, Vector3(0, 0.011, 0), g)
 		for sx in [-0.15, 0.15]:
 			kvader(0.036, 0.052, 0.012, tm, Vector3(sx, 0.15, 0.114), g)
+		# vnútorná polica s náradím (vidno ju po otvorení veka)
+		var TVk = preload("res://skripty/tvary.gd")
+		kvader(0.43, 0.008, 0.19, mat(0x1d1f22, 0.8), Vector3(0, 0.165, 0), g)
+		for k2 in 3:
+			var x2 := -0.12 + k2 * 0.06
+			TVk.cy(g, 0.011, 0.012, 0.09, TVk.plast([0xf1d220, 0xc8282a, 0x2f6fd0][k2], 0.4, 0.2), Vector3(x2, 0.175, -0.02), Vector3(PI / 2, 0, 0), 10)
+			TVk.cy(g, 0.003, 0.003, 0.1, TVk.kov(0xc3c9ce, 0.25), Vector3(x2, 0.175, 0.07), Vector3(PI / 2, 0, 0), 6)
+		for s3 in [-1, 1]:
+			var rk = TVk.rb(g, 0.016, 0.012, 0.12, 0.005, TVk.plast(0xc8282a, 0.4, 0.2), Vector3(0.1 + s3 * 0.014, 0.176, -0.01))
+			rk.rotation.y = s3 * 0.15
+		TVk.rb(g, 0.035, 0.012, 0.045, 0.006, TVk.kov(0x6a6e72, 0.35), Vector3(0.1, 0.176, 0.065))
 		veko.position = Vector3(0, 0.175, -0.11)
 		g.add_child(veko)
 		kvader(0.47, 0.05, 0.23, tr, Vector3(0, 0.025, 0.115), veko)
