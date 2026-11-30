@@ -752,9 +752,23 @@ func _dvere(stena: String, a: float) -> void:
 		drevo.uv1_scale = Vector3(1.4, 1.4, 1.4)
 	var ram = TV.plast(0xe9e6df, 0.4)
 	TV.rb(g, 0.9, 2.02, 0.045, 0.008, drevo, Vector3(0, 1.01, 0.022))
+	var tmavsie := foto("oak_veneer_01", Vector2(1, 2), Color(0.68, 0.55, 0.44))
 	for yh in [[1.48, 0.72], [0.5, 0.72]]:
 		for x in [-0.2, 0.2]:
-			TV.rb(g, 0.32, yh[1], 0.016, 0.006, drevo, Vector3(x, yh[0], 0.05))
+			# kazeta: zapustené pole, okolo neho profilová lišta
+			TV.rb(g, 0.3, yh[1] - 0.02, 0.008, 0.004, tmavsie, Vector3(x, yh[0], 0.047))
+			TV.rb(g, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] + yh[1] / 2, 0.05))
+			TV.rb(g, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] - yh[1] / 2, 0.05))
+			TV.rb(g, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x - 0.152, yh[0], 0.05))
+			TV.rb(g, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x + 0.152, yh[0], 0.05))
+			# vypuklý stred kazety
+			TV.rb(g, 0.2, yh[1] - 0.14, 0.012, 0.012, drevo, Vector3(x, yh[0], 0.05))
+	# prah na podlahe
+	TV.rb(g, 0.98, 0.014, 0.12, 0.005, tmavsie, Vector3(0, 0.007, 0.03))
+	# obložky na stene okolo zárubne (široké, ploché)
+	TV.rb(g, 0.1, 2.14, 0.014, 0.004, ram, Vector3(-0.52, 1.07, 0.007))
+	TV.rb(g, 0.1, 2.14, 0.014, 0.004, ram, Vector3(0.52, 1.07, 0.007))
+	TV.rb(g, 1.14, 0.1, 0.014, 0.004, ram, Vector3(0, 2.1, 0.007))
 	TV.rb(g, 1.02, 0.07, 0.07, 0.01, ram, Vector3(0, 2.055, 0.035))
 	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(-0.48, 1.045, 0.035))
 	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(0.48, 1.045, 0.035))
@@ -762,6 +776,10 @@ func _dvere(stena: String, a: float) -> void:
 	TV.rb(g, 0.04, 0.2, 0.012, 0.006, kov, Vector3(0.36, 1.0, 0.052))
 	TV.rb(g, 0.13, 0.02, 0.022, 0.008, kov, Vector3(0.3, 1.04, 0.075))
 	TV.cy(g, 0.009, 0.009, 0.03, kov, Vector3(0.36, 1.04, 0.062), Vector3(PI / 2, 0, 0), 10)
+	# kľúčová dierka
+	var cierna := TV.mat(0x0c0c0c, 0.8)
+	TV.cy(g, 0.006, 0.006, 0.004, cierna, Vector3(0.36, 0.95, 0.058), Vector3(PI / 2, 0, 0), 10)
+	TV.bx(g, Vector3(0.005, 0.014, 0.004), cierna, Vector3(0.36, 0.94, 0.058))
 	for y in [0.25, 1.75]:
 		TV.cy(g, 0.009, 0.009, 0.1, kov, Vector3(-0.445, y, 0.05), Vector3.ZERO, 10)
 
