@@ -129,6 +129,21 @@ func _vycisti_menu() -> void:
 	call_deferred("_prisposob_menu")
 
 
+## Hviezda hodnotenia (plná žltá alebo prázdna).
+static func hviezda(plna: bool, vel: int) -> TextureRect:
+	var f := "#f1d220" if plna else "none"
+	var o := "#f1d220" if plna else "#5a5f66"
+	var img := Image.new()
+	img.load_svg_from_string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="%s" stroke="%s" stroke-width="1.6" stroke-linejoin="round"/></svg>' % [f, o], vel / 24.0 * 2.0)
+	var tr := TextureRect.new()
+	tr.texture = ImageTexture.create_from_image(img)
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = Vector2(vel, vel)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
 ## Ikona blesku (ako v pôvodnom logu).
 static func ikona_blesk(vel: int, farba := "#f1d220") -> TextureRect:
 	var img := Image.new()
@@ -283,7 +298,10 @@ func ukaz_kapitoly(kapitoly: Array) -> void:
 	var mx: int = hra.citaj_postup("odomknute", 0)
 	for i in kapitoly.size():
 		if i <= mx:
-			_mb("%d. %s" % [i + 1, kapitoly[i]["short"]], "Dokončená" if i < mx else "Odomknutá", func(): hra.spusti(i))
+			var hv: Dictionary = hra.citaj_postup("hviezdy", {})
+			var n := int(hv.get(str(i), 0))
+			var popis := ("Dokončená · " + "★".repeat(n) + "☆".repeat(3 - n)) if (i < mx and n > 0) else ("Dokončená" if i < mx else "Odomknutá")
+			_mb("%d. %s" % [i + 1, kapitoly[i]["short"]], popis, func(): hra.spusti(i))
 		else:
 			_mb("%d. ???" % (i + 1), "Zamknutá – dokonči predchádzajúcu kapitolu", func(): pass, false, true)
 	_mb("Späť", "", func(): ukaz_menu(kapitoly))
@@ -506,6 +524,24 @@ func ukaz_koniec_kapitoly() -> void:
 		menu_stlpec.add_child(ptx)
 	else:
 		_h2(str(hra.k.get("short", "")), "Kapitola %d z %d hotová" % [hra.kap_i + 1, hra.kapitoly.size()])
+	# hviezdy – postupne „vyskočia“
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 8)
+	var pocet: int = hra.hviezdy()
+	for i in 3:
+		var hz := hviezda(i < pocet, 46)
+		hz.pivot_offset = Vector2(23, 23)
+		hz.scale = Vector2.ZERO
+		hr.add_child(hz)
+		var tw := create_tween()
+		tw.tween_interval(0.25 + i * 0.22)
+		tw.tween_property(hz, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if i < pocet:
+			tw.tween_callback(func(): hra.zv.hraj("pip", -12.0, 1.0 + i * 0.15))
+	var hl := _label(["", "Hotovo, ale opatrne nabudúce.", "Dobrá práca!", "Bez chyby a bez zásahu – ako majster!"][pocet], 16, MUT)
+	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hr.add_child(hl)
+	menu_stlpec.add_child(hr)
 	var mriezka := GridContainer.new()
 	mriezka.columns = 4
 	mriezka.add_theme_constant_override("h_separation", 10)
