@@ -493,16 +493,33 @@ func towels(a: float, y: float) -> void:
 # --- dielňa ------------------------------------------------------------------------
 
 func workbench(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var dl := 2.4
 	var g = m.skupina(Vector3(x, 0, z))
-	var w := f("weathered_brown_planks", Vector2(2, 0.6), Color(0.9, 0.8, 0.7))
-	var st := f("metal_009", Vector2(0.3, 1), Color(0.5, 0.53, 0.56))
+	var w = f("weathered_brown_planks", Vector2(2, 0.6), Color(0.9, 0.8, 0.7))
+	var st = f("metal_009", Vector2(0.3, 1), Color(0.5, 0.53, 0.56))
+	var lak := TV.kov(0x3d6a8f, 0.45)
 	m.kvader(dl, 0.06, 0.7, w, Vector3(0, 0.88, 0), g)
+	TV.rb(g, dl, 0.04, 0.04, 0.008, TV.mat(0x5a4636, 0.7), Vector3(0, 0.86, 0.355))
 	for sx in [-dl / 2 + 0.06, dl / 2 - 0.06]:
 		for sz in [-0.3, 0.3]:
-			m.kvader(0.05, 0.85, 0.05, st, Vector3(sx, 0.425, sz), g)
+			TV.rb(g, 0.05, 0.85, 0.05, 0.008, lak, Vector3(sx, 0.425, sz))
 	m.kvader(dl - 0.1, 0.03, 0.6, w, Vector3(0, 0.22, 0), g)
-	var vyb := [["vrtacka", Vector3(-0.8, 0.91, 0), Vector3(0.3, 0.25, 0.1)], ["multimeter", Vector3(-0.2, 0.91, 0.1), Vector3(0.09, 0.04, 0.17)], ["klieste", Vector3(0.3, 0.91, 0.05), Vector3(0.2, 0.03, 0.08)], ["skrutkovace", Vector3(0.7, 0.91, 0.0), Vector3(0.22, 0.05, 0.18)]]
+	# zásuvkový kontajner vpravo
+	TV.rb(g, 0.5, 0.6, 0.6, 0.015, lak, Vector3(0.75, 0.55, 0))
+	for k in 3:
+		TV.rb(g, 0.46, 0.17, 0.015, 0.01, TV.kov(0x4a7aa2, 0.4), Vector3(0.75, 0.75 - k * 0.19, 0.305))
+		TV.rb(g, 0.16, 0.025, 0.03, 0.008, TV.kov(0xc3c9ce, 0.25), Vector3(0.75, 0.79 - k * 0.19, 0.32))
+	# zverák na ľavom rohu
+	var zv := TV.kov(0x2f5a3a, 0.45)
+	TV.rb(g, 0.16, 0.08, 0.14, 0.015, zv, Vector3(-1.0, 0.95, 0.24))
+	TV.rb(g, 0.16, 0.09, 0.05, 0.01, zv, Vector3(-1.0, 1.03, 0.2))
+	TV.rb(g, 0.16, 0.09, 0.05, 0.01, zv, Vector3(-1.0, 1.03, 0.32))
+	TV.cy(g, 0.01, 0.01, 0.22, TV.kov(0xc3c9ce, 0.25), Vector3(-1.0, 1.0, 0.43), Vector3(PI / 2, 0, 0), 10)
+	TV.cy(g, 0.008, 0.008, 0.2, TV.kov(0xc3c9ce, 0.25), Vector3(-1.0, 1.0, 0.54), Vector3(0, 0, PI / 2), 8)
+	# zadná doska a lampa
+	TV.rb(g, dl, 0.5, 0.025, 0.01, f("chipboard_004", Vector2(2, 0.5), Color(0.9, 0.86, 0.8)), Vector3(0, 1.16, -0.34))
+	var vyb := [["vrtacka", Vector3(-0.6, 0.91, 0), Vector3(0.3, 0.25, 0.1)], ["multimeter", Vector3(-0.1, 0.91, 0.1), Vector3(0.09, 0.04, 0.17)], ["klieste", Vector3(0.25, 0.91, 0.05), Vector3(0.2, 0.03, 0.08)], ["skrutkovace", Vector3(0.75, 0.91, 0.0), Vector3(0.22, 0.05, 0.18)]]
 	for v in vyb:
 		var p = m.skupina(v[1], 0.0, g)
 		m.model_do(v[0], p, v[2])
@@ -649,13 +666,37 @@ func hay(x: float, z: float, st: float) -> void:
 
 
 func trough(x: float, z: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), PI / 2)
-	var gm := f("metal_009", Vector2(1.5, 0.5), Color(0.62, 0.66, 0.7))
-	m.kvader(1.8, 0.05, 0.5, gm, Vector3(0, 0.05, 0), g)
-	m.kvader(1.8, 0.45, 0.04, gm, Vector3(0, 0.27, 0.23), g)
-	m.kvader(1.8, 0.45, 0.04, gm, Vector3(0, 0.27, -0.23), g)
-	m.kvader(0.04, 0.45, 0.5, gm, Vector3(0.88, 0.27, 0), g)
-	m.kvader(0.04, 0.45, 0.5, gm, Vector3(-0.88, 0.27, 0), g)
+	var gm = f("metal_009", Vector2(1.5, 0.5), Color(0.62, 0.66, 0.7), true)
+	# pozinkované koryto so zahnutým okrajom na nožičkách
+	TV.rb(g, 1.8, 0.04, 0.5, 0.015, gm, Vector3(0, 0.1, 0))
+	for sz in [-0.23, 0.23]:
+		TV.rb(g, 1.8, 0.42, 0.03, 0.012, gm, Vector3(0, 0.3, sz))
+		TV.cy(g, 0.018, 0.018, 1.82, gm, Vector3(0, 0.515, sz), Vector3(0, 0, PI / 2), 10)
+	for sx in [-0.885, 0.885]:
+		TV.rb(g, 0.03, 0.42, 0.5, 0.012, gm, Vector3(sx, 0.3, 0))
+	for sx in [-0.7, 0.7]:
+		TV.rb(g, 0.06, 0.1, 0.56, 0.01, TV.kov(0x4a4e53, 0.5), Vector3(sx, 0.05, 0))
+	# voda
+	var voda := StandardMaterial3D.new()
+	voda.albedo_color = Color(0.16, 0.22, 0.2, 0.85)
+	voda.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	voda.roughness = 0.02
+	voda.metallic = 0.2
+	var v := TV.bx(g, Vector3(1.74, 0.004, 0.44), voda, Vector3(0, 0.42, 0))
+	v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# plavákový ventil na konci
+	TV.cy(g, 0.02, 0.02, 0.3, TV.kov(0xb9bec4, 0.3), Vector3(0.8, 0.55, -0.2))
+	TV.cy(g, 0.012, 0.012, 0.18, TV.kov(0xb9bec4, 0.3), Vector3(0.72, 0.68, -0.2), Vector3(0, 0, PI / 2))
+	var pl := MeshInstance3D.new()
+	var ps := SphereMesh.new()
+	ps.radius = 0.05
+	ps.height = 0.1
+	pl.mesh = ps
+	pl.material_override = TV.plast(0xe8705f, 0.4, 0.3)
+	pl.position = Vector3(0.6, 0.43, -0.2)
+	g.add_child(pl)
 	m.pevny(g)
 
 
