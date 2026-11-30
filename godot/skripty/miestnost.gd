@@ -544,8 +544,12 @@ func _okno(a: float, y: float, stena: String) -> void:
 			gm.radius = 0.022
 			gm.height = 0.044
 			TV.mi(g, gm, tyc, Vector3(s0 * 1.0, 0.6, 0.07))
-		# radiátor pod oknom
-		if y > 1.25:
+		# radiátor pod oknom (nie v maštali, kuchyni ani kúpeľni – ako v pôvodnej hre)
+		var bez_rad := false
+		for fu in kap.get("furn", []):
+			if fu[0] in ["hay", "counter", "sink", "washer", "bathtub"]:
+				bez_rad = true
+		if y > 1.25 and not bez_rad and not kap.get("env", "") in ["garden", "cellar"]:
 			var rg := Node3D.new()
 			rg.position = Vector3(0, -(y - 0.4) + 0.2 + 0.27, 0.04)
 			g.add_child(rg)
