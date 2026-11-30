@@ -118,24 +118,90 @@ func pevny(uzol: Node3D) -> void:
 
 # --- miestnosť --------------------------------------------------------------
 
+## Ako veľmi je ktorá miestnosť zašpinená: [špina, mapy na strope, vlhkosť]
+const OPOTREBENIE := {
+	"Tma u pani Hrušovej": [0.6, 0.8, 0.0],
+	"Zásuvky u Kováčovcov": [0.35, 0.2, 0.0],
+	"Zbrojnica pred polnocou": [0.7, 0.4, 0.0],
+	"Voda v pivnici": [0.8, 0.0, 0.9],
+	"Katarínska zábava": [0.4, 0.3, 0.0],
+	"Bojler na fare": [0.3, 0.5, 0.0],
+	"Kompresor v dielni": [0.9, 0.6, 0.0],
+	"Chodba v škole": [0.5, 0.2, 0.0],
+	"Kuchyňa pre novomanželov": [0.1, 0.0, 0.0],
+	"Maštaľ u gazdu Jana": [0.9, 0.0, 0.3],
+	"Nová škôlka": [0.1, 0.0, 0.0],
+}
+
+
+## Povrchy s pravidelným vzorom (škáry, dosky) – nemiešajú sa s posunutou kópiou.
+const PRAVIDELNE := ["tile", "wtile", "brick", "planks", "wood", "parquet", "lino"]
+
+
 func _povrchy() -> void:
 	var zahrada: bool = kap.get("env") == "garden"
 	var fl_druh: String = kap.get("floor", "wood")
 	var fw := 34.0 if zahrada else 2 * W
 	var fh := 30.0 if zahrada else 6.0
-	var podlaha := kvader(fw, 0.25, fh, Z.povrch(fl_druh, fw, fh, Color.WHITE), Vector3(0, -0.125, 2.0 if zahrada else 0.0), null, false)
-	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if zahrada:
+		var tr := kvader(fw, 0.25, fh, Z.povrch(fl_druh, fw, fh, Color.WHITE), Vector3(0, -0.125, 2.0), null, false)
+		tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_dom_a_plot(kap)
 		return
+	var op: Array = OPOTREBENIE.get(kap.get("short", ""), [0.4, 0.2, 0.0])
+	var pivnica: bool = kap.get("env") == "cellar"
 	var stena: String = kap.get("wtex", "plaster")
+	var strop: String = kap.get("ctex", "planks" if pivnica else "plaster")
 	var cw := Z.farba(kap.get("wall", 0xd8c6a6))
 	var cs := Z.farba(kap.get("ceil", 0xe8e6e0))
-	plocha(2 * W, H, Z.povrch(stena, 2 * W, H, cw), Vector3(0, H / 2, -D))
-	plocha(6, H, Z.povrch(stena, 6, H, cw), Vector3(-W, H / 2, 0), PI / 2)
-	plocha(6, H, Z.povrch(stena, 6, H, cw), Vector3(W, H / 2, 0), -PI / 2)
-	plocha(2 * W, H, Z.povrch(stena, 2 * W, H, cw), Vector3(0, H / 2, 3), PI)
-	plocha(2 * W, 6, Z.povrch(kap.get("ctex", "plaster"), 2 * W, 6, cs), Vector3(0, H, 0), 0, PI / 2)
+	var izba := {"izba_min": Vector3(-W, 0, -D), "izba_max": Vector3(W, H, 3)}
+	var np := izba.duplicate()
+	np["spina"] = op[0]
+	if fl_druh in PRAVIDELNE:
+		np["prekryv"] = 0.0
+		np["premena"] = 0.12
+	if fl_druh == "concrete":
+		np["spary"] = 1.0
+		np["skvrny"] = op[0] * 0.9
+	var podlaha := kvader(fw, 0.25, fh, Z.povrch_izby(fl_druh, 0, Color.WHITE, np), Vector3(0, -0.125, 0), null, false)
+	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ns := izba.duplicate()
+	ns["spina"] = op[0]
+	ns["vlhkost"] = op[2]
+	if stena in ["stone", "brick", "planks"]:
+		ns["kut"] = 0.55
+	if stena in PRAVIDELNE:
+		ns["prekryv"] = 0.0
+		ns["premena"] = 0.12
+	var obklad := stena == "wtile"
+	var ms := Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, ns)
+	plocha(2 * W, H, ms, Vector3(0, H / 2, -D))
+	plocha(6, H, ms, Vector3(-W, H / 2, 0), PI / 2)
+	plocha(6, H, ms, Vector3(W, H / 2, 0), -PI / 2)
+	plocha(2 * W, H, ms, Vector3(0, H / 2, 3), PI)
+	if obklad:
+		# kúpeľňa: obklad do výšky 1,6 m, nad ním omietka, na hrane lišta
+		var vo := 1.6
+		var mo := Z.povrch_izby(stena, 1, cw.lerp(Color.WHITE, 0.35), ns)
+		var o := 0.004
+		plocha(2 * W, vo, mo, Vector3(0, vo / 2, -D + o))
+		plocha(6, vo, mo, Vector3(-W + o, vo / 2, 0), PI / 2)
+		plocha(6, vo, mo, Vector3(W - o, vo / 2, 0), -PI / 2)
+		plocha(2 * W, vo, mo, Vector3(0, vo / 2, 3 - o), PI)
+		var lm := mat(0xe9edf0, 0.25)
+		kvader(2 * W, 0.03, 0.014, lm, Vector3(0, vo, -D + 0.007))
+		kvader(0.014, 0.03, 6, lm, Vector3(-W + 0.007, vo, 0))
+		kvader(0.014, 0.03, 6, lm, Vector3(W - 0.007, vo, 0))
+		kvader(2 * W, 0.03, 0.014, lm, Vector3(0, vo, 3 - 0.007))
+	var nc := izba.duplicate()
+	nc["skvrny"] = op[1]
+	if strop == "planks":
+		nc["prekryv"] = 0.0
+		nc["dlazdica"] = 1.4
+		nc["kut"] = 0.55
+	plocha(2 * W, 6, Z.povrch_izby(strop, 2, cs if strop == "plaster" else cs.lerp(Color.WHITE, 0.4), nc), Vector3(0, H, 0), 0, PI / 2)
+	if (stena == "plaster" or stena == "wtile") and strop == "plaster":
+		_rimsa(cs.lerp(cw, 0.25).lerp(Color.WHITE, 0.15))
 	if not stena in ["planks", "stone"]:
 		var lis := foto("oak_veneer_01", Vector2(4, 0.1), Color(0.75, 0.62, 0.5))
 		if stena == "wtile":
@@ -144,6 +210,42 @@ func _povrchy() -> void:
 		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
 		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
+
+
+## Štuková rímsa pod stropom – profil (vzdialenosť od steny, výška pod stropom) vytiahnutý pozdĺž stien.
+## Na rohoch sa dva rovnaké profily pretnú, takže vznikne čistý pokos.
+func _rimsa(farba: Color) -> void:
+	var prof: Array[Vector2] = [Vector2(0.0, 0.1), Vector2(0.01, 0.1), Vector2(0.012, 0.088)]
+	for i in range(0, 9):
+		var a := PI / 2 * float(i) / 8.0
+		prof.append(Vector2(0.085 - cos(a) * 0.072, 0.088 - sin(a) * 0.072) + Vector2(0.0, 0.0))
+	prof.append_array([Vector2(0.088, 0.012), Vector2(0.1, 0.01), Vector2(0.1, 0.0)])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var dl := 1.0
+	for i in prof.size() - 1:
+		var a: Vector2 = prof[i]
+		var b: Vector2 = prof[i + 1]
+		# x = pozdĺž steny, z = od steny do izby, y = výška
+		var p := [Vector3(-dl, H - a.y, a.x), Vector3(dl, H - a.y, a.x), Vector3(dl, H - b.y, b.x), Vector3(-dl, H - b.y, b.x)]
+		for idx in [0, 2, 1, 0, 3, 2]:
+			st.add_vertex(p[idx])
+	st.generate_normals()
+	var mesh := st.commit()
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = farba
+	mt.roughness = 0.85
+	var dlzky := {"back": 2 * W, "front": 2 * W, "left": 6.0, "right": 6.0}
+	var stredy := {"back": Vector3(0, 0, -D), "front": Vector3(0, 0, 3), "left": Vector3(-W, 0, 0), "right": Vector3(W, 0, 0)}
+	for s in dlzky:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = mt
+		mi.position = stredy[s]
+		mi.rotation.y = WR[s]
+		mi.scale = Vector3(dlzky[s] / 2.0 + 0.05, 1, 1)
+		add_child(mi)
 
 
 ## Dvor: fasáda domu vzadu (omietka, tehlový sokel, odkvap so strechou) a drevený plot vľavo.

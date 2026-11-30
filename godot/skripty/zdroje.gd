@@ -115,6 +115,49 @@ static func povrch(druh: String, w: float, h: float, farba: Color) -> StandardMa
 	return m
 
 
+static var _sum: ImageTexture
+
+
+## Bezšvový šum pre fľaky, špinu a mapy na povrchoch (vyrobí sa raz).
+static func sum_textura() -> ImageTexture:
+	if _sum == null:
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.012
+		fn.fractal_octaves = 4
+		fn.seed = 7
+		var img := fn.get_seamless_image(256, 256)
+		img.convert(Image.FORMAT_L8)
+		img.generate_mipmaps()
+		_sum = ImageTexture.create_from_image(img)
+	return _sum
+
+
+## Povrch miestnosti so shaderom (súradnice zo sveta, kúty, špina). druh: 0 podlaha, 1 stena, 2 strop, 3 trám.
+static func povrch_izby(typ: String, druh: int, farba: Color, nast := {}) -> Material:
+	var f: Array = FOTO.get(typ, [typ, 1.5, true])
+	if not ma_sadu(f[0]):
+		return povrch(typ, 2.0, 2.0, farba)
+	var k := "izba|%s|%d|%s|%s" % [typ, druh, farba.to_html(), str(nast)]
+	if _mat.has(k):
+		return _mat[k]
+	var b := "materialy/%s_" % f[0]
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shadery/povrch.gdshader")
+	m.set_shader_parameter("tex_diff", textura(b + "diff.jpg", true))
+	m.set_shader_parameter("tex_nor", textura(b + "nor.jpg", false))
+	m.set_shader_parameter("tex_arm", textura(b + "arm.jpg", false))
+	m.set_shader_parameter("sum", sum_textura())
+	m.set_shader_parameter("farba", farba if f[2] else Color.WHITE)
+	m.set_shader_parameter("dlazdica", float(nast.get("dlazdica", f[1])))
+	m.set_shader_parameter("druh", druh)
+	for p in nast:
+		if p != "dlazdica":
+			m.set_shader_parameter(p, nast[p])
+	_mat[k] = m
+	return m
+
+
 ## Model .glb z balik/modely – vráti novú kópiu alebo null.
 static func model(id: String) -> Node3D:
 	if not _mdl.has(id):
