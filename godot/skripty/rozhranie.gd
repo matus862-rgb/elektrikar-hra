@@ -968,6 +968,21 @@ func _hud() -> void:
 	kriz.set_anchors_preset(Control.PRESET_CENTER)
 	kriz.position = Vector2(-8, -18)
 	hud.add_child(kriz)
+	# žltý krúžok okolo krížika, keď mieriš na niečo, s čím sa dá pracovať
+	kruzok = Panel.new()
+	var ks := StyleBoxFlat.new()
+	ks.bg_color = Color(0, 0, 0, 0)
+	ks.border_color = PE2
+	ks.set_border_width_all(2)
+	ks.set_corner_radius_all(14)
+	kruzok.add_theme_stylebox_override("panel", ks)
+	kruzok.size = Vector2(28, 28)
+	kruzok.pivot_offset = Vector2(14, 14)
+	kruzok.set_anchors_preset(Control.PRESET_CENTER)
+	kruzok.position = Vector2(-14, -14)
+	kruzok.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kruzok.modulate.a = 0.0
+	hud.add_child(kruzok)
 	vyzva_l = _label("", 19)
 	vyzva_l.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	vyzva_l.anchor_top = 0.5
@@ -1108,7 +1123,17 @@ func obnov_lampu() -> void:
 	lampa_b.add_theme_stylebox_override("normal", styl(PANEL, 12, Color(241 / 255.0, 210 / 255.0, 32 / 255.0, 0.5) if zap else Color(1, 1, 1, 0.14)))
 
 
+var kruzok: Panel
+var _mieri := false
+
+
 func vyzva(t: String) -> void:
+	var m := t != ""
+	if kruzok and m != _mieri:
+		_mieri = m
+		var tw := create_tween().set_parallel()
+		tw.tween_property(kruzok, "modulate:a", 1.0 if m else 0.0, 0.12)
+		tw.tween_property(kruzok, "scale", Vector2.ONE if m else Vector2(0.6, 0.6), 0.15).set_trans(Tween.TRANS_BACK)
 	vyzva_l.text = t
 
 

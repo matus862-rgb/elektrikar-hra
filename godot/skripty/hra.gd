@@ -704,7 +704,7 @@ func prepni_vypinac(id: String) -> void:
 	var d: Node3D = namontovane.get(id)
 	if d:
 		for r in d.find_children("Kolieska", "MeshInstance3D", true, false):
-			r.rotation.x = -0.12 if vyp[id] else 0.12
+			create_tween().tween_property(r, "rotation:x", -0.12 if vyp[id] else 0.12, 0.07).set_trans(Tween.TRANS_BACK)
 	_aktualizuj_svetla()
 	_skontroluj_koniec()
 
