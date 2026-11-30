@@ -203,7 +203,10 @@ static func napis(r: Node3D, text: String, sirka: float, vyska: float, pozadie: 
 	q.size = Vector2(sirka, vyska)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = pozadie
-	return mi(r, q, m, p)
+	var x := mi(r, q, m, p)
+	if pozadie.a < 0.01:
+		x.visible = false
+	return x
 
 
 ## Hlavička skrutky (v smere +Z).
