@@ -597,7 +597,14 @@ func _aktualizuj_svetla() -> void:
 			l.global_position = svorky[id]["p"] + Vector3(0, -0.35, 0)
 			svetla[id] = l
 		var cie := 2.2 if on else 0.0
-		create_tween().tween_property(svetla[id], "light_energy", cie, 0.6)
+		var bolo: float = svetla[id].light_energy
+		var tw := create_tween()
+		if on and bolo < 0.1:
+			# žiarovka pri zapnutí krátko blikne, kým sa ustáli
+			for k in [[1.5, 0.05], [0.15, 0.06], [2.0, 0.07], [0.6, 0.05], [cie, 0.25]]:
+				tw.tween_property(svetla[id], "light_energy", k[0], k[1])
+		else:
+			tw.tween_property(svetla[id], "light_energy", cie, 0.6)
 		var d: Node3D = namontovane.get(id)
 		if d:
 			for z in d.find_children("Ziarovka", "MeshInstance3D", true, false):
