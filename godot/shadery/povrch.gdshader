@@ -21,10 +21,20 @@ uniform float premena = 0.22;    // veľké svetlejšie a tmavšie fľaky
 uniform float skvrny = 0.0;      // mapy od vody na strope
 uniform float vlhkost = 0.0;     // vlhké spodky stien (pivnica)
 uniform float prekryv = 0.5;
+uniform vec2 mierka_uv = vec2(1.0);
+// obklad (druh 4): glazované dlaždice so škárami a farebným pásom
+uniform vec4 obklad_farba : source_color = vec4(0.93, 0.93, 0.9, 1.0);
+uniform vec4 pas_farba : source_color = vec4(0.22, 0.42, 0.5, 1.0);
+uniform vec4 sparovka : source_color = vec4(0.62, 0.6, 0.56, 1.0);
+uniform float pas_od = 1.4;
+uniform float pas_do = 1.6;
 uniform float spary = 0.0;       // rezané škáry v betóne (každé 2 m)     // miešanie druhej vzorky proti opakovaniu
 
 varying vec3 wp;
 varying vec3 wn;
+varying vec3 lp;
+varying vec3 ln;
+varying float posun;
 
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -32,34 +42,44 @@ void vertex() {
 	vec3 an = abs(wn);
 	vec3 tw;
 	vec3 bw;
+	lp = VERTEX;
+	ln = NORMAL;
+	posun = MODEL_MATRIX[3].x * 0.37 + MODEL_MATRIX[3].z * 0.53 + MODEL_MATRIX[3].y * 0.11;
 	if (druh == 3) {
-		// trám: vlákna dreva idú pozdĺž z
-		if (an.x > an.y && an.x > an.z) { tw = vec3(0.0, 1.0, 0.0); bw = vec3(0.0, 0.0, 1.0); }
-		else if (an.y > an.z) { tw = vec3(1.0, 0.0, 0.0); bw = vec3(0.0, 0.0, 1.0); }
-		else { tw = vec3(1.0, 0.0, 0.0); bw = vec3(0.0, 1.0, 0.0); }
+		// trám: vlákna idú pozdĺž vlastnej osi z (súradnice telesa, nie sveta)
+		vec3 la = abs(NORMAL);
+		if (la.x > la.y && la.x > la.z) { TANGENT = vec3(0.0, 0.0, 1.0); BINORMAL = vec3(0.0, -1.0, 0.0); }
+		else if (la.y > la.z) { TANGENT = vec3(0.0, 0.0, 1.0); BINORMAL = vec3(1.0, 0.0, 0.0); }
+		else { TANGENT = vec3(1.0, 0.0, 0.0); BINORMAL = vec3(0.0, -1.0, 0.0); }
 	} else {
 		if (an.y > an.x && an.y > an.z) { tw = vec3(1.0, 0.0, 0.0); bw = vec3(0.0, 0.0, 1.0); }
 		else if (an.z > an.x) { tw = vec3(1.0, 0.0, 0.0); bw = vec3(0.0, -1.0, 0.0); }
 		else { tw = vec3(0.0, 0.0, 1.0); bw = vec3(0.0, -1.0, 0.0); }
 	}
-	mat3 inv = transpose(mat3(MODEL_MATRIX));
-	TANGENT = normalize(inv * tw);
-	BINORMAL = normalize(inv * bw);
+	if (druh != 3) {
+		mat3 inv = transpose(mat3(MODEL_MATRIX));
+		TANGENT = normalize(inv * tw);
+		BINORMAL = normalize(inv * bw);
+	}
 }
 
 void fragment() {
 	vec3 an = abs(wn);
 	vec2 uv;
 	if (druh == 3) {
-		if (an.x > an.y && an.x > an.z) uv = wp.yz;
-		else if (an.y > an.z) uv = wp.xz;
-		else uv = wp.xy;
+		vec3 la = abs(ln);
+		if (la.x > la.y && la.x > la.z) uv = vec2(lp.z, -lp.y);
+		else if (la.y > la.z) uv = vec2(lp.z, lp.x);
+		else uv = vec2(lp.x, -lp.y);
+		uv.x += posun;
+		uv.y += posun * 0.3;
 	} else {
 		if (an.y > an.x && an.y > an.z) uv = wp.xz;
 		else if (an.z > an.x) uv = vec2(wp.x, -wp.y);
 		else uv = vec2(wp.z, -wp.y);
 	}
 	uv /= dlazdica;
+	uv *= mierka_uv;
 
 	// veľký šum (fľaky) a jemný šum (špina)
 	float n = texture(sum, uv * 0.13 + vec2(0.11, 0.37)).r;
@@ -75,6 +95,29 @@ void fragment() {
 	alb *= farba.rgb;
 	alb *= 1.0 + (n - 0.5) * premena * 2.0;
 	float drs = arm.g;
+
+	if (druh == 4) {
+		vec2 c = floor(uv);
+		vec2 f = fract(uv);
+		float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+		float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+		float g = 0.022;
+		float sp = 1.0 - smoothstep(g * 0.6, g, e);
+		bool pas = wp.y > pas_od && wp.y < pas_do;
+		vec3 dl = pas ? pas_farba.rgb : obklad_farba.rgb;
+		dl *= 0.95 + 0.07 * h;
+		// zaoblené hrany dlaždíc
+		float sir = 0.08;
+		float bx = (1.0 - smoothstep(g, g + sir, f.x)) - (1.0 - smoothstep(g, g + sir, 1.0 - f.x));
+		float by = (1.0 - smoothstep(g, g + sir, f.y)) - (1.0 - smoothstep(g, g + sir, 1.0 - f.y));
+		vec3 nn = vec3(-bx * 0.8, by * 0.8, 1.0);
+		nn.xy += (nor.xy - 0.5) * 0.1;
+		nn = normalize(nn);
+		nor = mix(nn * 0.5 + 0.5, vec3(0.5, 0.5, 1.0), sp);
+		alb = mix(dl, sparovka.rgb * (0.8 + 0.35 * n2), sp);
+		drs = mix(0.06 + 0.06 * h, 0.85, sp);
+		arm.r = mix(1.0, 0.65, sp);
+	}
 
 	// vzdialenosti od okrajov miestnosti
 	vec3 d0 = max(wp - izba_min, vec3(0.0));
@@ -100,7 +143,7 @@ void fragment() {
 		vec2 sp = abs(fract(wp.xz * 0.5) - 0.5);
 		float spara = (1.0 - smoothstep(0.0, 0.004, 0.5 - max(sp.x, sp.y))) * spary;
 		alb *= 1.0 - spara * 0.6;
-	} else if (druh == 1) {
+	} else if (druh == 1 || druh == 4) {
 		float bok = (an.z > an.x) ? dx : dz;
 		ao *= mix(1.0 - kut, 1.0, smoothstep(0.0, 0.32, d0.y));
 		ao *= mix(1.0 - kut * 0.75, 1.0, smoothstep(0.0, 0.28, d1.y));
@@ -128,7 +171,7 @@ void fragment() {
 		alb *= mix(0.95, 1.0, smoothstep(0.3, 1.8, c));
 	} else {
 		// trám: tmavšie fľaky a sadze
-		alb *= mix(0.6, 1.08, n2) * mix(0.85, 1.0, n);
+		alb *= mix(0.78, 1.05, n2) * mix(0.88, 1.02, n);
 		drs = clamp(drs + 0.1, 0.0, 1.0);
 	}
 

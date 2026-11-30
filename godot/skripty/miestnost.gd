@@ -182,13 +182,18 @@ func _povrchy() -> void:
 	if obklad:
 		# kúpeľňa: obklad do výšky 1,6 m, nad ním omietka, na hrane lišta
 		var vo := 1.6
-		var mo := Z.povrch_izby(stena, 1, cw.lerp(Color.WHITE, 0.35), ns)
+		var no := ns.duplicate()
+		no["dlazdica"] = 0.2
+		no["obklad_farba"] = cw.lerp(Color.WHITE, 0.62)
+		no["pas_farba"] = Color(0.18, 0.36, 0.44)
+		no["spina"] = op[0] * 0.5
+		var mo := Z.povrch_izby("plaster", 4, Color.WHITE, no)
 		var o := 0.004
 		plocha(2 * W, vo, mo, Vector3(0, vo / 2, -D + o))
 		plocha(6, vo, mo, Vector3(-W + o, vo / 2, 0), PI / 2)
 		plocha(6, vo, mo, Vector3(W - o, vo / 2, 0), -PI / 2)
 		plocha(2 * W, vo, mo, Vector3(0, vo / 2, 3 - o), PI)
-		var lm := mat(0xe9edf0, 0.25)
+		var lm := mat(0xe9edf0, 0.12)
 		kvader(2 * W, 0.03, 0.014, lm, Vector3(0, vo, -D + 0.007))
 		kvader(0.014, 0.03, 6, lm, Vector3(-W + 0.007, vo, 0))
 		kvader(0.014, 0.03, 6, lm, Vector3(W - 0.007, vo, 0))
