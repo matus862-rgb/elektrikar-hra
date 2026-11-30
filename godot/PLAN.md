@@ -68,3 +68,11 @@ kým nová verzia nebude hotová a otestovaná.
 - [x] spúšťač: godot.go – spustí hra/godot/ElektrikarHra.exe s --port, --t, --balik (nevydané, čaká na skúšku na PC)
 - [ ] exportné šablóny pre Windows (zostaviť na PC alebo stiahnuť)
 - [ ] pridať ElektrikarHra.exe + .pck do manifestu ako balíky a nocna_obloha.jpg
+
+## Vzhľad (2026-11-30)
+- [x] oprava zaoblených tvarov (čelá boli otočené dovnútra)
+- [x] kúpeľňa, dvor s fasádou a plotom, stromy (shader lístia), živý plot
+- [x] sála: opona za pódiom, pódium, zrkadlová guľa
+- [x] škola: skrinky; dielňa: perforovaná doska, ponk; maštaľ: balíky, napájačka
+- [x] škôlka: stolíky so stoličkami, koberec, polica s hračkami
+- [ ] pivnica (sudy, fľaše, kaluže), hasičská zbrojnica (prilby, čerpadlo, hadica), altánok
