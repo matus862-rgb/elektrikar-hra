@@ -1044,6 +1044,10 @@ func _testovacie_kroky() -> void:
 		ui.ukaz_nastavenia(true)
 	if argy.has("dialog"):
 		ui.dialog(PROLOG)
+	if argy.has("dvierka"):
+		var dd: Node3D = miestnost.get_node_or_null("Rozvadzac/Dvierka")
+		if dd:
+			dd.rotation.y = -1.9
 	if argy.has("otvor"):
 		el.kryt(argy["otvor"])["st"] = "off"
 		ui.obnov()

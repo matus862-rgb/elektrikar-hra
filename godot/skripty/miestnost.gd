@@ -189,6 +189,15 @@ func _dom_a_plot(kap: Dictionary) -> void:
 		z += 0.15
 
 
+## Otvorí alebo zavrie dvierka rozvádzača.
+func dvierka_rozvadzaca(otvorit: bool) -> void:
+	var d: Node3D = get_node_or_null("Rozvadzac/Dvierka")
+	if d == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(d, "rotation:y", -1.9 if otvorit else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
 ## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
 static var kvalita := 2
 var env: Environment
@@ -388,11 +397,19 @@ func _rozvadzac(p: Dictionary) -> void:
 	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sklo.roughness = 0.2
 	sklo.metallic_specular = 0.08
-	var dv: MeshInstance3D = TV.rb(g, 0.6, 0.78, 0.008, 0.025, sklo, Vector3(0, 0, 0.2))
+	# dvierka na pántoch vľavo – otvoria sa, keď hráč pracuje v rozvádzači
+	var pant := Node3D.new()
+	pant.name = "Dvierka"
+	pant.position = Vector3(-0.3, 0, 0.2)
+	g.add_child(pant)
+	var dv: MeshInstance3D = TV.rb(pant, 0.6, 0.78, 0.008, 0.025, sklo, Vector3(0.3, 0, 0))
 	dv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ram_dv = TV.plast(0xd5d8db, 0.4, 0.3)
+	for r in [[0.6, 0.03, 0.3, 0.375], [0.6, 0.03, 0.3, -0.375], [0.03, 0.78, 0.015, 0], [0.03, 0.78, 0.585, 0]]:
+		TV.rb(pant, r[0], r[1], 0.014, 0.006, ram_dv, Vector3(r[2], r[3], 0.002))
 	for y in [0.3, -0.3]:
 		TV.bx(g, Vector3(0.014, 0.07, 0.02), TV.plast(0x9aa0a6), Vector3(-0.315, y, 0.15))
-	TV.bx(g, Vector3(0.02, 0.09, 0.03), TV.plast(0x5f646a), Vector3(0.3, 0, 0.17))
+	TV.bx(pant, Vector3(0.02, 0.09, 0.03), TV.plast(0x5f646a), Vector3(0.6, 0, -0.03))
 	var lista = TV.kov(0x9aa2aa, 0.55)
 	TV.bx(g, Vector3(0.5, 0.035, 0.008), lista, Vector3(0, 0.1, 0.148))
 	TV.bx(g, Vector3(0.5, 0.035, 0.008), lista, Vector3(0, -0.17, 0.148))
