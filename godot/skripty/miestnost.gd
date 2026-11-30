@@ -157,12 +157,13 @@ func _povrchy() -> void:
 	var izba := {"izba_min": Vector3(-W, 0, -D), "izba_max": Vector3(W, H, 3)}
 	var np := izba.duplicate()
 	np["spina"] = op[0]
+	np["vlhkost"] = op[2]
 	if fl_druh in PRAVIDELNE:
 		np["prekryv"] = 0.0
 		np["premena"] = 0.12
 	if fl_druh == "concrete":
 		np["spary"] = 1.0
-		np["skvrny"] = op[0] * 0.9
+		np["skvrny"] = 0.0 if pivnica else op[0] * 0.9
 	var podlaha := kvader(fw, 0.25, fh, Z.povrch_izby(fl_druh, 0, Color.WHITE, np), Vector3(0, -0.125, 0), null, false)
 	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ns := izba.duplicate()
@@ -172,6 +173,8 @@ func _povrchy() -> void:
 	ns["vlhkost"] = op[2]
 	if stena in ["stone", "brick", "planks"]:
 		ns["kut"] = 0.55
+	if stena == "plaster" and op[1] >= 0.4:
+		ns["trhliny"] = 1.0
 	if stena in PRAVIDELNE:
 		ns["prekryv"] = 0.0
 		ns["premena"] = 0.12
@@ -220,6 +223,8 @@ func _povrchy() -> void:
 		kvader(2 * W, 0.03, 0.014, lm, Vector3(0, vo, 3 - 0.007))
 	var nc := izba.duplicate()
 	nc["skvrny"] = op[1]
+	if op[1] >= 0.4:
+		nc["trhliny"] = 1.0
 	if strop == "planks":
 		nc["prekryv"] = 0.0
 		nc["dlazdica"] = 1.4
