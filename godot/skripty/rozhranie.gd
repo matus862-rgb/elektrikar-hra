@@ -594,6 +594,7 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 			hra.pouzi_nastavenia())
 		menu_stlpec.add_child(sl)
 	posuvnik.call("Hlasitosť", "hlasitost", 0, 100, 1)
+	posuvnik.call("Jas obrazu", "jas", 0.6, 1.8, 0.05)
 	posuvnik.call("Citlivosť myši", "citlivost", 0.2, 3.0, 0.05)
 	posuvnik.call("Zorný uhol", "fov", 50, 80, 1)
 	var cel := CheckButton.new()

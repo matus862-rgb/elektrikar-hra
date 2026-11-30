@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0}
 
 var miestnost
 var zv  # zvuky
@@ -1326,6 +1326,9 @@ func rada() -> String:
 func pouzi_nastavenia() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(max(float(nastavenia["hlasitost"]) / 100.0, 0.0001)))
 	Miestnost.kvalita = int(nastavenia["kvalita"])
+	Miestnost.jas = float(nastavenia.get("jas", 1.0))
+	if miestnost and miestnost.env:
+		miestnost.env.tonemap_exposure = 1.35 * Miestnost.jas
 	if hrac:
 		hrac.citlivost = 0.0025 * float(nastavenia["citlivost"])
 		hrac.kamera.fov = float(nastavenia["fov"])
