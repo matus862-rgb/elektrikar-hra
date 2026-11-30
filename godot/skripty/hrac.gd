@@ -117,5 +117,7 @@ func _physics_process(dt: float) -> void:
 	if int(_krok / PI) != pred and hor > 0.5:
 		var h = get_parent()
 		if h and h.get("zv"):
-			h.zv.hraj("krok%d" % (randi() % 4), -14.0 if hor < 3.0 else -10.0)
+			var pod: String = h.k.get("floor", "wood") if h.get("k") is Dictionary else "wood"
+			var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
+			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0))
 	kamera.position.y = VYSKA_OCI + sin(_krok) * 0.018 * min(1.0, hor / RYCHLOST)
