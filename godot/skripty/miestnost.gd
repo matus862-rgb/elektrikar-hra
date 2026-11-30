@@ -134,6 +134,87 @@ const OPOTREBENIE := {
 }
 
 
+## Otvory pre okná v stenách: stena -> Rect2 v súradniciach steny (x pozdĺž steny, y výška).
+var otvory := {}
+const OSTENIE := 0.3      # hĺbka ostenia (hrúbka múru)
+const OKNO_ZAPUST := 0.2  # o koľko je rám okna zapustený do múru
+const OTVOR := Vector2(1.14, 0.96)
+
+
+func _skupina_steny(stena: String) -> Node3D:
+	var g := Node3D.new()
+	g.position = wpos({"wall": stena, "a": 0.0, "y": 0.0})
+	if stena == "front":
+		g.position = Vector3(0, 0, 3)
+	g.rotation.y = WR[stena]
+	add_child(g)
+	return g
+
+
+func _najdi_otvory() -> void:
+	otvory = {}
+	for fx in kap.get("furn", []):
+		if fx is Array and fx.size() >= 3 and fx[0] == "window":
+			var st: String = fx[3] if fx.size() > 3 else "back"
+			var pos := wpos({"wall": st, "a": float(fx[1]), "y": float(fx[2])})
+			var g := Transform3D(Basis(Vector3.UP, WR[st]), wpos({"wall": st, "a": 0.0, "y": 0.0}))
+			var lp := g.affine_inverse() * pos
+			otvory[st] = Rect2(lp.x - OTVOR.x / 2, lp.y - OTVOR.y / 2, OTVOR.x, OTVOR.y)
+
+
+func _kus(g: Node3D, mt: Material, x0: float, x1: float, y0: float, y1: float, z: float) -> void:
+	if x1 - x0 < 0.001 or y1 - y0 < 0.001:
+		return
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(x1 - x0, y1 - y0)
+	mi.mesh = q
+	mi.material_override = mt
+	mi.position = Vector3((x0 + x1) / 2, (y0 + y1) / 2, z)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+	g.add_child(mi)
+
+
+## Pás stien od výšky y0 po y1 (posunutý o z do izby), s vyrezanými otvormi pre okná.
+func _steny(mt: Material, y0: float, y1: float, z: float) -> void:
+	for st in ["back", "left", "right", "front"]:
+		var g := _skupina_steny(st)
+		var L := 2 * W if st in ["back", "front"] else 6.0
+		if not otvory.has(st):
+			_kus(g, mt, -L / 2, L / 2, y0, y1, z)
+			continue
+		var r: Rect2 = otvory[st]
+		_kus(g, mt, -L / 2, r.position.x, y0, y1, z)
+		_kus(g, mt, r.end.x, L / 2, y0, y1, z)
+		_kus(g, mt, r.position.x, r.end.x, y0, min(y1, r.position.y), z)
+		_kus(g, mt, r.position.x, r.end.x, max(y0, r.end.y), y1, z)
+
+
+## Ostenie okolo okna: štyri omietnuté plochy v hĺbke múru a zadná výplň za rámom.
+func _ostenia(mt: Material) -> void:
+	for st in otvory:
+		var g := _skupina_steny(st)
+		var r: Rect2 = otvory[st]
+		var c := r.get_center()
+		var T := OSTENIE
+		var dvere := [
+			[Vector2(r.size.x, T), Vector3(c.x, r.end.y, -T / 2), Vector3(PI / 2, 0, 0)],
+			[Vector2(r.size.x, T), Vector3(c.x, r.position.y, -T / 2), Vector3(-PI / 2, 0, 0)],
+			[Vector2(T, r.size.y), Vector3(r.position.x, c.y, -T / 2), Vector3(0, PI / 2, 0)],
+			[Vector2(T, r.size.y), Vector3(r.end.x, c.y, -T / 2), Vector3(0, -PI / 2, 0)],
+		]
+		for d in dvere:
+			var mi := MeshInstance3D.new()
+			var q := QuadMesh.new()
+			q.size = d[0]
+			mi.mesh = q
+			mi.material_override = mt
+			mi.position = d[1]
+			mi.rotation = d[2]
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+			g.add_child(mi)
+
+
 ## Povrchy s pravidelným vzorom (škáry, dosky) – nemiešajú sa s posunutou kópiou.
 const PRAVIDELNE := ["tile", "wtile", "brick", "planks", "wood", "parquet", "lino"]
 
@@ -180,10 +261,13 @@ func _povrchy() -> void:
 		ns["premena"] = 0.12
 	var obklad := stena == "wtile"
 	var ms := Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, ns)
-	plocha(2 * W, H, ms, Vector3(0, H / 2, -D))
-	plocha(6, H, ms, Vector3(-W, H / 2, 0), PI / 2)
-	plocha(6, H, ms, Vector3(W, H / 2, 0), -PI / 2)
-	plocha(2 * W, H, ms, Vector3(0, H / 2, 3), PI)
+	_najdi_otvory()
+	_steny(ms, 0.0, H, 0.0)
+	if not otvory.is_empty():
+		var nsr := ns.duplicate()
+		nsr["izba_min"] = Vector3(-W - 0.5, 0, -D - 0.5)
+		nsr["izba_max"] = Vector3(W + 0.5, H, 3.5)
+		_ostenia(Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, nsr))
 	if kap.get("short", "") == "Zbrojnica pred polnocou":
 		# žlté vyznačenie miesta pre čerpadlo a hadice na betóne (ošúchaná farba)
 		var zl := Z.povrch_izby("plaster", 0, Color(0.95, 0.72, 0.08), {"dlazdica": 0.6, "premena": 0.45, "spina": 0.0, "kut": 0.0, "prekryv": 0.0})
@@ -204,16 +288,10 @@ func _povrchy() -> void:
 		nn["premena"] = 0.1
 		var mn := Z.povrch_izby("plaster", 1, Color(0.36, 0.55, 0.5), nn)
 		var o2 := 0.003
-		plocha(2 * W, vn, mn, Vector3(0, vn / 2, -D + o2))
-		plocha(6, vn, mn, Vector3(-W + o2, vn / 2, 0), PI / 2)
-		plocha(6, vn, mn, Vector3(W - o2, vn / 2, 0), -PI / 2)
-		plocha(2 * W, vn, mn, Vector3(0, vn / 2, 3 - o2), PI)
+		_steny(mn, 0.0, vn, o2)
 		var ln := mat(0x1f3a36, 0.4)
 		var o3 := 0.0035
-		plocha(2 * W, 0.02, ln, Vector3(0, vn, -D + o3))
-		plocha(6, 0.02, ln, Vector3(-W + o3, vn, 0), PI / 2)
-		plocha(6, 0.02, ln, Vector3(W - o3, vn, 0), -PI / 2)
-		plocha(2 * W, 0.02, ln, Vector3(0, vn, 3 - o3), PI)
+		_steny(ln, vn - 0.01, vn + 0.01, o3)
 	if obklad:
 		# kúpeľňa: obklad do výšky 1,6 m, nad ním omietka, na hrane lišta
 		var vo := 1.6
@@ -224,10 +302,7 @@ func _povrchy() -> void:
 		no["spina"] = op[0] * 0.5
 		var mo := Z.povrch_izby("plaster", 4, Color.WHITE, no)
 		var o := 0.004
-		plocha(2 * W, vo, mo, Vector3(0, vo / 2, -D + o))
-		plocha(6, vo, mo, Vector3(-W + o, vo / 2, 0), PI / 2)
-		plocha(6, vo, mo, Vector3(W - o, vo / 2, 0), -PI / 2)
-		plocha(2 * W, vo, mo, Vector3(0, vo / 2, 3 - o), PI)
+		_steny(mo, 0.0, vo, o)
 		var lm := mat(0xe9edf0, 0.12)
 		kvader(2 * W, 0.03, 0.014, lm, Vector3(0, vo, -D + 0.007))
 		kvader(0.014, 0.03, 6, lm, Vector3(-W + 0.007, vo, 0))
@@ -790,6 +865,8 @@ func _okno(a: float, y: float, stena: String) -> void:
 	var g := na_stenu(stena, a, y)
 	g.translate_object_local(Vector3(0, 0, 0.01))
 	var ram = TV.plast(0xf2f0ea, 0.35)
+	# rám je zapustený v múre (ostenie robí _ostenia), pri dvore ostáva na fasáde
+	var zz := 0.0 if zahrada else -OKNO_ZAPUST
 	# pohľad von: nočná obloha s dedinou
 	var vyhlad := StandardMaterial3D.new()
 	vyhlad.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -799,7 +876,7 @@ func _okno(a: float, y: float, stena: String) -> void:
 		vyhlad.albedo_texture = nebo
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 0.8)
-	TV.mi(g, q, vyhlad, Vector3(0, 0, 0.003)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	TV.mi(g, q, vyhlad, Vector3(0, 0, 0.003 + zz)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not zahrada:
 		vyhlad = vyhlad.duplicate()
 		g.get_child(g.get_child_count() - 1).material_override = vyhlad
@@ -814,7 +891,7 @@ func _okno(a: float, y: float, stena: String) -> void:
 			bm.albedo_color = Color(0.85, 0.9, 1.0) * 2.5
 			var bq := QuadMesh.new()
 			bq.size = Vector2(0.42, 0.48)
-			var bl := TV.mi(g, bq, bm, Vector3(0, 0.14, 0.006))
+			var bl := TV.mi(g, bq, bm, Vector3(0, 0.14, 0.006 + zz))
 			bl.visible = false
 			bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			okna_blesky.append(bl)
@@ -832,12 +909,17 @@ func _okno(a: float, y: float, stena: String) -> void:
 		sm.set_shader_parameter("velkost", q.size)
 		sm.set_shader_parameter("dazd", 1.0 if kap.get("storm", false) else 0.45)
 		sklo_mat = sm
-	TV.mi(g, q, sklo_mat, Vector3(0, 0, 0.02)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	TV.mi(g, q, sklo_mat, Vector3(0, 0, 0.02 + zz)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for r in [[1.12, 0.07, 0, 0.435], [1.12, 0.07, 0, -0.435], [0.07, 0.94, -0.525, 0], [0.07, 0.94, 0.525, 0], [0.05, 0.82, 0, 0]]:
-		TV.rb(g, r[0], r[1], 0.07, 0.01, ram, Vector3(r[2], r[3], 0.03))
+		TV.rb(g, r[0], r[1], 0.07, 0.01, ram, Vector3(r[2], r[3], 0.03 + zz))
 	for sx in [-0.25, 0.25]:
-		TV.bx(g, Vector3(0.012, 0.07, 0.016), TV.kov(0xd8dde2, 0.2), Vector3(sx + (0.2 if sx < 0 else -0.2), 0, 0.07))
-	TV.rb(g, 1.24, 0.035, 0.2, 0.01, TV.plast(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09))
+		TV.bx(g, Vector3(0.012, 0.07, 0.016), TV.kov(0xd8dde2, 0.2), Vector3(sx + (0.2 if sx < 0 else -0.2), 0, 0.07 + zz))
+	if zahrada:
+		TV.rb(g, 1.24, 0.035, 0.2, 0.01, TV.plast(0xe9e6df, 0.4), Vector3(0, -0.48, 0.09))
+	else:
+		# vnútorný parapet od rámu cez celé ostenie, kúsok prečnieva do izby
+		var hl := OKNO_ZAPUST + 0.06
+		TV.rb(g, 1.26, 0.03, hl, 0.008, TV.plast(0xe9e6df, 0.4), Vector3(0, -0.465, 0.05 - hl / 2 + 0.0))
 	if not zahrada:
 		# závesy z látky s vlnami a tyč
 		var lat := foto("fabric_086", Vector2(0.6, 2.0), Color.hex(0x8a6a5aff))

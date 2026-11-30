@@ -194,8 +194,8 @@ void fragment() {
 		float t2 = texture(sum, uv * 4.0 + vec2(0.61, 0.07)).r;
 		float ciara = abs(t1 - 0.5 + (t2 - 0.5) * 0.08);
 		float maska = smoothstep(0.5, 0.58, texture(sum, uv * 0.25 + vec2(0.4, 0.9)).r);
-		float tr = (1.0 - smoothstep(0.003, 0.008, ciara)) * maska * trhliny;
-		alb *= 1.0 - tr * 0.45;
+		float tr = (1.0 - smoothstep(0.0022, 0.006, ciara)) * maska * trhliny;
+		alb *= 1.0 - tr * 0.35;
 		nor = mix(nor, vec3(0.5, 0.5, 0.8), tr * 0.5);
 	}
 	drs *= lesk;
