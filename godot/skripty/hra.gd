@@ -91,6 +91,18 @@ func _ready() -> void:
 	siet = preload("res://skripty/siet.gd").new()
 	siet.hra = self
 	add_child(siet)
+	# vineta a filmové zrno pod rozhraním
+	var post := CanvasLayer.new()
+	post.layer = 1
+	var vr := ColorRect.new()
+	vr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	vm.shader = preload("res://shadery/vineta.gdshader")
+	vr.material = vm
+	vr.name = "Vineta"
+	post.add_child(vr)
+	add_child(post)
 	ui = UI.new()
 	ui.hra = self
 	add_child(ui)
