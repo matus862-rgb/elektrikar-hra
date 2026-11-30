@@ -1050,6 +1050,10 @@ func _testovacie_kroky() -> void:
 	if argy.has("snimka"):
 		for i in 40:
 			await get_tree().process_frame
+		if argy.has("blesk"):
+			miestnost.zablesk(true)
+			for i in 3:
+				await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_png(argy["snimka"])
 		print("SNIMKA ", argy["snimka"])
 	get_tree().quit()
