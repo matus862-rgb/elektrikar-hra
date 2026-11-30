@@ -125,6 +125,7 @@ func _povrchy() -> void:
 	var podlaha := kvader(fw, 0.25, fh, Z.povrch(fl_druh, fw, fh, Color.WHITE), Vector3(0, -0.125, 2.0 if zahrada else 0.0), null, false)
 	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if zahrada:
+		_dom_a_plot(kap)
 		return
 	var stena: String = kap.get("wtex", "plaster")
 	var cw := Z.farba(kap.get("wall", 0xd8c6a6))
@@ -142,6 +143,49 @@ func _povrchy() -> void:
 		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
 		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
+
+
+## Dvor: fasáda domu vzadu (omietka, tehlový sokel, odkvap so strechou) a drevený plot vľavo.
+func _dom_a_plot(kap: Dictionary) -> void:
+	var cw := Z.farba(kap.get("wall", 0xe6dccb))
+	var sirka := 2 * W + 1
+	plocha(sirka, 3.6, Z.povrch("plaster", sirka, 3.6, cw), Vector3(0, 1.8, -D))
+	# tehlový sokel – vynechaný pod dverami
+	var useky := [[-sirka / 2, sirka / 2]]
+	for f in kap.get("furn", []):
+		if f[0] == "door" and f[1] == "back":
+			var a := float(f[2])
+			var nove := []
+			for u in useky:
+				if a - 0.56 > u[0]:
+					nove.append([u[0], min(u[1], a - 0.56)])
+				if a + 0.56 < u[1]:
+					nove.append([max(u[0], a + 0.56), u[1]])
+			useky = nove
+	for u in useky:
+		var ds: float = u[1] - u[0]
+		var sx: float = (u[0] + u[1]) / 2
+		kvader(ds, 0.55, 0.06, Z.povrch("brick", ds, 0.55, Color.WHITE), Vector3(sx, 0.275, -D + 0.03))
+		kvader(ds, 0.04, 0.09, mat(0x8d8a84, 0.8), Vector3(sx, 0.56, -D + 0.045))
+	# strecha: odkvapová doska, krytina a žľab
+	kvader(sirka + 0.6, 0.06, 0.9, foto("weathered_brown_planks", Vector2(6, 1), Color(0.55, 0.42, 0.34)), Vector3(0, 3.62, -D + 0.42))
+	var kr := kvader(sirka + 0.6, 0.08, 1.1, Z.povrch("brick", sirka + 0.6, 1.1, Color(0.62, 0.3, 0.24)), Vector3(0, 3.82, -D + 0.38))
+	kr.rotation.x = -0.32
+	var zlab := valec(0.06, sirka + 0.6, foto("metal_009", Vector2(4, 0.3), Color(0.62, 0.64, 0.66), true), Vector3(0, 3.55, -D + 0.9))
+	zlab.rotation.z = PI / 2
+	var zvod := valec(0.045, 3.5, foto("metal_009", Vector2(0.3, 3), Color(0.62, 0.64, 0.66), true), Vector3(W + 0.35, 1.8, -D + 0.12))
+	zvod.name = "Zvod"
+	# drevený plot: stĺpiky, dve priečky a latky s medzerami
+	var dr := foto("weathered_brown_planks", Vector2(0.4, 2), Color(0.82, 0.74, 0.66))
+	for i in 4:
+		kvader(0.1, 2.05, 0.1, dr, Vector3(-W - 0.02, 1.02, -3 + i * 2.0))
+	for y in [0.45, 1.6]:
+		kvader(0.05, 0.1, 6.0, dr, Vector3(-W + 0.05, y, 0))
+	var z := -2.95
+	while z < 3.0:
+		var v := 1.85 + 0.08 * sin(z * 3.1)
+		kvader(0.025, v, 0.11, dr, Vector3(-W + 0.09, v / 2, z))
+		z += 0.15
 
 
 ## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
