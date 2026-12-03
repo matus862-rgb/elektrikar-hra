@@ -268,6 +268,8 @@ func _povrchy() -> void:
 		nsr["izba_min"] = Vector3(-W - 0.5, 0, -D - 0.5)
 		nsr["izba_max"] = Vector3(W + 0.5, H, 3.5)
 		_ostenia(Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, nsr))
+	if kap.get("short", "") == "Tma u pani Hrušovej":
+		_koberec(Vector3(0.3, 0, 0.2), Vector2(2.2, 1.5), Color(0.45, 0.09, 0.08), Color(0.12, 0.14, 0.26), Color(0.82, 0.68, 0.42))
 	if kap.get("short", "") == "Zbrojnica pred polnocou":
 		# žlté vyznačenie miesta pre čerpadlo a hadice na betóne (ošúchaná farba)
 		var zl := Z.povrch_izby("plaster", 0, Color(0.95, 0.72, 0.08), {"dlazdica": 0.6, "premena": 0.45, "spina": 0.0, "kut": 0.0, "prekryv": 0.0})
@@ -329,6 +331,49 @@ func _povrchy() -> void:
 		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
 		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
+
+
+## Tkaný koberec so strapcami na kratších koncoch.
+func _koberec(stred: Vector3, vel: Vector2, zaklad: Color, okraj_f: Color, vzor: Color) -> void:
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shadery/koberec.gdshader")
+	sm.set_shader_parameter("zaklad", zaklad)
+	sm.set_shader_parameter("okraj", okraj_f)
+	sm.set_shader_parameter("vzor", vzor)
+	sm.set_shader_parameter("velkost", vel)
+	sm.set_shader_parameter("sum", Z.sum_textura())
+	var pm := PlaneMesh.new()
+	pm.size = vel
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = sm
+	mi.position = stred + Vector3(0, 0.0095, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	# hrana koberca (aby nebol ako papier)
+	var bok := kvader(vel.x - 0.004, 0.007, vel.y - 0.004, mat(0x2a1512, 0.95), stred + Vector3(0, 0.0035, 0), null, false)
+	bok.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# strapce
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.07, 0.003, 0.006)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bm
+	var n := int(vel.y / 0.022)
+	mm.instance_count = n * 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in n:
+		for sgn in [-1, 1]:
+			var z: float = -vel.y / 2 + 0.011 + i * (vel.y - 0.022) / float(max(1, n - 1))
+			var t := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.25, 0.25)), Vector3(sgn * (vel.x / 2 + 0.03), 0.003, z))
+			mm.set_instance_transform(i * 2 + (0 if sgn < 0 else 1), t)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = mat(0xd9ccb0, 0.95)
+	mmi.position = stred
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
 
 
 ## Štukové rozety na strope okolo svietidiel (staré domy).
