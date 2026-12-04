@@ -264,6 +264,89 @@ func _h2(text: String, kick := "") -> void:
 	menu_stlpec.add_child(m)
 
 
+var _aktual_box: PanelContainer
+
+
+## Pruh v hlavnom menu: „Je dostupná nová verzia – Aktualizovať“.
+func _aktual_banner() -> void:
+	var a = hra.aktual
+	if a == null or not a.zapnute():
+		return
+	_aktual_box = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.14, 0.45, 0.25, 0.92)
+	sb.border_color = Color(0.48, 0.88, 0.56, 0.6)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(14)
+	_aktual_box.add_theme_stylebox_override("panel", sb)
+	menu_stlpec.add_child(_aktual_box)
+	if not a.zmena.is_connected(_obnov_aktual):
+		a.zmena.connect(_obnov_aktual)
+	_obnov_aktual()
+
+
+func _obnov_aktual() -> void:
+	if _aktual_box == null or not is_instance_valid(_aktual_box):
+		return
+	var a = hra.aktual
+	for c in _aktual_box.get_children():
+		c.queue_free()
+	_aktual_box.visible = a.stav in ["dostupna", "stahujem", "hotovo", "chyba"]
+	if not _aktual_box.visible:
+		return
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	_aktual_box.add_child(vb)
+	var mb := func(n: int) -> String: return ("%.1f MB" % (n / 1048576.0)).replace(".", ",")
+	match a.stav:
+		"dostupna":
+			vb.add_child(_label("Je dostupná nová verzia hry", 22, Color.WHITE))
+			if a.sprava != "":
+				var pozn := _label(a.sprava, 15, Color(1, 1, 1, 0.8))
+				pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				vb.add_child(pozn)
+			var b := Button.new()
+			b.text = "AKTUALIZOVAŤ · " + mb.call(a.velkost)
+			b.custom_minimum_size = Vector2(0, 48)
+			b.add_theme_font_size_override("font_size", 20)
+			var bs := StyleBoxFlat.new()
+			bs.bg_color = Color(0.21, 0.7, 0.4)
+			bs.set_corner_radius_all(10)
+			b.add_theme_stylebox_override("normal", bs)
+			var bh := bs.duplicate()
+			bh.bg_color = bs.bg_color.lightened(0.12)
+			b.add_theme_stylebox_override("hover", bh)
+			b.focus_mode = Control.FOCUS_NONE
+			b.pressed.connect(func(): a.spusti())
+			vb.add_child(b)
+		"stahujem":
+			vb.add_child(_label("Sťahujem novú verziu…", 20, Color.WHITE))
+			var pb := ProgressBar.new()
+			pb.max_value = max(a.velkost, 1)
+			pb.value = a.stiahnute
+			pb.show_percentage = false
+			pb.custom_minimum_size = Vector2(0, 12)
+			vb.add_child(pb)
+			vb.add_child(_label("%s z %s" % [mb.call(a.stiahnute), mb.call(a.velkost)], 15, Color(1, 1, 1, 0.8)))
+		"hotovo":
+			var l := _label(a.sprava, 18, Color.WHITE)
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(l)
+		"chyba":
+			var l2 := _label(a.sprava, 17, Color(1, 0.75, 0.7))
+			l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			vb.add_child(l2)
+			var b2 := Button.new()
+			b2.text = "Skúsiť znova"
+			b2.custom_minimum_size = Vector2(0, 40)
+			b2.focus_mode = Control.FOCUS_NONE
+			b2.pressed.connect(func():
+				a.stav = "nic"
+				a.skontroluj())
+			vb.add_child(b2)
+
+
 func ukaz_menu(kapitoly: Array) -> void:
 	_vycisti_menu()
 	hra.pozadie_menu()
@@ -272,6 +355,7 @@ func ukaz_menu(kapitoly: Array) -> void:
 	podt.add_theme_font_override("font", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
 	menu_stlpec.add_child(podt)
 	menu_stlpec.add_child(_drot())
+	_aktual_banner()
 	var odomk: int = hra.citaj_postup("odomknute", 0)
 	var posl: int = hra.citaj_postup("posledna", -1)
 	var st = hra.nacitaj_stav()

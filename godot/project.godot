@@ -4,6 +4,11 @@ config_version=5
 [application]
 
 config/icon="res://ikona.png"
+boot_splash/bg_color=Color(0.0196, 0.0314, 0.0824, 1)
+boot_splash/image="res://ui/nacitanie.png"
+boot_splash/stretch_mode=4
+boot_splash/use_filter=true
+boot_splash/minimum_display_time=1200
 
 config/name="Elektrikár"
 run/main_scene="res://main.tscn"
