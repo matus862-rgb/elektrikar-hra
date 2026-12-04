@@ -358,8 +358,34 @@ func obrys(n: Node3D) -> AABB:
 	return bb
 
 
+var _tah_kabel: MeshInstance3D
+
+
+## Kábel, ktorý ťaháš za sebou: od miesta, kde si začal, do ruky, prevesený (ako v pôvodnej hre).
+func _kabel_za_sebou() -> void:
+	var ma := caka != null and svorky.has(caka) and hrac != null and miestnost != null
+	if not ma:
+		if is_instance_valid(_tah_kabel):
+			_tah_kabel.queue_free()
+		_tah_kabel = null
+		return
+	var A: Vector3 = svorky[caka]["p"]
+	var B: Vector3 = hrac.kamera.to_global(Vector3(0.2, -0.26, -0.5))
+	var M: Vector3 = (A + B) * 0.5
+	M.y -= min(0.7, A.distance_to(B) * 0.18)
+	if not is_instance_valid(_tah_kabel):
+		_tah_kabel = MeshInstance3D.new()
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Z_farba(IT.get(sel, {}).get("col", 0xcccccc)) if sel != null else Color(0.8, 0.8, 0.8)
+		m.roughness = 0.5
+		_tah_kabel.material_override = m
+		miestnost.add_child(_tah_kabel)
+	_tah_kabel.mesh = K.krivka(A, M, B)
+
+
 func _process(_dt: float) -> void:
 	_menu_pohyb(_dt)
+	_kabel_za_sebou()
 	if hrac and hrac.ruky:
 		hrac.ruky.drz(sel, IT)
 	if not (ui.v_hre() and miestnost and hrac):
@@ -1250,6 +1276,8 @@ func _testovacie_kroky() -> void:
 	if argy.has("drz"):
 		sel = argy["drz"]
 		ui.obnov()
+	if argy.has("tahaj"):
+		caka = argy["tahaj"]
 	if argy.has("obrazovka"):
 		# ukážka obrazovky zapojenia (po --vsetko a ťahaní káblov)
 		for w in k.get("wires", []):
