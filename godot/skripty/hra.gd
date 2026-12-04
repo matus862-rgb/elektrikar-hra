@@ -126,7 +126,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1236,6 +1236,10 @@ func _testovacie_kroky() -> void:
 			prepni_istic("main")
 			ui.obr.panel_meranie = true
 			ui.obr.otvor_panel()
+			if argy.has("vnutro"):
+				ui.obr.panel_vnutro = true
+				ui.obr.panel_meranie = argy["vnutro"] == "meranie"
+				ui.obr.prekresli()
 		else:
 			ui.obr.otvor_zapojenie(d)
 	if argy.has("koniec"):
@@ -1267,7 +1271,7 @@ func _testovacie_kroky() -> void:
 		hrac.kamera.look_at(stred)
 		for i in 5:
 			await get_tree().process_frame
-		print("TEST mier stred=", stred, " kam=", hrac.kamera.global_position, " ciel=", ciel)
+		print("TEST mier stred=", stred, " ciel=", ciel, " mods=", mods.map(func(m): return m["id"]))
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame
@@ -1435,7 +1439,16 @@ func zluc_stav(st: Dictionary) -> void:
 		kryt[x]["s"] = kryt[x]["s"].map(func(v): return int(v))
 	odiz = st.get("odiz", {})
 	rt = st.get("rt", {})
-	mods = st["mods"]
+	# Uložený zoznam prístrojov ber len ak je úplný – prázdny (zo staršej verzie)
+	# by z rozvádzača zmazal hlavný vypínač aj ističe kapitoly.
+	var ulozene: Array = st.get("mods", [])
+	var ids: Array = ulozene.map(func(m): return str(m.get("id", "")))
+	var uplne: bool = "main" in ids
+	for m in mods:
+		if not m.get("inv", false) and not str(m["id"]) in ids:
+			uplne = false
+	if uplne:
+		mods = ulozene
 	for m in mods:
 		m["slot"] = int(m["slot"])
 		m["in"] = m["in"].map(func(x): return int(x))

@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "585699fe691746c7a4be271c4c12de651f6db2abbc20713befbe38b4fd1f0d4c",
-   "size": 42629666
+   "sha": "af3fd9e365ee37296007cedd46eb4742c80bd3d34da6827ac5e7c052b65c1d27",
+   "size": 42635489
   }
  ],
  "godot": true,
- "gnotes": "Rozvádzač vyzerá ako v pôvodnej hre, veci z debien sa dajú zobrať, krabice sa otvárajú na E, nový hrom, úvodný obrázok pri zapínaní a aktualizácie priamo z menu."
+ "gnotes": "Rozvádzač vyzerá ako v pôvodnej hre (karta s ističmi aj vnútro s DIN lištou), veci z debien sa dajú zobrať, krabice sa otvárajú na E, nový hrom, úvodný obrázok pri zapínaní a aktualizácie priamo z menu."
 }

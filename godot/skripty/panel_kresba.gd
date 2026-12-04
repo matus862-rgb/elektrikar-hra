@@ -1,195 +1,348 @@
 extends Control
-## Kreslený rozvádzač: prívod, fázový hrebeň L1–L3, DIN lišta s prístrojmi, lišty N a PE.
+## Vnútro rozvádzača nakreslené presne ako v pôvodnej hre (rovnaké súradnice,
+## farby a tvary): prívodná svorkovnica, hlavný vypínač, fázové lišty L1–L3,
+## DIN lišta s prístrojmi (svorky 1/2, páčka, indikátor) a lišty N a PE.
+## Tvary sa skladajú do SVG a vykreslia naraz, texty sa kreslia písmom Barlow.
 ## Klik na prístroj ho zapne/vypne, klik na vstup nového ističa ho prepojí na fázu,
 ## klik na voľné miesto osadí istič z inventára. V režime merania sa klikajú dva body.
 
 const E := preload("res://skripty/elektrina.gd")
-const NADPIS := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
-const PISMO := preload("res://pisma/Barlow-SemiBold.ttf")
+const F8 := preload("res://pisma/Barlow-ExtraBold.ttf")
+const F7 := preload("res://pisma/Barlow-SemiBold.ttf")
+const FC := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
+const NADPIS := FC
 
-const SIRKA := 720.0
-const VYSKA := 560.0
-const RX := 72.0
-const SW := 48.0
-const MY := 210.0
-const MH := 110.0
-const BUS := {1: 132.0, 2: 150.0, 3: 168.0}
-const FAZA_F := {1: Color(0.478, 0.29, 0.141), 2: Color(0.11, 0.11, 0.11), 3: Color(0.608, 0.608, 0.608)}
-const N_Y := 400.0
-const PE_Y := 455.0
+const S := 1.9                    # mierka: pôvodná kresba má šírku 360
+const RX := 20.0
+const SW := 320.0 / 12.0
+const MY := 120.0
+const BUSY := [0.0, 78.0, 94.0, 110.0]
+const PHC := ["", "#a0622d", "#1f1f1f", "#8a9096"]
 
 var h
-var meranie := false
+var meranie := false:
+	set(v):
+		meranie = v
+		_velkost()
 var mA = null
 var mB = null
 var volt = null
 signal zmena
 
+var _tex: Texture2D
+var _texty: Array = []
+var _vyska := 330.0
+
 
 func nastav(hra) -> void:
 	h = hra
-	custom_minimum_size = Vector2(SIRKA, VYSKA)
+	_velkost()
 
 
-func _body() -> Dictionary:
-	# meracie body a ich poloha na kresbe
-	var o := {}
-	for ph in [1, 2, 3]:
-		o["IN%d" % ph] = Vector2(80 + (ph - 1) * 46, 66)
-	for m in h.mods:
-		for p in E.MT[m["t"]]["ph"]:
-			o["o:%s:%d" % [m["id"], p]] = Vector2(_mx(m, p), MY + MH + 4)
-	o["N"] = Vector2(SIRKA - 120, N_Y + 12)
-	o["PE"] = Vector2(SIRKA - 120, PE_Y + 12)
-	return o
+func _velkost() -> void:
+	_vyska = 410.0 if meranie else 330.0
+	custom_minimum_size = Vector2(360.0, _vyska) * S
+
+
+# --- geometria (pôvodné súradnice) ---------------------------------------------
+
+func _isR(m: Dictionary) -> bool:
+	return m["t"] in ["rcbo", "rcbo3"]
+
+
+func _pw(m: Dictionary) -> float:
+	return SW if _isR(m) else E.MT[m["t"]]["w"] * SW / E.MT[m["t"]]["ph"]
 
 
 func _mx(m: Dictionary, p: int) -> float:
-	var w: int = E.MT[m["t"]]["w"]
+	return RX + m["slot"] * SW + (p + 0.5) * _pw(m)
+
+
+func _nx(m: Dictionary) -> float:
+	return _mx(m, E.MT[m["t"]]["ph"])
+
+
+func _main() -> Dictionary:
+	for m in h.mods:
+		if m["t"] == "main":
+			return m
+	return {"id": "main", "t": "main", "slot": 0, "in": [1, 2, 3], "on": true}
+
+
+func _zap(m: Dictionary) -> bool:
+	return h.hlavny if m["t"] == "main" else bool(m["on"])
+
+
+func _body() -> Dictionary:
+	# meracie body (v pôvodných súradniciach)
+	var o := {}
+	var mn := _main()
+	for ph in [1, 2, 3]:
+		o["IN%d" % ph] = Vector2(_mx(mn, ph - 1), 40)
+	for m in h.mods:
+		for p in E.MT[m["t"]]["ph"]:
+			o["o:%s:%d" % [m["id"], p]] = Vector2(_mx(m, p), MY + (70.0 if m["t"] == "main" else 72.0))
+	o["N"] = Vector2(106, 288)
+	o["PE"] = Vector2(254, 288)
+	return o
+
+
+# --- skladanie SVG ---------------------------------------------------------------
+
+func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
+	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov])
+
+
+func _f(v: float) -> String:
+	return str(snappedf(v, 0.01))
+
+
+func _rect(x: float, y: float, w: float, hh: float, rx: float, fill: String, stroke := "", sw := 1.0, extra := "") -> String:
+	return '<rect x="%s" y="%s" width="%s" height="%s" rx="%s" fill="%s"%s%s/>' % [_f(x), _f(y), _f(w), _f(hh), _f(rx), fill, (' stroke="%s" stroke-width="%s"' % [stroke, _f(sw)]) if stroke != "" else "", extra]
+
+
+func _kruh(x: float, y: float, r: float, fill: String, stroke := "", sw := 1.0, extra := "") -> String:
+	return '<circle cx="%s" cy="%s" r="%s" fill="%s"%s%s/>' % [_f(x), _f(y), _f(r), fill, (' stroke="%s" stroke-width="%s"' % [stroke, _f(sw)]) if stroke != "" else "", extra]
+
+
+func _cesta(d: String, stroke: String, w: float, extra := "") -> String:
+	return '<path d="%s" stroke="%s" stroke-width="%s" fill="none" stroke-linejoin="round"%s/>' % [d, stroke, _f(w), extra]
+
+
+func _zz(d: String, w: float) -> String:
+	# zelenožltý vodič
+	return _cesta(d, "#2fa84a", w, ' stroke-linecap="round"') + _cesta(d, "#f1d220", w, ' stroke-dasharray="9 9"')
+
+
+func _pruhy(x0: float, x1: float, y0: float, hh: float) -> String:
+	# zelenožlté šikmé pruhy lišty PE (orezané na obdĺžnik)
+	var o := ""
+	var x := 0.0
+	o = _rect(x0, y0, x1 - x0, hh, 4, "#2fa84a")
+	x = x0 - hh
+	while x < x1:
+		var pts: Array = []
+		for q in [Vector2(x, y0 + hh), Vector2(x + 6, y0 + hh), Vector2(x + 6 + hh, y0), Vector2(x + hh, y0)]:
+			pts.append(Vector2(clamp(q.x, x0 + 2, x1 - 2), q.y))
+		o += '<polygon points="%s" fill="#f1d220"/>' % " ".join(pts.map(func(v): return _f(v.x) + "," + _f(v.y)))
+		x += 12
+	return o
+
+
+func _supply() -> String:
+	var mn := _main()
+	var o := _cesta("M15 12 L15 292 L40 292", "#2f6fd6", 4.6) + _zz("M11 12 L11 312 L180 312 L180 292 L188 292", 4.6)
+	o += _rect(6, 0, 98, 13, 5, "#34373c") + _rect(110, 0, 112, 14, 7, "#1f9d55")
+	_t(166, 11, "Prívod CYKY 5×6", 10, "#ffffff", F7)
+	o += _rect(22, 26, 82, 34, 5, "#4a1f1c", "#e5483b", 2)
+	for i in 3:
+		var ph := i + 1
+		var x := _mx(mn, i)
+		o += _cesta("M%s 12 L%s 36" % [_f(x), _f(x)], PHC[ph], 4.6)
+		o += _cesta("M%s 52 L%s %s" % [_f(x), _f(x), _f(MY - 46)], PHC[ph], 4.6)
+		o += _kruh(x, 40, 6, "#c4c8cc", "#555", 1)
+		o += '<line x1="%s" y1="40" x2="%s" y2="40" stroke="#555" stroke-width="2" transform="rotate(45 %s 40)"/>' % [_f(x - 4), _f(x + 4), _f(x)]
+		_t(x, 56, "L%d" % ph, 8, "#ffd0cb", F7)
+	o += '<path d="M118 31l9 16h-18z" fill="#f1d220" stroke="#15171a" stroke-width="1.2"/><path d="M119 35l-3.5 6h3l-1.8 4.5 4.6-6.5h-3z" fill="#15171a"/>'
+	_t(134, 40, "PRÍVODNÁ SVORKOVNICA", 11, "#b3261e", FC, "start")
+	_t(134, 53, "vždy pod napätím – nesiahať", 9.5, "#b3261e", F7, "start")
+	return o
+
+
+func _bus() -> String:
+	var o := ""
+	var x0 := RX + 3 * SW
+	var mn := _main()
+	for ph in [1, 2, 3]:
+		var ox := _mx(mn, ph - 1)
+		var rx: float = x0 + 15 + (ph - 1) * 6
+		var yb: float = MY + 80 + (3 - ph) * 5
+		o += _cesta("M%s %s L%s %s L%s %s L%s %s" % [_f(ox), _f(MY + 70), _f(ox), _f(yb), _f(rx), _f(yb), _f(rx), _f(BUSY[ph])], PHC[ph], 3.4)
+	_t(x0 + 28, BUSY[1] - 9, "FÁZOVÉ LIŠTY – sem prepoj vstup každého ističa", 8.5, "#3b3f45", F7, "start")
+	for ph in [1, 2, 3]:
+		var y: float = BUSY[ph]
+		o += _rect(x0 + 10, y - 5, 340 - x0 - 10, 10, 2, PHC[ph], "rgba(0,0,0,0.55)")
+		for sl in range(4, 11):
+			o += _kruh(RX + (sl + 0.5) * SW, y, 2.4, "#0d0f12", "#5c5f63", 0.6)
+		o += _kruh(x0 + 15 + (ph - 1) * 6, y, 3.4, "#d4d8dc", "#333", 1)
+		o += _rect(302, y - 5, 38, 10, 2, "#000000", "", 1, ' fill-opacity="0.35"')
+		_t(321, y + 3.2, "L%d lišta" % ph, 8, "#ffffff", F8)
+	return o
+
+
+func _modul(m: Dictionary, x: float, y: float) -> String:
+	var w: float = E.MT[m["t"]]["w"] * SW - 2
 	var ph: int = E.MT[m["t"]]["ph"]
-	var x0: float = RX + m["slot"] * SW
-	return x0 + (w * SW) * (p + 0.5) / max(ph, 1) if m["t"] != "rcbo" else x0 + SW * 0.5
+	var main: bool = m["t"] == "main"
+	var fix: bool = str(m.get("lbl", "")) != ""
+	var top := y - 52 if main else y
+	var hh := 128.0 if main else 76.0
+	var on := _zap(m)
+	var o := _rect(x + 1, top, w, hh, 4, "#dcdad3" if fix else "#f4f3ee", "#5f646a", 1)
+	if _isR(m):
+		var nx := x + (ph + 0.5) * SW
+		o += _rect(x + 3, y + 48, w - 4, 5, 0, "#2fa84a") + _kruh(x + w - 6, y + 30, 3.5, "#f1d220", "#555")
+		o += _kruh(nx, y + 8, 4.5, "#c4c8cc", "#2f6fd6", 2) + _kruh(nx, y + 72, 5.5, "#c4c8cc", "#2f6fd6", 2)
+		_t(nx, y + 20, "N", 8, "#2f6fd6")
+	var lw: float = w - 18 if main else min(14.0, w - 8)
+	var lx := x + 1 + (w - lw) / 2
+	o += _rect(lx, y + 20 if main else y + 24, lw, 30 if main else 24, 3, "#2b2d31")
+	var py := (y + 22 if on else y + 36) if main else (y + 26 if on else y + 36)
+	o += _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "#c8372d" if main else "#111111")
+	_t(x + 1 + w / 2, y + 64 if main else y + 62, E.MT[m["t"]]["lab"], 8 if w < 30 else 10.5, "#15171a", F7)
+	if main:
+		_t(x + 1 + w / 2, y - 30, "HLAVNÝ", 9, "#555555", F7)
+	for p in ph:
+		var px := x + (p + 0.5) * _pw(m)
+		if main:
+			o += _kruh(px, y - 46, 4.5, "#c4c8cc", "#555") + _kruh(px, y + 70, 5.5, "#c4c8cc", "#555")
+		else:
+			o += _kruh(px, y + 8, 4.5, "#c4c8cc", "#555") + _kruh(px, y + 72, 5.5, "#c4c8cc", "#555")
+		var ty := y - 46 if main else y + 8
+		var by := y + 70 if main else y + 72
+		var ph0: int = 0 if main else int(m["in"][p])
+		if ph0 > 0:
+			var pyy := y + 19
+			o += _rect(px - 8, pyy - 6, 16, 9, 2.5, ["", "#7a4a24", "#1c1c1c", "#8a8f96"][ph0], "#ffffff", 0.8)
+			_t(px, pyy + 1.6, "L%d" % ph0, 7, "#ffffff")
+		_t(px + (9.0 if main else 8.3), ty + 2.6, str(2 * p + 1), 7.5, "#15171a")
+		_t(px + (9.5 if main else 9.2), by + 2.6, str(2 * p + 2), 7.5, "#15171a")
+	if _isR(m):
+		var nx2 := x + (ph + 0.5) * SW
+		_t(nx2 + 9, y + 74.6, "N", 7.5, "#2f6fd6")
+		_t(x + w - 6, y + 42, "T", 6, "#333333")
+	var ix := x + 1 + w / 2
+	var iy := y - 12 if main else y + 50
+	o += _rect(ix - 4, iy, 8, 4, 1.5, "#d23a2e" if on else "#2fa84a", "#333", 0.6)
+	return o
 
 
-func _zaobl(c: Color, r: int) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = c
-	s.set_corner_radius_all(r)
-	return s
+func _nj() -> String:
+	var o := ""
+	var i := 0
+	for m in h.mods:
+		if not (_isR(m) and m.get("nin", true)):
+			continue
+		var x := _nx(m)
+		var yy := MY - 3 + i * 2
+		var xr := 343.0 - i * 4
+		var yb := 308.0 + i * 3
+		var xe := 150.0 - i * 12
+		var d := "M%s %s L%s %s L%s %s L%s %s L%s %s L%s 300" % [_f(x), _f(MY + 8), _f(x), _f(yy), _f(xr), _f(yy), _f(xr), _f(yb), _f(xe), _f(yb), _f(xe)]
+		o += _cesta(d, "#1d4fa8", 5) + _cesta(d, "#2f6fd6", 3.2) + _kruh(x, MY + 8, 3.4, "#d4d8dc", "#222")
+		i += 1
+	return o
 
 
-func _text(stred: Vector2, t: String, velkost: int, c: Color, font: Font = PISMO) -> void:
-	var w := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, velkost).x
-	draw_string(font, stred + Vector2(-w / 2, velkost * 0.35), t, HORIZONTAL_ALIGNMENT_LEFT, -1, velkost, c)
+func _lista(id: String, x0: float, x1: float, y: float) -> String:
+	var pe := id == "PE"
+	var used := 0
+	for k in h.el.tp("panel"):
+		if str(h.el.tp("panel")[k]) == id:
+			used += 1
+	var o := (_pruhy(x0, x1, y - 10, 20) if pe else _rect(x0, y - 10, x1 - x0, 20, 4, "#2f6fd6")) + _rect(x0, y - 10, x1 - x0, 20, 4, "none", "#000000", 1, ' stroke-opacity="0.5"')
+	var i := 0
+	var x := x0 + 14
+	while x < x1 - 26:
+		o += _kruh(x, y - 4, 4, "#d4d8dc", "#444")
+		o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#444" stroke-width="1.6" transform="rotate(%d %s %s)"/>' % [_f(x - 3), _f(y - 4), _f(x + 3), _f(y - 4), 45 if i < used else 0, _f(x), _f(y - 4)]
+		o += _rect(x - 3.5, y + 1, 7, 7, 2, "#0d0f12", "#5c5f63", 0.8)
+		x += 16
+		i += 1
+	o += _rect(x1 - 24, y - 8, 21, 16, 3, "#000000", "", 1, ' fill-opacity="0.55"')
+	_t(x1 - 13.5, y + 4.5, "PE" if pe else "N", 12, "#ffffff", FC)
+	return o
+
+
+func _svg() -> String:
+	_texty = []
+	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="%s" viewBox="0 0 360 %s">' % [_f(_vyska), _f(_vyska)]
+	o += _rect(8, 20, 344, 300, 14, "#d3cdbf", "#8f8a7d", 2)
+	o += _supply()
+	o += _rect(RX, MY + 32, 320, 10, 0, "#9aa3ab")
+	# vstupy ističov z fázových líšt (pod lištami a prístrojmi)
+	var jl := ""
+	for m in h.mods:
+		if m["t"] == "main":
+			continue
+		for p in E.MT[m["t"]]["ph"]:
+			var f: int = int(m["in"][p])
+			if f > 0:
+				var px := _mx(m, p)
+				jl += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="3.2"/>' % [_f(px), _f(MY + 6), _f(px), _f(BUSY[f]), PHC[f]]
+	o += jl + _bus()
+	# voľné miesta na DIN lište
+	var obs: Array = h.el.obsadenie()
+	var nove: bool = not h.inv.keys().filter(func(x): return E.I2M.has(x) and int(h.inv[x]) > 0).is_empty()
+	for sl in range(4, 12):
+		if obs[sl] == null:
+			o += _rect(RX + sl * SW + 2, MY + 4, SW - 4, 70, 3, "#ffffff", "#f1d220" if nove else "#7d838a", 2 if nove else 1, ' fill-opacity="0.03" stroke-dasharray="4 4"')
+	for m in h.mods:
+		o += _modul(m, RX + m["slot"] * SW, MY)
+	for m in h.mods:
+		if m["t"] == "main":
+			continue
+		for p in E.MT[m["t"]]["ph"]:
+			var f2: int = int(m["in"][p])
+			var px2 := _mx(m, p)
+			if f2 > 0:
+				o += _kruh(px2, BUSY[f2], 3.6, "#d4d8dc", "#222")
+				o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#222" stroke-width="1.2" transform="rotate(45 %s %s)"/>' % [_f(px2 - 2.5), _f(BUSY[f2]), _f(px2 + 2.5), _f(BUSY[f2]), _f(px2), _f(BUSY[f2])]
+			elif m.get("inv", false):
+				o += _kruh(px2, MY + 8, 8, "none", "#f1d220", 2, ' stroke-dasharray="3 3"')
+		if _isR(m) and m.get("inv", false) and not m.get("nin", false):
+			o += _kruh(_nx(m), MY + 8, 8, "none", "#2f6fd6", 2.2, ' stroke-dasharray="3 3"')
+	o += _lista("N", 40, 172, 292) + _lista("PE", 188, 320, 292)
+	o += _nj()
+	return o + "</svg>"
 
 
 func _draw() -> void:
-	var sb := _zaobl(Color.hex(0xd3cdbfff), 16)
-	sb.border_color = Color.hex(0x8f8a7dff)
-	sb.set_border_width_all(3)
-	draw_style_box(sb, Rect2(10, 10, SIRKA - 20, VYSKA - 20))
-	# prívod
-	_text(Vector2(150, 34), "PRÍVOD (stále pod napätím)", 15, Color.hex(0x7a2a20ff), NADPIS)
-	for ph in [1, 2, 3]:
-		var p := Vector2(80 + (ph - 1) * 46, 66)
-		draw_style_box(_zaobl(FAZA_F[ph], 6), Rect2(p.x - 18, p.y - 14, 36, 28))
-		_text(p, "L%d" % ph, 16, Color.WHITE, NADPIS)
-	# fázový hrebeň
-	for ph in [1, 2, 3]:
-		draw_line(Vector2(RX - 10, BUS[ph]), Vector2(RX + 12 * SW, BUS[ph]), FAZA_F[ph], 5)
-		_text(Vector2(RX - 30, BUS[ph]), "L%d" % ph, 13, FAZA_F[ph], NADPIS)
-	# DIN lišta
-	draw_rect(Rect2(RX - 14, MY + 40, 12 * SW + 28, 30), Color.hex(0x9aa3abff))
-	var obs: Array = h.el.obsadenie()
-	var nove: Array = h.inv.keys().filter(func(x): return E.I2M.has(x))
-	for s in 12:
-		if obs[s] == null:
-			var r := Rect2(RX + s * SW + 2, MY + 4, SW - 4, MH - 8)
-			var c := Color(0.95, 0.82, 0.13, 0.9) if not nove.is_empty() else Color.hex(0x7d838aff)
-			_carkovany(r, c)
-	for m in h.mods:
-		_modul(m)
-	# lišty N a PE
-	draw_style_box(_zaobl(Color.hex(0x2f6fd6ff), 6), Rect2(RX, N_Y, 12 * SW, 24))
-	_text(Vector2(RX + 40, N_Y + 12), "lišta N", 15, Color.WHITE, NADPIS)
-	draw_style_box(_zaobl(Color.hex(0x2fa84aff), 6), Rect2(RX, PE_Y, 12 * SW, 24))
-	for k in 24:
-		draw_rect(Rect2(RX + k * SW / 2 + 6, PE_Y, SW / 4, 24), Color.hex(0xf1d220ff))
-	_text(Vector2(RX + 40, PE_Y + 12), "lišta PE", 15, Color.BLACK, NADPIS)
-	for x in range(0, 12):
-		draw_circle(Vector2(RX + 120 + x * 36, N_Y + 12), 6, Color.hex(0xc4c8ccff))
-		draw_circle(Vector2(RX + 120 + x * 36, PE_Y + 12), 6, Color.hex(0xc4c8ccff))
-	# meranie
+	var img := Image.new()
+	if img.load_svg_from_string(_svg(), S) == OK:
+		_tex = ImageTexture.create_from_image(img)
+	if _tex:
+		draw_texture(_tex, Vector2.ZERO)
+	for t in _texty:
+		var f: Font = t[4]
+		var vel := int(round(t[2] * S))
+		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
+		var p: Vector2 = t[0] * S
+		if t[5] == "middle":
+			p.x -= w / 2
+		draw_string(f, p, t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel, t[3])
 	if meranie:
 		var B := _body()
 		for id in B:
 			var vyb: bool = id == mA or id == mB
-			draw_circle(B[id], 12 if vyb else 9, Color(1, 0.85, 0.15, 0.95) if vyb else Color(1, 0.85, 0.15, 0.45))
-			draw_arc(B[id], 12 if vyb else 9, 0, TAU, 20, Color.BLACK, 2)
+			var bp: Vector2 = B[id] * S
+			draw_circle(bp, 12 if vyb else 9, Color(1, 0.85, 0.15, 0.95) if vyb else Color(1, 0.85, 0.15, 0.5))
+			draw_arc(bp, 12 if vyb else 9, 0, TAU, 20, Color.BLACK, 2)
 		if mA != null and mB != null and B.has(mA) and B.has(mB):
-			draw_line(B[mA], B[mB], Color(0.1, 0.1, 0.1, 0.5), 3)
-		# skúšačka s displejom
-		var tr := Rect2(SIRKA - 250, 18, 220, 96)
-		draw_style_box(_zaobl(Color.hex(0xf2cf1dff), 18), tr)
-		draw_style_box(_zaobl(Color.hex(0x16241bff), 8), Rect2(tr.position + Vector2(14, 14), Vector2(130, 68)))
+			draw_line(B[mA] * S, B[mB] * S, Color(0.1, 0.1, 0.1, 0.55), 3)
+		# skúšačka s displejom pod rozvádzačom
+		var tr := Rect2(Vector2(60, 334) * S, Vector2(240, 70) * S)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color.hex(0xf2cf1dff)
+		sb.set_corner_radius_all(int(18 * S))
+		draw_style_box(sb, tr)
+		var sd := StyleBoxFlat.new()
+		sd.bg_color = Color.hex(0x16241bff)
+		sd.set_corner_radius_all(10)
+		draw_style_box(sd, Rect2(tr.position + Vector2(14, 12) * S, Vector2(130, 46) * S))
 		var txt := "— V" if volt == null else "%d V" % volt
-		_text(tr.position + Vector2(79, 48), txt, 34, Color(0.5, 1, 0.6) if (volt == null or volt == 0) else Color(1, 0.45, 0.35), NADPIS)
-		_text(tr.position + Vector2(184, 48), "SKÚŠAČKA", 14, Color.BLACK, NADPIS)
+		var vel2 := int(30 * S)
+		var w2 := FC.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, vel2).x
+		draw_string(FC, tr.position + Vector2(79 * S - w2 / 2, 47 * S), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, vel2, Color(0.5, 1, 0.6) if (volt == null or volt == 0) else Color(1, 0.45, 0.35))
+		draw_string(FC, tr.position + Vector2(158, 42) * S, "SKÚŠAČKA", HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * S), Color.BLACK)
 
 
-func _carkovany(r: Rect2, c: Color) -> void:
-	var b := [r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y), r.position]
-	for i in 4:
-		var a: Vector2 = b[i]
-		var e: Vector2 = b[i + 1]
-		var d := a.distance_to(e)
-		var k := 0.0
-		while k < d:
-			draw_line(a.lerp(e, k / d), a.lerp(e, min(k + 6, d) / d), c, 2)
-			k += 11
-
-
-func _modul(m: Dictionary) -> void:
-	var w: int = E.MT[m["t"]]["w"]
-	var x0: float = RX + m["slot"] * SW
-	var r := Rect2(x0 + 2, MY, w * SW - 4, MH)
-	var sb := _zaobl(Color.hex(0xf4f2ecff), 6)
-	sb.border_color = Color(0, 0, 0, 0.35)
-	sb.set_border_width_all(2)
-	draw_style_box(sb, r)
-	# páčka
-	var zap: bool = h.hlavny if m["t"] == "main" else m["on"]
-	var pk := Rect2(r.get_center().x - 9, MY + (22 if zap else 46), 18, 30)
-	draw_style_box(_zaobl(Color.hex(0xc8372dff) if m["t"] == "main" else Color.hex(0x222222ff), 4), pk)
-	draw_rect(Rect2(r.get_center().x - 14, MY + 18, 28, 62), Color(0, 0, 0, 0.15), false, 2)
-	_text(Vector2(r.get_center().x, MY + 92), E.MT[m["t"]]["lab"], 14, Color.hex(0x1b1c1eff), NADPIS)
-	if m["t"] in ["rcbo", "rcbo3"]:
-		draw_circle(Vector2(r.end.x - 10, MY + 12), 5, Color.hex(0xf1d220ff))
-	draw_rect(Rect2(r.position.x + 4, MY + 100, r.size.x - 8, 5), Color.hex(0x2fa84aff) if zap else Color.hex(0xc8372dff))
-	# vstupy z hrebeňa
-	if m["t"] != "main":
-		for p in E.MT[m["t"]]["ph"]:
-			var px := _mx(m, p)
-			var f: int = int(m["in"][p])
-			if f > 0:
-				draw_line(Vector2(px, MY + 4), Vector2(px, BUS[f]), FAZA_F[f], 4)
-				draw_circle(Vector2(px, BUS[f]), 5, Color.hex(0xd4d8dcff))
-			elif m.get("inv", false):
-				draw_arc(Vector2(px, MY + 6), 10, 0, TAU, 20, Color.hex(0xf1d220ff), 2)
-		if m["t"] in ["rcbo", "rcbo3"]:
-			var nx: float = r.end.x - 10
-			if m.get("nin", true):
-				draw_line(Vector2(nx, MY + 4), Vector2(nx, MY - 26), Color.hex(0x2f6fd6ff), 4)
-				_text(Vector2(nx, MY - 34), "N", 13, Color.hex(0x2f6fd6ff), NADPIS)
-			else:
-				draw_arc(Vector2(nx, MY + 6), 10, 0, TAU, 20, Color.hex(0x2f6fd6ff), 2)
-	else:
-		for ph in [1, 2, 3]:
-			var px := _mx(m, ph - 1)
-			draw_line(Vector2(80 + (ph - 1) * 46, 80), Vector2(px, MY + 4), FAZA_F[ph], 3)
-	# výstupy
-	for p in E.MT[m["t"]]["ph"]:
-		var px := _mx(m, p)
-		draw_circle(Vector2(px, MY + MH - 2), 6, Color.hex(0xc4c8ccff))
-	# čo napája
-	var mena: Array = []
-	for c in h.el.obvody():
-		if h.el.modul_obvodu(c) == m:
-			mena.append(c["n"])
-	if m["t"] == "main":
-		mena = ["hlavný vypínač"]
-	var t: String = ", ".join(mena) if mena.size() else str(m.get("lbl", ""))
-	if t != "":
-		draw_set_transform(Vector2(r.get_center().x + 4, MY + MH + 18), PI / 2.6)
-		draw_string(PISMO, Vector2.ZERO, t.substr(0, 22), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.hex(0x3a3d42ff))
-		draw_set_transform(Vector2.ZERO)
-
-
-func _modul_pod(p: Vector2) -> Variant:
+func _modul_pod(q: Vector2) -> Variant:
 	for m in h.mods:
-		var w: int = E.MT[m["t"]]["w"]
-		var r := Rect2(RX + m["slot"] * SW + 2, MY + 14, w * SW - 4, MH - 20)
-		if r.has_point(p):
+		var w: float = E.MT[m["t"]]["w"] * SW - 2
+		var main: bool = m["t"] == "main"
+		var r := Rect2(RX + m["slot"] * SW + 1, MY - 52 if main else MY + 14, w, 128 if main else 62)
+		if r.has_point(q):
 			return m
 	return null
 
@@ -197,12 +350,12 @@ func _modul_pod(p: Vector2) -> Variant:
 func _gui_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
-	var p: Vector2 = e.position
+	var p: Vector2 = e.position / S   # v pôvodných súradniciach
 	accept_event()
 	if meranie:
 		var B := _body()
 		var naj = null
-		var nd := 20.0
+		var nd := 13.0
 		for id in B:
 			if B[id].distance_to(p) < nd:
 				nd = B[id].distance_to(p)
@@ -233,7 +386,7 @@ func _gui_input(e: InputEvent) -> void:
 		if not m.get("inv", false):
 			continue
 		for ph in E.MT[m["t"]]["ph"]:
-			if Vector2(_mx(m, ph), MY + 6).distance_to(p) < 14:
+			if Vector2(_mx(m, ph), MY + 8).distance_to(p) < 11:
 				if h.el.bezpecny_panel():
 					m["in"][ph] = (int(m["in"][ph]) % 3) + 1
 					h.zv.hraj("cvak", -8.0, 0.7)
@@ -241,8 +394,8 @@ func _gui_input(e: InputEvent) -> void:
 				queue_redraw()
 				return
 		if m["t"] in ["rcbo", "rcbo3"]:
-			var nx: float = RX + m["slot"] * SW + E.MT[m["t"]]["w"] * SW - 12
-			if Vector2(nx, MY + 6).distance_to(p) < 14:
+			var nx: float = _nx(m)
+			if Vector2(nx, MY + 8).distance_to(p) < 11:
 				if h.el.bezpecny_panel():
 					m["nin"] = not m.get("nin", false)
 					zmena.emit()
@@ -255,7 +408,7 @@ func _gui_input(e: InputEvent) -> void:
 		zmena.emit()
 		return
 	# voľné miesto: osadiť istič z inventára
-	if p.y > MY and p.y < MY + MH:
+	if p.y > MY and p.y < MY + 76:
 		var s := int((p.x - RX) / SW)
 		if s >= 0 and s < 12:
 			var nove: Array = h.inv.keys().filter(func(x): return E.I2M.has(x))
