@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "2eea90d156201aaab36f669385210f2369c99004769f174ec1fc8813c6aa41a5",
-   "size": 42626783
+   "sha": "6b26094428115127dc5c20f732c2f10099633dbfb10280d72a415967fc5e90b0",
+   "size": 42638079
   }
  ],
  "godot": true,
- "gnotes": "Opravené sekanie hry, keď držíš skúšačku. Nastavenia sa uplatnia hneď pri štarte."
+ "gnotes": "Káble ako v pôvodnej hre: postupne sa odvíjajú po stene, príchytky pribúdajú s cvaknutím, potlač CYKY-J, vyhýbajú sa iným káblom a prekračujú ich, v pivnici idú medzi trámami. Zapájanie a rozvádzač cez celú obrazovku: veľká kresba vľavo, lišta s tlačidlami vpravo. Opravené sekanie so skúšačkou."
 }
