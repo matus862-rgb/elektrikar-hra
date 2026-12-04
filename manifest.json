@@ -570,6 +570,31 @@
    "f": "balik/modely/zasuvka_3.glb",
    "sha": "9a99381d32acffb6155d7c03ed5476dd2c82a56dd34d4700cddf6e01977d2071",
    "size": 75224
+  },
+  {
+   "f": "balik/modely/balik_sena.glb",
+   "sha": "df8326b4ac6aa70c34d74d763658cb25cd57d0563dc2b7a10b3294d374d21dba",
+   "size": 89956
+  },
+  {
+   "f": "balik/modely/hasiaci_pristroj.glb",
+   "sha": "ddd94650690130ac8e6f6f97de886b41f358f9dd912c51fb4fe7e77965f5c315",
+   "size": 36588
+  },
+  {
+   "f": "balik/modely/rebrikovy_radiator.glb",
+   "sha": "28ba8dd0b1c87809683662a3ddc6ed17cff8d0839fb7699bc7ee32fc1b303b76",
+   "size": 619392
+  },
+  {
+   "f": "balik/modely/satnik.glb",
+   "sha": "26f2c2b3951c850c441a1ebde45985b56cab994985c30aa3c1f227603bc7135a",
+   "size": 351092
+  },
+  {
+   "f": "balik/modely/stolova_lampa.glb",
+   "sha": "5e8baeb9545107641639ed85eacbdab50186fd31f13cd0cf7718329bc38538ca",
+   "size": 414240
   }
  ]
 }
