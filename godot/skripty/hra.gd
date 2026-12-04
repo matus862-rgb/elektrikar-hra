@@ -128,7 +128,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1376,6 +1376,22 @@ func _testovacie_kroky() -> void:
 		for i in 40:
 			await get_tree().process_frame
 		print("TEST inv po E=", inv)
+	if argy.has("obhliadka"):
+		# snímky miestnosti zo štyroch strán (hľadanie grafických chýb)
+		var pohlady := [[0.0, 2.5, 0.0], [0.0, -2.4, PI], [3.7, 0.0, PI / 2], [-3.7, 0.0, -PI / 2]]
+		for c in get_children():
+			if c is CanvasLayer:
+				c.visible = false
+		ui.visible = false
+		for pi2 in pohlady.size():
+			var po: Array = pohlady[pi2]
+			hrac.umiestni(Vector3(po[0], 0, po[1]), po[2])
+			hrac.pitch = -0.12
+			hrac._otoc()
+			for i in 6:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("%s_%d.png" % [argy["obhliadka"], pi2])
+		print("OBHLIADKA hotova")
 	if argy.has("snimka"):
 		for i in 40:
 			await get_tree().process_frame

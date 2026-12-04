@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "d51b739711f5b0de8b322f9f2ab0ade39e839d70da25c097278879410796d0f3",
-   "size": 42624654
+   "sha": "1a3911b81e098e414b62c354737d5ccacf53e72d8d21d0cef2abe18ea8161d38",
+   "size": 42625295
   }
  ],
  "godot": true,
- "gnotes": "Schéma zapojenia ako v pôvodnej hre (tlačidlo 📘 v zapájaní), legenda Farby žíl, priblíženie kolieskom myši. Opravené: kufrík schovaný v balíku slamy (maštaľ), stoličky otočené chrbtom k stolu (zábava), hranatý obrus, obklad v škôlke, lampa v kufri, krabica na stene."
+ "gnotes": "Opravené: sporák a kompresor boli zapustené do podlahy, bedne a pneumatiky pred dverami odsunuté, bedňa už neblokuje schodíky na pódium, kufrík v maštali na balíku slamy, stoličky otočené k stolu, okrúhly obrus, obklad v škôlke. Schéma zapojenia ako v pôvodnej hre (tlačidlo 📘)."
 }
