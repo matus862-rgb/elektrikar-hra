@@ -6,7 +6,7 @@ var _cache := {}
 var dazd: AudioStreamPlayer
 var vietor: AudioStreamPlayer
 var hudba: AudioStreamPlayer
-var _prostredie := 0.6   # 0..1 – hlasitosť dažďa a vetra z nastavení
+var _prostredie := 0.4   # 0..1 – hlasitosť dažďa a vetra z nastavení
 var _dazd_db := -15.0
 var _vietor_db := -22.0
 
@@ -64,11 +64,14 @@ func hraj(meno: String, db := 0.0, vyska := 1.0) -> void:
 
 
 func dazd_zapni(vonku: bool) -> void:
-	var s: AudioStreamWAV = _stream("dazd")
+	# Vnútri tlmený dážď za stenou (bez syčania), vonku plný.
+	var s: AudioStreamWAV = _stream("dazd" if vonku else "dazd_vnutri")
 	if s == null:
 		return
+	if dazd.stream != s:
+		dazd.stop()
 	dazd.stream = s
-	_dazd_db = -10.0 if vonku else -20.0
+	_dazd_db = -14.0 if vonku else -12.0
 	dazd.volume_db = _dazd_db + linear_to_db(max(_prostredie, 0.0001))
 	if not dazd.playing:
 		dazd.play()
