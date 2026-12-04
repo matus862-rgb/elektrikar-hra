@@ -404,6 +404,9 @@ func overeny(c: Dictionary) -> bool:
 		return true
 	if not h.tv:
 		return false
+	# za vypnutým a overeným hlavným vypínačom sú bez napätia všetky obvody
+	if not h.hlavny and h.okP:
+		return true
 	var n := false
 	for p in MT[m["t"]]["ph"]:
 		if not h.mz.has("%s|%d|PE" % [m["id"], p]):

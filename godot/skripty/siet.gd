@@ -20,6 +20,8 @@ var _stav_ws := -1
 var avatar: Node3D
 var meno_druheho := ""
 var aplikujem := false
+var stav_druheho := {}      # posledný stav od kamaráta (jeho inventár)
+var nechaj := {}            # čo dostane kamarát späť po opätovnom pripojení
 var _posledny := ""
 
 signal zmena  # pre obrazovku čakárne
@@ -152,6 +154,12 @@ func _sprava(d: Dictionary) -> void:
 				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"]})
 			elif druhy < 2 and meno_druheho != "":
 				hra.ui.oznam("%s odišiel z hry." % meno_druheho, 3.5)
+				if som_hostitel and not stav_druheho.is_empty():
+					var kde := Vector3.ZERO
+					if avatar and is_instance_valid(avatar):
+						kde = avatar.get_meta("ciel", avatar.position)
+					nechaj = hra.kamarat_odisiel(stav_druheho.get("inv", {}), stav_druheho.get("metre", {}), kde)
+					stav_druheho = {}
 				if avatar:
 					avatar.queue_free()
 					avatar = null
@@ -164,20 +172,23 @@ func _sprava(d: Dictionary) -> void:
 			if som_hostitel:
 				# hostiteľ pošle kapitolu a celý stav
 				var ch: int = get_meta("kapitola", 0)
-				if hra.miestnost and hra.k == hra.kapitoly[ch] and hra.ui.hud.visible:
-					_posli({"t": "start", "ch": ch, "stav": hra.stav_slovnik()})
-				else:
+				if not (hra.miestnost and hra.k == hra.kapitoly[ch] and hra.ui.hud.visible):
 					await hra.spusti(ch, false)
-					_posli({"t": "start", "ch": ch, "stav": hra.stav_slovnik()})
+					nechaj = {}
+				_posli({"t": "start", "ch": ch, "stav": hra.stav_slovnik(), "nechaj": nechaj})
+				nechaj = {}
 				hra.ui.oznam("%s je v hre s tebou." % meno_druheho, 3.5)
 		"start":
 			aplikujem = true
 			await hra.spusti(int(d["ch"]), false, d["stav"])
 			aplikujem = false
+			hra.vrat_veci(d.get("nechaj", {}))
 			hra.ui.oznam("Hráte spolu s %s. Postup sa započíta obom." % meno_druheho, 4.0)
 		"stav":
 			if hra.miestnost:
 				_posledny = _otlacok(d["s"])
+				if som_hostitel:
+					stav_druheho = {"inv": d["s"].get("inv", {}), "metre": d["s"].get("metre", {})}
 				aplikujem = true
 				hra.zluc_stav(d["s"])
 				aplikujem = false
