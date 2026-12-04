@@ -97,6 +97,11 @@ func vietor_vypni() -> void:
 	vietor.stop()
 
 
+## Hrom po blesku: blízky praskne takmer hneď, vzdialený zaduní neskôr a tichšie
+## (zvuk letí ~340 m/s, svetlo hneď).
 func hrom() -> void:
-	await get_tree().create_timer(randf_range(0.4, 1.6)).timeout
-	hraj("hrom", randf_range(-8.0, -2.0), randf_range(0.85, 1.1))
+	var i := randi() % 4
+	var oneskorenie: float = [randf_range(0.15, 0.5), randf_range(0.6, 1.4), randf_range(2.0, 3.5), randf_range(3.5, 6.0)][i]
+	var db: float = [-1.0, -2.0, -4.0, -6.0][i]
+	await get_tree().create_timer(oneskorenie).timeout
+	hraj("hrom%d" % i, db + randf_range(-1.5, 0.5), randf_range(0.94, 1.04))
