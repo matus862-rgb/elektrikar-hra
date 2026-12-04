@@ -387,6 +387,21 @@
    "size": 158480
   },
   {
+   "f": "balik/materialy/tram_dub_arm.jpg",
+   "sha": "f547aeda32749cc34c5f73ae4f2a6f268bdd37d3bab8748e62ce221ca0436c44",
+   "size": 114227
+  },
+  {
+   "f": "balik/materialy/tram_dub_diff.jpg",
+   "sha": "94757e2d08d8211b5d4d393b556acc237d70b66c7c8ba05dfb2da20613a340ab",
+   "size": 156637
+  },
+  {
+   "f": "balik/materialy/tram_dub_nor.jpg",
+   "sha": "4c4318189fdc36f95d30d8602dad152a97a71755271c0e6375c59493ed90f822",
+   "size": 212258
+  },
+  {
    "f": "balik/materialy/velour_velvet_arm.jpg",
    "sha": "13a25a85c9d082fc55cfb0db1a9a4a860d5db0c9fbdbffb9309810210d281016",
    "size": 4679421
