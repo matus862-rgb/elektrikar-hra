@@ -189,8 +189,10 @@ func drz(t, it: Dictionary) -> void:
 			p2.rotation = Vector3(0.35, 0.1, 0)
 			p2.scale = Vector3.ONE * 1.25
 			var mesh := MeshInstance3D.new()
+			mesh.material_override = smat(0x141517, "", 1.0, 0.4)
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mesh)
-			_kab = [o, p2, mesh]
+			_kab = [o, p2, mesh, Vector3.INF, Vector3.INF]
 	elif t == "lamp":
 		o.rotation = Vector3(-PI / 2, 0, 0)
 		o.scale = Vector3.ONE * 0.3
@@ -226,6 +228,51 @@ func drz(t, it: Dictionary) -> void:
 		o.rotation = Vector3(-0.3, 0, 0)
 	prevod(o)
 	prevod(lslot)
+
+
+## Tenký káblik medzi hrotmi skúšačky (prevesený oblúk), rýchla stavba bez SurfaceTool.
+static func _kablik(a: Vector3, b: Vector3) -> ArrayMesh:
+	const N := 14
+	const SEG := 6
+	const R := 0.0036
+	var mid := a.lerp(b, 0.5) + Vector3(0, -0.11, 0)
+	var body := PackedVector3Array()
+	for i in N + 1:
+		var t := float(i) / N
+		body.append(a.lerp(mid, t).lerp(mid.lerp(b, t), t))
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var predch := Vector3.UP
+	for i in body.size():
+		var tg: Vector3 = (body[mini(i + 1, N)] - body[maxi(i - 1, 0)]).normalized()
+		var nn := predch - tg * predch.dot(tg)
+		if nn.length() < 0.01:
+			nn = tg.cross(Vector3.RIGHT)
+		nn = nn.normalized()
+		predch = nn
+		var bn := tg.cross(nn)
+		for k in SEG:
+			var u := TAU * k / SEG
+			var d := nn * cos(u) + bn * sin(u)
+			v.append(body[i] + d * R)
+			n.append(d)
+	for i in N:
+		for k in SEG:
+			var k2 := (k + 1) % SEG
+			var p0 := i * SEG + k
+			var p1 := i * SEG + k2
+			var p2 := (i + 1) * SEG + k2
+			var p3 := (i + 1) * SEG + k
+			idx.append_array([p0, p2, p1, p0, p3, p2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 func siahni() -> void:
@@ -281,12 +328,11 @@ func _process(dt: float) -> void:
 		var inv := global_transform.affine_inverse()
 		var a: Vector3 = inv * (_kab[0] as Node3D).to_global(Vector3(0, 0.02, 0.085))
 		var b: Vector3 = inv * (_kab[1] as Node3D).to_global(Vector3(0, 0, 0.048))
-		var mid := a.lerp(b, 0.5) + Vector3(0, -0.09, 0)
-		var body := PackedVector3Array([a, a.lerp(mid, 0.35) + Vector3(0, -0.02, 0), mid, b.lerp(mid, 0.35) + Vector3(0, -0.02, 0), b])
-		var nova: MeshInstance3D = preload("res://skripty/kable.gd").trubica(body, Color.hex(0x141517ff), 0.0036)
-		(_kab[2] as MeshInstance3D).mesh = nova.mesh
-		(_kab[2] as MeshInstance3D).material_override = smat(0x141517, "", 1.0, 0.4)
-		nova.free()
+		# káblik medzi hrotmi prestavať len keď sa ruky naozaj pohnú (inak hra seká)
+		if a.distance_to(_kab[3]) > 0.003 or b.distance_to(_kab[4]) > 0.003:
+			_kab[3] = a
+			_kab[4] = b
+			(_kab[2] as MeshInstance3D).mesh = _kablik(a, b)
 	var pal: Node3D = prava.get_meta("palec")
 	pal.rotation.y = 0.9 - 0.75 * f
 	pal.rotation.x = 0.35 - 0.25 * f

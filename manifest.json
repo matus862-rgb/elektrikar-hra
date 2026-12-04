@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "c8273115f9333ac68091cc761afb11fd19a9d3d5180663d537e08d62aa4edcdf",
-   "size": 42625349
+   "sha": "2eea90d156201aaab36f669385210f2369c99004769f174ec1fc8813c6aa41a5",
+   "size": 42626783
   }
  ],
  "godot": true,
- "gnotes": "Opravené: hra pri štarte neuplatnila uložené nastavenia (hlasitosť hudby, zvuky prostredia, celá obrazovka). Sporák a kompresor už nie sú zapustené v podlahe, bedne a pneumatiky odsunuté od dverí."
+ "gnotes": "Opravené sekanie hry, keď držíš skúšačku. Nastavenia sa uplatnia hneď pri štarte."
 }
