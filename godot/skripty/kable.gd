@@ -28,10 +28,216 @@ static func normala(stena: String) -> Vector3:
 	return Vector3(0, 0, 1)
 
 
-## A, B = {p, e, wall}; off = odsadenie, aby sa káble neprekrývali.
-static func trasa(A: Dictionary, B: Dictionary, kap: Dictionary, off := 0.0) -> PackedVector3Array:
+const BEAMX := [-3.0, -1.5, 0.0, 1.5, 3.0]
+const BHW := 0.09
+const BBOT := H - 0.2
+
+
+static func _tangenta(stena: String) -> Vector3:
+	if stena == "back" or stena == "front":
+		return Vector3(1, 0, 0)
+	if stena == "left" or stena == "right":
+		return Vector3(0, 0, 1)
+	return Vector3.ZERO
+
+
+## Kábel po strope s trámami: ide medzi trámami a cez trám po jeho spodku (ako v pôvodnej hre).
+static func _tramy(A: Dictionary, B: Dictionary, off: float) -> PackedVector3Array:
+	var wA: Dictionary = B if A["wall"] == "ceil" else A
+	var cA: Dictionary = A if A["wall"] == "ceil" else B
+	var pw: Vector3 = wA.get("e", wA["p"])
+	var pc: Vector3 = cA.get("e", cA["p"])
+	var cy0 := H - 0.016
+	var o := 0.016
+	var pruh := func(x: float) -> float:
+		for b in BEAMX:
+			if abs(x - b) < BHW + 0.06:
+				return b + (-(BHW + 0.07) if x < b else (BHW + 0.07))
+		return x
+	var pts: Array = [pw]
+	var x: float = pruh.call(pw.x)
+	var z := pw.z
+	if off != 0.0:
+		var nb: float = BEAMX[0]
+		for b in BEAMX:
+			if abs(b - x) < abs(nb - x):
+				nb = b
+		x += off * (-1.0 if x < nb else 1.0)
+	if abs(x - pw.x) > 0.005:
+		pts.append(Vector3(pw.x, pw.y, pw.z))
+		pts.append(Vector3(x, pw.y, pw.z))
+	pts.append(Vector3(x, cy0, z))
+	var tz: float = pc.z + ((off * (-1.0 if pc.z > pw.z else 1.0)) if off != 0.0 else 0.0)
+	pts.append(Vector3(x, cy0, tz))
+	z = tz
+	var dir: float = sign(pc.x - x)
+	var zor := BEAMX.duplicate()
+	zor.sort_custom(func(a, c): return dir * (a - c) < 0)
+	for b in zor:
+		if (b - x) * dir > 0 and (pc.x - b) * dir > 0:
+			var s1: float = b - dir * (BHW + o)
+			var s2: float = b + dir * (BHW + o)
+			pts.append(Vector3(s1, cy0, z))
+			pts.append(Vector3(s1, BBOT - o, z))
+			pts.append(Vector3(s2, BBOT - o, z))
+			pts.append(Vector3(s2, cy0, z))
+			x = s2
+	pts.append(Vector3(pc.x, cy0, z))
+	if abs(z - pc.z) > 0.005:
+		pts.append(Vector3(pc.x, cy0, pc.z))
+	pts.append(pc)
+	if A["wall"] == "ceil":
+		pts.reverse()
+	return _cisti(PackedVector3Array(pts))
+
+
+## Najlepšia trasa ako v pôvodnej hre: skúša odsadenia, aby sa kábel neprekrýval s inými,
+## a kde iný kábel kríži, prekročí ho oblúčikom.
+static func najlepsia_trasa(A: Dictionary, B: Dictionary, kap: Dictionary, cesty: Array) -> PackedVector3Array:
+	var best := PackedVector3Array()
+	var bs := 1e9
+	var bo := 0.0
+	for k in 9:
+		var off := k * 0.024
+		var r := trasa(A, B, kap, off)
+		var sc := prekryv(r, cesty)
+		if sc < bs - 0.005:
+			bs = sc
+			best = r
+			bo = off
+		if sc < 0.005:
+			break
+	var SH := [0.024, -0.024, 0.048, -0.048, 0.072, -0.072]
+	var sa := 0.0
+	if bs > 0.005:
+		for v in SH:
+			var r := trasa(A, B, kap, bo, v, 0.0)
+			var sc := prekryv(r, cesty)
+			if sc < bs - 0.005:
+				bs = sc
+				best = r
+				sa = v
+			if sc < 0.005:
+				break
+	if bs > 0.005:
+		for v in SH:
+			var r := trasa(A, B, kap, bo, sa, v)
+			var sc := prekryv(r, cesty)
+			if sc < bs - 0.005:
+				bs = sc
+				best = r
+			if sc < 0.005:
+				break
+	return preskoc(best, cesty)
+
+
+## Dĺžka, v ktorej by nový kábel ležal na už natiahnutých.
+static func prekryv(pts: PackedVector3Array, cesty: Array) -> float:
+	var tot := 0.0
+	for k in range(1, pts.size()):
+		var a := pts[k - 1]
+		var b := pts[k]
+		var L0 := a.distance_to(b)
+		if L0 < 0.02:
+			continue
+		var u := (b - a) / L0
+		for P in cesty:
+			for j in range(1, P.size()):
+				var c: Vector3 = P[j - 1]
+				var e: Vector3 = P[j]
+				var L1 := c.distance_to(e)
+				if L1 < 0.02:
+					continue
+				var v := (e - c) / L1
+				if abs(u.dot(v)) < 0.97:
+					continue
+				var ac := c - a
+				var t1 := ac.dot(u)
+				if (ac - u * t1).length() > 0.019:
+					continue
+				var t2 := (e - a).dot(u)
+				var lo: float = max(0.0, min(t1, t2))
+				var hi: float = min(L0, max(t1, t2))
+				if hi > lo:
+					tot += hi - lo
+	return tot
+
+
+static func _najblizsie(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3):
+	var d1 := q1 - p1
+	var d2 := q2 - p2
+	var r := p1 - p2
+	var a := d1.dot(d1)
+	var e := d2.dot(d2)
+	var f := d2.dot(r)
+	if a < 1e-6 or e < 1e-6:
+		return null
+	var c := d1.dot(r)
+	var b := d1.dot(d2)
+	var den := a * e - b * b
+	if abs(den) < 1e-8:
+		return null
+	var s := (b * f - c * e) / den
+	var t := (a * f - b * c) / den
+	if s < 0 or s > 1 or t < 0 or t > 1:
+		return null
+	var c1 := p1 + d1 * s
+	var c2 := p2 + d2 * t
+	return {"s": s, "t": t, "d": c1.distance_to(c2), "p": c1, "ang": abs(d1.normalized().dot(d2.normalized()))}
+
+
+static func normala_bodu(p: Vector3) -> Vector3:
+	if p.y > H - 0.06:
+		return Vector3(0, -1, 0)
+	if abs(p.z + D) < 0.08:
+		return Vector3(0, 0, 1)
+	if abs(p.x + W) < 0.08:
+		return Vector3(1, 0, 0)
+	if abs(p.x - W) < 0.08:
+		return Vector3(-1, 0, 0)
+	return Vector3(0, 0, 1)
+
+
+## Kde nový kábel kríži starší, prejde ponad neho malým oblúčikom.
+static func preskoc(pts: PackedVector3Array, cesty: Array) -> PackedVector3Array:
+	if pts.is_empty():
+		return pts
+	var out := PackedVector3Array([pts[0]])
+	for k in range(1, pts.size()):
+		var a := pts[k - 1]
+		var b := pts[k]
+		var L0 := a.distance_to(b)
+		var hits: Array = []
+		for P in cesty:
+			for j in range(1, P.size()):
+				var c = _najblizsie(a, b, P[j - 1], P[j])
+				var Lj: float = (P[j - 1] as Vector3).distance_to(P[j])
+				if c and c["d"] < 0.03 and c["ang"] < 0.85 and c["s"] * L0 > 0.09 and (1 - c["s"]) * L0 > 0.09 and c["t"] * Lj > 0.05 and (1 - c["t"]) * Lj > 0.05:
+					hits.append(c)
+		hits.sort_custom(func(x, y): return x["s"] < y["s"])
+		var dir := (b - a).normalized()
+		var posl := -1.0
+		for h in hits:
+			if h["s"] - posl < 0.12 / L0:
+				continue
+			posl = h["s"]
+			var n := normala_bodu(h["p"])
+			var p: Vector3 = a + dir * (float(h["s"]) * L0)
+			out.append(p - dir * 0.07)
+			out.append(p - dir * 0.03 + n * 0.022)
+			out.append(p + n * 0.03)
+			out.append(p + dir * 0.03 + n * 0.022)
+			out.append(p + dir * 0.07)
+		out.append(b)
+	return out
+
+
+## A, B = {p, e, wall}; off = odsadenie, aby sa káble neprekrývali; sa/sb = posun pri prístroji pozdĺž steny.
+static func trasa(A: Dictionary, B: Dictionary, kap: Dictionary, off := 0.0, sa := 0.0, sb := 0.0) -> PackedVector3Array:
 	var o := 0.016
 	var strop: bool = A["wall"] == "ceil" or B["wall"] == "ceil"
+	if strop and kap.get("furn", []).any(func(f): return f[0] == "beams"):
+		return _tramy(A, B, off)
 	var ceil_y: float = kap.get("ceilY", H - 0.025)
 	var ry := func(stena: String) -> float:
 		if strop:
@@ -41,6 +247,14 @@ static func trasa(A: Dictionary, B: Dictionary, kap: Dictionary, off := 0.0) -> 
 	var pa: Vector3 = A.get("e", A["p"])
 	var pb: Vector3 = B.get("e", B["p"])
 	var pts := PackedVector3Array([pa])
+	var ta := _tangenta(A["wall"])
+	var tb := _tangenta(B["wall"])
+	var pb0 := pb
+	if sa != 0.0 and ta != Vector3.ZERO:
+		pa = pa + ta * sa
+		pts.append(pa)
+	if sb != 0.0 and tb != Vector3.ZERO:
+		pb = pb + tb * sb
 	if strop:
 		var p1 := Vector3(pa.x, ceil_y, pa.z)
 		var p2 := Vector3(pb.x, ceil_y, pb.z)
@@ -55,6 +269,8 @@ static func trasa(A: Dictionary, B: Dictionary, kap: Dictionary, off := 0.0) -> 
 		if B["wall"] != "ceil":
 			pts.append(p2)
 		pts.append(pb)
+		if sb != 0.0 and tb != Vector3.ZERO:
+			pts.append(pb0)
 		return _cisti(pts)
 	pts.append(Vector3(pa.x, ry.call(A["wall"]), pa.z))
 	if A["wall"] != B["wall"]:
@@ -73,6 +289,8 @@ static func trasa(A: Dictionary, B: Dictionary, kap: Dictionary, off := 0.0) -> 
 			pts.append(Vector3(c.x, ry.call(s[1]), c.y))
 	pts.append(Vector3(pb.x, ry.call(B["wall"]), pb.z))
 	pts.append(pb)
+	if sb != 0.0 and tb != Vector3.ZERO:
+		pts.append(pb0)
 	return _cisti(pts)
 
 
@@ -147,13 +365,12 @@ static func trubica(pts: PackedVector3Array, farba: Color, r := 0.0085) -> MeshI
 				st.add_vertex(q[idx][0])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.albedo_color = farba
-	m.roughness = 0.38
-	m.clearcoat_enabled = true
-	m.clearcoat = 0.25
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shadery/kabel.gdshader")
+	m.set_shader_parameter("farba", farba)
+	m.set_shader_parameter("napis", preload("res://ui/kabel_napis.png"))
 	mi.material_override = m
+	mi.set_meta("dlzka", dlz)
 	return mi
 
 
@@ -176,10 +393,12 @@ static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89))
 	km.metallic = 0.8
 	km.roughness = 0.35
 	var roviny := [[0, -W, Vector3(1, 0, 0)], [0, W, Vector3(-1, 0, 0)], [2, -D, Vector3(0, 0, 1)], [2, 3.0, Vector3(0, 0, -1)], [1, H, Vector3(0, -1, 0)], [1, 0.0, Vector3(0, 1, 0)]]
+	var kum := 0.0
 	for i in range(1, pts.size()):
 		var a := pts[i - 1]
 		var b := pts[i]
 		var dl := a.distance_to(b)
+		kum += dl
 		if dl < 0.2:
 			continue
 		var t := (b - a) / dl
@@ -203,11 +422,13 @@ static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89))
 			mi.basis = Basis(x, -z, n)
 			mi.position = p + n * 0.004
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("d", kum - dl + s - 0.3)
 			g.add_child(mi)
 			var k := MeshInstance3D.new()
 			k.mesh = klinec
 			k.material_override = km
 			k.basis = Basis(x, n, z)
 			k.position = p + n * 0.0105
+			k.set_meta("d", kum - dl + s - 0.3)
 			g.add_child(k)
 	return g

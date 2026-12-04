@@ -545,7 +545,7 @@ func _svorka(id: String) -> void:
 		return
 	if not el.bezpecny(el.obvod_kabla(w)):
 		return
-	var body := K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024)
+	var body := K.najlepsia_trasa(svorky[w[0]], svorky[w[1]], k, kable.values())
 	var dl := K.dlzka(body)
 	if metre.get(sel, 0.0) < dl:
 		ui.oznam("Kábla je málo. Hľadaj ďalší kotúč.")
@@ -553,7 +553,9 @@ func _svorka(id: String) -> void:
 	metre[sel] -= dl
 	stat["kabel"] += dl
 	zv.hraj("kabel", -4.0)
-	_poloz_kabel(kluc, body, sel)
+	if hrac and hrac.ruky:
+		hrac.ruky.siahni()
+	_poloz_kabel(kluc, body, sel, true)
 	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
 	ui.obnov()
 
@@ -844,12 +846,39 @@ func _skontroluj_koniec() -> void:
 	ui.ukaz_koniec_kapitoly()
 
 
-func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String) -> void:
+func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := false) -> void:
 	kable[kluc] = body
 	var t := K.trubica(body, Z_farba(IT[druh].get("col", 0xd9d8d0)))
 	miestnost.add_child(t)
-	t.add_child(K.prichytky(body))
+	var pr := K.prichytky(body)
+	t.add_child(pr)
 	uloz()
+	if not anim:
+		return
+	# ako v pôvodnej hre: kábel sa postupne odvíja po stene a príchytky pribúdajú s cvaknutím
+	var dl: float = t.get_meta("dlzka", K.dlzka(body))
+	var trvanie := 0.5 + dl * 0.1
+	var mat: ShaderMaterial = t.material_override
+	mat.set_shader_parameter("odkryte", 0.0)
+	var spony: Array = pr.get_children()
+	for c in spony:
+		c.visible = false
+	var n := [0]
+	var tw := create_tween()
+	tw.tween_method(func(x: float):
+		mat.set_shader_parameter("odkryte", x)
+		for c in spony:
+			if not c.visible and x >= float(c.get_meta("d", 0.0)):
+				c.visible = true
+				if c.mesh is ArrayMesh:
+					n[0] += 1
+					if n[0] % 2 == 1:
+						zv.hraj("cvak", -16.0, 2.4)
+		, 0.0, dl + 0.05, trvanie)
+	tw.tween_callback(func():
+		mat.set_shader_parameter("odkryte", 100000.0)
+		for c in spony:
+			c.visible = true)
 
 
 static func Z_farba(c: int) -> Color:
@@ -1542,7 +1571,7 @@ func zluc_stav(st: Dictionary) -> void:
 			if x[0] + "|" + x[1] == kl:
 				w = x
 		if w and svorky.has(w[0]) and svorky.has(w[1]):
-			_poloz_kabel(kl, K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024), w[2])
+			_poloz_kabel(kl, K.najlepsia_trasa(svorky[w[0]], svorky[w[1]], k, kable.values()), w[2])
 	tp = st["tp"]
 	wg = st.get("wg", {})
 	wgid = int(st.get("wgid", 0))

@@ -156,9 +156,12 @@ func prekresli() -> void:
 		c.queue_free()
 	for c in karta.get_children():
 		c.queue_free()
-	var velke := druh == "zapojenie" or panel_meranie
-	okno.custom_minimum_size = Vector2(1180, 870) if velke else Vector2(1000, 800)
-	okno.get_child(0).custom_minimum_size = okno.custom_minimum_size - Vector2(20, 20)
+	var velke := druh == "zapojenie" or (druh == "panel" and panel_meranie)
+	var vs := get_viewport().get_visible_rect().size
+	# zapájanie a meranie ako v pôvodnej hre: cez celú obrazovku, kresba vľavo, lišta vpravo
+	okno.custom_minimum_size = vs if velke else Vector2(1000, 800)
+	okno.add_theme_stylebox_override("panel", _styl(Color.hex(0x16181cff), Color(0, 0, 0, 0), 0) if velke else UI.panel_styl(Color(0.07, 0.08, 0.1, 0.97), 14))
+	okno.get_child(0).custom_minimum_size = okno.custom_minimum_size - (Vector2(0, 0) if velke else Vector2(20, 20))
 	var len_karta := druh == "panel" and not panel_vnutro and not panel_meranie
 	karta_dole.visible = len_karta
 	okno.get_parent().visible = not len_karta
@@ -405,21 +408,18 @@ func _panel() -> void:
 ## Skúška beznapäťového stavu – ako v pôvodnej hre: rozvádzač, skúšačka s hrotmi
 ## a vpravo zoznam, čo treba zmerať.
 func _meranie_obr() -> void:
-	var nad := _l("Skúška beznapäťového stavu", 28)
-	nad.add_theme_font_override("font", PISMO_NADPIS)
-	obsah.add_child(nad)
-	obsah.add_child(_l("Potiahni červený a čierny hrot skúšačky na svorky (alebo klikni na bod). Žlté krúžky ukazujú, kde treba merať.", 15, Color(1, 1, 1, 0.65)))
-	var riadok := HBoxContainer.new()
-	riadok.add_theme_constant_override("separation", 16)
-	obsah.add_child(riadok)
 	var kr := preload("res://skripty/panel_kresba.gd").new()
 	kr.nastav(h)
 	kr.meranie = true
-	riadok.add_child(kr)
-	var prava := VBoxContainer.new()
-	prava.custom_minimum_size = Vector2(400, 0)
-	prava.add_theme_constant_override("separation", 14)
-	riadok.add_child(prava)
+	var mr := _mriezka(Vector2(360.0, kr._vyska))
+	kr.S = mr[2]
+	kr.custom_minimum_size = Vector2(360.0, kr._vyska) * kr.S
+	mr[0].add_child(kr)
+	var prava: VBoxContainer = mr[1]
+	_nadpis_listy(prava, "Skúška beznapäťového stavu")
+	var pop := _l("Potiahni červený a čierny hrot skúšačky na svorky (alebo klikni na bod). Žlté krúžky ukazujú, kde treba merať.", 15, Color.hex(0xc9cdd2ff))
+	pop.custom_minimum_size = Vector2(300, 0)
+	prava.add_child(pop)
 	var zoz := VBoxContainer.new()
 	zoz.add_theme_constant_override("separation", 8)
 	prava.add_child(zoz)
@@ -441,6 +441,9 @@ func _meranie_obr() -> void:
 		h.uloz()
 		h.ui.obnov()
 		obnov.call())
+	var med2 := Control.new()
+	med2.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	prava.add_child(med2)
 	prava.add_child(_tl("Hotovo", func():
 		panel_meranie = false
 		panel_vnutro = false
@@ -524,23 +527,66 @@ func _istic(nadpis: String, popis: String, zap: bool, f: Callable) -> Button:
 
 # --- zapojenie žíl -----------------------------------------------------------------
 
+## Rozloženie obrazovky zapájania z pôvodnej hry: vľavo kresba na celú výšku, vpravo lišta 300 bodov.
+## Vráti [ľavá plocha, pravá lišta, mierka kresby].
+func _mriezka(vb: Vector2) -> Array:
+	var vs := get_viewport().get_visible_rect().size
+	var okraj := MarginContainer.new()
+	for m in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		okraj.add_theme_constant_override(m, 12 if m != "margin_left" and m != "margin_right" else 16)
+	okraj.custom_minimum_size = vs
+	obsah.add_child(okraj)
+	var riadok := HBoxContainer.new()
+	riadok.add_theme_constant_override("separation", 16)
+	okraj.add_child(riadok)
+	var lava := PanelContainer.new()
+	lava.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var gr := GradientTexture2D.new()
+	gr.fill = GradientTexture2D.FILL_RADIAL
+	gr.fill_from = Vector2(0.5, 0.3)
+	gr.fill_to = Vector2(1.1, 0.9)
+	var gg := Gradient.new()
+	gg.set_color(0, Color.hex(0x2a2e35ff))
+	gg.set_color(1, Color.hex(0x16181cff))
+	gr.gradient = gg
+	var sbt := StyleBoxTexture.new()
+	sbt.texture = gr
+	lava.add_theme_stylebox_override("panel", sbt)
+	lava.clip_contents = true
+	riadok.add_child(lava)
+	var cc := CenterContainer.new()
+	lava.add_child(cc)
+	var prava := VBoxContainer.new()
+	prava.custom_minimum_size = Vector2(300, 0)
+	prava.add_theme_constant_override("separation", 8)
+	riadok.add_child(prava)
+	var vyska := vs.y - 24.0
+	var sirka := vs.x - 32.0 - 16.0 - 300.0
+	var mierka: float = min(vyska / vb.y, sirka / vb.x)
+	return [cc, prava, mierka]
+
+
+func _nadpis_listy(prava: VBoxContainer, text: String) -> void:
+	var nad := _l(text, 22)
+	nad.add_theme_font_override("font", PISMO_TUCNE)
+	var m := MarginContainer.new()
+	m.add_theme_constant_override("margin_top", 6)
+	m.add_child(nad)
+	prava.add_child(m)
+
+
 func _zapojenie() -> void:
 	var id := zariadenie
-	var nad := _l("Rozvádzač: DIN lišta a svorky" if id == "panel" else "Zapojenie: " + h.nazov(id), 28)
-	nad.add_theme_font_override("font", PISMO_NADPIS)
-	obsah.add_child(nad)
-	var riadok := HBoxContainer.new()
-	riadok.add_theme_constant_override("separation", 22)
-	obsah.add_child(riadok)
 	var kr := preload("res://skripty/zapojenie_kresba.gd").new()
 	kr.nastav(h, id)
-	riadok.add_child(kr)
-	var prava := VBoxContainer.new()
-	prava.custom_minimum_size = Vector2(380, 0)
-	prava.add_theme_constant_override("separation", 12)
-	riadok.add_child(prava)
-	var krok := _l("", 20, UI.ZLTA)
-	krok.custom_minimum_size = Vector2(380, 0)
+	var mr := _mriezka(kr._vb())
+	kr.S = mr[2]
+	kr.custom_minimum_size = kr._vb() * kr.S
+	mr[0].add_child(kr)
+	var prava: VBoxContainer = mr[1]
+	_nadpis_listy(prava, "Rozvádzač: DIN lišta a svorky" if id == "panel" else "Zapojenie: " + h.nazov(id))
+	var krok := _l("", 15, Color.hex(0xc9cdd2ff))
+	krok.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(krok)
 	# legenda „Farby žíl“ (ako v pôvodnej hre, skrytá, kým ju nezapneš)
 	var leg := PanelContainer.new()
@@ -566,12 +612,15 @@ func _zapojenie() -> void:
 		lv.add_child(rr)
 	for t in ["Pri prístroji najprv odskrutkuj kryt. V rozvádzači žily ukladaj do lišty po krajoch, aby nezakrývali svorky ani popisy. Na konci kryt nasaď a skrutky dotiahni.", "Vypínač prerušuje fázu: prívod L, vývod ↑ ide na svetlo. Vo WAGO krabici spoj do jednej svorky vždy rovnaké vodiče. Nevyužitú žilu zaizoluj."]:
 		var lp := _l(t, 14, Color.hex(0x15171aff))
-		lp.custom_minimum_size = Vector2(350, 0)
+		lp.custom_minimum_size = Vector2(270, 0)
 		lv.add_child(lp)
 	leg.visible = false
 	prava.add_child(leg)
+	var medzera := Control.new()
+	medzera.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	prava.add_child(medzera)
 	var hint := _l("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť", 13, Color.hex(0xa7abb1ff))
-	hint.custom_minimum_size = Vector2(380, 0)
+	hint.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(hint)
 	var b_sch := _tl("📘 Schéma zapojenia", func(): _ukaz_schemu(id))
 	var sch_st := _styl(Color.hex(0xe0a83aff), Color(0, 0, 0, 0), 14)
