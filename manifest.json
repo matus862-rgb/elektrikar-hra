@@ -4,25 +4,25 @@
   "sha256": "8546679a449519dbdb805764946ddeafcab6229bc733b9834f421f0e7d12c604",
   "size": 1413230,
   "version": 1130,
-  "lver": 10,
+  "lver": 11,
   "launchers": {
     "windows/amd64": {
       "file": "Elektrikar.exe",
-      "sha": "f36b4cedb1c9a335d6136c3d6edb821a657e72acd36bdd3d9e341910aea8baee",
-      "size": 7292928,
-      "sig": "Zi5WeELPNFucPgCiKBQGGQvTQUXoDKKX7WGO0CJrfBXTYDzkeRalwVw6ZkVfYfGAHPffvGmQH7G6mCqNYGm1DA=="
+      "sha": "ae280062ab3d402e2e833d42ad93fc9b5746cc8cff500d5375a4544e770351de",
+      "size": 7294464,
+      "sig": "6qhmrNgRa9T9S0c3az+kbHBdytqgU8mgTWheXQRxy9EZr4hcQi5RUol/602NmIdQNCRzDsBqhidLNXun1aR3Bg=="
     },
     "darwin/arm64": {
       "file": "elektrikar-arm64",
-      "sha": "1aa98d3106267e4c17acdf22a893172b1ede3d71edf0d1f489a7115ff12fd82f",
-      "size": 6759426,
-      "sig": "KOqluz6M+0vlzGdae5b9tMQF//z8S8V3JaLv2cmxfC0BhXWSg64IkN1KAxw+xr4P1zZ/i8zdwBGOY6J1PBWnDQ=="
+      "sha": "bde1a58f6d7ce518984965ab8b598c25a6f92a58be772eace2ad539fa6dc69ba",
+      "size": 6759442,
+      "sig": "VpnT6I4oHPlPM1x1HyOUGS+oZlnxkher2sdWbVvkJ0d40UpYKp3l54NiSHy2za0v/xUu+Id/JHorbyQSu7qVBw=="
     },
     "darwin/amd64": {
       "file": "elektrikar-amd64",
-      "sha": "1a72e1621d7aa8f14b11193dab49d4aa075e17eca4ebdb92029371f482d104ba",
+      "sha": "084bcd1c1792ff9b18c5851b182f78f3ad8417ea005eb1d9fb4527d9dded819d",
       "size": 7165904,
-      "sig": "Pl9hxMDhr07XJw+eHD1srsZrO1GmVdrTir2mFR2n+FGyfn15R4KlFaLLhnDBtuh2dVShXctBMpD181d539K8CA=="
+      "sig": "JpqO2Xhv8vx6UKFtBXt4sIkS0+Jzr3bwpOahA6Jdbl87GgpZMZi2m67fd2oUb7gr/M1HmxXKteXiZsl/yrMXDQ=="
     }
   },
   "packs": [
@@ -598,10 +598,10 @@
     },
     {
       "f": "godot/hra.zip",
-      "sha": "af3fd9e365ee37296007cedd46eb4742c80bd3d34da6827ac5e7c052b65c1d27",
-      "size": 42635489
+      "sha": "47338b51732f40a8ec27b7a31d3536a54550ea53c3dddcccff7dbafd41da563b",
+      "size": 42583380
     }
   ],
   "godot": true,
-  "gnotes": "Rozvádzač vyzerá ako v pôvodnej hre (karta s ističmi aj vnútro s DIN lištou), veci z debien sa dajú zobrať, krabice sa otvárajú na E, nový hrom, úvodný obrázok pri zapínaní a aktualizácie priamo z menu."
+  "gnotes": "Ikony vecí v inventári, meranie skúšačkou ako v pôvodnej hre (hroty, displej, zoznam meraní), rozvádzač ako v pôvodnej hre. Spúšťač sa po zapnutí hry sám zavrie."
 }

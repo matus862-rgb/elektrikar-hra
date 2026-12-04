@@ -355,6 +355,9 @@ func _panel_karta() -> void:
 
 
 func _panel() -> void:
+	if panel_meranie:
+		_meranie_obr()
+		return
 	var hl := HBoxContainer.new()
 	var nad := _l("Rozvádzač", 28)
 	nad.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -394,6 +397,51 @@ func _panel() -> void:
 		prekresli(), false, 140))
 	rad.add_child(_b("Zavrieť", zavri, false, 140))
 	obsah.add_child(rad)
+
+
+## Skúška beznapäťového stavu – ako v pôvodnej hre: rozvádzač, skúšačka s hrotmi
+## a vpravo zoznam, čo treba zmerať.
+func _meranie_obr() -> void:
+	var nad := _l("Skúška beznapäťového stavu", 28)
+	nad.add_theme_font_override("font", PISMO_NADPIS)
+	obsah.add_child(nad)
+	obsah.add_child(_l("Potiahni červený a čierny hrot skúšačky na svorky (alebo klikni na bod). Žlté krúžky ukazujú, kde treba merať.", 15, Color(1, 1, 1, 0.65)))
+	var riadok := HBoxContainer.new()
+	riadok.add_theme_constant_override("separation", 16)
+	obsah.add_child(riadok)
+	var kr := preload("res://skripty/panel_kresba.gd").new()
+	kr.nastav(h)
+	kr.meranie = true
+	riadok.add_child(kr)
+	var prava := VBoxContainer.new()
+	prava.custom_minimum_size = Vector2(400, 0)
+	prava.add_theme_constant_override("separation", 14)
+	riadok.add_child(prava)
+	var zoz := VBoxContainer.new()
+	zoz.add_theme_constant_override("separation", 8)
+	prava.add_child(zoz)
+	var obnov := func():
+		for c in zoz.get_children():
+			c.queue_free()
+		for u in kr.ulohy():
+			var pc := PanelContainer.new()
+			var farby := {"ok": [Color(0.18, 0.66, 0.29, 0.18), Color.hex(0x7fe39aff)], "cur": [Color(0.95, 0.82, 0.13, 0.16), Color.hex(0xf1d220ff)], "warn": [Color(0.9, 0.28, 0.23, 0.18), Color.hex(0xff8a80ff)], "na": [Color(1, 1, 1, 0.04), Color(1, 1, 1, 0.45)], "": [Color(1, 1, 1, 0.06), Color(1, 1, 1, 0.75)]}
+			var f: Array = farby.get(u[0], farby[""])
+			var sb := _styl(f[0], Color(0, 0, 0, 0), 10)
+			sb.set_content_margin_all(10)
+			pc.add_theme_stylebox_override("panel", sb)
+			var l := _l(("✓ " if u[0] == "ok" else "") + u[1], 15, f[1])
+			pc.add_child(l)
+			zoz.add_child(pc)
+	obnov.call()
+	kr.zmena.connect(func():
+		h.uloz()
+		h.ui.obnov()
+		obnov.call())
+	prava.add_child(_tl("Hotovo", func():
+		panel_meranie = false
+		panel_vnutro = false
+		prekresli(), true))
 
 
 func _istic(nadpis: String, popis: String, zap: bool, f: Callable) -> Button:
