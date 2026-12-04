@@ -598,9 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "45480fafeb2fc6b812321f348280637bc54b8f93b2f90c0589af64bc5775eeb3",
-   "size": 42419152
+   "sha": "585699fe691746c7a4be271c4c12de651f6db2abbc20713befbe38b4fd1f0d4c",
+   "size": 42629666
   }
  ],
- "godot": true
+ "godot": true,
+ "gnotes": "Rozvádzač vyzerá ako v pôvodnej hre, veci z debien sa dajú zobrať, krabice sa otvárajú na E, nový hrom, úvodný obrázok pri zapínaní a aktualizácie priamo z menu."
 }

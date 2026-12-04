@@ -67,7 +67,12 @@ const SUBOR_POSTUP := "user://postup.cfg"
 const SUBOR_STAV := "user://rozohrana.json"
 
 
+var aktual: Node   # aktualizácia novej hry z menu
+
+
 func _ready() -> void:
+	aktual = preload("res://skripty/aktualizacia.gd").new()
+	add_child(aktual)
 	# Okno spustené z Elektrikára niekedy ostane za ním – vytiahni ho dopredu.
 	get_tree().create_timer(0.6).timeout.connect(func():
 		DisplayServer.window_move_to_foreground()
