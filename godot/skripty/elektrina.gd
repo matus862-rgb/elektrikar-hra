@@ -17,7 +17,7 @@ const MT := {
 	"rcbo": {"n": "Chránič s ističom B16 / 30 mA", "w": 2, "ph": 1, "lab": "FI B16"},
 	"rcbo3": {"n": "Chránič s ističom 3f C16 / 30 mA", "w": 4, "ph": 3, "lab": "FI 3f"},
 }
-const BOX_SVORKY := ["A", "B", "C", "D", "E", "F"]
+const WG := [2, 3, 5, 10]   # WAGO svorky: koľko dierok (ako v pôvodnej hre)
 const I2M := {"mcb10": "b10", "mcb16": "b16", "rcd": "rcbo", "rcd3": "rcbo3"}
 
 var h  # hra
@@ -93,11 +93,55 @@ func svorky(id: String) -> Array:
 			return [{"id": "U", "n": "U1", "d": "fáza", "acc": ["L1"], "cap": 1}, {"id": "V", "n": "V1", "d": "fáza", "acc": ["L2"], "cap": 1}, {"id": "W", "n": "W1", "d": "fáza", "acc": ["L3"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X", "N"], "cap": 2, "iso": true}]
 		"box":
 			var o: Array = []
-			for s in BOX_SVORKY:
-				o.append({"id": s, "n": "WAGO " + s, "d": "spojka", "wago": true, "cap": 5})
-			o.append({"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true})
+			for l in box_layout(id):
+				for k in int(l["w"]["n"]):
+					o.append({"id": "w:%s:%d" % [l["w"]["id"], k], "n": "WAGO", "d": "spojka", "wago": true, "cap": 1, "x": l["x"] + 8 + (k + 0.5) * 14, "y": l["y"] + 38})
+			o.append({"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true, "x0": 282.0, "x1": 340.0, "y": 58.0})
 			return o
 	return []
+
+
+## WAGO svorky v krabici: [{id, n (dierky), x, y}] – x/y len keď ich hráč posunul.
+func box_wago(id: String) -> Array:
+	if not h.wg.has(id):
+		h.wg[id] = []
+	return h.wg[id]
+
+
+## Rozloženie WAGO svoriek v krabici (pôvodné súradnice 360×560).
+func box_layout(id: String) -> Array:
+	var out: Array = []
+	var fixed: Array = []
+	for w in box_wago(id):
+		if w.get("x") != null:
+			fixed.append({"x": float(w["x"]), "y": float(w["y"]), "wd": 16.0 + int(w["n"]) * 14})
+	var hit := func(x: float, y: float, wd: float) -> bool:
+		for o in fixed + out:
+			if x < o["x"] + o["wd"] + 6 and x + wd + 6 > o["x"] and y < o["y"] + 60 and y + 60 > o["y"]:
+				return true
+		return false
+	for w in box_wago(id):
+		var wd := 16.0 + int(w["n"]) * 14
+		if w.get("x") != null:
+			out.append({"w": w, "x": float(w["x"]), "y": float(w["y"]), "wd": wd})
+			continue
+		var ok := false
+		var x := 24.0
+		var y := 88.0
+		while y <= 228 and not ok:
+			x = 24.0
+			while x + wd <= 338:
+				if not hit.call(x, y, wd):
+					ok = true
+					break
+				x += 8
+			if not ok:
+				y += 70
+		if not ok:
+			x = 24.0
+			y = 228.0
+		out.append({"w": w, "x": x, "y": y, "wd": wd})
+	return out
 
 
 func panel_svorky() -> Array:
@@ -220,7 +264,10 @@ func osad(predmet: String, slot: int) -> Dictionary:
 	var ins: Array = []
 	for i in ph:
 		ins.append(0)
-	var m := {"id": "n%d" % h.mods.size(), "t": t, "slot": slot, "in": ins, "on": false, "inv": true, "nin": t not in ["rcbo", "rcbo3"]}
+	var n := 0
+	while h.mods.any(func(x): return x["id"] == "n%d" % n):
+		n += 1
+	var m := {"id": "n%d" % n, "t": t, "slot": slot, "in": ins, "on": false, "inv": true, "nin": t not in ["rcbo", "rcbo3"]}
 	h.mods.append(m)
 	h.inv[predmet] -= 1
 	if h.inv[predmet] <= 0:
@@ -228,6 +275,14 @@ func osad(predmet: String, slot: int) -> Dictionary:
 		if h.sel == predmet:
 			h.sel = null
 	return m
+
+
+## Vyberie nový prístroj z DIN lišty späť do inventára.
+func vyber(m: Dictionary) -> void:
+	h.mods.erase(m)
+	for k in I2M:
+		if I2M[k] == m["t"]:
+			h.inv[k] = h.inv.get(k, 0) + 1
 
 
 func komplet() -> bool:
@@ -271,16 +326,17 @@ func chyby(id: String, cid := "") -> Array:
 			if c["rola"] == "X":
 				er.append("%s: nevyužitá sivá žila nepatrí do WAGO, zaizoluj ju." % nm)
 				continue
-			if not podla.has(t):
-				podla[t] = []
-			podla[t].append(c)
+			var wid: String = str(t).split(":")[1] if str(t).begins_with("w:") else str(t)
+			if not podla.has(wid):
+				podla[wid] = []
+			podla[wid].append(c)
 		var videl := {}
 		for t in podla:
 			var rs := {}
 			for c in podla[t]:
 				rs[c["rola"]] = 1
 			if rs.size() > 1:
-				er.append("%s: vo WAGO %s sú spojené rôzne vodiče (%s). To je skrat!" % [nm, t, " + ".join(rs.keys().map(func(r): return ROLE[zaklad(r)]))])
+				er.append("%s: v jednej WAGO svorke sú spojené rôzne vodiče (%s). To je skrat!" % [nm, " + ".join(rs.keys().map(func(r): return ROLE[zaklad(r)]))])
 			for r in rs:
 				if videl.has(r) and videl[r] != t:
 					er.append("%s: %s je rozdelená do dvoch WAGO svoriek, obvod nebude fungovať." % [nm, ROLE[zaklad(r)]])

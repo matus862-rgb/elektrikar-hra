@@ -156,7 +156,10 @@ func prekresli() -> void:
 		c.queue_free()
 	for c in karta.get_children():
 		c.queue_free()
-	var len_karta := druh == "panel" and not panel_vnutro
+	var velke := druh == "zapojenie" or panel_meranie
+	okno.custom_minimum_size = Vector2(1180, 870) if velke else Vector2(1000, 800)
+	okno.get_child(0).custom_minimum_size = okno.custom_minimum_size - Vector2(20, 20)
+	var len_karta := druh == "panel" and not panel_vnutro and not panel_meranie
 	karta_dole.visible = len_karta
 	okno.get_parent().visible = not len_karta
 	tma.color = Color(0, 0, 0, 0.25 if len_karta else 0.55)
@@ -342,9 +345,9 @@ func _panel_karta() -> void:
 		vb.add_child(bez)
 	var hotovo: bool = h.el.hotove("panel") and h.el.osadene() >= h.el.treba_osadit()
 	vb.add_child(_tl("Otvoriť rozvádzač: DIN lišta a svorky" + (" ✓" if hotovo else ""), func():
-		panel_meranie = false
-		panel_vnutro = true
-		prekresli()))
+		if h.el.bezpecny_panel():
+			panel_meranie = false
+			otvor_zapojenie("panel")))
 	var nove := false
 	for t in h.inv:
 		if E.I2M.has(t) and int(h.inv[t]) > 0:
@@ -468,74 +471,59 @@ func _istic(nadpis: String, popis: String, zap: bool, f: Callable) -> Button:
 
 func _zapojenie() -> void:
 	var id := zariadenie
-	obsah.add_child(_l("Zapojenie: " + h.nazov(id), 28))
-	var napoveda := "Potiahni žilu myšou do svorky, kam patrí (alebo klikni na žilu a potom na svorku). Nevyužitú žilu daj do izolácie."
-	if h.el.pristroj(id) == "box":
-		napoveda = "Žily, ktoré patria k sebe, potiahni do rovnakej WAGO svorky. Nevyužitú žilu zaizoluj."
-	elif id == "panel":
-		napoveda = "Fázu na výstup ističa, modrý nulák na lištu N (pri chrániči na jeho svorku N), zelenožltý na lištu PE."
-	obsah.add_child(_l(napoveda, 16, Color(1, 1, 1, 0.65)))
+	var nad := _l("Rozvádzač: DIN lišta a svorky" if id == "panel" else "Zapojenie: " + h.nazov(id), 28)
+	nad.add_theme_font_override("font", PISMO_NADPIS)
+	obsah.add_child(nad)
+	var riadok := HBoxContainer.new()
+	riadok.add_theme_constant_override("separation", 22)
+	obsah.add_child(riadok)
 	var kr := preload("res://skripty/zapojenie_kresba.gd").new()
 	kr.nastav(h, id)
-	var krok := _l("", 19, UI.ZLTA)
-	obsah.add_child(krok)
-	var stred := CenterContainer.new()
-	stred.add_child(kr)
-	obsah.add_child(stred)
-	var tlac := HBoxContainer.new()
-	tlac.add_theme_constant_override("separation", 10)
-	var b_odiz := _b("Odizolovať káble", kr.odizoluj, true, 260)
-	var b_kryt := _b("Nasadiť kryt", kr.nasad_kryt, false, 220)
-	tlac.add_child(b_odiz)
-	tlac.add_child(b_kryt)
-	obsah.add_child(tlac)
+	riadok.add_child(kr)
+	var prava := VBoxContainer.new()
+	prava.custom_minimum_size = Vector2(380, 0)
+	prava.add_theme_constant_override("separation", 12)
+	riadok.add_child(prava)
+	var krok := _l("", 20, UI.ZLTA)
+	krok.custom_minimum_size = Vector2(380, 0)
+	prava.add_child(krok)
+	var b_odiz := _tl("Odizolovať káble", kr.odizoluj, true)
+	var b_kryt := _tl("Nasadiť veko" if h.el.pristroj(id) == "box" else "Nasadiť kryt", kr.nasad_kryt)
+	prava.add_child(b_odiz)
+	prava.add_child(b_kryt)
+	prava.add_child(_tl("Hotovo", func():
+		if h.el.vsetko_zapojene(id) and h.el.kryt(id)["st"] == "on":
+			h.ui.oznam("%s: zapojené a kryt je priskrutkovaný. Či je to správne, ukáže zapnutie ističa." % ("Rozvádzač" if id == "panel" else h.nazov(id)), 3.8)
+		elif h.el.kryt(id)["st"] != "on":
+			h.ui.oznam("%s: kryt ešte nie je priskrutkovaný." % ("Rozvádzač" if id == "panel" else h.nazov(id)))
+		if id == "panel":
+			otvor_panel()
+		else:
+			zavri()))
+	var leg := VBoxContainer.new()
+	leg.add_theme_constant_override("separation", 4)
+	for f in [["hnedá", "fáza L"], ["čierna", "L2 / vývod k svetlu"], ["sivá", "L3 / rezerva"], ["modrá", "nulák N"], ["zelenožltá", "ochranný PE"]]:
+		var rr := HBoxContainer.new()
+		var r := ColorRect.new()
+		r.color = _farba(f[0]) if f[0] != "zelenožltá" else Color(0.55, 0.75, 0.2)
+		r.custom_minimum_size = Vector2(22, 12)
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rr.add_child(r)
+		var ll := _l(" %s – %s" % [f[0], f[1]], 14, Color(1, 1, 1, 0.7))
+		ll.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rr.add_child(ll)
+		leg.add_child(rr)
+	prava.add_child(leg)
 	var obnov := func():
 		var st: String = kr.kryt_stav()
-		var p: Dictionary = h.el.tp(id)
-		var zostava := 0
-		var neulozene := 0
-		var r: Dictionary = h.rt.get(id, {})
-		for z in h.el.zily(id):
-			if h.el.odizolovany(id, z["k"].split("#")[0]) and not p.has(z["k"]):
-				zostava += 1
-			if id == "panel" and p.has(z["k"]) and not r.has(z["k"]):
-				neulozene += 1
+		krok.text = kr.krok_text()
 		b_odiz.visible = st == "off" and not kr.vsetky_odizolovane()
 		b_kryt.visible = st == "off"
-		if st == "on":
-			krok.text = "Kryt je priskrutkovaný. Hotovo." if h.el.vsetko_zapojene(id) else "Najprv odskrutkuj kryt: klikni na každú skrutku."
-		elif st == "loose":
-			krok.text = "Kryt je nasadený. Klikni na skrutky a dotiahni ich."
-		elif not kr.vsetky_odizolovane():
-			krok.text = "Odizoluj káble: zlož plášť a obnaž konce žíl."
-		elif zostava > 0:
-			krok.text = "Pretiahni žily na svorky. Zostáva: %d." % zostava
-		elif neulozene > 0:
-			krok.text = "Ulož žily do lišty po krajoch: klikni na oranžovú žilu – vľavo ide do ľavej lišty, vpravo do pravej. Zostáva: %d." % neulozene
-		else:
-			krok.text = "Všetko je zapojené. Nasaď kryt a priskrutkuj ho."
 	obnov.call()
 	kr.zmena.connect(func():
 		h.uloz()
 		h.ui.obnov()
 		obnov.call())
-	var leg := HFlowContainer.new()
-	for f in [["hnedá", "fáza L"], ["čierna", "L2 / vývod k svetlu"], ["sivá", "L3 / rezerva"], ["modrá", "nulák N"], ["zelenožltá", "ochranný PE"]]:
-		var r := ColorRect.new()
-		r.color = _farba(f[0]) if f[0] != "zelenožltá" else Color(0.55, 0.75, 0.2)
-		r.custom_minimum_size = Vector2(22, 12)
-		leg.add_child(r)
-		var ll := _l(" %s – %s    " % [f[0], f[1]], 14, Color(1, 1, 1, 0.7))
-		ll.autowrap_mode = TextServer.AUTOWRAP_OFF
-		leg.add_child(ll)
-	obsah.add_child(leg)
-	obsah.add_child(_b("Hotovo", func():
-		if h.el.vsetko_zapojene(id):
-			h.ui.oznam("%s: všetky žily sú zapojené." % h.nazov(id))
-		if id == "panel":
-			otvor_panel()
-		else:
-			zavri(), true))
 
 
 # --- meranie skúšačkou ------------------------------------------------------------------
