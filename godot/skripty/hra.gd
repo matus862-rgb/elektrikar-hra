@@ -128,7 +128,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -223,7 +223,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if miestnost:
 		miestnost.queue_free()
 		await get_tree().process_frame
-	k = kapitoly[i]
+	# vlastná kópia kapitoly: zapojenie do série môže zmeniť poradie káblov (ako v pôvodnej hre)
+	k = kapitoly[i].duplicate(true)
 	kap_i = i
 	zobrate = []
 	na_zemi = {}
@@ -560,6 +561,8 @@ func _svorka(id: String) -> void:
 		if (x[0] == a and x[1] == id) or (x[0] == id and x[1] == a):
 			w = x
 	if w == null:
+		w = _flex_kabel(a, id)
+	if w == null:
 		ui.oznam("Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách." % [nazov(a), nazov(id)], 3.6)
 		return
 	var kluc: String = w[0] + "|" + w[1]
@@ -870,6 +873,68 @@ func _skontroluj_koniec() -> void:
 	hrac.aktivny = false
 	await ui.dialog(k.get("outro", []))
 	ui.ukaz_koniec_kapitoly()
+
+
+func _podpis(w: Array) -> String:
+	var roly: Array = w[3] if w.size() > 3 else el.CORES[w[2]].map(func(c): return c[1])
+	return str(w[2]) + "/" + ",".join(roly)
+
+
+## Zariadenia s rovnakými žilami (svetlá, zásuvky) môžeš zapojiť do série v ľubovoľnom poradí –
+## ak spoj a–b zachová strom zapojenia, nahradí ešte nenatiahnutý kábel (ako flexWire v pôvodnej hre).
+func _flex_kabel(a: String, b: String, ticho := false):
+	var ws: Array = k["wires"]
+	var podpisy := {}
+	for w in ws:
+		podpisy[_podpis(w)] = 1
+	for sig in podpisy:
+		var E: Array = ws.filter(func(w): return _podpis(w) == sig)
+		var N := {}
+		for w in E:
+			N[w[0]] = 1
+			N[w[1]] = 1
+		if not (N.has(a) and N.has(b)):
+			continue
+		if a == "panel" and b == "panel":
+			continue
+		var joins: Array = k.get("joins", [])
+		var huby: Array = N.keys().filter(func(n): return n == "panel" or n in joins)
+		if huby.size() > 1 and a in huby and b in huby:
+			continue
+		for e in E:
+			if kable.has(e[0] + "|" + e[1]):
+				continue
+			var E2: Array = E.filter(func(x): return x != e)
+			E2.append([a, b])
+			var par := {}
+			var koren := func(x, f):
+				while par.has(x) and par[x] != x:
+					x = par[x]
+				return x
+			var ok := true
+			for x in E2:
+				var r1 = koren.call(x[0], koren)
+				var r2 = koren.call(x[1], koren)
+				if r1 == r2:
+					ok = false
+					break
+				par[r1] = r2
+			if not ok:
+				continue
+			var korene := {}
+			for n in N:
+				korene[koren.call(n, koren)] = 1
+			if korene.size() != 1:
+				continue
+			var a_prvy: bool = a == "panel" or (a in huby and not b in huby)
+			var nw: Array = [a if a_prvy else b, b if a_prvy else a, e[2]]
+			if e.size() > 3:
+				nw.append(e[3])
+			ws[ws.find(e)] = nw
+			if not ticho:
+				ui.oznam("Zapojenie do série: %s → %s." % [nazov(nw[0]), nazov(nw[1])], 2.6)
+			return nw
+	return null
 
 
 func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := false) -> void:
@@ -1240,6 +1305,9 @@ func _vyries() -> void:
 
 
 func _testovacie_kroky() -> void:
+	if argy.has("flex"):
+		var ab: PackedStringArray = argy["flex"].split(",")
+		print("TEST flex ", ab, " -> ", _flex_kabel(ab[0], ab[1], true), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]))
 	if argy.has("vsetko"):
 		# otvorí kontajnery, zoberie všetko a namontuje, čo sa dá
 		for id in miestnost.kontajnery:
@@ -1278,6 +1346,9 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("rada"):
+		print("TEST rada ", _rada())
+		ui.oznam(rada(), 6.0)
 	if argy.has("obrazovka"):
 		# ukážka obrazovky zapojenia (po --vsetko a ťahaní káblov)
 		for w in k.get("wires", []):
@@ -1496,7 +1567,7 @@ func stav_slovnik() -> Dictionary:
 	return {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
-		"kable": kable.keys(), "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
+		"kable": kable.keys(), "allW": k["wires"], "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
 		"zem": na_zemi, "zdv": zdvihnute,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
@@ -1531,6 +1602,11 @@ func _obnov_stav(st: Dictionary) -> void:
 
 ## Zlúči uložený alebo prijatý stav do práve postavenej kapitoly (bez jej prestavby).
 func zluc_stav(st: Dictionary) -> void:
+	var allw = st.get("allW")
+	if allw is Array and allw.size() == k["wires"].size():
+		k["wires"].clear()
+		for w in allw:
+			k["wires"].append(w.duplicate())
 	var zob: Array = st["zobrate"].map(func(x): return int(x))
 	for c in klik.duplicate():
 		if c["druh"] == "predmet" and int(c["uzol"].get_meta("info")["idx"]) in zob:
@@ -1841,36 +1917,87 @@ func _menu_pohyb(dt: float) -> void:
 
 
 ## Rada: čo robiť ďalej (podľa pôvodnej hry).
-func rada() -> String:
+func _rada() -> Array:
 	var r := potrebne()
 	for t in r:
 		if ziskane.get(t, 0) < r[t]:
 			for c in klik:
-				if c["druh"] == "predmet" and c["t"] == t:
-					return "Chýba %s. Leží niekde v miestnosti – hľadaj." % IT[t]["n"]
-			return "Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky." % IT[t]["n"]
+				if c["druh"] == "predmet" and c["t"] == t and is_instance_valid(c["uzol"]):
+					return ["Chýba %s. Tu je." % IT[t]["n"], [c["uzol"].global_position]]
+			for pi in k.get("items", []).size():
+				var it: Dictionary = k["items"][pi]
+				if it["t"] == t and it.has("in") and not it.get("extra") and not (pi in zobrate) and miestnost.kontajnery.has(it["in"]):
+					var kc: Dictionary = miestnost.kontajnery[it["in"]]
+					return ["Tu ťa čaká: %s." % IT[t]["n"] if kc["otvoreny"] else "Skús sa pozrieť sem. Chýba ešte %s." % IT[t]["n"], [kc["g"].global_position]]
+			return ["Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky." % IT[t]["n"], []]
 	if not tv:
-		return "Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N."
+		return ["Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N.", [svorky["panel"]["p"]]]
 	for m in k["mounts"]:
 		if not namontovane.has(m["id"]):
-			return "Vyber %s v inventári a namier na modrý krúžok, kam patrí." % IT[m["acc"]]["n"]
+			return ["Vyber %s v inventári a namier na modrý krúžok, kam patrí." % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
 	if el.osadene() < el.treba_osadit():
-		return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else "Otvor rozvádzač a osaď nový istič na voľné miesto DIN lišty, potom prepoj jeho vstup na fázu L1, L2 alebo L3."
+		return ["Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else "Otvor rozvádzač a osaď nový istič na voľné miesto DIN lišty, potom prepoj jeho vstup na fázu L1, L2 alebo L3.", [svorky["panel"]["p"]]]
 	for w in k["wires"]:
 		if not kable.has(w[0] + "|" + w[1]):
-			return "Vyber kábel %s a klikni na %s, potom na %s." % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])]
+			var bw: Array = []
+			for x in [w[0], w[1]]:
+				if svorky.has(x):
+					bw.append(svorky[x]["p"])
+			return ["Vyber kábel %s a klikni na %s, potom na %s." % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])], bw]
 	for d in el.zariadenia():
 		if not el.hotove(d):
 			if d == "panel":
-				return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu."))
+				return ["Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu.")), [svorky["panel"]["p"]]]
+			var bd: Array = [svorky[d]["p"]] if svorky.has(d) else []
 			if el.vsetko_zapojene(d):
-				return "%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d)
-			return "Podíď k: %s, zameraj ho a stlač E. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % nazov(d)
+				return ["%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d), bd]
+			return ["Podíď k: %s, zameraj ho a stlač E. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % nazov(d), bd]
 	if not svieti:
-		return "Všetko je zapojené. Zapni hlavný vypínač a všetky ističe."
-	return "Rozsvieť svetlo vypínačom."
+		return ["Všetko je zapojené. Zapni hlavný vypínač a všetky ističe.", [svorky["panel"]["p"]]]
+	var bs: Array = []
+	for d in el.zariadenia():
+		if el.je_vypinac(d) and svorky.has(d):
+			bs.append(svorky[d]["p"])
+			break
+	return ["Rozsvieť svetlo vypínačom.", bs]
 
 
+
+
+## Rada (H): text a modrý svetelný stĺp tam, kam treba ísť (ako v pôvodnej hre).
+func rada() -> String:
+	var r := _rada()
+	for p in r[1]:
+		_stlp_rady(p)
+	return r[0]
+
+
+func _stlp_rady(p: Vector3) -> void:
+	if miestnost == null:
+		return
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.2
+	cm.bottom_radius = 0.2
+	cm.height = 3.2
+	cm.radial_segments = 20
+	cm.cap_top = false
+	cm.cap_bottom = false
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = false
+	m.albedo_color = Color(0.5, 0.77, 1.0, 0.4)
+	var mi := MeshInstance3D.new()
+	mi.mesh = cm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	miestnost.add_child(mi)
+	mi.global_position = Vector3(p.x, 1.6, p.z)
+	var tw := create_tween()
+	tw.tween_property(m, "albedo_color:a", 0.0, 3.5)
+	tw.tween_callback(mi.queue_free)
 
 func pouzi_nastavenia() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(max(float(nastavenia["hlasitost"]) / 100.0, 0.0001)))
