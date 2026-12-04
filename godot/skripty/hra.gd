@@ -1630,7 +1630,8 @@ func _over_licenciu() -> bool:
 	var t := str(argy.get("t", ""))
 	if port == "" or t == "":
 		# bez spúšťača sa dá hrať len pri vývoji a skúšaní
-		if OS.has_feature("editor") or argy.has("kapitola") or argy.has("menu") or argy.has("mphost") or argy.has("mpguest") or argy.has("uvod"):
+		# skúšobné prepínače fungujú len vo vývojovej verzii, nie vo vydanej hre
+		if OS.has_feature("editor"):
 			return true
 		_blokuj("Hru spusti cez Elektrikár (spúšťač), ktorý overí licenciu.")
 		return false
