@@ -1744,7 +1744,7 @@ func rada() -> String:
 	for d in el.zariadenia():
 		if not el.hotove(d):
 			if d == "panel":
-				return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač, daj Zapojiť žily, odskrutkuj kryt a zapoj: fáza na istič, modrý na lištu N, zelenožltý na PE."))
+				return "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu."))
 			if el.vsetko_zapojene(d):
 				return "%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d)
 			return "Podíď k: %s, zameraj ho a stlač E. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % nazov(d)
