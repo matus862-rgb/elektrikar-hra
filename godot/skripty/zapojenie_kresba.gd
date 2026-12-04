@@ -35,6 +35,9 @@ var mdrag = null       # rozvádzač: prístroj z tácky / posun {m?, item?, t, 
 var _pk
 var _texty: Array = []
 var _tex: Texture2D
+var _kryt_dy := 0.0       # posun krytu pri jeho snímaní (texty na kryte idú s ním)
+var _kryt_a := 1.0
+var _v_kryte := false
 signal zmena
 
 
@@ -275,7 +278,10 @@ func _toc_skrutku(i: int) -> void:
 # --- SVG pomocníci ----------------------------------------------------------------------
 
 func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
-	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov])
+	var c := Color.html(farba)
+	if _v_kryte:
+		c.a *= _kryt_a
+	_texty.append([Vector2(x, y + (_kryt_dy if _v_kryte else 0.0)), txt, vel, c, f, zarov, _v_kryte])
 
 
 func _f(v: float) -> String:
@@ -331,6 +337,7 @@ func _skrutkovac(x: float, y: float) -> String:
 func _kryt_svg(bh: float) -> String:
 	var y0 := 20.0
 	var s := ""
+	_v_kryte = true
 	if id == "panel":
 		s = _rect(6, y0, 348, bh, 10, "#c5c9cd", "#7d8287", 2) + _rect(18, y0 + 12, 324, bh - 24, 6, "none", "#a9aeb3", 1)
 		s += '<path d="M180 %sl22 38h-44z" fill="#f1d220" stroke="#15171a" stroke-width="2"/><path d="M182 %sl-8 14h7l-4 11 11-16h-7z" fill="#15171a"/>' % [_f(y0 + 28), _f(y0 + 38)]
@@ -375,6 +382,7 @@ func _kryt_svg(bh: float) -> String:
 		else:
 			s += _kruh(sx, sy, 12 if v == 3 else 11, "#d4d8dc", "#5f646a", 2)
 			s += '<g transform="rotate(%s %s %s)">' % [_f(45 + uhly.get(i, 0.0)), _f(sx), _f(sy)] + _rect(sx - 7, sy - 1.6, 14, 3.2, 0, "#4a4f55") + _rect(sx - 1.6, sy - 7, 3.2, 14, 0, "#4a4f55") + "</g>"
+	_v_kryte = false
 	return s
 
 
@@ -501,6 +509,8 @@ func _svg_pristroj() -> String:
 			o += _zila(d, q["farba"]) + _hrot(ex, ey, ey + 12, drag)
 	o += _kabel_stitky(ws, cs)
 	if otvorenie < 1.0:
+		_kryt_dy = -otvorenie * (lay["bgH"] + 80)
+		_kryt_a = 1 - otvorenie * 0.6
 		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(-otvorenie * (lay["bgH"] + 80)), _f(1 - otvorenie * 0.6)] + _kryt_svg(lay["bgH"]) + "</g>"
 	return o
 
@@ -583,6 +593,8 @@ func _svg_box() -> String:
 			o += _zila(d, q["farba"]) + '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#d08a3c" stroke-width="4" stroke-linecap="round"/>' % [_f(ex), _f(ey + 12), _f(ex), _f(ey)] + _kruh(ex, ey, 8.0 if drag else 4.5, "#e0a060", "#7a4a1a", 1)
 	o += _kabel_stitky(ws, cs)
 	if otvorenie < 1.0:
+		_kryt_dy = -otvorenie * 340
+		_kryt_a = 1 - otvorenie * 0.6
 		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(-otvorenie * 340), _f(1 - otvorenie * 0.6)] + _kryt_svg(260) + "</g>"
 	return o
 
@@ -745,9 +757,11 @@ func _svg_panel() -> String:
 		var tw2: float = E.MT[mdrag["t"]]["w"] * SW
 		o += '<g opacity="0.8">' + _pk._modul({"id": "_", "t": mdrag["t"], "slot": 0, "in": [0, 0, 0], "on": false}, mdrag["pos"].x - tw2 / 2, mdrag["pos"].y - 38) + "</g>"
 	if otvorenie < 1.0:
+		_kryt_dy = -otvorenie * 380
+		_kryt_a = 1 - otvorenie * 0.6
 		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(-otvorenie * 380), _f(1 - otvorenie * 0.6)] + _kryt_svg(300) + "</g>"
 	for tx2 in _pk._texty:
-		_texty.append(tx2)
+		_texty.append(tx2 + [false])
 	return o
 
 
@@ -773,7 +787,12 @@ func _draw() -> void:
 	if _tex:
 		draw_texture(_tex, Vector2.ZERO)
 	# texty: kryt je navrchu, preto texty prekryté krytom vynecháme podľa poradia nižšie
+	var kryt_spodok := -1.0
+	if otvorenie < 1.0:
+		kryt_spodok = 20.0 + _bg_h() + _kryt_dy + 6
 	for t in _texty:
+		if not t[6] and kryt_spodok > 0 and t[0].y < kryt_spodok:
+			continue   # text vnútri je zakrytý krytom
 		var f: Font = t[4]
 		var vel := int(round(t[2] * S))
 		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
