@@ -282,6 +282,8 @@ func _povrchy() -> void:
 			plocha(x1 - x0, sir, zl, Vector3((x0 + x1) / 2, 0.002, z), 0, -PI / 2)
 		for x in [x0, x1]:
 			plocha(sir, z1 - z0 - sir, zl, Vector3(x, 0.002, (z0 + z1) / 2), 0, -PI / 2)
+	if kap.get("short", "") == "Nová škôlka":
+		_skolka_steny(ns)
 	if kap.get("short", "") == "Chodba v škole":
 		# školská chodba: spodok steny natretý olejovou farbou, navrchu tmavá linka
 		var vn := 1.45
@@ -331,6 +333,136 @@ func _povrchy() -> void:
 		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
 		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, 3 - 0.011))
+
+
+## Škôlka: pastelový náter spodku stien, pás farebných obdĺžnikov a detské kresby na stenách.
+func _skolka_steny(ns: Dictionary) -> void:
+	var vn := 1.1
+	var nn := ns.duplicate()
+	nn["lesk"] = 0.5
+	nn["premena"] = 0.05
+	nn["spina"] = 0.05
+	_steny(Z.povrch_izby("plaster", 1, Color(0.66, 0.85, 0.78), nn), 0.0, vn, 0.003)
+	# farebný pás na hornom okraji náteru
+	var img := Image.create(6, 1, false, Image.FORMAT_RGB8)
+	var farby := [Color(0.95, 0.35, 0.3), Color(0.98, 0.75, 0.2), Color(0.45, 0.78, 0.35), Color(0.3, 0.6, 0.92), Color(0.65, 0.42, 0.85), Color(0.98, 0.55, 0.7)]
+	for i in 6:
+		img.set_pixel(i, 0, farby[i])
+	var pm := StandardMaterial3D.new()
+	pm.albedo_texture = ImageTexture.create_from_image(img)
+	pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	pm.uv1_triplanar = true
+	pm.uv1_world_triplanar = true
+	pm.uv1_scale = Vector3(1.0 / 1.2, 1, 1.0 / 1.2)
+	pm.roughness = 0.6
+	_steny(pm, vn - 0.03, vn + 0.03, 0.004)
+	# detské kresby prilepené páskou
+	var miesta := [["back", -3.1, 1.45], ["back", -2.3, 1.55], ["left", 1.6, 1.5]]
+	var pasky := StandardMaterial3D.new()
+	pasky.albedo_color = Color(1, 1, 0.92, 0.55)
+	pasky.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in miesta.size():
+		var mi_: Array = miesta[i]
+		var g := Node3D.new()
+		var st: String = mi_[0]
+		if st == "front":
+			g.position = Vector3(-float(mi_[1]), float(mi_[2]), 3.0)
+		else:
+			g.position = wpos({"wall": st, "a": float(mi_[1]), "y": float(mi_[2])})
+		g.rotation.y = WR[st]
+		g.rotation.z = randf_range(-0.07, 0.07)
+		add_child(g)
+		var q := QuadMesh.new()
+		q.size = Vector2(0.3, 0.21)
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = _kresba(i)
+		mt.roughness = 0.9
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = mt
+		mi.position.z = 0.006
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(mi)
+		for r in [Vector2(-0.14, 0.095), Vector2(0.14, 0.095)]:
+			var pq := QuadMesh.new()
+			pq.size = Vector2(0.05, 0.018)
+			var pi_ := MeshInstance3D.new()
+			pi_.mesh = pq
+			pi_.material_override = pasky
+			pi_.position = Vector3(r.x, r.y, 0.0075)
+			pi_.rotation.z = 0.6 if r.x < 0 else -0.6
+			g.add_child(pi_)
+
+
+## Jednoduchá detská kresba voskovkami: slnko, domček, postavičky, kvety, tráva.
+func _kresba(n: int) -> ImageTexture:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 100 + n
+	var w := 192
+	var h := 134
+	var im := Image.create(w, h, false, Image.FORMAT_RGB8)
+	im.fill(Color(0.97, 0.96, 0.92))
+	var kruh := func(cx: float, cy: float, r: float, c: Color, plny: bool) -> void:
+		for y in range(max(0, int(cy - r - 2)), min(h, int(cy + r + 3))):
+			for x in range(max(0, int(cx - r - 2)), min(w, int(cx + r + 3))):
+				var d := Vector2(x - cx, y - cy).length() + rng.randf_range(-0.8, 0.8)
+				if (plny and d < r) or (not plny and abs(d - r) < 1.6):
+					im.set_pixel(x, y, c)
+	var ciara := func(a: Vector2, b: Vector2, c: Color, hr: int) -> void:
+		var kroky := int(a.distance_to(b)) + 1
+		for i in kroky:
+			var p := a.lerp(b, float(i) / kroky) + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))
+			for dy in range(-hr, hr + 1):
+				for dx in range(-hr, hr + 1):
+					var x := int(p.x) + dx
+					var y := int(p.y) + dy
+					if x >= 0 and x < w and y >= 0 and y < h:
+						im.set_pixel(x, y, c)
+	# tráva
+	var zelena := Color(0.3, 0.7, 0.25)
+	for x in range(0, w, 3):
+		ciara.call(Vector2(x, h - 6), Vector2(x + rng.randf_range(-3, 3), h - 14 - rng.randf_range(0, 8)), zelena, 1)
+	# slnko
+	var sx := rng.randf_range(22, 50) if n % 2 == 0 else rng.randf_range(w - 50, w - 22)
+	kruh.call(sx, 24, 13, Color(0.98, 0.8, 0.1), true)
+	for i in 8:
+		var a := TAU * i / 8.0
+		ciara.call(Vector2(sx, 24) + Vector2(cos(a), sin(a)) * 17, Vector2(sx, 24) + Vector2(cos(a), sin(a)) * 26, Color(0.98, 0.7, 0.1), 1)
+	match n % 3:
+		0:
+			# domček
+			var hx := rng.randf_range(70, 110)
+			var stena: Color = [Color(0.9, 0.3, 0.25), Color(0.3, 0.5, 0.9), Color(0.95, 0.6, 0.2)][rng.randi() % 3]
+			for y in range(h - 60, h - 14):
+				ciara.call(Vector2(hx, y), Vector2(hx + 50, y), stena, 0)
+			for i in 26:
+				ciara.call(Vector2(hx - 6 + i, h - 60 - i), Vector2(hx + 56 - i, h - 60 - i), Color(0.55, 0.25, 0.15), 0)
+			for y in range(h - 36, h - 14):
+				ciara.call(Vector2(hx + 20, y), Vector2(hx + 30, y), Color(0.4, 0.25, 0.15), 0)
+			kruh.call(hx + 40, h - 46, 5, Color(0.6, 0.85, 1.0), true)
+		1:
+			# postavičky (rodina)
+			for j in 3:
+				var px := 60.0 + j * 38 + rng.randf_range(-5, 5)
+				var vy := 1.0 - j * 0.15
+				var c: Color = [Color(0.85, 0.2, 0.3), Color(0.2, 0.4, 0.85), Color(0.95, 0.55, 0.1)][j]
+				kruh.call(px, h - 70 * vy, 8, Color(0.25, 0.2, 0.2), false)
+				ciara.call(Vector2(px, h - 62 * vy), Vector2(px, h - 36 * vy), c, 1)
+				ciara.call(Vector2(px, h - 36 * vy), Vector2(px - 8, h - 16), c, 1)
+				ciara.call(Vector2(px, h - 36 * vy), Vector2(px + 8, h - 16), c, 1)
+				ciara.call(Vector2(px - 12, h - 56 * vy), Vector2(px + 12, h - 52 * vy), c, 1)
+		2:
+			# kvety a dúha
+			var duha := [Color(0.9, 0.2, 0.2), Color(0.98, 0.6, 0.1), Color(0.95, 0.9, 0.2), Color(0.3, 0.75, 0.3), Color(0.25, 0.45, 0.9)]
+			for j in duha.size():
+				kruh.call(w * 0.55, h - 20, 70.0 - j * 5, duha[j], false)
+			for j in 4:
+				var fx := 30.0 + j * 42 + rng.randf_range(-6, 6)
+				ciara.call(Vector2(fx, h - 8), Vector2(fx, h - 40), zelena, 1)
+				kruh.call(fx, h - 44, 7, [Color(0.95, 0.4, 0.7), Color(0.9, 0.2, 0.2), Color(0.7, 0.4, 0.9), Color(0.98, 0.7, 0.1)][j], true)
+				kruh.call(fx, h - 44, 2.5, Color(0.98, 0.85, 0.2), true)
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
 
 
 ## Tkaný koberec so strapcami na kratších koncoch.

@@ -1082,18 +1082,18 @@ func _detske_kresby(x0: float, y: float, n: int) -> void:
 	for i in n:
 		var g := _na_prednu(x0 + i * 0.42, y + rng.randf_range(-0.06, 0.06))
 		g.rotation.z = rng.randf_range(-0.08, 0.08)
-		TV.bx(g, Vector3(0.32, 0.23, 0.002), TV.mat(0xfbfaf5, 0.8), Vector3(0, 0, 0.002))
-		# slnko, domček alebo kvet zo základných tvarov
-		TV.cy(g, 0.03, 0.03, 0.001, TV.mat(0xf1c24a, 0.7), Vector3(0.1, 0.06, 0.004), Vector3(PI / 2, 0, 0), 16)
-		TV.bx(g, Vector3(0.12, 0.08, 0.001), TV.mat(farby[i % 6], 0.7), Vector3(-0.05, -0.05, 0.004))
-		var st := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(0.15, 0.06, 0.001)
-		st.mesh = pm
-		st.material_override = TV.mat(farby[(i + 2) % 6], 0.7)
-		st.position = Vector3(-0.05, 0.02, 0.004)
-		g.add_child(st)
-		TV.bx(g, Vector3(0.32, 0.015, 0.001), TV.mat(0x2a9b4a, 0.7), Vector3(0, -0.1, 0.004))
+		# kresba voskovkami (vyrobí ju miestnosť)
+		var q := QuadMesh.new()
+		q.size = Vector2(0.32, 0.223)
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = m._kresba(i + 3)
+		mt.roughness = 0.9
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = mt
+		mi.position.z = 0.003
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(mi)
 		# pripináčik
 		TV.cy(g, 0.008, 0.008, 0.006, TV.plast(farby[(i + 4) % 6], 0.3, 0.5), Vector3(0, 0.1, 0.006), Vector3(PI / 2, 0, 0), 10)
 
