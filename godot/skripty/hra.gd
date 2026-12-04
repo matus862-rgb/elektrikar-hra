@@ -59,6 +59,9 @@ var kap_i := 0
 var zivoty := 3
 var stat := {"kabel": 0.0, "zasahy": 0, "chyby": 0}
 var zobrate: Array = []     # indexy zobratých predmetov
+var na_zemi := {}           # vyhodené veci: id -> {t, x, z, extra}
+var zdvihnute: Array = []   # id vyhodených vecí, ktoré už niekto zdvihol
+var _id_zem := 0
 var _ulozit := false
 const SUBOR_POSTUP := "user://postup.cfg"
 const SUBOR_STAV := "user://rozohrana.json"
@@ -112,6 +115,9 @@ func _ready() -> void:
 		siet.SERVER = argy["mpserver"]
 		siet.WS = "ws"
 		siet.HTTP = "http"
+	if argy.has("mptest"):
+		await _mp_test(argy["mptest"])
+		return
 	if argy.has("mphost"):
 		siet.zaloz(int(argy["mphost"]) - 1, "TEST1")
 		while siet.druhy < 2:
@@ -175,6 +181,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	k = kapitoly[i]
 	kap_i = i
 	zobrate = []
+	na_zemi = {}
+	zdvihnute = []
 	zivoty = 3
 	stat = {"kabel": 0.0, "zasahy": 0, "chyby": 0}
 	inv = {}
@@ -803,7 +811,12 @@ func _zober(c: Dictionary) -> void:
 	zv.hraj("zober")
 	await tw.finished
 	o.queue_free()
-	zobrate.append(info["idx"])
+	if info.has("zem"):
+		zdvihnute.append(info["zem"])
+		na_zemi.erase(info["zem"])
+	elif not (info["t"] == "tester" and siet and siet.zapnute()):
+		# v hre s kamarátom si skúšačku berie každý svoju
+		zobrate.append(info["idx"])
 	dostan(info["t"], info.get("extra"))
 
 
@@ -929,6 +942,8 @@ func _unhandled_input(e: InputEvent) -> void:
 					pouzi()
 			KEY_U:
 				ui.prepni_ulohy()
+			KEY_Q:
+				vyhod()
 			KEY_H:
 				ui.oznam(rada(), 6.0)
 			_:
@@ -954,6 +969,42 @@ func _bod(id: String) -> Dictionary:
 		if b["id"] == id:
 			return b
 	return {}
+
+
+## Skúška hry s kamarátom: host / guest / guest2 (spúšťa sa z príkazového riadku).
+func _mp_test(rola: String) -> void:
+	var t0 := Time.get_ticks_msec()
+	if rola == "host":
+		siet.zaloz(0, "TEST2")
+		var vyhodil := false
+		while Time.get_ticks_msec() - t0 < 70000:
+			await get_tree().create_timer(2.0).timeout
+			if not vyhodil and siet.druhy >= 2 and miestnost:
+				vyhodil = true
+				dostan("box", {"drop": 1})
+				vyhod("box")
+			print("TEST H ws=", siet.ws.get_ready_state() if siet.ws else -1, " srv=", siet.SERVER, " druhy=", siet.druhy, " ziskane=", ziskane, " zem=", na_zemi.values().map(func(q): return q["t"]), " nechaj=", siet.nechaj, " inv=", inv)
+	else:
+		await get_tree().create_timer(1.0).timeout
+		siet.pripoj("TEST2")
+		while not (miestnost and ui.hud.visible and siet.druhy >= 2) and Time.get_ticks_msec() - t0 < 30000:
+			await get_tree().process_frame
+		await get_tree().create_timer(3.0).timeout
+		if rola == "guest":
+			for c in klik.duplicate():
+				if c["druh"] == "predmet" and c["t"] != "tester" and not c["uzol"].get_meta("info").has("zem"):
+					await _zober(c)
+					break
+			inv["tester"] = 1
+			ziskane["tester"] = 1
+			dostan("c15")
+			await get_tree().create_timer(3.0).timeout
+			print("TEST G inv=", inv, " ziskane=", ziskane, " zem=", na_zemi.size())
+			siet.odpoj()
+			await get_tree().create_timer(1.0).timeout
+		else:
+			print("TEST G2 inv=", inv, " ziskane=", ziskane, " zem=", na_zemi.values().map(func(q): return q["t"]))
+	get_tree().quit()
 
 
 ## Automaticky prejde celú kapitolu správnym postupom (na skúšanie).
@@ -1187,6 +1238,7 @@ func stav_slovnik() -> Dictionary:
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
 		"kable": kable.keys(), "tp": tp, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
+		"zem": na_zemi, "zdv": zdvihnute,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
 	}
 
@@ -1256,13 +1308,19 @@ func zluc_stav(st: Dictionary) -> void:
 	for x in zob:
 		if not x in zobrate:
 			zobrate.append(x)
-	inv = {}
-	for x in st["inv"]:
-		inv[x] = int(st["inv"][x])
-	metre = st["metre"]
-	ziskane = {}
-	for x in st["ziskane"]:
-		ziskane[x] = int(st["ziskane"][x])
+	_zluc_zem(st)
+	var zo_siete: bool = siet != null and siet.aplikujem
+	if zo_siete:
+		# v hre s kamarátom má každý vlastný inventár, nájdený materiál sa počíta obom
+		_prepocitaj_ziskane()
+	else:
+		inv = {}
+		for x in st["inv"]:
+			inv[x] = int(st["inv"][x])
+		metre = st["metre"]
+		ziskane = {}
+		for x in st["ziskane"]:
+			ziskane[x] = int(st["ziskane"][x])
 	if sel != null and not inv.has(sel):
 		sel = null
 	if sel == null and st.get("sel") != null and inv.has(st["sel"]) and not siet.zapnute():
@@ -1310,6 +1368,151 @@ func zluc_stav(st: Dictionary) -> void:
 	if ui.obr.visible:
 		ui.obr.prekresli()
 	_skontroluj_koniec()
+
+
+## Nájdený materiál podľa zobratých vecí (obaja hráči), skúšačka podľa vlastného inventára.
+func _prepocitaj_ziskane() -> void:
+	var r := {}
+	var it: Array = k.get("items", [])
+	for x in zobrate:
+		var i := int(x)
+		if i >= 0 and i < it.size() and not it[i].get("extra"):
+			r[it[i]["t"]] = r.get(it[i]["t"], 0) + 1
+	if inv.get("tester", 0) > 0 or ziskane.get("tester", 0) > 0:
+		r["tester"] = max(r.get("tester", 0), 1)
+	ziskane = r
+
+
+## Vyhodené veci: zlúči zoznam vecí na zemi a zdvihnutých (od kamaráta alebo z uloženia).
+func _zluc_zem(st: Dictionary) -> void:
+	for id in st.get("zdv", []):
+		if id in zdvihnute:
+			continue
+		zdvihnute.append(id)
+		na_zemi.erase(id)
+		for c in klik.duplicate():
+			if c["druh"] == "predmet" and c["uzol"].get_meta("info").get("zem", "") == id:
+				klik.erase(c)
+				c["uzol"].queue_free()
+	var zem: Dictionary = st.get("zem", {})
+	for id in zem:
+		if na_zemi.has(id) or id in zdvihnute:
+			continue
+		var q: Dictionary = zem[id]
+		_poloz_na_zem(str(q["t"]), float(q["x"]), float(q["z"]), q.get("extra"), id)
+
+
+func _poloz_na_zem(t: String, x: float, z: float, extra, id: String) -> void:
+	na_zemi[id] = {"t": t, "x": x, "z": z, "extra": extra}
+	var o := P.vytvor(t, IT)
+	miestnost.add_child(o)
+	o.position = Vector3(x, 0, z)
+	o.rotation.y = randf() * TAU
+	o.set_meta("info", {"t": t, "extra": extra, "idx": -1, "zem": id})
+	klik.append({"uzol": o, "druh": "predmet", "t": t, "extra": extra})
+
+
+func _nove_id_zem() -> String:
+	_id_zem += 1
+	var kto := "s"
+	if siet and siet.zapnute():
+		kto = "h" if siet.som_hostitel else "g"
+	return "%s%d_%d" % [kto, _id_zem, Time.get_ticks_msec() % 1000000]
+
+
+## Vyhodí vybranú vec (alebo zadanú) na zem pred hráča.
+func vyhod(t = null) -> void:
+	if t == null:
+		t = sel
+	if t == null:
+		ui.oznam("V ruke nič nemáš.", 2.0)
+		return
+	if t == "tester":
+		ui.oznam("Skúšačku si nechaj – bez nej na vodiče nesiahaj.", 3.0)
+		return
+	if caka != null and t == sel:
+		ui.oznam("Najprv dokonči ťahanie kábla alebo ho zruš.", 3.0)
+		return
+	if inv.get(t, 0) <= 0:
+		return
+	var extra := {"drop": 1}
+	if IT[t].get("cable", 0):
+		var m: float = snappedf(metre.get(t, 0.0) / inv[t], 0.01)
+		extra["m"] = m
+		metre[t] = max(0.0, metre.get(t, 0.0) - m)
+	inv[t] -= 1
+	if inv[t] <= 0:
+		inv.erase(t)
+		metre.erase(t)
+		if sel == t:
+			sel = null
+	var p: Vector3 = hrac.global_position + Vector3(-sin(hrac.yaw), 0, -cos(hrac.yaw)) * 0.75
+	if k.get("env") != "garden":
+		p.x = clamp(p.x, -miestnost.W + 0.3, miestnost.W - 0.3)
+		p.z = clamp(p.z, -miestnost.D + 0.3, 2.7)
+	_poloz_na_zem(t, p.x, p.z, extra, _nove_id_zem())
+	zv.hraj("zober", -10.0, 0.7)
+	ui.oznam("Vyhodené na zem: %s. Zdvihneš ho späť tlačidlom E." % IT[t]["n"], 3.0)
+	uloz()
+	ui.obnov()
+
+
+## Kamarát sa odpojil: jeho veci ostanú ležať tam, kde stál (skúšačku si nechá).
+func kamarat_odisiel(jeho_inv: Dictionary, jeho_metre: Dictionary, kde: Vector3) -> Dictionary:
+	var nechaj := {}
+	if miestnost == null:
+		return nechaj
+	var n := 0
+	for t in jeho_inv:
+		var pocet := int(jeho_inv[t])
+		if pocet <= 0 or not IT.has(t):
+			continue
+		if t == "tester":
+			nechaj[t] = pocet
+			continue
+		var na_kus = null
+		if IT[t].get("cable", 0):
+			na_kus = snappedf(float(jeho_metre.get(t, 0.0)) / pocet, 0.01)
+		for j in pocet:
+			var a := n * 2.4
+			var r := 0.3 + 0.1 * n
+			n += 1
+			var x := kde.x + cos(a) * r
+			var z := kde.z + sin(a) * r
+			if k.get("env") != "garden":
+				x = clamp(x, -miestnost.W + 0.3, miestnost.W - 0.3)
+				z = clamp(z, -miestnost.D + 0.3, 2.7)
+			var ex := {"drop": 1}
+			if na_kus != null:
+				ex["m"] = na_kus
+			_poloz_na_zem(t, x, z, ex, _nove_id_zem())
+	if n > 0:
+		get_tree().create_timer(1.2).timeout.connect(func(): ui.oznam("Veci, ktoré mal kamarát pri sebe, ostali ležať na zemi.", 4.0))
+		uloz()
+		ui.obnov()
+	return nechaj
+
+
+## Po opätovnom pripojení dostane hráč späť to, čo si mal nechať (skúšačku).
+func vrat_veci(nechaj: Dictionary) -> void:
+	var nieco := false
+	for t in nechaj:
+		if not IT.has(t) or int(nechaj[t]) <= 0:
+			continue
+		nieco = true
+		inv[t] = inv.get(t, 0) + int(nechaj[t])
+		ziskane[t] = max(ziskane.get(t, 0), 1)
+		for c in miestnost.kontajnery.values():
+			var o = c["predmet"]
+			if o and is_instance_valid(o) and o.get_meta("info")["t"] == t:
+				for x in klik.duplicate():
+					if x["uzol"] == o:
+						klik.erase(x)
+				o.queue_free()
+				c["predmet"] = null
+	if nieco:
+		ui.oznam("Skúšačku máš stále pri sebe.", 3.5)
+		ui.obnov()
 
 
 func _notification(what: int) -> void:

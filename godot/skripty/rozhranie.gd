@@ -1227,7 +1227,7 @@ func _policko(t, i: int, vybrane: bool) -> Control:
 	v.add_child(n)
 	if t != null:
 		var it: Dictionary = hra.IT[t]
-		var q := "%s m" % String.num(hra.metre.get(t, 0), 1).replace(".", ",") if it.get("cable", 0) else ("sada" if t == "wago" else "× %d" % hra.inv[t])
+		var q := "%s m" % String.num(hra.metre.get(t, 0), 1).replace(".", ",") if it.get("cable", 0) else "× %d" % hra.inv[t]
 		var ql := _label(q, 12, MUT)
 		ql.add_theme_font_override("font", TUCNE)
 		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
