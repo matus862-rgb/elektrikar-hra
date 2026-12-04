@@ -1,9 +1,9 @@
 {
  "file": "Elektrikar.dat",
- "notes": "Verzia 1.129:\n• skúšačka v rukách: hlavnú časť držíš v pravej ruke s displejom k sebe, druhý hrot v ľavej a medzi nimi vedie kábel\n• skúšačka má fotografickú textúru žltého plastu, gumené rukoväte, čitateľnejší displej a potlač 12–1000 V\n• kufrík s náradím má textúru lakovaného plechu",
- "sha256": "ba0fefa6ee14dc50d551a17dce52cf57b9b142e6f34fde1f7d68072f9544130a",
- "size": 1410090,
- "version": 1129,
+ "notes": "Verzia 1.130:\n• hra s kamarátom: káble natiahnuté inak než v schéme (napr. zo svetla na svetlo) vidia obaja\n• úlohy sú spoločné – materiál, ktorý nájde kamarát, sa počíta obom, a keď on zapne prúd alebo rozsvieti, odškrtne sa to aj tebe\n• keď sa kamarát odpojí, veci, ktoré mal pri sebe, ostanú ležať na zemi; skúšačku si nechá aj po opätovnom pripojení\n• veci vyhodené na zem vidí aj kamarát, ktorý sa pripojí neskôr\n• stačí vypnúť hlavný vypínač a zmerať len jeho výstup – potom netreba merať každý obvod zvlášť\n• svorky WAGO sú v inventári bežná vec, dajú sa vyhodiť na zem\n• v otvorenom batohu ukáž na vec a stlač Q – vyhodíš ju na zem (alebo tlačidlo Vyhodiť na zem)",
+ "sha256": "8546679a449519dbdb805764946ddeafcab6229bc733b9834f421f0e7d12c604",
+ "size": 1413230,
+ "version": 1130,
  "lver": 7,
  "launchers": {
   "windows/amd64": {
