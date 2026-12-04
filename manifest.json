@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "1a3911b81e098e414b62c354737d5ccacf53e72d8d21d0cef2abe18ea8161d38",
-   "size": 42625295
+   "sha": "c8273115f9333ac68091cc761afb11fd19a9d3d5180663d537e08d62aa4edcdf",
+   "size": 42625349
   }
  ],
  "godot": true,
- "gnotes": "Opravené: sporák a kompresor boli zapustené do podlahy, bedne a pneumatiky pred dverami odsunuté, bedňa už neblokuje schodíky na pódium, kufrík v maštali na balíku slamy, stoličky otočené k stolu, okrúhly obrus, obklad v škôlke. Schéma zapojenia ako v pôvodnej hre (tlačidlo 📘)."
+ "gnotes": "Opravené: hra pri štarte neuplatnila uložené nastavenia (hlasitosť hudby, zvuky prostredia, celá obrazovka). Sporák a kompresor už nie sú zapustené v podlahe, bedne a pneumatiky odsunuté od dverí."
 }
