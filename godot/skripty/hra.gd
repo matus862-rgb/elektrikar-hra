@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 60.0}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0}
 
 var miestnost
 var zv  # zvuky
@@ -1635,7 +1635,7 @@ func pouzi_nastavenia() -> void:
 		hrac.pohupovanie = bool(nastavenia.get("pohupovanie", true))
 		hrac.obratena_os = bool(nastavenia.get("obratena", false))
 	zv.nastav_hudbu(float(nastavenia.get("hudba", 45.0)))
-	zv.nastav_prostredie(float(nastavenia.get("prostredie", 60.0)))
+	zv.nastav_prostredie(float(nastavenia.get("prostredie", 40.0)))
 	var cela: bool = nastavenia["cela"]
 	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != rezim:
