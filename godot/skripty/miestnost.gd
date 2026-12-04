@@ -269,6 +269,11 @@ func _povrchy() -> void:
 		nsr["izba_max"] = Vector3(W + 0.5, H, 3.5)
 		_ostenia(Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, nsr))
 	if kap.get("short", "") == "Tma u pani Hrušovej":
+		var gs := skupina(Vector3(-2.55, 0, 2.66), PI)
+		if model_do("satnik", gs, Vector3(1.22, 2.0, 0.62)):
+			pevny(gs)
+		var gl := skupina(Vector3(2.3, 0.9, -2.72), 0.3)
+		model_do("stolova_lampa", gl, Vector3(0.22, 0.43, 0.22))
 		_koberec(Vector3(0.3, 0, 0.2), Vector2(2.2, 1.5), Color(0.45, 0.09, 0.08), Color(0.12, 0.14, 0.26), Color(0.82, 0.68, 0.42))
 	if kap.get("short", "") == "Zbrojnica pred polnocou":
 		# žlté vyznačenie miesta pre čerpadlo a hadice na betóne (ošúchaná farba)

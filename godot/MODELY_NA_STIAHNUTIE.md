@@ -13,3 +13,13 @@ Doplniť do stránky Blendswap-dalsie-modely v Stiahnutých súboroch, keď bude
 - Balík sena – https://opengameart.org/node/119738
 
 Pozor: modely s licenciou CC-BY (napr. Blend Swap 14885 Schuko zásuvka) sem nepatria.
+
+## Pridané do hry (4. 12. 2026) – všetko CC0
+- šatník (Blend Swap 28038) – izba pani Hrušovej
+- stolová lampa (Blend Swap 21401) – izba pani Hrušovej, na stole
+- rebríkový radiátor s uterákom (Blend Swap 10775) – kúpeľňa na fare
+- hasiaci prístroj (OpenGameArt, JamesWhite) – zbrojnica, dielňa
+- okrúhly balík sena (OpenGameArt, carlosjorgereis) – maštaľ
+
+Stiahnuté, ale zatiaľ nepoužité (hra už má vlastné): starý článkový radiátor, staré dvere a okná, obyčajné dvere, rebrík, pracovný stôl.
+Nepoužité kvôli licencii (v balíku je CC-BY / CC-BY-NC alebo „Fan Art“): kovový regál 20436, stojacia lampa 20724, hasiaci prístroj 87279.

@@ -662,6 +662,8 @@ func washer(x: float, z: float) -> void:
 
 func towels(a: float, y: float) -> void:
 	var g = m.na_stenu("right", a, y)
+	if m.model_do("rebrikovy_radiator", g, Vector3(0.55, 1.2, 0.22), Vector3(0, 0.3 - y, 0.11)):
+		return
 	m.valec(0.012, 0.6, f("metal_009", Vector2(0.2, 0.2), Color(0.9, 0.92, 0.95), true), Vector3(0, 0, 0.06), g).rotation.z = PI / 2
 	for d in [[-0.15, Color(0.45, 0.65, 0.85)], [0.15, Color(0.95, 0.9, 0.82)]]:
 		m.kvader(0.26, 0.55, 0.03, f("fabric_086", Vector2(0.5, 1), d[1]), Vector3(d[0], -0.27, 0.07), g)
@@ -818,6 +820,12 @@ func notice(a: float, y: float) -> void:
 
 func hay(x: float, z: float, st: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
+	if st <= 1.0 and z > 0.0:
+		var gk = m.skupina(Vector3(x, 0, z), 0.4)
+		if m.model_do("balik_sena", gk, Vector3(1.1, 1.1, 1.1)):
+			m.pevny(gk)
+			return
+		gk.queue_free()
 	var sl = f("withered_grass", Vector2(1, 1), Color(1, 0.9, 0.6))
 	if sl is StandardMaterial3D:
 		sl = sl.duplicate()
@@ -1047,6 +1055,10 @@ func _hasiaci_pristroj(x: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
 	var g := _na_prednu(x, 0.0)
 	TV.rb(g, 0.12, 0.08, 0.02, 0.01, TV.kov(0x5a5f66, 0.4), Vector3(0, 0.95, 0.01))
+	if m.model_do("hasiaci_pristroj", g, Vector3(0.36, 0.62, 0.36), Vector3(0, 0.42, 0.14)):
+		TV.rb(g, 0.22, 0.22, 0.004, 0.01, TV.mat(0xc8282a, 0.5), Vector3(0, 1.4, 0.004))
+		TV.napis(g, "HASIACI\nPRÍSTROJ", 0.2, 0.03, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 1.4, 0.007), 30)
+		return
 	TV.lathe(g, [[0.0, 0.0], [0.075, 0.0], [0.08, 0.02], [0.08, 0.5], [0.06, 0.56], [0.025, 0.58], [0.0, 0.58]], TV.plast(0xc8282a, 0.3, 0.6), Vector3(0, 0.45, 0.1), Vector3.ZERO, 28)
 	TV.cy(g, 0.022, 0.022, 0.06, TV.mat(0x1d1f22, 0.5), Vector3(0, 1.06, 0.1), Vector3.ZERO, 12)
 	TV.rb(g, 0.12, 0.02, 0.03, 0.006, TV.mat(0x1d1f22, 0.5), Vector3(0.03, 1.1, 0.1))
