@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "6b26094428115127dc5c20f732c2f10099633dbfb10280d72a415967fc5e90b0",
-   "size": 42638079
+   "sha": "f8358d73e1946a055101ae0752f8771888e430fbacb5f27669a37af7eb5f83c8",
+   "size": 42639833
   }
  ],
  "godot": true,
- "gnotes": "Káble ako v pôvodnej hre: postupne sa odvíjajú po stene, príchytky pribúdajú s cvaknutím, potlač CYKY-J, vyhýbajú sa iným káblom a prekračujú ich, v pivnici idú medzi trámami. Zapájanie a rozvádzač cez celú obrazovku: veľká kresba vľavo, lišta s tlačidlami vpravo. Opravené sekanie so skúšačkou."
+ "gnotes": "Kábel, ktorý ťaháš, vidno za sebou: vedie od miesta, kde si začal, až do tvojej ruky a prevesuje sa ako v pôvodnej hre. Káble sa odvíjajú po stene s príchytkami, zapájanie cez celú obrazovku."
 }

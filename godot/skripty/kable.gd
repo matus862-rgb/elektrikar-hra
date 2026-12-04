@@ -432,3 +432,40 @@ static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89))
 			k.set_meta("d", kum - dl + s - 0.3)
 			g.add_child(k)
 	return g
+
+
+## Rýchla trubica po kvadratickej krivke A–M–B (kábel, ktorý ťaháš za sebou; stavia sa každú snímku).
+static func krivka(a: Vector3, m: Vector3, b: Vector3, r := 0.016, n := 20, seg := 5) -> ArrayMesh:
+	var body := PackedVector3Array()
+	for i in n + 1:
+		var t := float(i) / n
+		body.append(a.lerp(m, t).lerp(m.lerp(b, t), t))
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var predch := Vector3.UP
+	for i in body.size():
+		var tg: Vector3 = (body[mini(i + 1, n)] - body[maxi(i - 1, 0)]).normalized()
+		var nn := predch - tg * predch.dot(tg)
+		if nn.length() < 0.01:
+			nn = tg.cross(Vector3.RIGHT)
+		nn = nn.normalized()
+		predch = nn
+		var bn := tg.cross(nn)
+		for k in seg:
+			var u := TAU * k / seg
+			var d := nn * cos(u) + bn * sin(u)
+			v.append(body[i] + d * r)
+			nr.append(d)
+	for i in n:
+		for k in seg:
+			var k2 := (k + 1) % seg
+			idx.append_array([i * seg + k, (i + 1) * seg + k2, i * seg + k2, i * seg + k, (i + 1) * seg + k, (i + 1) * seg + k2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
