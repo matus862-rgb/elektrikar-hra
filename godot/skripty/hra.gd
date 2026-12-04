@@ -172,6 +172,7 @@ func _ready() -> void:
 				"hrdina": ui.ukaz_hrdinu(kapitoly)
 				"online": ui.ukaz_online(kapitoly)
 				"titulok": ui.titulok_kapitoly(2, 12, "Zbrojnica pred polnocou")
+				"nastavenia": ui.ukaz_nastavenia()
 		if argy.has("menu"):
 			for i in 20:
 				await get_tree().process_frame
