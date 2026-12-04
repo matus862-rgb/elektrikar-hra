@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "fb8addc4198d99a37641c524ed52d23f6095a0cb19cdf41ded97655225322b9a",
+   "sha": "c35a80649dcc88564eb5031390c930bcd99cdb7da21ccdfa4121e254fb7f4a85",
    "size": 42603434
   }
  ],
  "godot": true,
- "gnotes": "Opravené: textúry kompresora, blikajúce textúry modelov, prekrývajúce sa písmená pod krytom, návod v hre. Zapájanie a meranie ako v pôvodnej hre. Hra sa po aktualizácii sama nezapne."
+ "gnotes": "Opravené: zásuvky v kuchyni (kapitola 2) už nie sú za závesmi, textúry kompresora, návod a rady v hre. Zapájanie a meranie ako v pôvodnej hre."
 }
