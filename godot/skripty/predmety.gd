@@ -181,10 +181,10 @@ static func zariadenie(t: String) -> Node3D:
 		"stove":
 			var n := Node3D.new()
 			g.add_child(n)
-			var mdl := _model("electric_stove", Vector3(0.6, 0.86, 0.6))
+			var mdl := _model("electric_stove", Vector3(0.6, 0.86, 0.6), true)
 			if mdl:
 				n.add_child(mdl)
-				mdl.position = Vector3(0, -0.43, 0.29)
+				mdl.position = Vector3(0, -0.43, 0.0)
 				mdl.rotation.y = 0
 			else:
 				TV.rb(n, 0.6, 0.86, 0.58, 0.02, TV.plast(0xeeece6, 0.32), Vector3(0, 0, 0.29))
@@ -198,7 +198,7 @@ static func zariadenie(t: String) -> Node3D:
 				for kk in 5:
 					TV.cy(n, 0.018, 0.018, 0.02, TV.plast(0x2b2d31), Vector3(-0.2 + kk * 0.1, 0.34, 0.595), Vector3(PI / 2, 0, 0), 16)
 		"motor":
-			var mdl := _model("kompresor", Vector3(0.7, 0.6, 0.45))
+			var mdl := _model("kompresor", Vector3(0.7, 0.6, 0.45), true)
 			if mdl:
 				g.add_child(mdl)
 				mdl.position = Vector3(0, -0.36, 0.0)
@@ -353,7 +353,7 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 
 
 ## Namontované zariadenie: stred na stene, predná strana +Z (pre strop dole).
-static func _model(id: String, velkost: Vector3) -> Node3D:
+static func _model(id: String, velkost: Vector3, spodok := false) -> Node3D:
 	var n := Z.model(id)
 	if n == null:
 		return null
@@ -376,6 +376,9 @@ static func _model(id: String, velkost: Vector3) -> Node3D:
 	n.scale = Vector3.ONE * kk
 	n.position = -bb.get_center() * kk
 	n.position.z = -bb.position.z * kk
+	if spodok:
+		# spodok modelu v nule (stojí na zemi)
+		n.position.y = -bb.position.y * kk
 	return w
 
 
