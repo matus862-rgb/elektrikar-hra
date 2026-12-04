@@ -12,7 +12,7 @@ const F7 := preload("res://pisma/Barlow-SemiBold.ttf")
 const FC := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
 const NADPIS := FC
 
-const S := 1.9                    # mierka: pôvodná kresba má šírku 360
+var S := 1.9                      # mierka: pôvodná kresba má šírku 360
 const RX := 20.0
 const SW := 320.0 / 12.0
 const MY := 120.0
@@ -29,6 +29,13 @@ var mB = null
 var volt = null
 signal zmena
 
+var sonda := {"A": null, "B": null}   # kam sú priložené hroty (id meracieho bodu)
+var sonda_h := {"A": 1, "B": 4}        # ktorá skrutka na lište N/PE
+var _tah = null                        # {p, pos} pri ťahaní hrotu
+const LISTY := {"N": [40.0, 172.0, 292.0], "PE": [188.0, 320.0, 292.0]}
+const TX := 180.0
+const TY := 470.0
+
 var _tex: Texture2D
 var _texty: Array = []
 var _vyska := 330.0
@@ -40,7 +47,8 @@ func nastav(hra) -> void:
 
 
 func _velkost() -> void:
-	_vyska = 410.0 if meranie else 330.0
+	_vyska = 560.0 if meranie else 330.0
+	S = 1.25 if meranie else 1.9
 	custom_minimum_size = Vector2(360.0, _vyska) * S
 
 
@@ -294,7 +302,159 @@ func _svg() -> String:
 			o += _kruh(_nx(m), MY + 8, 8, "none", "#2f6fd6", 2.2, ' stroke-dasharray="3 3"')
 	o += _lista("N", 40, 172, 292) + _lista("PE", 188, 320, 292)
 	o += _nj()
+	if meranie:
+		o += _meranie_svg()
 	return o + "</svg>"
+
+
+# --- skúšačka (ako v pôvodnej hre) -------------------------------------------------
+
+func _bod_sondy(pr: String) -> Vector2:
+	var id = sonda[pr]
+	if id == null:
+		return Vector2(110 if pr == "A" else 250, 400)
+	if LISTY.has(id):
+		var l: Array = LISTY[id]
+		return Vector2(l[0] + 14 + sonda_h[pr] * 16, l[2] - 8)
+	var B := _body()
+	return B.get(id, Vector2(110, 400))
+
+
+func _ciele() -> Array:
+	# kam treba merať (žlté prerušované krúžky), podľa pôvodnej hry
+	var t: Array = []
+	var mn := _main()
+	if not h.tv:
+		t.append(_body()["IN1"])
+		t.append("N")
+	if not h.hlavny and not h.okP:
+		t.append(Vector2(_mx(mn, 0), MY + 70))
+		t.append("N")
+		t.append("PE")
+	elif h.hlavny or h.okP:
+		for c in h.el.obvody():
+			if not h.el.pripojeny(c) or h.el.zivy(c) or h.el.overeny(c):
+				continue
+			var m = h.el.modul_obvodu(c)
+			if m == null:
+				continue
+			for k in E.MT[m["t"]]["ph"]:
+				t.append(Vector2(_mx(m, k), MY + 72))
+			t.append("N")
+			t.append("PE")
+	return t
+
+
+func _meranie_svg() -> String:
+	var o := ""
+	var hotovo := {}
+	for c in _ciele():
+		if c is String:
+			if hotovo.has(c):
+				continue
+			hotovo[c] = true
+			var l: Array = LISTY[c]
+			o += _rect(l[0] - 4, l[2] - 14, l[1] - l[0] + 8, 28, 7, "none", "#f1d220", 2.5, ' stroke-dasharray="6 4"')
+		else:
+			o += _kruh(c.x, c.y, 11, "none", "#f1d220", 2.5, ' stroke-dasharray="4 3"')
+	# zvýraznenie skrutky na lište pri ťahaní
+	if _tah != null:
+		for id in LISTY:
+			var l2: Array = LISTY[id]
+			var q: Vector2 = _tah["pos"]
+			if q.x > l2[0] - 4 and q.x < l2[1] + 4 and abs(q.y - l2[2]) < 16:
+				var hi: int = clampi(roundi((q.x - (l2[0] + 14)) / 16.0), 0, 5)
+				o += _kruh(l2[0] + 14 + hi * 16, l2[2] - 4, 8, "none", "#f1d220", 2.5)
+	# hroty s káblami
+	for d in [["A", "#c8372d"], ["B", "#1d1f22"]]:
+		var pr: String = d[0]
+		var pos: Vector2 = _tah["pos"] if (_tah != null and _tah["p"] == pr) else _bod_sondy(pr)
+		var x := pos.x
+		var y := pos.y
+		var sx := TX + (-40.0 if pr == "A" else 40.0)
+		var cx := TX + (-90.0 if pr == "A" else 90.0)
+		o += '<path d="M%s %s C%s %s %s %s %s %s" stroke="%s" stroke-width="5" fill="none"/>' % [_f(sx), _f(TY), _f(cx), _f(TY - 10), _f(x), _f(y + 130), _f(x), _f(y + 56), d[1]]
+		o += _rect(x - 9, y + 12, 18, 46, 6, d[1], "#000000", 1) + _rect(x - 2, y, 4, 14, 0, "#c4c8cc")
+	# telo skúšačky
+	o += _rect(TX - 44, TY - 22, 88, 80, 12, "#f1d220", "#15171a", 2) + _rect(TX - 32, TY - 10, 64, 30, 4, "#1b2a22")
+	var v = volt
+	_t(TX, TY + 12, "– – –" if v == null else "%d V" % v, 20, "#ff6b5e" if (v != null and v > 0) else ("#7fe39a" if v == 0 else "#6b7a70"), FC)
+	for k in 4:
+		var farba := "#444444"
+		if v != null and v > 0 and k < (4 if v > 300 else 3):
+			farba = "#ff3b30"
+		elif v != null and v == 0 and k == 0:
+			farba = "#3bd35a"
+		o += _kruh(TX - 24 + k * 16, TY + 38, 5, farba)
+	return o
+
+
+## Zoznam úloh merania vpravo (ako v pôvodnej hre): [stav, text]
+func ulohy() -> Array:
+	var u: Array = []
+	if not h.tv:
+		u.append(["cur", "Over skúšačku: červený hrot na L1 prívod (červená svorkovnica hore), čierny na lištu N. Má ukázať 230 V."])
+	else:
+		u.append(["ok", "Skúšačka overená na živom mieste (230 V)"])
+	if not h.hlavny and not h.okP:
+		u.append(["cur" if h.tv else "", "Rozvádzač: zmeraj svorku 2 hlavného vypínača (fáza L1 dole)   %s proti N   %s proti PE" % ["✓" if h.mpN else "○", "✓" if h.mpPE else "○"]])
+	elif not h.hlavny and h.okP:
+		u.append(["ok", "Rozvádzač: za hlavným vypínačom overené 0 V"])
+	else:
+		u.append(["ok" if h.okP else "warn", "Rozvádzač overený (teraz je hlavný vypínač zapnutý)" if h.okP else "Rozvádzač: hlavný vypínač je ZAPNUTÝ – pred prácou v rozvádzači ho vypni a zmeraj jeho spodnú svorku L1 proti N a PE."])
+	for c in h.el.obvody():
+		var m = h.el.modul_obvodu(c)
+		if not h.el.pripojeny(c) or m == null:
+			u.append(["na", "„%s“: ešte nie je pripojený v rozvádzači – merať netreba." % c["n"]])
+			continue
+		var kde := "ističa %s na pozícii %d" % [E.MT[m["t"]]["lab"], int(m["slot"]) + 1]
+		if h.el.zivy(c):
+			u.append(["ok" if h.el.overeny(c) else "warn", ("„%s“: overené (teraz je zapnutý)" % c["n"]) if h.el.overeny(c) else ("„%s“: POD NAPÄTÍM – najprv vypni istič %s na pozícii %d (alebo hlavný vypínač)." % [c["n"], E.MT[m["t"]]["lab"], int(m["slot"]) + 1])])
+			continue
+		if h.el.overeny(c):
+			u.append(["ok", "„%s“: overené 0 V (%s)" % [c["n"], kde]])
+			continue
+		var ph: int = E.MT[m["t"]]["ph"]
+		var pe := true
+		var n := false
+		for k in ph:
+			if not h.mz.has("%s|%d|PE" % [m["id"], k]):
+				pe = false
+			if h.mz.has("%s|%d|N" % [m["id"], k]):
+				n = true
+		u.append(["cur" if h.tv else "", "„%s“: zmeraj %s (spodné, výstup) %s   %s proti PE   %s proti N" % [c["n"], "svorky 2, 4, 6" if ph > 1 else "svorku 2", kde, "✓" if pe else "○", "✓" if n else "○"]])
+	return u
+
+
+func _zmeraj_sondy() -> void:
+	if sonda["A"] == null or sonda["B"] == null:
+		volt = null
+		return
+	var a = null
+	var b = null
+	for x in h.el.meracie_body():
+		if x["id"] == sonda["A"]:
+			a = x
+		if x["id"] == sonda["B"]:
+			b = x
+	volt = h.el.zmeraj(a, b) if (a and b) else null
+
+
+func _najblizsi(q: Vector2) -> Variant:
+	var B := _body()
+	var best = null
+	var bd := 15.0
+	for id in B:
+		var dd: float
+		if LISTY.has(id):
+			var l: Array = LISTY[id]
+			dd = 0.0 if (q.x > l[0] - 4 and q.x < l[1] + 4 and abs(q.y - l[2]) < 16) else 99.0
+		else:
+			dd = B[id].distance_to(q)
+		if dd < bd:
+			bd = dd
+			best = id
+	return best
 
 
 func _draw() -> void:
@@ -311,30 +471,6 @@ func _draw() -> void:
 		if t[5] == "middle":
 			p.x -= w / 2
 		draw_string(f, p, t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel, t[3])
-	if meranie:
-		var B := _body()
-		for id in B:
-			var vyb: bool = id == mA or id == mB
-			var bp: Vector2 = B[id] * S
-			draw_circle(bp, 12 if vyb else 9, Color(1, 0.85, 0.15, 0.95) if vyb else Color(1, 0.85, 0.15, 0.5))
-			draw_arc(bp, 12 if vyb else 9, 0, TAU, 20, Color.BLACK, 2)
-		if mA != null and mB != null and B.has(mA) and B.has(mB):
-			draw_line(B[mA] * S, B[mB] * S, Color(0.1, 0.1, 0.1, 0.55), 3)
-		# skúšačka s displejom pod rozvádzačom
-		var tr := Rect2(Vector2(60, 334) * S, Vector2(240, 70) * S)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color.hex(0xf2cf1dff)
-		sb.set_corner_radius_all(int(18 * S))
-		draw_style_box(sb, tr)
-		var sd := StyleBoxFlat.new()
-		sd.bg_color = Color.hex(0x16241bff)
-		sd.set_corner_radius_all(10)
-		draw_style_box(sd, Rect2(tr.position + Vector2(14, 12) * S, Vector2(130, 46) * S))
-		var txt := "— V" if volt == null else "%d V" % volt
-		var vel2 := int(30 * S)
-		var w2 := FC.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, vel2).x
-		draw_string(FC, tr.position + Vector2(79 * S - w2 / 2, 47 * S), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, vel2, Color(0.5, 1, 0.6) if (volt == null or volt == 0) else Color(1, 0.45, 0.35))
-		draw_string(FC, tr.position + Vector2(158, 42) * S, "SKÚŠAČKA", HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * S), Color.BLACK)
 
 
 func _modul_pod(q: Vector2) -> Variant:
@@ -348,39 +484,13 @@ func _modul_pod(q: Vector2) -> Variant:
 
 
 func _gui_input(e: InputEvent) -> void:
+	if meranie:
+		_vstup_merania(e)
+		return
 	if not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		return
 	var p: Vector2 = e.position / S   # v pôvodných súradniciach
 	accept_event()
-	if meranie:
-		var B := _body()
-		var naj = null
-		var nd := 13.0
-		for id in B:
-			if B[id].distance_to(p) < nd:
-				nd = B[id].distance_to(p)
-				naj = id
-		if naj == null:
-			return
-		if mA == null or (mA != null and mB != null):
-			mA = naj
-			mB = null
-			volt = null
-		elif naj != mA:
-			mB = naj
-			var body: Array = h.el.meracie_body()
-			var a = null
-			var b = null
-			for x in body:
-				if x["id"] == mA:
-					a = x
-				if x["id"] == mB:
-					b = x
-			if a and b:
-				volt = h.el.zmeraj(a, b)
-		queue_redraw()
-		zmena.emit()
-		return
 	# vstupy nových ističov (prepojenie na hrebeň)
 	for m in h.mods:
 		if not m.get("inv", false):
@@ -425,3 +535,46 @@ func _gui_input(e: InputEvent) -> void:
 			h.ui.oznam("Osadené na pozícii %d. Klikni na jeho žltý krúžok hore a prepoj ho na fázu L1, L2 alebo L3." % (s + 1), 4.5)
 			queue_redraw()
 			zmena.emit()
+
+
+func _vstup_merania(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		var q: Vector2 = e.position / S
+		accept_event()
+		if e.pressed:
+			# chytiť hrot (pôvodne: kruh s polomerom 26 okolo rúčky)
+			for pr in ["A", "B"]:
+				var bp := _bod_sondy(pr)
+				if Vector2(bp.x, bp.y + 26).distance_to(q) < 26:
+					_tah = {"p": pr, "pos": Vector2(q.x, q.y - 26)}
+					sonda[pr] = null
+					volt = null
+					queue_redraw()
+					return
+			# klik priamo na bod: prilož voľný hrot
+			var id = _najblizsi(q)
+			if id != null:
+				var pr2 := "A" if sonda["A"] == null else ("B" if sonda["B"] == null else "A")
+				if pr2 == "A" and sonda["A"] != null:
+					sonda["B"] = null
+				sonda[pr2] = id
+				if LISTY.has(id):
+					sonda_h[pr2] = clampi(roundi((q.x - (LISTY[id][0] + 14)) / 16.0), 0, 5)
+				_zmeraj_sondy()
+				queue_redraw()
+				zmena.emit()
+		elif _tah != null:
+			var d: Dictionary = _tah
+			_tah = null
+			var best = _najblizsi(d["pos"])
+			if best != null:
+				sonda[d["p"]] = best
+				if LISTY.has(best):
+					sonda_h[d["p"]] = clampi(roundi((d["pos"].x - (LISTY[best][0] + 14)) / 16.0), 0, 5)
+			_zmeraj_sondy()
+			queue_redraw()
+			zmena.emit()
+	elif e is InputEventMouseMotion and _tah != null:
+		_tah["pos"] = e.position / S - Vector2(0, 26)
+		queue_redraw()
+		accept_event()
