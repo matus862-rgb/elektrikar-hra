@@ -68,6 +68,10 @@ const SUBOR_STAV := "user://rozohrana.json"
 
 
 func _ready() -> void:
+	# Okno spustené z Elektrikára niekedy ostane za ním – vytiahni ho dopredu.
+	get_tree().create_timer(0.6).timeout.connect(func():
+		DisplayServer.window_move_to_foreground()
+		get_window().grab_focus())
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		argy[p[0]] = p[1] if p.size() > 1 else "1"
@@ -117,7 +121,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -138,7 +142,12 @@ func _ready() -> void:
 		print("TEST HOST->HOSŤ inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " svieti=", svieti, " hotovo=", hotovo)
 		await _testovacie_kroky()
 	elif argy.has("kapitola"):
-		await spusti(int(argy["kapitola"]) - 1, false)
+		var st = null
+		if argy.has("stav"):
+			st = JSON.parse_string(FileAccess.get_file_as_string(argy["stav"]))
+		if argy.has("dvojklik"):
+			spusti(int(argy["kapitola"]) - 1, false, st)
+		await spusti(int(argy["kapitola"]) - 1, false, st)
 		await _testovacie_kroky()
 	else:
 		ui.ukaz_menu(kapitoly)
@@ -175,7 +184,31 @@ func G(t: String) -> String:
 
 # --- kapitola -----------------------------------------------------------------
 
+var _spustam := false
+
+
+## Krátky záznam do denníka (user://logs/godot.log) – pomáha nájsť, prečo „nejde brať veci“.
+func _diag(co: String) -> void:
+	var platne := 0
+	for c in klik:
+		if is_instance_valid(c["uzol"]) and c["uzol"].is_inside_tree():
+			platne += 1
+	print("DIAG %s v_hre=%s hud=%s menu=%s dlg=%s obr=%s aktivny=%s mys=%d ciel=%s zamok=%s klik=%d/%d spustam=%s" % [co,
+		ui.v_hre(), ui.hud.visible, ui.menu.visible, ui._dlg_bezi, ui.obr != null and ui.obr.visible,
+		hrac != null and hrac.aktivny, Input.mouse_mode, (ciel["druh"] + ":" + str(ciel.get("id", ciel.get("t", "")))) if ciel else "nic",
+		zamok, platne, klik.size(), _spustam])
+
+## Spustí kapitolu. Druhé spustenie počas načítavania (napr. dvojklik na „Pokračovať“)
+## sa ignoruje – inak by sa postavili dve miestnosti naraz a nič by sa nedalo zobrať.
 func spusti(i: int, s_dialogom := true, stav = null) -> void:
+	if _spustam:
+		return
+	_spustam = true
+	await _spusti(i, s_dialogom, stav)
+	_spustam = false
+
+
+func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if menu_kamera:
 		menu_kamera.queue_free()
 		menu_kamera = null
@@ -258,6 +291,7 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 		s_dialogom = false
 	ui.obnov()
 	zapis_postup("posledna", i)
+	_spustam = false   # miestnosť je postavená, ďalšie spustenie už nič nepokazí
 	if not argy.has("snimka") and not argy.has("kapitola") and not argy.has("mphost") and not argy.has("mpguest"):
 		await ui.titulok_kapitoly(i, kapitoly.size(), str(k.get("short", k.get("name", ""))))
 	if s_dialogom:
@@ -329,10 +363,18 @@ func _process(_dt: float) -> void:
 		var u: Node3D = c["uzol"]
 		if not is_instance_valid(u) or not u.is_visible_in_tree():
 			continue
+		# Otvorená debna/krabica sa už nedá použiť – nesmie zakrývať vec, čo leží v nej.
+		if c["druh"] == "kont" and miestnost.kontajnery[c["id"]]["otvoreny"]:
+			continue
 		var bb := obrys(u).grow(0.12 if c["druh"] in ["miesto", "predmet", "navnada", "svorka"] else 0.03)
 		var bod = bb.intersects_ray(od, smer)
-		if bod != null and od.distance_to(bod) < naj:
-			naj = od.distance_to(bod)
+		if bod == null:
+			continue
+		var d := od.distance_to(bod)
+		if c["druh"] == "predmet":
+			d -= 0.35   # veci majú prednosť pred tým, na čom/v čom ležia
+		if d < naj:
+			naj = d
 			ciel = c
 	_zvyrazni(ciel["uzol"] if ciel != null and ciel["druh"] == "predmet" else null)
 	ui.vyzva(_text_vyzvy())
@@ -374,7 +416,7 @@ func _text_vyzvy() -> String:
 			return "E – pozrieť"
 		"kont":
 			var c: Dictionary = miestnost.kontajnery[ciel["id"]]
-			return "" if c["otvoreny"] else "F – otvoriť"
+			return "" if c["otvoreny"] else "E – otvoriť"
 		"svorka":
 			var meno := nazov(ciel["id"])
 			if not je_kabel(sel):
@@ -934,15 +976,18 @@ func vyber(i: int) -> void:
 
 ## Použitie (E, F, ľavé tlačidlo) sa spracuje skôr než rozhranie, aby ho nič neprekrylo.
 func _input(e: InputEvent) -> void:
+	if (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+		_diag("E" if e is InputEventKey else "klik")
 	if not ui.v_hre() or hrac == null or not hrac.aktivny:
 		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			# klik do okna vráti ovládanie myšou (napr. po prepnutí okna)
-			if get_viewport().gui_get_hovered_control() == null:
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-				get_viewport().set_input_as_handled()
-			return
+			# Klik na skutočné tlačidlo (menu, úlohy, inventár…) nechaj tlačidlu.
+			var h := get_viewport().gui_get_hovered_control()
+			if h is BaseButton or h is Range or h is LineEdit:
+				return
+			# Inak vráť ovládanie myšou a klik hneď aj použi (predtým sa „stratil“).
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 		pouzi()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_E, KEY_F]:
@@ -1208,6 +1253,16 @@ func _testovacie_kroky() -> void:
 	if argy.has("otvor"):
 		el.kryt(argy["otvor"])["st"] = "off"
 		ui.obnov()
+	if argy.has("mier"):
+		var g: Node3D = miestnost.kontajnery[argy["mier"]]["g"]
+		var stred := obrys(g).get_center()
+		hrac.global_position = stred + Vector3(0, 0, 1.0) - Vector3(0, hrac.kamera.position.y, 0) + Vector3(0, 0.5, 0)
+		for i in 5:
+			await get_tree().process_frame
+		hrac.kamera.look_at(stred)
+		for i in 5:
+			await get_tree().process_frame
+		print("TEST mier stred=", stred, " kam=", hrac.kamera.global_position, " ciel=", ciel)
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame

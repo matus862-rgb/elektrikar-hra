@@ -7,6 +7,9 @@ const E := preload("res://skripty/elektrina.gd")
 var h       # hra
 
 var okno: PanelContainer
+var karta_dole: VBoxContainer
+var karta: PanelContainer
+var tma: ColorRect
 var obsah: VBoxContainer
 var druh := ""          # "panel" | "zapojenie" | "meranie"
 var zariadenie := ""
@@ -18,7 +21,7 @@ var posledne_v = null
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var tma := ColorRect.new()
+	tma = ColorRect.new()
 	tma.color = Color(0, 0, 0, 0.55)
 	tma.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(tma)
@@ -36,6 +39,32 @@ func _ready() -> void:
 	obsah.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	obsah.add_theme_constant_override("separation", 8)
 	sc.add_child(obsah)
+	# karta rozvádzača dole v strede – ako v pôvodnej hre
+	karta_dole = VBoxContainer.new()
+	karta_dole.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	karta_dole.alignment = BoxContainer.ALIGNMENT_END
+	karta_dole.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(karta_dole)
+	var kc := CenterContainer.new()
+	kc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	karta_dole.add_child(kc)
+	karta = PanelContainer.new()
+	var ks := StyleBoxFlat.new()
+	ks.bg_color = Color.hex(0x1b1e23ff)
+	ks.border_color = Color(1, 1, 1, 0.12)
+	ks.set_border_width_all(1)
+	ks.set_corner_radius_all(22)
+	ks.set_content_margin_all(22)
+	ks.shadow_color = Color(0, 0, 0, 0.5)
+	ks.shadow_size = 24
+	ks.shadow_offset = Vector2(0, 10)
+	karta.add_theme_stylebox_override("panel", ks)
+	karta.custom_minimum_size = Vector2(640, 0)
+	kc.add_child(karta)
+	var medzera := Control.new()
+	medzera.custom_minimum_size = Vector2(0, 14)
+	medzera.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	karta_dole.add_child(medzera)
 	visible = false
 
 
@@ -69,6 +98,8 @@ func _otvor(d: String) -> void:
 func otvor_panel() -> void:
 	if h.miestnost:
 		h.miestnost.dvierka_rozvadzaca(true)
+	panel_meranie = false
+	panel_vnutro = false
 	_otvor("panel")
 
 
@@ -82,6 +113,7 @@ func otvor_zapojenie(id: String) -> void:
 
 func otvor_meranie() -> void:
 	panel_meranie = true
+	panel_vnutro = true
 	_otvor("panel")
 
 
@@ -122,6 +154,15 @@ func prekresli() -> void:
 		h.uloz()
 	for c in obsah.get_children():
 		c.queue_free()
+	for c in karta.get_children():
+		c.queue_free()
+	var len_karta := druh == "panel" and not panel_vnutro
+	karta_dole.visible = len_karta
+	okno.get_parent().visible = not len_karta
+	tma.color = Color(0, 0, 0, 0.25 if len_karta else 0.55)
+	if len_karta:
+		_panel_karta()
+		return
 	match druh:
 		"panel":
 			_panel()
@@ -134,6 +175,183 @@ func prekresli() -> void:
 # --- rozvádzač ------------------------------------------------------------------
 
 var panel_meranie := false
+var panel_vnutro := false   # false = karta s ističmi (ako v pôvodnej hre), true = DIN lišta / meranie
+
+const KREM := Color(0.925, 0.922, 0.902)
+const MODRA := Color(0.239, 0.486, 0.941)
+const PISMO_NADPIS := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
+const PISMO_TUCNE := preload("res://pisma/Barlow-SemiBold.ttf")
+const PISMO := preload("res://pisma/Barlow-Regular.ttf")
+
+
+func _styl(farba: Color, okraj := Color(0, 0, 0, 0), r := 14) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = farba
+	sb.border_color = okraj
+	sb.set_border_width_all(1 if okraj.a > 0 else 0)
+	sb.set_corner_radius_all(r)
+	return sb
+
+
+## Tlačidlo v štýle pôvodnej hry (modré hlavné, ostatné tmavé s jemným okrajom).
+func _tl(text: String, f: Callable, hlavne := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 56)
+	b.add_theme_font_override("font", PISMO_TUCNE if hlavne else PISMO)
+	b.add_theme_font_size_override("font_size", 20)
+	var n := _styl(MODRA if hlavne else Color(0.08, 0.086, 0.1, 0.9), Color(0, 0, 0, 0) if hlavne else Color(1, 1, 1, 0.14))
+	var hv := n.duplicate()
+	hv.bg_color = n.bg_color.lightened(0.12)
+	hv.border_color = Color(0.945, 0.824, 0.125)
+	hv.set_border_width_all(2)
+	var pr := n.duplicate()
+	pr.bg_color = n.bg_color.darkened(0.1)
+	for st in [["normal", n], ["hover", hv], ["pressed", pr], ["focus", n]]:
+		b.add_theme_stylebox_override(st[0], st[1])
+	for fc in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(fc, Color.hex(0xf2efe8ff))
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(f)
+	return b
+
+
+## Kartička ističa: svetlý prístroj s páčkou hore (ZAP) alebo dole (VYP).
+func _brk(nadpis: String, popis: String, zap: bool, hlavny_vyp: bool, f: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(140, 156)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.focus_mode = Control.FOCUS_NONE
+	var n := _styl(KREM, Color(0, 0, 0, 0), 12)
+	var hv := n.duplicate()
+	hv.border_color = Color(0.945, 0.824, 0.125)
+	hv.set_border_width_all(3)
+	for st in [["normal", n], ["hover", hv], ["pressed", n], ["focus", n]]:
+		b.add_theme_stylebox_override(st[0], st[1])
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.offset_top = 12
+	vb.offset_bottom = -8
+	vb.offset_left = 6
+	vb.offset_right = -6
+	vb.alignment = BoxContainer.ALIGNMENT_BEGIN
+	vb.add_theme_constant_override("separation", 6)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(vb)
+	# páčka
+	var pc := CenterContainer.new()
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(pc)
+	var telo := Panel.new()
+	telo.custom_minimum_size = Vector2(30, 58)
+	telo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	telo.add_theme_stylebox_override("panel", _styl(Color.hex(0x2b2d31ff), Color(0, 0, 0, 0), 6))
+	pc.add_child(telo)
+	var packa := Panel.new()
+	packa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ps: StyleBoxFlat
+	if hlavny_vyp:
+		ps = _styl(Color.hex(0xc8372dff), Color(0, 0, 0, 0), 4)
+	else:
+		ps = _styl(Color.hex(0x1d1f22ff), Color(0.53, 0.53, 0.53), 4)
+		ps.set_border_width_all(2)
+	packa.add_theme_stylebox_override("panel", ps)
+	packa.position = Vector2(4, 4 if zap else 58 - 4 - 23)
+	packa.size = Vector2(22, 23)
+	telo.add_child(packa)
+	var l1 := Label.new()
+	l1.text = nadpis
+	l1.add_theme_font_override("font", PISMO_TUCNE)
+	l1.add_theme_font_size_override("font_size", 17)
+	l1.add_theme_color_override("font_color", Color.hex(0x15171aff))
+	l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(l1)
+	var l2 := Label.new()
+	l2.text = popis
+	l2.add_theme_font_override("font", PISMO)
+	l2.add_theme_font_size_override("font_size", 15)
+	l2.add_theme_color_override("font_color", Color.hex(0x555555ff))
+	l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(l2)
+	b.pressed.connect(func():
+		f.call()
+		prekresli())
+	return b
+
+
+## Rozvádzač po otvorení – rovnaká karta ako v pôvodnej hre.
+func _panel_karta() -> void:
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	karta.add_child(vb)
+	# hlavička: názov + stav
+	var hl := HBoxContainer.new()
+	var nad := Label.new()
+	nad.text = "Rozvádzač"
+	nad.add_theme_font_override("font", PISMO_NADPIS)
+	nad.add_theme_font_size_override("font_size", 30)
+	nad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hl.add_child(nad)
+	var pod_napatim: bool = h.hlavny
+	var stav := Label.new()
+	stav.text = "Pod napätím" if pod_napatim else "Hlavný vypínač VYP"
+	stav.add_theme_font_override("font", PISMO_TUCNE)
+	stav.add_theme_font_size_override("font_size", 17)
+	stav.add_theme_color_override("font_color", Color.hex(0xff8a80ff) if pod_napatim else Color.hex(0x7fe39aff))
+	var ss := _styl(Color(0.898, 0.282, 0.231, 0.18) if pod_napatim else Color(0.184, 0.659, 0.29, 0.18), Color(0, 0, 0, 0), 99)
+	ss.content_margin_left = 14
+	ss.content_margin_right = 14
+	ss.content_margin_top = 4
+	ss.content_margin_bottom = 4
+	stav.add_theme_stylebox_override("normal", ss)
+	stav.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hl.add_child(stav)
+	vb.add_child(hl)
+	# ističe
+	var mriezka := GridContainer.new()
+	mriezka.columns = 4
+	mriezka.add_theme_constant_override("h_separation", 10)
+	mriezka.add_theme_constant_override("v_separation", 10)
+	vb.add_child(mriezka)
+	var hm := "ZAP" if h.hlavny else "VYP" + (" · 0 V ✓" if h.okP else "")
+	mriezka.add_child(_brk("Hlavný vypínač", hm, h.hlavny, true, func(): h.prepni_istic("main")))
+	var zoznam: Array = h.mods.filter(func(m): return m["t"] != "main")
+	zoznam.sort_custom(func(a, b): return int(a["slot"]) < int(b["slot"]))
+	for m in zoznam:
+		var mena: Array = []
+		for c in h.el.obvody():
+			if h.el.modul_obvodu(c) == m:
+				mena.append(c["n"])
+		var popis: String = ", ".join(mena) if mena.size() else str(m.get("lbl", "nič nenapája"))
+		if popis == "":
+			popis = "nič nenapája"
+		var mid: String = m["id"]
+		mriezka.add_child(_brk("%s · poz. %d" % [E.MT[m["t"]]["lab"], int(m["slot"]) + 1], popis, bool(m["on"]), false, func(): h.prepni_istic(mid)))
+	# tlačidlá
+	if h.inv.has("tester"):
+		vb.add_child(_tl("Merať skúšačkou", func():
+			panel_meranie = true
+			panel_vnutro = true
+			prekresli(), true))
+	else:
+		var bez := _l("Na meranie potrebuješ skúšačku. Nájdi ju.", 16, Color.hex(0xa7abb1ff))
+		vb.add_child(bez)
+	var hotovo: bool = h.el.hotove("panel") and h.el.osadene() >= h.el.treba_osadit()
+	vb.add_child(_tl("Otvoriť rozvádzač: DIN lišta a svorky" + (" ✓" if hotovo else ""), func():
+		panel_meranie = false
+		panel_vnutro = true
+		prekresli()))
+	var nove := false
+	for t in h.inv:
+		if E.I2M.has(t) and int(h.inv[t]) > 0:
+			nove = true
+	if nove and h.el.osadene() < h.el.treba_osadit():
+		vb.add_child(_l("Nové ističe osadíš vo vnútri rozvádzača na DIN lištu.", 16, Color.hex(0xa7abb1ff)))
+	vb.add_child(_tl("Zavrieť", zavri))
 
 
 func _panel() -> void:
@@ -170,7 +388,11 @@ func _panel() -> void:
 				h.ui.oznam("Do rozvádzača zatiaľ nevedie žiadny kábel.")
 			else:
 				otvor_zapojenie("panel"), false, 320))
-	rad.add_child(_b("Zavrieť", zavri, false, 160))
+	rad.add_child(_b("Späť", func():
+		panel_meranie = false
+		panel_vnutro = false
+		prekresli(), false, 140))
+	rad.add_child(_b("Zavrieť", zavri, false, 140))
 	obsah.add_child(rad)
 
 
