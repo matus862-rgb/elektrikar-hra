@@ -35,6 +35,9 @@ var mdrag = null       # rozvádzač: prístroj z tácky / posun {m?, item?, t, 
 var _pk
 var _texty: Array = []
 var _tex: Texture2D
+var zk := 1.0            # priblíženie (koliesko myši), 1–3
+var zo := Vector2.ZERO    # posun priblíženého výrezu (pôvodné súradnice)
+var _pan = null
 var _kryt_dy := 0.0       # posun krytu pri jeho snímaní (texty na kryte idú s ním)
 var _kryt_a := 1.0
 var _v_kryte := false
@@ -51,6 +54,7 @@ func nastav(hra, zariadenie: String) -> void:
 	S = 1.05 if id == "panel" else 1.35
 	custom_minimum_size = _vb() * S
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = true
 
 
 func _exit_tree() -> void:
@@ -417,7 +421,7 @@ func _slot_pt(lay: Dictionary, tid: String, k: String, cs: Array) -> Vector2:
 func _svg() -> String:
 	_texty = []
 	var vb := _vb()
-	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">' % [_f(vb.x), _f(vb.y), _f(vb.x), _f(vb.y)]
+	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s">' % [_f(vb.x), _f(vb.y), _f(zo.x), _f(zo.y), _f(vb.x / zk), _f(vb.y / zk)]
 	if id == "panel":
 		o += _svg_panel()
 	elif a == "box":
@@ -794,9 +798,9 @@ func _draw() -> void:
 		if not t[6] and kryt_spodok > 0 and t[0].y < kryt_spodok:
 			continue   # text vnútri je zakrytý krytom
 		var f: Font = t[4]
-		var vel := int(round(t[2] * S))
+		var vel := int(round(t[2] * S * zk))
 		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
-		var pp: Vector2 = t[0] * S
+		var pp: Vector2 = (t[0] - zo) * S * zk
 		if t[5] == "middle":
 			pp.x -= w / 2
 		draw_string(f, pp, t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel, t[3])
@@ -983,9 +987,47 @@ func _pusti_zilu(k: String, q: Vector2) -> void:
 	_prirad(k, best3)
 
 
+func _q(pos: Vector2) -> Vector2:
+	return pos / (S * zk) + zo
+
+
+func _obmedz() -> void:
+	var vb := _vb()
+	zo.x = clamp(zo.x, 0.0, vb.x - vb.x / zk)
+	zo.y = clamp(zo.y, 0.0, vb.y - vb.y / zk)
+
+
 func _gui_input(e: InputEvent) -> void:
+	# priblíženie a posun ako v pôvodnej hre
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var q1 := _q(e.position)
+		var k0 := zk
+		zk = clamp(zk * (1.15 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.15), 1.0, 3.0)
+		zo = q1 - (q1 - zo) * k0 / zk
+		_obmedz()
+		accept_event()
+		queue_redraw()
+		return
+	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+		accept_event()
+		if e.pressed and e.double_click and e.button_index == MOUSE_BUTTON_RIGHT:
+			zk = 1.0
+			zo = Vector2.ZERO
+			_pan = null
+			queue_redraw()
+		elif e.pressed:
+			_pan = e.position
+		else:
+			_pan = null
+		return
+	if e is InputEventMouseMotion and _pan != null:
+		zo -= e.relative / (S * zk)
+		_obmedz()
+		accept_event()
+		queue_redraw()
+		return
 	if e is InputEventMouseMotion:
-		var q0: Vector2 = e.position / S
+		var q0: Vector2 = _q(e.position)
 		if tah != null:
 			tah["pos"] = q0 - Vector2(0, 4)
 			queue_redraw()
@@ -1003,7 +1045,7 @@ func _gui_input(e: InputEvent) -> void:
 		return
 	if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT):
 		return
-	var q: Vector2 = e.position / S
+	var q: Vector2 = _q(e.position)
 	accept_event()
 	if e.pressed:
 		_stlac(q)

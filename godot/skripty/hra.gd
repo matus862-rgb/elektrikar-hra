@@ -128,7 +128,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1256,6 +1256,8 @@ func _testovacie_kroky() -> void:
 				ui.obr.prekresli()
 		else:
 			ui.obr.otvor_zapojenie(d)
+	if argy.has("schema"):
+		ui.obr._ukaz_schemu(argy["obrazovka"])
 	if argy.has("koniec"):
 		ui.ukaz_koniec_kapitoly()
 	if argy.has("pauza"):
@@ -1276,6 +1278,43 @@ func _testovacie_kroky() -> void:
 	if argy.has("otvor"):
 		el.kryt(argy["otvor"])["st"] = "off"
 		ui.obnov()
+	if argy.has("prekryv"):
+		# hľadá veci, ktoré do seba zasahujú (nábytok, debny, predmety)
+		var uzly: Array = []
+		for ch in miestnost.get_children():
+			if ch is Node3D and not ch is Camera3D and not ch is Light3D:
+				uzly.append(ch)
+		for c in klik:
+			if c["druh"] in ["predmet", "kont"] and is_instance_valid(c["uzol"]) and not c["uzol"] in uzly:
+				uzly.append(c["uzol"])
+		var boxy: Array = []
+		for u in uzly:
+			var bb := obrys(u)
+			if bb.size == Vector3.ZERO:
+				continue
+			# steny, podlaha, strop a veľké celky vynechaj
+			if bb.size.x > 3.0 or bb.size.z > 3.0 or bb.size.y > 2.6:
+				continue
+			boxy.append([u, bb])
+		var n := 0
+		for i in boxy.size():
+			for j in range(i + 1, boxy.size()):
+				var a: AABB = boxy[i][1]
+				var b: AABB = boxy[j][1]
+				if a.intersects(b):
+					var x := a.intersection(b)
+					var obj: float = x.size.x * x.size.y * x.size.z
+					var mensi: float = min(a.get_volume(), b.get_volume())
+					if mensi > 0 and obj / mensi > 0.15:
+						n += 1
+						var popis := func(u: Node) -> String:
+							var o := []
+							for mm in u.find_children("*", "MeshInstance3D", true, false).slice(0, 3):
+								o.append(str(mm.mesh.get_class()) + ":" + str(mm.mesh.get_aabb().size.snapped(Vector3.ONE * 0.01)))
+							return str(u.get_meta("typ", "")) + " " + ",".join(o)
+						print("   ", popis.call(boxy[i][0]), "  |  ", popis.call(boxy[j][0]))
+						print("TEST PREKRYV ", boxy[i][0].name, " ", a.get_center().snapped(Vector3.ONE * 0.01), " x ", boxy[j][0].name, " ", b.get_center().snapped(Vector3.ONE * 0.01), " ", snappedf(obj / mensi, 0.01))
+		print("TEST prekryvov=", n)
 	if argy.has("tz"):
 		# skúška zapojenia: každé zariadenie vykresliť, odskrutkovať kryt, odizolovať, ťahať žilu
 		var ZK = load("res://skripty/zapojenie_kresba.gd")
@@ -1309,6 +1348,11 @@ func _testovacie_kroky() -> void:
 					ciel = Vector2(106, 292)
 				kr.tah["pos"] = ciel
 				kr._pusti(ciel)
+			var sk = load("res://skripty/schema_kresba.gd").new()
+			sk.nastav(self, d, 860)
+			var bb: String = sk.text_bb()
+			print("TEST schema ", d, " ok=", sk._tex != null, " text=", bb.length(), " vyska=", sk._vyska)
+			sk.free()
 			print("TEST tz ", d, " svg=", svg.length(), " ok=", ok == OK, " krok=", kr.krok_text(), " tp=", el.tp(d))
 			kr.queue_free()
 	if argy.has("mier"):

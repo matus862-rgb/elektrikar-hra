@@ -97,9 +97,19 @@ static func zariadenie(t: String) -> Node3D:
 			TV.cy(g, 0.0028, 0.0028, 0.012, TV.kov(0xd8dde2, 0.22), Vector3(0, 0.017, 0.022), Vector3(PI / 2, 0, 0), 10)
 		"box":
 			TV.lathe(g, [[0, 0.016], [0.048, 0.016], [0.052, 0.012], [0.052, 0.004], [0.05, 0], [0, 0]], TV.plast(0xc9ccd0, 0.55, 0.1), Vector3.ZERO, Vector3(PI / 2, 0, 0), 32)
-			for kk in 12:
-				var a := kk / 12.0 * TAU
-				TV.bx(g, Vector3(0.002, 0.012, 0.002), TV.mat(0xa9adb2), Vector3(cos(a) * 0.044, sin(a) * 0.044, 0.0165)).rotation.z = a
+			# vyvýšený lem veka namiesto tenkých rebier (tie z diaľky trblietali)
+			var lem := MeshInstance3D.new()
+			var tor := TorusMesh.new()
+			tor.inner_radius = 0.038
+			tor.outer_radius = 0.046
+			tor.rings = 40
+			tor.ring_segments = 8
+			lem.mesh = tor
+			lem.material_override = TV.mat(0xb4b8bd, 0.6)
+			lem.rotation.x = PI / 2
+			lem.position = Vector3(0, 0, 0.0158)
+			lem.scale = Vector3(1, 0.25, 1)
+			g.add_child(lem)
 			TV.skrutka(g, Vector3(0, 0, 0.017), 0.006)
 			TV.napis(g, "KU 68", 0.04, 0.01, Z.farba(0xc9ccd0), Z.farba(0x5f646a), Vector3(0, -0.022, 0.0172))
 		"lamp":

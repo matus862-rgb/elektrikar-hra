@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "c35a80649dcc88564eb5031390c930bcd99cdb7da21ccdfa4121e254fb7f4a85",
-   "size": 42603434
+   "sha": "6aa482c5620e82746b17a4892146b89000918c96a89bfe8105a8105e398d86cf",
+   "size": 42625083
   }
  ],
  "godot": true,
- "gnotes": "Opravené: zásuvky v kuchyni (kapitola 2) už nie sú za závesmi, textúry kompresora, návod a rady v hre. Zapájanie a meranie ako v pôvodnej hre."
+ "gnotes": "Schéma zapojenia ako v pôvodnej hre (tlačidlo 📘 v zapájaní), legenda Farby žíl, priblíženie kolieskom myši a posun pravým tlačidlom. Opravená lampa v kufri s náradím, krabica na stene a obraz pri rozvádzači."
 }
