@@ -4,25 +4,25 @@
  "sha256": "8546679a449519dbdb805764946ddeafcab6229bc733b9834f421f0e7d12c604",
  "size": 1413230,
  "version": 1130,
- "lver": 7,
+ "lver": 8,
  "launchers": {
   "windows/amd64": {
    "file": "Elektrikar.exe",
-   "sha": "59c9b0df08fce1e39d59c05c59230de79d1fdc218a786c58cf9c6dac2ef4d744",
-   "size": 7096832,
-   "sig": "CJo/PQ9uDgndoX3iPX0siJUKMPzs0QuM6w+5tq/N5wypK+Jvkyu9AC3QOzvuIS2H4KMR1CUUv2TmvPG7otxuDw=="
+   "sha": "8d8016cc932170ebd0e1991c829c342ecf49417eb943c7d5a93b181d75f9a5d3",
+   "size": 7218176,
+   "sig": "F9AM6nRrxezsgemojq9zmu28/4HZjF5ZGIScoZLSBwHLVxjmIKrpOtmXkKW/Dbf265qPRl8I6nrYmiqvWgfPDg=="
   },
   "darwin/arm64": {
    "file": "elektrikar-arm64",
-   "sha": "e015630296debc43335a0e03e3ef9e2878b75c8d9e590f4465e3cd2dd3c7f9df",
-   "size": 6607682,
-   "sig": "s9EBF6ddkamZeQmc+xavSCaU3tY7Ao68XQ9ZGi87DadBstwENrcB7JpjWKrGjUO8fQA1KAmyQSdekOKWt2k0Cg=="
+   "sha": "6fb4e7d106e4f96fc407bdf2e79f7f3023a4e11a1b2dc42e6d59e6e36f0336b2",
+   "size": 6726402,
+   "sig": "7lAt5cmOgBt/sSgncCB81s2OBiB8JFY9IqY+uJWPrUhlMlEcItfBvAET/03wlVRwtOa9i9OUIj1vfTYpnTeBDA=="
   },
   "darwin/amd64": {
    "file": "elektrikar-amd64",
-   "sha": "e0548b8cb9dadcd6838632b7dc1ac3d39d776e646c2d1729f2391997e465fdbc",
-   "size": 7015360,
-   "sig": "H4Yz8lKUSxRw3BL+Ug2/U6S3BpG0QyEG/IzWyt7sRc1pPp9NaW0pZAFzCfygIU2VE331XOFag2ff3NmPzaVDAw=="
+   "sha": "fbea9871a4c3c4389e5a4bdabaa7788a1ff894c8fd300786120bac3ad7017fe8",
+   "size": 7129040,
+   "sig": "cz2QYwddPMPswihOFS4pB18oozBd7s8UlJoYaDjrMMNqQ/yM6P719/4s21r++yhOqM9pEwZHZkayS1N/oZCfDg=="
   }
  },
  "packs": [
@@ -595,6 +595,12 @@
    "f": "balik/modely/stolova_lampa.glb",
    "sha": "5e8baeb9545107641639ed85eacbdab50186fd31f13cd0cf7718329bc38538ca",
    "size": 414240
+  },
+  {
+   "f": "godot/hra.zip",
+   "sha": "84fccd5a1c0abb629454478bfcb99a6c8a47361d7d5af7aef3133fdcf3981b1a",
+   "size": 39506609
   }
- ]
+ ],
+ "godot": true
 }
