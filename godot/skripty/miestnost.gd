@@ -272,7 +272,7 @@ func _povrchy() -> void:
 		var gs := skupina(Vector3(-2.55, 0, 2.66), PI)
 		if model_do("satnik", gs, Vector3(1.22, 2.0, 0.62)):
 			pevny(gs)
-		var gl := skupina(Vector3(2.3, 0.9, -2.72), 0.3)
+		var gl := skupina(Vector3(1.68, 0.9, -2.74), 0.3)
 		model_do("stolova_lampa", gl, Vector3(0.22, 0.43, 0.22))
 		_koberec(Vector3(0.3, 0, 0.2), Vector2(2.2, 1.5), Color(0.45, 0.09, 0.08), Color(0.12, 0.14, 0.26), Color(0.82, 0.68, 0.42))
 	if kap.get("short", "") == "Zbrojnica pred polnocou":
@@ -362,7 +362,7 @@ func _skolka_steny(ns: Dictionary) -> void:
 	pm.roughness = 0.6
 	_steny(pm, vn - 0.03, vn + 0.03, 0.004)
 	# detské kresby prilepené páskou
-	var miesta := [["back", -3.1, 1.45], ["back", -2.3, 1.55], ["left", 1.6, 1.5]]
+	var miesta := [["back", -3.1, 1.45], ["back", -2.3, 1.55], ["left", 1.18, 1.5]]
 	var pasky := StandardMaterial3D.new()
 	pasky.albedo_color = Color(1, 1, 0.92, 0.55)
 	pasky.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

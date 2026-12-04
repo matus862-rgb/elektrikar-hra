@@ -447,6 +447,61 @@ func _meranie_obr() -> void:
 		prekresli(), true))
 
 
+## Okno „📘 Schéma zapojenia“ – obrázok a vysvetlenie ako v pôvodnej hre.
+func _ukaz_schemu(id: String) -> void:
+	if h.el.zily(id).is_empty():
+		h.ui.oznam("Najprv sem priveď kábel – potom ti ukážem, ako ho zapojiť.")
+		return
+	var vrstva := ColorRect.new()
+	vrstva.color = Color(0.03, 0.04, 0.055, 0.78)
+	vrstva.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vrstva.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(vrstva)
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vrstva.add_child(cc)
+	var karta2 := PanelContainer.new()
+	var ks := _styl(Color.hex(0xf6f3ecff), Color(0, 0, 0, 0), 18)
+	ks.set_content_margin_all(18)
+	karta2.add_theme_stylebox_override("panel", ks)
+	cc.add_child(karta2)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(900, 820)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	karta2.add_child(sc)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 10)
+	sc.add_child(v)
+	var sk := preload("res://skripty/schema_kresba.gd").new()
+	sk.nastav(h, id, 860)
+	var nm: String = "Krabica" if h.el.pristroj(id) == "box" else ("Rozvádzač" if id == "panel" else h.nazov(id))
+	var nad := _l("📘 Schéma zapojenia – " + nm, 22, Color.hex(0x15171aff))
+	nad.add_theme_font_override("font", PISMO_TUCNE)
+	v.add_child(nad)
+	v.add_child(_l("Káble: " + sk.kable_text(), 15, Color.hex(0x5a5f66ff)))
+	v.add_child(sk)
+	var rt := RichTextLabel.new()
+	rt.bbcode_enabled = true
+	rt.fit_content = true
+	rt.scroll_active = false
+	rt.custom_minimum_size = Vector2(860, 0)
+	rt.add_theme_color_override("default_color", Color.hex(0x15171aff))
+	rt.add_theme_font_size_override("normal_font_size", 15)
+	rt.add_theme_font_size_override("bold_font_size", 15)
+	rt.add_theme_font_override("normal_font", PISMO)
+	rt.add_theme_font_override("bold_font", PISMO_TUCNE)
+	rt.text = sk.text_bb()
+	v.add_child(rt)
+	var cl := _tl("Rozumiem, idem zapájať", func(): vrstva.queue_free(), true)
+	cl.custom_minimum_size = Vector2(320, 52)
+	cl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(cl)
+	vrstva.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.pressed and not karta2.get_global_rect().has_point(ev.global_position):
+			vrstva.queue_free())
+
+
 func _istic(nadpis: String, popis: String, zap: bool, f: Callable) -> Button:
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(220, 110)
@@ -487,8 +542,50 @@ func _zapojenie() -> void:
 	var krok := _l("", 20, UI.ZLTA)
 	krok.custom_minimum_size = Vector2(380, 0)
 	prava.add_child(krok)
-	var b_odiz := _tl("Odizolovať káble", kr.odizoluj, true)
-	var b_kryt := _tl("Nasadiť veko" if h.el.pristroj(id) == "box" else "Nasadiť kryt", kr.nasad_kryt)
+	# legenda „Farby žíl“ (ako v pôvodnej hre, skrytá, kým ju nezapneš)
+	var leg := PanelContainer.new()
+	var ls := _styl(Color.hex(0xf2efe8ff), Color(0, 0, 0, 0), 14)
+	ls.set_content_margin_all(14)
+	leg.add_theme_stylebox_override("panel", ls)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 6)
+	leg.add_child(lv)
+	var lt := _l("Farby žíl", 17, Color.hex(0x15171aff))
+	lt.add_theme_font_override("font", PISMO_TUCNE)
+	lv.add_child(lt)
+	for f in [["hnedá", "hnedá – fáza L (pri 5 žilách L1)"], ["čierna", "čierna – L2, pri vypínači vývod k svetlu"], ["sivá", "sivá – L3, v kábli CYKY-O rezerva"], ["modrá", "modrá – nulový vodič N"], ["zelenožltá", "zelenožltá – ochranný vodič PE"]]:
+		var rr := HBoxContainer.new()
+		var r := ColorRect.new()
+		r.color = _farba(f[0]) if f[0] != "zelenožltá" else Color(0.55, 0.75, 0.2)
+		r.custom_minimum_size = Vector2(28, 8)
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rr.add_child(r)
+		var ll := _l("  " + f[1], 14, Color.hex(0x15171aff))
+		ll.autowrap_mode = TextServer.AUTOWRAP_OFF
+		rr.add_child(ll)
+		lv.add_child(rr)
+	for t in ["Pri prístroji najprv odskrutkuj kryt. V rozvádzači žily ukladaj do lišty po krajoch, aby nezakrývali svorky ani popisy. Na konci kryt nasaď a skrutky dotiahni.", "Vypínač prerušuje fázu: prívod L, vývod ↑ ide na svetlo. Vo WAGO krabici spoj do jednej svorky vždy rovnaké vodiče. Nevyužitú žilu zaizoluj."]:
+		var lp := _l(t, 14, Color.hex(0x15171aff))
+		lp.custom_minimum_size = Vector2(350, 0)
+		lv.add_child(lp)
+	leg.visible = false
+	prava.add_child(leg)
+	var hint := _l("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť", 13, Color.hex(0xa7abb1ff))
+	hint.custom_minimum_size = Vector2(380, 0)
+	prava.add_child(hint)
+	var b_sch := _tl("📘 Schéma zapojenia", func(): _ukaz_schemu(id))
+	var sch_st := _styl(Color.hex(0xe0a83aff), Color(0, 0, 0, 0), 14)
+	b_sch.add_theme_stylebox_override("normal", sch_st)
+	var sch_h := sch_st.duplicate()
+	sch_h.bg_color = sch_st.bg_color.lightened(0.1)
+	b_sch.add_theme_stylebox_override("hover", sch_h)
+	for fc in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b_sch.add_theme_color_override(fc, Color.hex(0x1a1300ff))
+	b_sch.add_theme_font_override("font", PISMO_TUCNE)
+	prava.add_child(b_sch)
+	prava.add_child(_tl("Farby žíl", func(): leg.visible = not leg.visible))
+	var b_odiz := _tl("Odizolovať", kr.odizoluj, true)
+	var b_kryt := _tl("Nasadiť veko" if h.el.pristroj(id) == "box" else "Nasadiť kryt", kr.nasad_kryt, true)
 	prava.add_child(b_odiz)
 	prava.add_child(b_kryt)
 	prava.add_child(_tl("Hotovo", func():
@@ -499,21 +596,7 @@ func _zapojenie() -> void:
 		if id == "panel":
 			otvor_panel()
 		else:
-			zavri()))
-	var leg := VBoxContainer.new()
-	leg.add_theme_constant_override("separation", 4)
-	for f in [["hnedá", "fáza L"], ["čierna", "L2 / vývod k svetlu"], ["sivá", "L3 / rezerva"], ["modrá", "nulák N"], ["zelenožltá", "ochranný PE"]]:
-		var rr := HBoxContainer.new()
-		var r := ColorRect.new()
-		r.color = _farba(f[0]) if f[0] != "zelenožltá" else Color(0.55, 0.75, 0.2)
-		r.custom_minimum_size = Vector2(22, 12)
-		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		rr.add_child(r)
-		var ll := _l(" %s – %s" % [f[0], f[1]], 14, Color(1, 1, 1, 0.7))
-		ll.autowrap_mode = TextServer.AUTOWRAP_OFF
-		rr.add_child(ll)
-		leg.add_child(rr)
-	prava.add_child(leg)
+			zavri(), true))
 	var obnov := func():
 		var st: String = kr.kryt_stav()
 		krok.text = kr.krok_text()
