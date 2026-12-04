@@ -1020,9 +1020,6 @@ func panel_stav(zap: bool) -> void:
 			bz.name = "Bzucanie"
 			var s: AudioStreamWAV = load("res://zvuky/bzucanie.wav")
 			if s:
-				s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-				s.loop_begin = 0
-				s.loop_end = s.data.size() / 2
 				bz.stream = s
 			bz.unit_size = 0.6
 			bz.max_distance = 4.5

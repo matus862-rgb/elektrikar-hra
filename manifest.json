@@ -4,25 +4,25 @@
  "sha256": "8546679a449519dbdb805764946ddeafcab6229bc733b9834f421f0e7d12c604",
  "size": 1413230,
  "version": 1130,
- "lver": 8,
+ "lver": 9,
  "launchers": {
   "windows/amd64": {
    "file": "Elektrikar.exe",
-   "sha": "8d8016cc932170ebd0e1991c829c342ecf49417eb943c7d5a93b181d75f9a5d3",
-   "size": 7218176,
-   "sig": "F9AM6nRrxezsgemojq9zmu28/4HZjF5ZGIScoZLSBwHLVxjmIKrpOtmXkKW/Dbf265qPRl8I6nrYmiqvWgfPDg=="
+   "sha": "114b1e56609d3874c31b1babbb8f2d2a30ee7e6ff1bd0bd6a2f8d51cdca966e6",
+   "size": 7290880,
+   "sig": "9KuwwaY9fT/TndOSkmWgKf1Yf+/lffwypBFBm2vog5uDY5R0272ftkrDG0a8qrFlNlPKyEvxNjIQEfwXO9bhDA=="
   },
   "darwin/arm64": {
    "file": "elektrikar-arm64",
-   "sha": "6fb4e7d106e4f96fc407bdf2e79f7f3023a4e11a1b2dc42e6d59e6e36f0336b2",
-   "size": 6726402,
-   "sig": "7lAt5cmOgBt/sSgncCB81s2OBiB8JFY9IqY+uJWPrUhlMlEcItfBvAET/03wlVRwtOa9i9OUIj1vfTYpnTeBDA=="
+   "sha": "865a821c78921318cbea7e8f5ebcf75c1aaac1a21a913a975bf9d0000fbc879b",
+   "size": 6759426,
+   "sig": "W/qy/sBbyRDkW8Kq1U/gZ9nxuj2mk0LiHBLoIkL+S15tjQ2wKWV6jJVCAmP7g+Ci338DYAOzH1atQhmoTAYTBQ=="
   },
   "darwin/amd64": {
    "file": "elektrikar-amd64",
-   "sha": "fbea9871a4c3c4389e5a4bdabaa7788a1ff894c8fd300786120bac3ad7017fe8",
-   "size": 7129040,
-   "sig": "cz2QYwddPMPswihOFS4pB18oozBd7s8UlJoYaDjrMMNqQ/yM6P719/4s21r++yhOqM9pEwZHZkayS1N/oZCfDg=="
+   "sha": "e9ca52e2977a86a42ab0e8edaf632d98fec8ed9b230c2dc32f3ae5794f9fcfce",
+   "size": 7165904,
+   "sig": "Sa64qxcmYGZloHKpaUfnVNjMJhFLuEGzoum18uZgTMzfJxSRGNiqJNnFNi3W32RBjkbkoEEhovMutTjPrRvICw=="
   }
  },
  "packs": [
@@ -598,8 +598,8 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "84fccd5a1c0abb629454478bfcb99a6c8a47361d7d5af7aef3133fdcf3981b1a",
-   "size": 39506609
+   "sha": "54a980ccf4c0d6254c961e4dad2332cdec9863364d3c4c01af336af56acc88de",
+   "size": 41648586
   }
  ],
  "godot": true
