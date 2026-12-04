@@ -400,14 +400,14 @@ func ukaz_pomoc(spat: Callable) -> void:
 		["Chôdza:", "klávesy W A S D alebo šípky, so Shiftom bežíš. Rozhliadaš sa myšou."],
 		["Práca:", "zameraj krížik na vec a stlač E. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke."],
 		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších máš veci. Vyberáš ich klávesmi 1 až 9 alebo kolieskom myši."],
-		["Klávesy:", "E Použiť, F Otvoriť, L čelovka, U úlohy, H rada, Esc pauza."],
+		["Klávesy:", "E alebo ľavé tlačidlo myši Použiť, L čelovka, U úlohy, H rada, Esc pauza."],
 		["Kým obvod nie je pripojený v rozvádzači,", "nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie."],
 		["Bezpečnosť:", "v rozvádzači vypni istič obvodu, na ktorom robíš (do rozvádzača samotného siahaj len pri vypnutom hlavnom vypínači). V meraní najprv over skúšačku na prívode (L prívod – N), potom na vypnutom obvode zmeraj L–N aj L–PE. Inak ťa kopne prúd."],
 		["Káble:", "s káblom v ruke použi prvý bod, prejdi k druhému a použi ho. Pozor na správny prierez."],
-		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: klikni na žilu – vľavo ide do ľavého, vpravo do pravého."],
+		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: ťukni na oranžovú žilu a potom na ľavý alebo pravý žľab."],
 		["Otvoriť:", "keď zameriaš debnu, krabicu alebo skrinku, stlač E (alebo F)."],
 		["Schodiskový vypínač:", "má spoločnú svorku L a prepínacie svorky 1 a 2. Prepínacie vodiče oboch vypínačov spoj v krabici: jednotku s jednotkou, dvojku s dvojkou."],
-		["Svorky:", "otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne."],
+		["Svorky:", "otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne."],
 		["Rada", "v hornej lište ukáže, čo robiť ďalej. Čelovku zapneš klávesom L."],
 	]
 	for o in odseky:

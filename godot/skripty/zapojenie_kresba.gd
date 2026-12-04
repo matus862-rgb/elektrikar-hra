@@ -1119,7 +1119,7 @@ func _stlac_box(q: Vector2) -> bool:
 		if Rect2(x - 2, 44, 60, 34).has_point(q):
 			var n: int = E.WG[i]
 			h.wgid += 1
-			var w := {"id": "g%d" % h.wgid, "n": n}
+			var w := {"id": "g%d%s" % [h.wgid, char(97 + randi() % 26) + char(97 + randi() % 26)], "n": n}
 			var zoz: Array = h.el.box_wago(id)
 			zoz.append(w)
 			var lay: Array = h.el.box_layout(id)
