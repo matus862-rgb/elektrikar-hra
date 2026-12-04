@@ -5,6 +5,10 @@ var _hraci: Array[AudioStreamPlayer] = []
 var _cache := {}
 var dazd: AudioStreamPlayer
 var vietor: AudioStreamPlayer
+var hudba: AudioStreamPlayer
+var _prostredie := 0.6   # 0..1 – hlasitosť dažďa a vetra z nastavení
+var _dazd_db := -15.0
+var _vietor_db := -22.0
 
 
 func _ready() -> void:
@@ -16,6 +20,28 @@ func _ready() -> void:
 	add_child(dazd)
 	vietor = AudioStreamPlayer.new()
 	add_child(vietor)
+	# hudba v pozadí (prevzatá z pôvodnej hry), hrá stále – v menu aj v hre
+	hudba = AudioStreamPlayer.new()
+	add_child(hudba)
+	var h = load("res://zvuky/hudba.ogg")
+	if h:
+		h.loop = true
+		hudba.stream = h
+		hudba.volume_db = linear_to_db(0.45 * 0.6)
+		hudba.play()
+
+
+func nastav_hudbu(v: float) -> void:
+	if hudba == null:
+		return
+	hudba.volume_db = linear_to_db(max(v / 100.0 * 0.6, 0.0001))
+	hudba.stream_paused = v <= 0.5
+
+
+func nastav_prostredie(v: float) -> void:
+	_prostredie = clamp(v / 100.0, 0.0, 1.0)
+	dazd.volume_db = _dazd_db + linear_to_db(max(_prostredie, 0.0001))
+	vietor.volume_db = _vietor_db + linear_to_db(max(_prostredie, 0.0001))
 
 
 func _stream(meno: String) -> AudioStream:
@@ -41,11 +67,9 @@ func dazd_zapni(vonku: bool) -> void:
 	var s: AudioStreamWAV = _stream("dazd")
 	if s == null:
 		return
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	s.loop_end = s.data.size() / 4
 	dazd.stream = s
-	dazd.volume_db = -6.0 if vonku else -15.0
+	_dazd_db = -10.0 if vonku else -20.0
+	dazd.volume_db = _dazd_db + linear_to_db(max(_prostredie, 0.0001))
 	if not dazd.playing:
 		dazd.play()
 
@@ -59,11 +83,9 @@ func vietor_zapni(db: float) -> void:
 	var s: AudioStreamWAV = _stream("vietor")
 	if s == null:
 		return
-	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	s.loop_begin = 0
-	s.loop_end = s.data.size() / 2
 	vietor.stream = s
-	vietor.volume_db = db
+	_vietor_db = db - 6.0
+	vietor.volume_db = _vietor_db + linear_to_db(max(_prostredie, 0.0001))
 	if not vietor.playing:
 		vietor.play()
 

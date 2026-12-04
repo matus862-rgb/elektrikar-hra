@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 60.0}
 
 var miestnost
 var zv  # zvuky
@@ -115,6 +115,10 @@ func _ready() -> void:
 		siet.SERVER = argy["mpserver"]
 		siet.WS = "ws"
 		siet.HTTP = "http"
+	if not OS.has_feature("editor"):
+		# vo vydanej hre žiadne skúšobné prepínače
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e"]:
+			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
 		return
@@ -928,6 +932,26 @@ func vyber(i: int) -> void:
 		ui.obnov()
 
 
+## Použitie (E, F, ľavé tlačidlo) sa spracuje skôr než rozhranie, aby ho nič neprekrylo.
+func _input(e: InputEvent) -> void:
+	if not ui.v_hre() or hrac == null or not hrac.aktivny:
+		return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			# klik do okna vráti ovládanie myšou (napr. po prepnutí okna)
+			if get_viewport().gui_get_hovered_control() == null:
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+				get_viewport().set_input_as_handled()
+			return
+		get_viewport().set_input_as_handled()
+		pouzi()
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_E, KEY_F]:
+		get_viewport().set_input_as_handled()
+		if e.physical_keycode == KEY_F and not (ciel and ciel["druh"] == "kont"):
+			return
+		pouzi()
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if not ui.v_hre():
 		return
@@ -935,11 +959,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		match e.physical_keycode:
 			KEY_ESCAPE:
 				ui.ukaz_pauzu()
-			KEY_E:
-				pouzi()
-			KEY_F:
-				if ciel and ciel["druh"] == "kont":
-					pouzi()
 			KEY_U:
 				ui.prepni_ulohy()
 			KEY_Q:
@@ -958,8 +977,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			i = (i + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1) + zoznam.size()) % zoznam.size()
 			sel = zoznam[i]
 			ui.obnov()
-		elif e.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			pouzi()
+
 
 
 # --- automatické skúšanie (spúšťa sa z príkazového riadku) -----------------------------
@@ -1190,6 +1208,17 @@ func _testovacie_kroky() -> void:
 	if argy.has("otvor"):
 		el.kryt(argy["otvor"])["st"] = "off"
 		ui.obnov()
+	if argy.has("stlac_e"):
+		for i in 30:
+			await get_tree().process_frame
+		print("TEST ciel=", ciel["druh"] if ciel else null, " v_hre=", ui.v_hre(), " zamok=", zamok)
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_E
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		for i in 40:
+			await get_tree().process_frame
+		print("TEST inv po E=", inv)
 	if argy.has("snimka"):
 		for i in 40:
 			await get_tree().process_frame
@@ -1605,6 +1634,8 @@ func pouzi_nastavenia() -> void:
 		hrac.kamera.fov = float(nastavenia["fov"])
 		hrac.pohupovanie = bool(nastavenia.get("pohupovanie", true))
 		hrac.obratena_os = bool(nastavenia.get("obratena", false))
+	zv.nastav_hudbu(float(nastavenia.get("hudba", 45.0)))
+	zv.nastav_prostredie(float(nastavenia.get("prostredie", 60.0)))
 	var cela: bool = nastavenia["cela"]
 	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != rezim:
