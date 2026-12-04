@@ -41,6 +41,8 @@ var caka = null            # prvý koniec ťahaného kábla
 var caka_gula: MeshInstance3D
 var el                     # elektrická logika
 var mods: Array = []       # prístroje v rozvádzači
+var wg := {}               # WAGO svorky v krabiciach: id -> [{id, n, x, y}]
+var wgid := 0
 var tp := {}               # zariadenie -> {žila: svorka}
 var kryt := {}             # zariadenie -> {st, s}
 var odiz := {}             # "zariadenie@kábel" -> odizolovaný
@@ -126,7 +128,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -238,6 +240,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	caka = null
 	el = EL.new(self)
 	tp = {}
+	wg = {}
+	wgid = 0
 	kryt = {}
 	odiz = {}
 	rt = {}
@@ -1104,7 +1108,7 @@ func _vyries() -> void:
 		for c in el.zily(d):
 			odiz[d + "@" + c["k"].split("#")[0]] = true
 		el.kryt(d)
-	var wago := {"L": "A", "N": "B", "PE": "C", "Lsw": "D", "T1": "E", "T2": "F", "X": "X", "L1": "A", "L2": "E", "L3": "F"}
+	var wago := {}
 	sel = null
 	for d in el.zariadenia():
 		var p: Dictionary = el.tp(d)
@@ -1138,9 +1142,19 @@ func _vyries() -> void:
 				if r == "X":
 					p[c["k"]] = "X"
 				else:
+					# jedna WAGO svorka pre každý druh vodiča (ako by to spravil elektrikár)
+					var rovnake: Array = el.zily(d).filter(func(z): return z["rola"] == r)
 					if not wago.has(d + r):
-						wago[d + r] = EL.BOX_SVORKY[wago.keys().filter(func(x): return x.begins_with(d)).size()]
-					p[c["k"]] = wago[d + r]
+						var n := 2
+						for x in EL.WG:
+							if x >= rovnake.size():
+								n = x
+								break
+						wgid += 1
+						el.box_wago(d).append({"id": "g%d" % wgid, "n": n})
+						wago[d + r] = ["g%d" % wgid, 0]
+					p[c["k"]] = "w:%s:%d" % [wago[d + r][0], wago[d + r][1]]
+					wago[d + r][1] += 1
 			else:
 				for t in T:
 					if r in t.get("acc", []) or EL.zaklad(r) in t.get("acc", []):
@@ -1262,6 +1276,41 @@ func _testovacie_kroky() -> void:
 	if argy.has("otvor"):
 		el.kryt(argy["otvor"])["st"] = "off"
 		ui.obnov()
+	if argy.has("tz"):
+		# skúška zapojenia: každé zariadenie vykresliť, odskrutkovať kryt, odizolovať, ťahať žilu
+		var ZK = load("res://skripty/zapojenie_kresba.gd")
+		for d in el.zariadenia():
+			var kr = ZK.new()
+			add_child(kr)
+			kr.nastav(self, d)
+			var c: Dictionary = el.kryt(d)
+			c["st"] = "off"
+			kr.otvorenie = 1.0
+			el.tp(d).clear()
+			rt.erase(d)
+			if d == "box":
+				wg.erase(d)
+			kr.odizoluj()
+			var svg: String = kr._svg()
+			var img := Image.new()
+			var ok := img.load_svg_from_string(svg, kr.S)
+			if d == "box":
+				kr._stlac(Vector2(24 + 1 * 62 + 20, 60))   # pridať WAGO s 3 dierkami
+			var konce: Dictionary = kr._konce()
+			var k0 = konce.keys()[0] if konce.size() else null
+			if k0 != null:
+				kr._stlac(konce[k0] + Vector2(0, 4))
+				kr._gui_input_pohyb(Vector2(200, 200))
+				var ciel := Vector2(180, 92)
+				if d == "box":
+					var T: Array = el.svorky(d)
+					ciel = Vector2(T[0]["x"], T[0]["y"]) if T.size() > 1 else ciel
+				elif d == "panel":
+					ciel = Vector2(106, 292)
+				kr.tah["pos"] = ciel
+				kr._pusti(ciel)
+			print("TEST tz ", d, " svg=", svg.length(), " ok=", ok == OK, " krok=", kr.krok_text(), " tp=", el.tp(d))
+			kr.queue_free()
 	if argy.has("mier"):
 		var g: Node3D = miestnost.kontajnery[argy["mier"]]["g"]
 		var stred := obrys(g).get_center()
@@ -1329,7 +1378,7 @@ func stav_slovnik() -> Dictionary:
 	return {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
-		"kable": kable.keys(), "tp": tp, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
+		"kable": kable.keys(), "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
 		"zem": na_zemi, "zdv": zdvihnute,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
@@ -1434,6 +1483,15 @@ func zluc_stav(st: Dictionary) -> void:
 		if w and svorky.has(w[0]) and svorky.has(w[1]):
 			_poloz_kabel(kl, K.trasa(svorky[w[0]], svorky[w[1]], k, kable.size() * 0.024), w[2])
 	tp = st["tp"]
+	wg = st.get("wg", {})
+	wgid = int(st.get("wgid", 0))
+	# staré pevné svorky krabice (A–F) už neplatia
+	for d in tp:
+		if el.pristroj(d) == "box":
+			for kk in tp[d].keys():
+				var v := str(tp[d][kk])
+				if v != "X" and not v.begins_with("w:"):
+					tp[d].erase(kk)
 	kryt = st.get("kryt", {})
 	for x in kryt:
 		kryt[x]["s"] = kryt[x]["s"].map(func(v): return int(v))
