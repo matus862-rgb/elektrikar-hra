@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "f8358d73e1946a055101ae0752f8771888e430fbacb5f27669a37af7eb5f83c8",
-   "size": 42639833
+   "sha": "cb1a2db0130c8d26baa3df3ea86e2c6dc0ddd7b645af6378227f5c5a962f8045",
+   "size": 42643862
   }
  ],
  "godot": true,
- "gnotes": "Kábel, ktorý ťaháš, vidno za sebou: vedie od miesta, kde si začal, až do tvojej ruky a prevesuje sa ako v pôvodnej hre. Káble sa odvíjajú po stene s príchytkami, zapájanie cez celú obrazovku."
+ "gnotes": "Ako v pôvodnej hre: zásuvky a svetlá s rovnakým káblom môžeš zapojiť do série v ľubovoľnom poradí. Rada (H) ukáže modrým svetelným stĺpom, kam ísť. Kábel, ktorý ťaháš, vidno za sebou."
 }
