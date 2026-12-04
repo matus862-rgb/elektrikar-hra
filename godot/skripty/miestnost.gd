@@ -465,6 +465,119 @@ func _kresba(n: int) -> ImageTexture:
 	return ImageTexture.create_from_image(im)
 
 
+## Pohľad do domu cez okno: tmavá izba, závesy po bokoch a slabé teplé svetlo lampy.
+func _izba_za_oknom() -> ImageTexture:
+	var w := 160
+	var h := 128
+	var im := Image.create(w, h, false, Image.FORMAT_RGB8)
+	for y in h:
+		for x in w:
+			var u := float(x) / w
+			var v := float(y) / h
+			# stena izby a slabá žiara lampy vpravo dole
+			var c := Color(0.05, 0.04, 0.035).lerp(Color(0.1, 0.075, 0.05), v)
+			var d := Vector2(u - 0.68, (v - 0.72) * 1.3).length()
+			c += Color(0.55, 0.33, 0.12) * pow(max(0.0, 1.0 - d / 0.45), 2.2) * 0.6
+			# tienidlo lampy
+			if abs(u - 0.68) < 0.06 - (v - 0.6) * 0.15 and v > 0.6 and v < 0.7:
+				c = Color(0.85, 0.55, 0.25)
+			# závesy so záhybmi
+			var zav := 0.0
+			if u < 0.2:
+				zav = 1.0 - smoothstep(0.15, 0.2, u)
+			elif u > 0.84:
+				zav = smoothstep(0.84, 0.89, u)
+			if zav > 0.0:
+				var zahyb := 0.55 + 0.45 * sin(u * 70.0 + v * 2.0)
+				var zc := Color(0.32, 0.12, 0.1) * zahyb + Color(0.12, 0.05, 0.03) * (1.0 - v)
+				c = c.lerp(zc, zav)
+			# záclona hore
+			if v < 0.12:
+				c = c.lerp(Color(0.28, 0.26, 0.22) * (0.8 + 0.2 * sin(u * 120.0)), 0.8)
+			im.set_pixel(x, y, c)
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+## Nočná obloha nad dvorom: hviezdy, jemný pás Mliečnej dráhy a mesiac.
+func _obloha() -> void:
+	var w := 1024
+	var h := 512
+	var im := Image.create(w, h, false, Image.FORMAT_RGB8)
+	im.fill(Color(0.012, 0.016, 0.03))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var fn := FastNoiseLite.new()
+	fn.frequency = 0.02
+	fn.seed = 3
+	# pás Mliečnej dráhy (len horná polovica oblohy)
+	for y in range(0, h / 2):
+		for x in w:
+			var pas: float = exp(-pow((float(y) - 90.0 - 60.0 * sin(x * TAU / w)) / 38.0, 2))
+			if pas > 0.03:
+				var n: float = fn.get_noise_2d(x, y) * 0.5 + 0.5
+				var b: float = pas * n * 0.11
+				im.set_pixel(x, y, Color(0.012 + b * 0.8, 0.016 + b * 0.85, 0.03 + b))
+	for i in 4200:
+		var x := rng.randi() % w
+		var y := int(pow(rng.randf(), 1.4) * h * 0.55)
+		var j := pow(rng.randf(), 6.0)
+		var c := Color(0.7 + j, 0.72 + j, 0.85 + j * 0.8) * (0.45 + 0.75 * rng.randf())
+		im.set_pixel(x, y, c)
+		if j > 0.5:
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var px: int = (x + o.x + w) % w
+				var py: int = clamp(y + o.y, 0, h - 1)
+				im.set_pixel(px, py, c * 0.45)
+	im.generate_mipmaps()
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.albedo_texture = ImageTexture.create_from_image(im)
+	mt.cull_mode = BaseMaterial3D.CULL_FRONT
+	mt.disable_fog = true
+	mt.disable_receive_shadows = true
+	var sf := SphereMesh.new()
+	sf.radius = 80.0
+	sf.height = 160.0
+	sf.radial_segments = 32
+	sf.rings = 16
+	var mi := MeshInstance3D.new()
+	mi.mesh = sf
+	mi.material_override = mt
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 0, 2)
+	add_child(mi)
+	# mesiac v smere mesačného svetla, so svätožiarou
+	var mm := StandardMaterial3D.new()
+	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mm.disable_fog = true
+	var mi2 := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 128:
+			var d := Vector2(x - 64, y - 64).length() / 64.0
+			var a := 0.0
+			var c := Color(1, 0.97, 0.88)
+			if d < 0.34:
+				a = 1.0
+				var kr := fn.get_noise_2d(x * 4.0, y * 4.0) * 0.5 + 0.5
+				c = Color(0.95, 0.93, 0.85) * (0.82 + 0.18 * kr)
+			else:
+				a = pow(max(0.0, 1.0 - (d - 0.34) / 0.66), 3.0) * 0.35
+				c = Color(0.75, 0.8, 0.95)
+			mi2.set_pixel(x, y, Color(c.r, c.g, c.b, a))
+	mm.albedo_texture = ImageTexture.create_from_image(mi2)
+	var mq := QuadMesh.new()
+	mq.size = Vector2(9, 9)
+	var mo := MeshInstance3D.new()
+	mo.mesh = mq
+	mo.material_override = mm
+	mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mo.position = Vector3(2, 5, 6).normalized() * 70.0 + Vector3(0, 0, 2)
+	add_child(mo)
+
+
 ## Tkaný koberec so strapcami na kratších koncoch.
 func _koberec(stred: Vector3, vel: Vector2, zaklad: Color, okraj_f: Color, vzor: Color) -> void:
 	var sm := ShaderMaterial.new()
@@ -565,7 +678,8 @@ func _rimsa(farba: Color) -> void:
 func _dom_a_plot(kap: Dictionary) -> void:
 	var cw := Z.farba(kap.get("wall", 0xe6dccb))
 	var sirka := 2 * W + 1
-	plocha(sirka, 3.6, Z.povrch("plaster", sirka, 3.6, cw), Vector3(0, 1.8, -D))
+	plocha(sirka, 3.6, Z.povrch_izby("plaster", 1, cw, {"izba_min": Vector3(-30, 0, -D), "izba_max": Vector3(30, 3.6, 30), "spina": 0.8, "kut": 0.35, "trhliny": 0.6}), Vector3(0, 1.8, -D))
+	_obloha()
 	# tehlový sokel – vynechaný pod dverami
 	var useky := [[-sirka / 2, sirka / 2]]
 	for f in kap.get("furn", []):
@@ -1051,6 +1165,9 @@ func _okno(a: float, y: float, stena: String) -> void:
 	var nebo := Z.textura("materialy/nocna_obloha.jpg")
 	if nebo and not zahrada:
 		vyhlad.albedo_texture = nebo
+	if zahrada:
+		vyhlad.albedo_color = Color.WHITE
+		vyhlad.albedo_texture = _izba_za_oknom()
 	var q := QuadMesh.new()
 	q.size = Vector2(1.0, 0.8)
 	TV.mi(g, q, vyhlad, Vector3(0, 0, 0.003 + zz)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
