@@ -88,8 +88,6 @@ func _ready() -> void:
 			nastavenia[kl] = cf.get_value("nastavenia", kl, nastavenia[kl])
 		nastavenia["kvalita"] = cf.get_value("grafika", "kvalita", nastavenia["kvalita"])
 	Miestnost.kvalita = int(nastavenia["kvalita"])
-	if not argy.has("kapitola") and not argy.has("menu"):
-		pouzi_nastavenia()
 	var hd = citaj_postup("hrdina", {})
 	if hd is Dictionary and hd.has("meno"):
 		hrdina = hd
@@ -102,6 +100,8 @@ func _ready() -> void:
 	PROLOG = tx["PROLOG"]
 	zv = preload("res://skripty/zvuky.gd").new()
 	add_child(zv)
+	if not argy.has("kapitola") and not argy.has("menu"):
+		pouzi_nastavenia()
 	siet = preload("res://skripty/siet.gd").new()
 	siet.hra = self
 	add_child(siet)
@@ -1825,8 +1825,9 @@ func pouzi_nastavenia() -> void:
 		hrac.kamera.fov = float(nastavenia["fov"])
 		hrac.pohupovanie = bool(nastavenia.get("pohupovanie", true))
 		hrac.obratena_os = bool(nastavenia.get("obratena", false))
-	zv.nastav_hudbu(float(nastavenia.get("hudba", 45.0)))
-	zv.nastav_prostredie(float(nastavenia.get("prostredie", 40.0)))
+	if zv:
+		zv.nastav_hudbu(float(nastavenia.get("hudba", 45.0)))
+		zv.nastav_prostredie(float(nastavenia.get("prostredie", 40.0)))
 	var cela: bool = nastavenia["cela"]
 	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != rezim:
