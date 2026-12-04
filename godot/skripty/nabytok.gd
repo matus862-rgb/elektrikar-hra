@@ -96,7 +96,7 @@ func counter(x0: float, x1: float) -> void:
 			ob = {"dlazdica": 0.2, "mierka_uv": Vector2(1, 2), "vazba": 0.5, "pas_od": 9.0, "spina": 0.0, "kut": 0.0, "obklad_farba": Color(0.97, 0.97, 0.96)}
 		"Nová škôlka":
 			ob = {"dlazdica": 0.15, "pas_od": 9.0, "spina": 0.0, "kut": 0.0, "pestre": 1.0, "obklad_farba": Color(0.97, 0.97, 0.95)}
-	m.kvader(dl, 0.3, 0.004, Zd.povrch_izby("plaster", 4, Color.WHITE, ob), Vector3(0, 1.05, -0.298), g)
+	m.kvader(dl, 0.3, 0.004, Zd.povrch_izby("plaster", 4, Color.WHITE, ob), Vector3(0, 1.05, -0.29), g)
 	# dvierka a zásuvky po 60 cm
 	var n := maxi(1, int(round(dl / 0.6)))
 	var sir := dl / n
@@ -533,10 +533,13 @@ func rtable(x: float, z: float) -> void:
 	var cl := f("fabric_086", Vector2(1.5, 1.5), Color(0.95, 0.94, 0.9))
 	var v = m.valec(0.54, 0.72, cl, Vector3(0, 0.37, 0), g)
 	(v.mesh as CylinderMesh).top_radius = 0.52
-	m.valec(0.5, 0.04, cl, Vector3(0, 0.75, 0), g)
+	(v.mesh as CylinderMesh).radial_segments = 48
+	var v2 = m.valec(0.5, 0.04, cl, Vector3(0, 0.75, 0), g)
+	(v2.mesh as CylinderMesh).radial_segments = 48
 	for i in 4:
 		var u := i * TAU / 4
-		var st = m.skupina(Vector3(cos(u) * 0.8, 0, sin(u) * 0.8), -u + PI / 2, g)
+		# stolička sedadlom k stolu (predok modelu je +Z)
+		var st = m.skupina(Vector3(cos(u) * 0.8, 0, sin(u) * 0.8), -u - PI / 2, g)
 		if not m.model_do("WoodenChair_01", st, Vector3(0.45, 0.9, 0.45)):
 			m.kvader(0.4, 0.45, 0.4, f("oak_veneer_01"), Vector3(0, 0.225, 0), st)
 	m.pevny(g)
@@ -820,12 +823,6 @@ func notice(a: float, y: float) -> void:
 
 func hay(x: float, z: float, st: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
-	if st <= 1.0 and z > 0.0:
-		var gk = m.skupina(Vector3(x, 0, z), 0.4)
-		if m.model_do("balik_sena", gk, Vector3(1.1, 1.1, 1.1)):
-			m.pevny(gk)
-			return
-		gk.queue_free()
 	var sl = f("withered_grass", Vector2(1, 1), Color(1, 0.9, 0.6))
 	if sl is StandardMaterial3D:
 		sl = sl.duplicate()
