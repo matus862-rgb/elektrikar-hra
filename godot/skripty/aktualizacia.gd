@@ -140,7 +140,7 @@ func spusti() -> void:
 			if p["f"] == "godot/hra.zip":
 				idx["godot/hra.zip"] = p["sha"]
 		_uloz_index(idx)
-		_nastav("hotovo", "Hotovo. Hra sa zavrie a o chvíľu sa sama spustí v novej verzii.")
+		_nastav("hotovo", "Hotovo. Hra sa zavrie a otvorí sa Elektrikár – novú verziu zapneš tlačidlom SPUSTIŤ HRU.")
 		await get_tree().create_timer(2.0).timeout
 		_vymen_a_restartuj()
 	else:

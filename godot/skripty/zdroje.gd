@@ -169,12 +169,44 @@ static func model(id: String) -> Node3D:
 			if doc.append_from_file(cesta(rel), st) == OK:
 				var n := doc.generate_scene(st)
 				if n:
+					_oprav_textury(n)
 					sc = PackedScene.new()
 					sc.pack(n)
 					n.free()
 		_mdl[id] = sc
 	var p: PackedScene = _mdl[id]
 	return p.instantiate() if p else null
+
+
+## Textúry modelov načítaných za behu nemajú mipmapy – pri pohybe by trblietali.
+static func _oprav_textury(n: Node) -> void:
+	var hotove := {}
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mi.mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var mat = mesh.surface_get_material(i)
+			if not (mat is BaseMaterial3D):
+				continue
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			for slot in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, BaseMaterial3D.TEXTURE_ORM, BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_METALLIC, BaseMaterial3D.TEXTURE_EMISSION, BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION]:
+				var tx = mat.get_texture(slot)
+				if tx == null or not (tx is Texture2D):
+					continue
+				if hotove.has(tx):
+					mat.set_texture(slot, hotove[tx])
+					continue
+				var img: Image = tx.get_image()
+				if img == null:
+					continue
+				if img.is_compressed():
+					img.decompress()
+				if not img.has_mipmaps():
+					img.generate_mipmaps()
+				var nova := ImageTexture.create_from_image(img)
+				hotove[tx] = nova
+				mat.set_texture(slot, nova)
 
 
 static func farba(c) -> Color:
