@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "92874b501a16d4538541556ff31dbfa126016d28d67dcee7356837eab761dc77",
-   "size": 42712441
+   "sha": "0a68abaee91bb90ab73e12b4840cf63f673ab6f7c674df103368ac8c762dce5f",
+   "size": 42713099
   }
  ],
  "godot": true,
- "gnotes": "Ako v pôvodnej hre: pri prepnutí veci v ruke ruky krátko klesnú a vec sa vymení. Písmená kláves na tlačidlách hore sa zmenia hneď po prestavení v Ovládaní klávesnicou."
+ "gnotes": "Ako v pôvodnej hre: keď krížik nemieri na nič, ponúkne sa najbližšia vec do 1 metra (netreba mieriť presne). Pri otvorení debny sa zvíri prach a ruka siahne. Výmena veci v ruke s animáciou."
 }

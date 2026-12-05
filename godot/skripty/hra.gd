@@ -420,6 +420,21 @@ func _process(_dt: float) -> void:
 		if d < naj:
 			naj = d
 			ciel = c
+	if ciel == null:
+		# ako v pôvodnej hre: keď krížik nemieri na nič, ponúkne sa najbližšia vec do 1,1 m
+		var bd := 1.1
+		var hp: Vector3 = hrac.global_position
+		for c in klik:
+			var u: Node3D = c["uzol"]
+			if not is_instance_valid(u) or not u.is_visible_in_tree():
+				continue
+			if c["druh"] == "kont" and miestnost.kontajnery[c["id"]]["otvoreny"]:
+				continue
+			var up: Vector3 = obrys(u).get_center()
+			var dxz := Vector2(up.x - hp.x, up.z - hp.z).length()
+			if dxz < bd:
+				bd = dxz
+				ciel = c
 	_zvyrazni(ciel["uzol"] if ciel != null and ciel["druh"] == "predmet" else null)
 	ui.vyzva(_text_vyzvy())
 
@@ -1222,6 +1237,12 @@ func _otvor(c: Dictionary) -> void:
 	c["otvoreny"] = true
 	uloz()
 	zv.hraj("otvor", -4.0)
+	# ako v pôvodnej hre: ruka siahne a z debny sa zvíri prach
+	if hrac and hrac.ruky:
+		hrac.ruky.siahni()
+	if c.has("g") and is_instance_valid(c["g"]):
+		var pp: Vector3 = c["g"].global_position + Vector3(0, 0.55, 0)
+		get_tree().create_timer(0.22).timeout.connect(func(): _burst(pp, 26, Color.hex(0xbfa77fff), 0.6, -0.4, 1.1, 0.09, false, 0.15))
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	match c["druh"]:
 		"crate":
