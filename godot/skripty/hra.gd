@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -211,6 +211,7 @@ func _diag(co: String) -> void:
 ## Spustí kapitolu. Druhé spustenie počas načítavania (napr. dvojklik na „Pokračovať“)
 ## sa ignoruje – inak by sa postavili dve miestnosti naraz a nič by sa nedalo zobrať.
 func spusti(i: int, s_dialogom := true, stav = null) -> void:
+	_obrysy.clear()
 	if _spustam:
 		return
 	_spustam = true
@@ -349,7 +350,22 @@ func potrebne() -> Dictionary:
 
 # --- mierenie a akcie ---------------------------------------------------------------
 
+var _obrysy := {}
+
+
+## Obrys sa pamätá krátku chvíľu (počítať ho každú snímku pre každú vec spomaľovalo hru).
 func obrys(n: Node3D) -> AABB:
+	var kl := n.get_instance_id()
+	var teraz := Time.get_ticks_msec()
+	var z = _obrysy.get(kl)
+	if z != null and teraz - int(z[0]) < 400 and z[1] == n.global_transform:
+		return z[2]
+	var bb := _obrys_spocitaj(n)
+	_obrysy[kl] = [teraz, n.global_transform, bb]
+	return bb
+
+
+func _obrys_spocitaj(n: Node3D) -> AABB:
 	var bb := AABB()
 	var prvy := true
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -1609,6 +1625,18 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("meraj_cas"):
+		var t0 := Time.get_ticks_usec()
+		for i in 200:
+			for c in klik:
+				if is_instance_valid(c["uzol"]):
+					obrys(c["uzol"])
+		var t1 := Time.get_ticks_usec()
+		for i in 200:
+			for c in klik:
+				if is_instance_valid(c["uzol"]):
+					_obrys_spocitaj(c["uzol"])
+		print("TEST cas s_pamatou=%.2f ms bez=%.2f ms na snimku, veci=%d" % [(t1 - t0) / 200000.0, (Time.get_ticks_usec() - t1) / 200000.0, klik.size()])
 	if argy.has("rada"):
 		print("TEST rada ", _rada())
 		ui.oznam(rada(), 6.0)
