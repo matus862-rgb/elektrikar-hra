@@ -824,6 +824,7 @@ func _aktualizuj_svetla() -> void:
 			var dv: Node3D = namontovane.get(id)
 			if dv and on != bool(dv.get_meta("toci", false)):
 				dv.set_meta("toci", on)
+				_kontrolky(dv, on)
 				if on:
 					_hukot(dv, 1.2, 1.4)
 			continue
@@ -972,6 +973,19 @@ func _efekty_napajania() -> void:
 		var d: Node3D = namontovane[id]
 		if not is_instance_valid(d):
 			continue
+		var c = el.obvod_zariadenia(id)
+		var zivy: bool = c != null and el.zivy(c)
+		if zivy and acc != "fan":
+			_kontrolky(d, true)
+		if zivy and acc == "stove":
+			var kk := 0
+			for pl in d.find_children("*Platna*", "MeshInstance3D", true, false):
+				var mt: StandardMaterial3D = pl.material_override
+				var tw := create_tween()
+				tw.tween_interval(int(kk / 2) * 0.5)
+				tw.tween_method(func(t: float):
+					mt.albedo_color = Color(1.0, 0.15, 0.04, 0.9 * t), 0.0, 1.0, 2.5)
+				kk += 1
 		if acc == "siren" or id == "siren":
 			_sirena(d)
 		elif acc == "motor":
@@ -980,6 +994,12 @@ func _efekty_napajania() -> void:
 			_hukot(d, 4.0, 0.7)
 			for kl in get_tree().get_nodes_in_group("kaluz"):
 				create_tween().tween_property(kl, "scale", Vector3.ONE * 0.25, 4.0)
+
+
+func _kontrolky(d: Node3D, zap: bool) -> void:
+	for kl in d.find_children("Kontrolka", "MeshInstance3D", true, false):
+		var m: StandardMaterial3D = kl.material_override
+		m.albedo_color = Color.hex(0x3bd35aff) if zap else Color.hex(0x444444ff)
 
 
 func _hukot(d: Node3D, cas: float, vyska: float) -> void:

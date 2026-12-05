@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "02d7cee80d4de0bcba925d9465b88e7c3194a23452f040cf4774b778d563c6e2",
-   "size": 42706387
+   "sha": "c54b45c2f707a24a6da7579a35dd7d60b7d158c70a3ec9c38064350334e76f31",
+   "size": 42708343
   }
  ],
  "godot": true,
- "gnotes": "Opravené: ventilátor v kúpeľni sa po zapnutí točí a bzučí (predtým stál a svietil). Ako v pôvodnej hre: siréna zavyje a bliká červený maják, motor zahučí, čerpadlo v pivnici vysuší mláky, zvonček pri zapnutí prúdu a pri dokončení kapitoly."
+ "gnotes": "Ako v pôvodnej hre: platne sporáka sa po zapnutí rozžeravia, bojler a ventilátor majú zelenú kontrolku. Ventilátor sa točí, siréna vyje s majákom, motor hučí, mláky v pivnici vyschnú."
 }
