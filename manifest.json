@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "1e2b1746d8c6cf905c4f94b495e315fc13064ef551c82eaaf306e9f1a75bbc5d",
-   "size": 42648131
+   "sha": "02d7cee80d4de0bcba925d9465b88e7c3194a23452f040cf4774b778d563c6e2",
+   "size": 42706387
   }
  ],
  "godot": true,
- "gnotes": "Montáž ako v pôvodnej hre: chvíľu skrutkuješ (štyri cvaknutia), potom sa prístroj na stene zablysne. Ruka sa natiahne aj pri zdvíhaní vecí. Iskry a dym pri vypadnutí ističa."
+ "gnotes": "Opravené: ventilátor v kúpeľni sa po zapnutí točí a bzučí (predtým stál a svietil). Ako v pôvodnej hre: siréna zavyje a bliká červený maják, motor zahučí, čerpadlo v pivnici vysuší mláky, zvonček pri zapnutí prúdu a pri dokončení kapitoly."
 }
