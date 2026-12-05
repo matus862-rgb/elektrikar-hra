@@ -151,7 +151,32 @@ func _ruka(s: int) -> Node3D:
 
 
 ## Nastaví predmet v pravej ruke (null = prázdna ruka).
+var _dip := 0.0
+var _chce = null
+var _chce_it := {}
+var _vymena := false
+
+
+## Vymeň vec v ruke ako v pôvodnej hre: ruky krátko klesnú, vec sa vymení a vrátia sa hore.
 func drz(t, it: Dictionary) -> void:
+	if t == _chce and (_vymena or t == drzane):
+		return
+	_chce = t
+	_chce_it = it
+	if _vymena or t == drzane:
+		return
+	_vymena = true
+	var tw := create_tween()
+	tw.tween_property(self, "_dip", 0.17, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func(): _nastav(_chce, _chce_it))
+	tw.tween_property(self, "_dip", 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		_vymena = false
+		if drzane != _chce:
+			drz(_chce, _chce_it))
+
+
+func _nastav(t, it: Dictionary) -> void:
 	if t == drzane:
 		return
 	drzane = t
@@ -307,9 +332,9 @@ func _process(dt: float) -> void:
 	var f := _stisk
 	ox += _kyv.x
 	oy += _kyv.y
-	prava.position = Vector3(0.27 + ox, -0.3 + oy + 0.04 * siah, -0.42 - 0.12 * siah)
+	prava.position = Vector3(0.27 + ox, -0.3 + oy + 0.04 * siah - _dip, -0.42 - 0.12 * siah)
 	prava.rotation = Vector3(0.12 - 0.08 * f + 0.25 * siah, -0.18, 0.05 - 0.12 * f)
-	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8, -0.36)
+	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8 - _dip, -0.36)
 	lava.rotation = Vector3(0.25, 0.25, -0.1)
 	slot.position = Vector3(-0.006 * f, 0.04 - 0.05 * f, -0.33 - 0.085 * f)
 	var prsty: Array = prava.get_meta("prsty")

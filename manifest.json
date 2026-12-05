@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "930aceb7352adc86f03d5902c23d13b16a2f56e296639068b6818af68a277839",
-   "size": 42711456
+   "sha": "92874b501a16d4538541556ff31dbfa126016d28d67dcee7356837eab761dc77",
+   "size": 42712441
   }
  ],
  "godot": true,
- "gnotes": "Ako v pôvodnej hre: Nastavenia → Ovládanie klávesnicou – klávesy si môžeš prestaviť (šípky a medzerník fungujú vždy). Rozžeravené platne sporáka, kontrolky bojlera a ventilátora."
+ "gnotes": "Ako v pôvodnej hre: pri prepnutí veci v ruke ruky krátko klesnú a vec sa vymení. Písmená kláves na tlačidlách hore sa zmenia hneď po prestavení v Ovládaní klávesnicou."
 }
