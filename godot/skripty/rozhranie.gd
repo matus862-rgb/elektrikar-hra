@@ -647,6 +647,7 @@ func ukaz_klavesy(z_pauzy := false) -> void:
 		hra.nastavenia["klavesy"] = {}
 		Klavesy.nastav({})
 		hra.uloz_nastavenia()
+		obnov_klavesy()
 		ukaz_klavesy(_klavesy_z_pauzy))
 	_mb("Späť", "", func():
 		_caka_klaves = ""
@@ -667,6 +668,7 @@ func _priradi_klaves(e: InputEventKey) -> void:
 		hra.nastavenia["klavesy"] = m
 		Klavesy.nastav(m)
 		hra.uloz_nastavenia()
+		obnov_klavesy()
 	_caka_klaves = ""
 	ukaz_klavesy(_klavesy_z_pauzy)
 
@@ -1128,7 +1130,8 @@ func _hud() -> void:
 	hore.add_child(lampa_b)
 	ulohy_b = _tlacidlo("Úlohy", Klavesy.nazov("ulohy"), prepni_ulohy)
 	hore.add_child(ulohy_b)
-	hore.add_child(_tlacidlo("Rada", Klavesy.nazov("rada"), func(): oznam(hra.rada(), 6.0)))
+	rada_b = _tlacidlo("Rada", Klavesy.nazov("rada"), func(): oznam(hra.rada(), 6.0))
+	hore.add_child(rada_b)
 	online_l = _label("", 15, ZLTA)
 	online_l.position = Vector2(14, 60)
 	hud.add_child(online_l)
@@ -1282,6 +1285,21 @@ func zacni_kapitolu(meno: String) -> void:
 	hud.visible = true
 	obnov_lampu()
 	obnov_zivoty()
+
+
+var rada_b: Button
+
+
+## Písmená kláves na horných tlačidlách podľa nastavenia.
+func obnov_klavesy() -> void:
+	if lampa_b:
+		lampa_b.text = "💡 Čelovka   " + Klavesy.nazov("lampa")
+	if ulohy_b:
+		ulohy_b.text = "Úlohy   " + Klavesy.nazov("ulohy")
+	if rada_b:
+		rada_b.text = "Rada   " + Klavesy.nazov("rada")
+	if sel_l:
+		_popis_vybraneho()
 
 
 func obnov_lampu() -> void:
