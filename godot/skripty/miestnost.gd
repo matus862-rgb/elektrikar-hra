@@ -1434,8 +1434,27 @@ func _uprac_radiatory() -> void:
 
 # --- kolízie ------------------------------------------------------------------
 
+var _telo: StaticBody3D
+
+
+## Dodatočná prekážka (napr. namontovaný sporák alebo motor).
+func prekazka(uzol: Node3D) -> void:
+	var n := pevne.size()
+	pevny(uzol)
+	if pevne.size() == n or _telo == null:
+		return
+	var b: AABB = pevne[-1]
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = b.size
+	cs.shape = bs
+	cs.position = b.get_center()
+	_telo.add_child(cs)
+
+
 func _kolizie() -> void:
 	var telo := StaticBody3D.new()
+	_telo = telo
 	add_child(telo)
 	var stena := func(stred: Vector3, vel: Vector3):
 		var cs := CollisionShape3D.new()
