@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "90fd424764d77dc084f28e4cdd341929a9890a54bb657e65f58177b5981e4d8f",
-   "size": 42644580
+   "sha": "cf220af6137ceba80df80fc289ee2f133a969626d6f761033b379423448cc501",
+   "size": 42647421
   }
  ],
  "godot": true,
- "gnotes": "Keď prídeš o všetky životy, ukáže sa obrazovka Úraz elektrickým prúdom ako v pôvodnej hre (Skúsiť kapitolu znova / Menu). Zapojenie do série v ľubovoľnom poradí, modrý stĺp pri rade."
+ "gnotes": "Ako v pôvodnej hre: keď istič vypadne, pri rozvádzači odletia iskry a vyfučí dym; pri zásahu prúdom iskry pri ruke. Obrazovka Úraz elektrickým prúdom pri strate životov."
 }
