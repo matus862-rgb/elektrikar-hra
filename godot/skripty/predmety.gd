@@ -168,6 +168,7 @@ static func zariadenie(t: String) -> Node3D:
 				var u := kk * TAU / 5
 				var bl := TV.bx(rot, Vector3(0.05, 0.016, 0.002), TV.plast(0xbfc4c8), Vector3(0.03 * cos(u), 0.03 * sin(u), 0))
 				bl.rotation = Vector3(0.4, 0, u)
+			_kontrolka(g, Vector3(0.006, 0.006, 0.003), Vector3(0.06, -0.06, 0.021))
 		"boiler":
 			TV.lathe(g, [[0, -0.43], [0.12, -0.43], [0.19, -0.41], [0.215, -0.36], [0.22, -0.3], [0.22, 0.3], [0.215, 0.36], [0.19, 0.41], [0.12, 0.43], [0, 0.43]], TV.plast(0xf4f2ec, 0.28), Vector3(0, 0, 0.225), Vector3.ZERO, 40)
 			TV.rb(g, 0.12, 0.06, 0.012, 0.006, TV.mat(0x2b2d31, 0.4), Vector3(0, -0.24, 0.442))
@@ -178,6 +179,7 @@ static func zariadenie(t: String) -> Node3D:
 			TV.bx(g, Vector3(0.3, 0.03, 0.03), TV.kov(0x9aa3ab), Vector3(0, 0.3, 0.015))
 			TV.bx(g, Vector3(0.3, 0.03, 0.03), TV.kov(0x9aa3ab), Vector3(0, -0.25, 0.015))
 			TV.napis(g, "80 l · 2 kW", 0.12, 0.03, Z.farba(0xf4f2ec), Z.farba(0x5f646a), Vector3(0, 0.12, 0.446), 40)
+			_kontrolka(g, Vector3(0.008, 0.008, 0.004), Vector3(-0.03, -0.24, 0.45))
 		"stove":
 			var n := Node3D.new()
 			g.add_child(n)
@@ -186,6 +188,8 @@ static func zariadenie(t: String) -> Node3D:
 				n.add_child(mdl)
 				mdl.position = Vector3(0, -0.43, 0.0)
 				mdl.rotation.y = 0
+				var roz: Vector3 = mdl.get_meta("rozmer", Vector3(0.6, 0.86, 0.6))
+				_platne(n, -0.43 + roz.y)
 			else:
 				TV.rb(n, 0.6, 0.86, 0.58, 0.02, TV.plast(0xeeece6, 0.32), Vector3(0, 0, 0.29))
 				var cier := StandardMaterial3D.new()
@@ -379,7 +383,49 @@ static func _model(id: String, velkost: Vector3, spodok := false) -> Node3D:
 	if spodok:
 		# spodok modelu v nule (stojí na zemi)
 		n.position.y = -bb.position.y * kk
+	w.set_meta("rozmer", bb.size * kk)
 	return w
+
+
+## Kontrolka prístroja: po zapnutí prúdu zasvieti nazeleno (ako v pôvodnej hre).
+static func _kontrolka(g: Node3D, velkost: Vector3, pos: Vector3) -> void:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color.hex(0x444444ff)
+	var b := TV.bx(g, velkost, m, pos)
+	b.name = "Kontrolka"
+	b.material_override = m
+
+
+## Platne sporáka, ktoré sa po zapnutí rozžeravia: mäkká žiara nad platňami modelu.
+static func _platne(g: Node3D, y: float) -> void:
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	var gg := Gradient.new()
+	gg.set_color(0, Color(1, 1, 1, 1))
+	gg.set_color(1, Color(1, 1, 1, 0))
+	gg.add_point(0.55, Color(1, 1, 1, 0.85))
+	gt.gradient = gg
+	var ip := 0
+	for pl in [[-0.1, 0.19, 0.058], [0.1, 0.205, 0.066], [-0.088, 0.44, 0.09], [0.12, 0.48, 0.054]]:
+		ip += 1
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_texture = gt
+		m.albedo_color = Color(1, 0.15, 0.04, 0.0)
+		var q := PlaneMesh.new()
+		q.size = Vector2(pl[2] * 2.3, pl[2] * 2.3)
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(pl[0], y + 0.002, pl[1])
+		mi.name = "Platna%d" % ip
+		g.add_child(mi)
 
 
 static func namontuj(t: String, it: Dictionary) -> Node3D:
