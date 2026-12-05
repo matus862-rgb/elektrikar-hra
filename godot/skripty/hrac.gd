@@ -52,19 +52,7 @@ func _ready() -> void:
 
 
 func _vstupy() -> void:
-	var mapa := {
-		"vpred": [KEY_W, KEY_UP], "vzad": [KEY_S, KEY_DOWN],
-		"vlavo": [KEY_A, KEY_LEFT], "vpravo": [KEY_D, KEY_RIGHT],
-		"beh": [KEY_SHIFT], "lampa": [KEY_L],
-	}
-	for akcia in mapa:
-		if InputMap.has_action(akcia):
-			continue
-		InputMap.add_action(akcia)
-		for k in mapa[akcia]:
-			var e := InputEventKey.new()
-			e.physical_keycode = k
-			InputMap.action_add_event(akcia, e)
+	Klavesy.nastav(get_parent().nastavenia.get("klavesy") if get_parent() and "nastavenia" in get_parent() else null)
 
 
 func umiestni(pos: Vector3, smer := 0.0) -> void:

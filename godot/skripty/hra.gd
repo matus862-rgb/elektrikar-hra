@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}}
 
 var miestnost
 var zv  # zvuky
@@ -88,6 +88,7 @@ func _ready() -> void:
 			nastavenia[kl] = cf.get_value("nastavenia", kl, nastavenia[kl])
 		nastavenia["kvalita"] = cf.get_value("grafika", "kvalita", nastavenia["kvalita"])
 	Miestnost.kvalita = int(nastavenia["kvalita"])
+	Klavesy.nastav(nastavenia.get("klavesy"))
 	var hd = citaj_postup("hrdina", {})
 	if hd is Dictionary and hd.has("meno"):
 		hrdina = hd
@@ -173,6 +174,7 @@ func _ready() -> void:
 				"online": ui.ukaz_online(kapitoly)
 				"titulok": ui.titulok_kapitoly(2, 12, "Zbrojnica pred polnocou")
 				"nastavenia": ui.ukaz_nastavenia()
+				"klavesy": ui.ukaz_klavesy()
 		if argy.has("menu"):
 			for i in 20:
 				await get_tree().process_frame
@@ -453,30 +455,30 @@ func _text_vyzvy() -> String:
 		return ""
 	match ciel["druh"]:
 		"predmet":
-			return "E – zobrať: " + IT[ciel["t"]]["n"]
+			return _kl() + " – zobrať: " + IT[ciel["t"]]["n"]
 		"navnada":
-			return "E – pozrieť"
+			return _kl() + " – pozrieť"
 		"kont":
 			var c: Dictionary = miestnost.kontajnery[ciel["id"]]
-			return "" if c["otvoreny"] else "E – otvoriť"
+			return "" if c["otvoreny"] else _kl() + " – otvoriť"
 		"svorka":
 			var meno := nazov(ciel["id"])
 			if not je_kabel(sel):
 				if ciel["id"] == "panel":
-					return "E – rozvádzač"
+					return _kl() + " – rozvádzač"
 				if el.je_vypinac(ciel["id"]) and svieti:
-					return "E – prepnúť vypínač"
+					return _kl() + " – prepnúť vypínač"
 				if not el.zily(ciel["id"]).is_empty():
-					return "E – zapojiť žily: " + meno
+					return _kl() + " – zapojiť žily: " + meno
 			if je_kabel(sel):
 				if caka == ciel["id"]:
-					return "E – zrušiť ťahanie kábla"
-				return ("E – dotiahnuť kábel sem: " if caka != null else "E – začať ťahať kábel z: ") + meno
+					return _kl() + " – zrušiť ťahanie kábla"
+				return (_kl() + " – dotiahnuť kábel sem: " if caka != null else _kl() + " – začať ťahať kábel z: ") + meno
 			return meno
 		"miesto":
 			var m: Dictionary = ciel["m"]
 			if sel == m["acc"]:
-				return "E – namontovať: " + IT[m["acc"]]["n"]
+				return _kl() + " – namontovať: " + IT[m["acc"]]["n"]
 			return "Sem patrí: " + IT[m["acc"]]["n"]
 	return ""
 
@@ -1064,6 +1066,10 @@ func _skontroluj_koniec() -> void:
 	ui.ukaz_koniec_kapitoly()
 
 
+func _kl() -> String:
+	return Klavesy.nazov("pouzit")
+
+
 func _podpis(w: Array) -> String:
 	var roly: Array = w[3] if w.size() > 3 else el.CORES[w[2]].map(func(c): return c[1])
 	return str(w[2]) + "/" + ",".join(roly)
@@ -1337,7 +1343,7 @@ func vyber(i: int) -> void:
 
 ## Použitie (E, F, ľavé tlačidlo) sa spracuje skôr než rozhranie, aby ho nič neprekrylo.
 func _input(e: InputEvent) -> void:
-	if (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+	if (e is InputEventKey and e.pressed and not e.echo and Klavesy.je(e, "pouzit")) or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		_diag("E" if e is InputEventKey else "klik")
 	if not ui.v_hre() or hrac == null or not hrac.aktivny:
 		return
@@ -1351,9 +1357,9 @@ func _input(e: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
 		pouzi()
-	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_E, KEY_F]:
+	elif e is InputEventKey and e.pressed and not e.echo and (Klavesy.je(e, "pouzit") or e.physical_keycode == KEY_F):
 		get_viewport().set_input_as_handled()
-		if e.physical_keycode == KEY_F and not (ciel and ciel["druh"] == "kont"):
+		if not Klavesy.je(e, "pouzit") and not (ciel and ciel["druh"] == "kont"):
 			return
 		pouzi()
 
@@ -1362,18 +1368,16 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not ui.v_hre():
 		return
 	if e is InputEventKey and e.pressed and not e.echo:
-		match e.physical_keycode:
-			KEY_ESCAPE:
-				ui.ukaz_pauzu()
-			KEY_U:
-				ui.prepni_ulohy()
-			KEY_Q:
-				vyhod()
-			KEY_H:
-				ui.oznam(rada(), 6.0)
-			_:
-				if e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
-					vyber(e.physical_keycode - KEY_1)
+		if e.physical_keycode == KEY_ESCAPE:
+			ui.ukaz_pauzu()
+		elif Klavesy.je(e, "ulohy"):
+			ui.prepni_ulohy()
+		elif Klavesy.je(e, "vyhodit"):
+			vyhod()
+		elif Klavesy.je(e, "rada"):
+			ui.oznam(rada(), 6.0)
+		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
+			vyber(e.physical_keycode - KEY_1)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			var zoznam: Array = inv.keys()
@@ -2192,7 +2196,7 @@ func _rada() -> Array:
 			var bd: Array = [svorky[d]["p"]] if svorky.has(d) else []
 			if el.vsetko_zapojene(d):
 				return ["%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d), bd]
-			return ["Podíď k: %s, zameraj ho a stlač E. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % nazov(d), bd]
+			return ["Podíď k: %s, zameraj ho a stlač %s. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % [nazov(d), _kl()], bd]
 	if not svieti:
 		return ["Všetko je zapojené. Zapni hlavný vypínač a všetky ističe.", [svorky["panel"]["p"]]]
 	var bs: Array = []

@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "c54b45c2f707a24a6da7579a35dd7d60b7d158c70a3ec9c38064350334e76f31",
-   "size": 42708343
+   "sha": "930aceb7352adc86f03d5902c23d13b16a2f56e296639068b6818af68a277839",
+   "size": 42711456
   }
  ],
  "godot": true,
- "gnotes": "Ako v pôvodnej hre: platne sporáka sa po zapnutí rozžeravia, bojler a ventilátor majú zelenú kontrolku. Ventilátor sa točí, siréna vyje s majákom, motor hučí, mláky v pivnici vyschnú."
+ "gnotes": "Ako v pôvodnej hre: Nastavenia → Ovládanie klávesnicou – klávesy si môžeš prestaviť (šípky a medzerník fungujú vždy). Rozžeravené platne sporáka, kontrolky bojlera a ventilátora."
 }
