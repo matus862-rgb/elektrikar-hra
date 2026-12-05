@@ -128,7 +128,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -646,10 +646,16 @@ func zasah() -> void:
 	ui.obnov_zivoty()
 	if zivoty <= 0:
 		ui.blesk(Color(1, 1, 1, 1))
-		ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
-		await get_tree().create_timer(2.5).timeout
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
-		spusti(kap_i, false)
+		if siet and siet.zapnute():
+			ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
+			await get_tree().create_timer(2.5).timeout
+			spusti(kap_i, false)
+			return
+		if hrac:
+			hrac.aktivny = false
+		await get_tree().create_timer(1.2).timeout
+		ui.ukaz_uraz()
 		return
 	ui.oznam("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou.", 4.5)
 	ui.blesk(Color(1, 1, 1, 0.8))
@@ -1391,6 +1397,8 @@ func _testovacie_kroky() -> void:
 		ui.ukaz_koniec_kapitoly()
 	if argy.has("pauza"):
 		ui.ukaz_pauzu()
+	if argy.has("uraz"):
+		ui.ukaz_uraz()
 	if argy.has("nastavenia"):
 		ui.ukaz_nastavenia(true)
 	if argy.has("dialog"):
