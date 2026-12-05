@@ -612,6 +612,65 @@ func ukaz_uraz() -> void:
 	_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 
 
+var _caka_klaves := ""
+var _klavesy_z_pauzy := false
+
+
+## Ovládanie klávesnicou (ako v pôvodnej hre): klikni na akciu a stlač nový kláves.
+func ukaz_klavesy(z_pauzy := false) -> void:
+	_klavesy_z_pauzy = z_pauzy
+	_vycisti_menu()
+	menu.visible = true
+	_h2("Ovládanie klávesnicou")
+	var pozn := _label("Klikni na akciu a stlač nový kláves. Esc zruší zmenu. Šípky na chôdzu a medzerník na Použiť fungujú vždy.", 15, MUT)
+	pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_stlpec.add_child(pozn)
+	var gr := GridContainer.new()
+	gr.columns = 2
+	gr.add_theme_constant_override("h_separation", 16)
+	gr.add_theme_constant_override("v_separation", 6)
+	for a in Klavesy.PORADIE:
+		var l := _label(Klavesy.NAZVY[a], 17, INK)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gr.add_child(l)
+		var b := Button.new()
+		b.text = "Stlač kláves…" if _caka_klaves == a else Klavesy.nazov(a)
+		b.custom_minimum_size = Vector2(170, 38)
+		b.add_theme_font_size_override("font_size", 17)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(func():
+			_caka_klaves = a
+			ukaz_klavesy(_klavesy_z_pauzy))
+		gr.add_child(b)
+	menu_stlpec.add_child(gr)
+	_mb("Obnoviť predvolené", "", func():
+		hra.nastavenia["klavesy"] = {}
+		Klavesy.nastav({})
+		hra.uloz_nastavenia()
+		ukaz_klavesy(_klavesy_z_pauzy))
+	_mb("Späť", "", func():
+		_caka_klaves = ""
+		ukaz_nastavenia(_klavesy_z_pauzy), true)
+
+
+func _priradi_klaves(e: InputEventKey) -> void:
+	if e.physical_keycode != KEY_ESCAPE:
+		var k: int = e.physical_keycode
+		var m: Dictionary = hra.nastavenia.get("klavesy", {})
+		if not (m is Dictionary):
+			m = {}
+		# ak kláves už mala iná akcia, vymenia sa
+		for a in Klavesy.mapa:
+			if int(Klavesy.mapa[a]) == k and a != _caka_klaves:
+				m[a] = int(Klavesy.mapa[_caka_klaves])
+		m[_caka_klaves] = k
+		hra.nastavenia["klavesy"] = m
+		Klavesy.nastav(m)
+		hra.uloz_nastavenia()
+	_caka_klaves = ""
+	ukaz_klavesy(_klavesy_z_pauzy)
+
+
 func ukaz_koniec_kapitoly() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
@@ -765,6 +824,7 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 		gr.add_child(q)
 	menu_stlpec.add_child(gr)
 	menu_stlpec.add_child(_label("Zmena grafiky sa prejaví pri ďalšom spustení kapitoly.", 14, Color(1, 1, 1, 0.5)))
+	_mb("Ovládanie klávesnicou", "Nastav si vlastné klávesy", func(): ukaz_klavesy(z_pauzy))
 	_mb("Späť", "", func():
 		hra.uloz_nastavenia()
 		if z_pauzy:
@@ -1064,11 +1124,11 @@ func _hud() -> void:
 	med.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hore.add_child(med)
-	lampa_b = _tlacidlo("💡 Čelovka", "L", func(): hra.hrac.prepni_lampu(); obnov_lampu())
+	lampa_b = _tlacidlo("💡 Čelovka", Klavesy.nazov("lampa"), func(): hra.hrac.prepni_lampu(); obnov_lampu())
 	hore.add_child(lampa_b)
-	ulohy_b = _tlacidlo("Úlohy", "U", prepni_ulohy)
+	ulohy_b = _tlacidlo("Úlohy", Klavesy.nazov("ulohy"), prepni_ulohy)
 	hore.add_child(ulohy_b)
-	hore.add_child(_tlacidlo("Rada", "H", func(): oznam(hra.rada(), 6.0)))
+	hore.add_child(_tlacidlo("Rada", Klavesy.nazov("rada"), func(): oznam(hra.rada(), 6.0)))
 	online_l = _label("", 15, ZLTA)
 	online_l.position = Vector2(14, 60)
 	hud.add_child(online_l)
@@ -1382,7 +1442,7 @@ func _popis_vybraneho() -> void:
 		var it: Dictionary = hra.IT[s]
 		var h := ""
 		if it.get("cable", 0):
-			h = ("kábel ťaháš za sebou, dôjdi k cieľu (od: %s)" % hra.nazov(hra.caka)) if hra.caka != null else "zameraj prvý bod zapojenia a stlač E"
+			h = ("kábel ťaháš za sebou, dôjdi k cieľu (od: %s)" % hra.nazov(hra.caka)) if hra.caka != null else "zameraj prvý bod zapojenia a stlač " + Klavesy.nazov("pouzit")
 		elif s == "tester":
 			h = "podíď k rozvádzaču a zmeraj"
 		elif s == "wago":
@@ -1390,7 +1450,7 @@ func _popis_vybraneho() -> void:
 		elif s in ["mcb10", "mcb16", "rcd", "rcd3"]:
 			h = "osadíš ho na DIN lištu vo vnútri rozvádzača"
 		else:
-			h = "zameraj modrý krúžok, kam patrí, a stlač E"
+			h = "zameraj modrý krúžok, kam patrí, a stlač " + Klavesy.nazov("pouzit")
 		t = "[b][color=#f2efe8]%s[/color][/b] · %s" % [it["n"], h]
 	sel_l.text = t
 
@@ -1513,6 +1573,10 @@ func dialog_zavri() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if _caka_klaves != "" and e is InputEventKey and e.pressed and not e.echo:
+		get_viewport().set_input_as_handled()
+		_priradi_klaves(e)
+		return
 	if _uvod:
 		if e is InputEventKey and e.pressed and e.physical_keycode in [KEY_ENTER, KEY_SPACE, KEY_KP_ENTER]:
 			get_viewport().set_input_as_handled()
@@ -1528,7 +1592,7 @@ func _input(e: InputEvent) -> void:
 	if not _dlg_bezi:
 		return
 	var stlacil := false
-	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E, KEY_KP_ENTER]:
+	if e is InputEventKey and e.pressed and not e.echo and (e.physical_keycode in [KEY_SPACE, KEY_ENTER, KEY_E, KEY_KP_ENTER] or Klavesy.je(e, "pouzit")):
 		stlacil = true
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		stlacil = true
