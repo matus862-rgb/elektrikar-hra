@@ -128,7 +128,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -639,6 +639,8 @@ func hviezdy() -> int:
 
 func zasah() -> void:
 	zv.hraj("zasah", -2.0)
+	if hrac and hrac.kamera:
+		iskry(hrac.kamera.to_global(Vector3(0.12, -0.18, -0.45)))
 	ui.zasah_efekt()
 	_tras_kamerou(0.45, 0.035)
 	stat["zasahy"] += 1
@@ -676,6 +678,76 @@ func _tras_kamerou(cas: float, sila: float) -> void:
 	tw.parallel().tween_property(kam, "v_offset", 0.0, 0.05)
 
 
+## Rozprsknutie čiastočiek (iskry, dym) ako burst() v pôvodnej hre.
+func _burst(p: Vector3, n: int, farba: Color, rychlost: float, grav: float, zivot: float, velkost: float, pridaj := true, hore := 0.0) -> void:
+	if miestnost == null:
+		return
+	var c := CPUParticles3D.new()
+	c.one_shot = true
+	c.explosiveness = 1.0
+	c.amount = n
+	c.lifetime = zivot
+	c.direction = Vector3.UP
+	c.spread = 180.0
+	c.initial_velocity_min = rychlost * 0.3
+	c.initial_velocity_max = rychlost
+	c.gravity = Vector3(0, grav + hore * 2.0, 0)
+	c.damping_min = 0.0 if pridaj else 0.6
+	c.damping_max = 0.0 if pridaj else 1.2
+	var qm := QuadMesh.new()
+	qm.size = Vector2(velkost, velkost)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if pridaj:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	var gg := Gradient.new()
+	gg.set_color(0, Color(1, 1, 1, 1))
+	gg.set_color(1, Color(1, 1, 1, 0))
+	gt.gradient = gg
+	m.albedo_texture = gt
+	qm.material = m
+	c.mesh = qm
+	var ramp := Gradient.new()
+	ramp.set_color(0, farba)
+	ramp.set_color(1, Color(farba.r, farba.g, farba.b, 0.0))
+	c.color_ramp = ramp
+	if not pridaj:
+		var cr := Curve.new()
+		cr.add_point(Vector2(0, 1.0))
+		cr.add_point(Vector2(1, 3.0))
+		c.scale_amount_curve = cr
+		c.scale_amount_max = 1.0
+	miestnost.add_child(c)
+	c.global_position = p
+	c.emitting = true
+	get_tree().create_timer(zivot + 0.3).timeout.connect(c.queue_free)
+
+
+func iskry(p: Vector3) -> void:
+	_burst(p, 46, Color.hex(0xffe08aff), 2.6, -7.0, 0.65, 0.03)
+	_burst(p, 14, Color.hex(0x9fc8ffff), 1.4, -2.0, 0.25, 0.06)
+	var l := OmniLight3D.new()
+	l.light_color = Color.hex(0xbfd8ffff)
+	l.light_energy = 4.0
+	l.omni_range = 3.0
+	miestnost.add_child(l)
+	l.global_position = p
+	var tw := create_tween()
+	tw.tween_property(l, "light_energy", 0.0, 0.25)
+	tw.tween_callback(l.queue_free)
+
+
+func dym(p: Vector3) -> void:
+	_burst(p, 22, Color.hex(0x8a8a8aff), 0.35, 0.6, 1.8, 0.22, false, 0.25)
+
+
 func vypadok(c: Dictionary, er: Array) -> void:
 	zv.hraj("vypadok")
 	stat["chyby"] += 1
@@ -686,6 +758,15 @@ func vypadok(c: Dictionary, er: Array) -> void:
 			if kk.begins_with(m["id"] + "|"):
 				mz.erase(kk)
 	ui.blesk(Color(1, 0.9, 0.6, 0.5))
+	if svorky.has("panel") and miestnost:
+		var pp: Vector3 = svorky["panel"]["p"]
+		var nrm := Vector3(0, 0, 1)
+		match str(k["panel"].get("wall", "back")):
+			"left": nrm = Vector3(1, 0, 0)
+			"right": nrm = Vector3(-1, 0, 0)
+			"front": nrm = Vector3(0, 0, -1)
+		iskry(pp + nrm * 0.2)
+		dym(pp + nrm * 0.2)
 	ui.oznam("%s (%s) vypadol! %s%s" % [EL.MT[m["t"]]["lab"] if m else "Istič", c["n"], er[0], (" (a ďalšie chyby: %d)" % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
 	if ui.obr.visible:
 		ui.obr.prekresli()
@@ -1399,6 +1480,7 @@ func _testovacie_kroky() -> void:
 		ui.ukaz_pauzu()
 	if argy.has("uraz"):
 		ui.ukaz_uraz()
+
 	if argy.has("nastavenia"):
 		ui.ukaz_nastavenia(true)
 	if argy.has("dialog"):
@@ -1535,6 +1617,12 @@ func _testovacie_kroky() -> void:
 		if argy.has("zasah"):
 			ui.zasah_efekt()
 			await get_tree().process_frame
+		if argy.has("iskry"):
+			iskry(svorky["panel"]["p"] + Vector3(0, 0, 0.2))
+			dym(svorky["panel"]["p"] + Vector3(0, 0, 0.2))
+			Engine.time_scale = 0.05
+			for i in 2:
+				await get_tree().process_frame
 		if argy.has("blesk"):
 			miestnost.zablesk(true)
 			for i in 3:
