@@ -594,6 +594,24 @@ func obnov_zivoty() -> void:
 
 
 ## Obrazovka po dokončení kapitoly so štatistikou.
+## Prišiel si o všetky životy – obrazovka ako v pôvodnej hre.
+func ukaz_uraz() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.visible = false
+	_vycisti_menu()
+	menu.visible = true
+	_h2("V hre to môžeš skúsiť znova. V skutočnosti nie.", "Úraz elektrickým prúdom")
+	menu_stlpec.add_child(_drot())
+	var t := _label("Vypni, zaisti proti opätovnému zapnutiu, over skúšačkou, že nie je napätie. Až potom pracuj.", 17, INK)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	menu_stlpec.add_child(t)
+	var med := Control.new()
+	med.custom_minimum_size.y = 6
+	menu_stlpec.add_child(med)
+	_mb("Skúsiť kapitolu znova", "", func(): hra.spusti(hra.kap_i, false), true)
+	_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
+
+
 func ukaz_koniec_kapitoly() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
