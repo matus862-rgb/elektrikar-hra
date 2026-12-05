@@ -1072,6 +1072,8 @@ func _zober(c: Dictionary) -> void:
 	tw.tween_property(o, "global_position", ciel_pos, 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(o, "scale", Vector3.ONE * 0.35, 0.3)
 	zv.hraj("zober")
+	if hrac.ruky:
+		hrac.ruky.siahni()
 	await tw.finished
 	o.queue_free()
 	if info.has("zem"):
@@ -1147,15 +1149,55 @@ func _montuj(m: Dictionary) -> void:
 			zn = c["uzol"]
 			klik.erase(c)
 			break
+	# ako v pôvodnej hre: najprv chvíľu skrutkuješ (štyri cvaknutia), potom je prístroj na stene
+	if hrac and hrac.ruky:
+		hrac.ruky.siahni()
+	ui.obnov()
+	var t0 := 0.0
+	for tt in [0.36, 0.5, 0.64, 0.78]:
+		await get_tree().create_timer(tt - t0).timeout
+		t0 = tt
+		zv.hraj("cvak", -14.0, randf_range(2.2, 2.6))
+	await get_tree().create_timer(1.05 - t0).timeout
+	if miestnost == null or not is_instance_valid(zn):
+		zamok = false
+		return
 	zv.hraj("montaz", -3.0)
 	var d := _osad(m, zn)
 	d.scale = Vector3.ONE * 0.01
 	var tw := create_tween()
 	tw.tween_property(d, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_iskricka(Miestnost.wpos(m) + K.normala(m["wall"]) * 0.04)
 	ui.oznam("Namontované: %s." % IT[acc]["n"])
 	ui.obnov()
 	await tw.finished
 	zamok = false
+
+
+## Krátke zablysnutie pri namontovaní (sparkle v pôvodnej hre).
+func _iskricka(p: Vector3) -> void:
+	var sp := Sprite3D.new()
+	var gt := GradientTexture2D.new()
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	var gg := Gradient.new()
+	gg.set_color(0, Color(1, 1, 1, 1))
+	gg.set_color(1, Color(1, 1, 1, 0))
+	gt.gradient = gg
+	sp.texture = gt
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.shaded = false
+	sp.no_depth_test = true
+	sp.modulate = Color.hex(0xfff2c0ff)
+	sp.pixel_size = 0.5 / 64.0
+	miestnost.add_child(sp)
+	sp.global_position = p
+	sp.material_override = null
+	var tw := create_tween()
+	tw.tween_property(sp, "pixel_size", 0.9 / 64.0, 0.45)
+	tw.parallel().tween_property(sp, "modulate:a", 0.0, 0.45)
+	tw.tween_callback(sp.queue_free)
 
 
 func _osad(m: Dictionary, zn: Node3D) -> Node3D:
