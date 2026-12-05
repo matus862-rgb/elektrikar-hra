@@ -320,6 +320,7 @@ func puddle(x: float, z: float, r: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.add_child(mi)
 	mi.position = Vector3(x, 0.004, z)
+	mi.add_to_group("kaluz")
 	# kvapkanie zo stropu – priestorový zvuk z miesta kaluže
 	var zv := AudioStreamPlayer3D.new()
 	zv.unit_size = 2.0

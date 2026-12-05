@@ -386,6 +386,11 @@ func _kabel_za_sebou() -> void:
 
 func _process(_dt: float) -> void:
 	_menu_pohyb(_dt)
+	for id in namontovane:
+		var dv = namontovane[id]
+		if is_instance_valid(dv) and dv.get_meta("toci", false):
+			for v in dv.find_children("Vrtula", "", true, false):
+				v.rotation.z += _dt * 25.0
 	_kabel_za_sebou()
 	if hrac and hrac.ruky:
 		hrac.ruky.drz(sel, IT)
@@ -772,6 +777,13 @@ func vypadok(c: Dictionary, er: Array) -> void:
 		ui.obr.prekresli()
 
 
+func _je_ventilator(id: String) -> bool:
+	for m in k["mounts"]:
+		if m["id"] == id:
+			return m["acc"] == "fan"
+	return false
+
+
 func svietidla() -> Array:
 	return k["mounts"].filter(func(m): return m["acc"] in ["lamp", "ledp", "flood", "fan"]).map(func(m): return m["id"])
 
@@ -807,6 +819,14 @@ func _aktualizuj_svetla() -> void:
 		if not svorky.has(id):
 			continue
 		var on := svieti_svetlo(id)
+		if _je_ventilator(id):
+			# ventilátor nesvieti, ale roztočí sa a zabzučí (ako v pôvodnej hre)
+			var dv: Node3D = namontovane.get(id)
+			if dv and on != bool(dv.get_meta("toci", false)):
+				dv.set_meta("toci", on)
+				if on:
+					_hukot(dv, 1.2, 1.4)
+			continue
 		if not svetla.has(id):
 			var l := OmniLight3D.new()
 			l.light_color = Color.hex(0xffe2b0ff)
@@ -934,8 +954,68 @@ func finale() -> void:
 	if not svieti:
 		svieti = true
 		ui.oznam("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi.", 4.5)
+		_efekty_napajania()
 	_aktualizuj_svetla()
 	_skontroluj_koniec()
+
+
+## Čo sa stane, keď ide prúd (ako finale() v pôvodnej hre): zvonček, siréna s majákom,
+## hukot motora, čerpadlo vysuší mláky.
+func _efekty_napajania() -> void:
+	for kk in 3:
+		get_tree().create_timer(kk * 0.11).timeout.connect(func(): zv.hraj("pip", -10.0, [1.0, 1.26, 1.5][kk]))
+	for id in namontovane:
+		var acc: String = ""
+		for m in k["mounts"]:
+			if m["id"] == id:
+				acc = m["acc"]
+		var d: Node3D = namontovane[id]
+		if not is_instance_valid(d):
+			continue
+		if acc == "siren" or id == "siren":
+			_sirena(d)
+		elif acc == "motor":
+			_hukot(d, 3.0, 0.5)
+		if id == "pz":
+			_hukot(d, 4.0, 0.7)
+			for kl in get_tree().get_nodes_in_group("kaluz"):
+				create_tween().tween_property(kl, "scale", Vector3.ONE * 0.25, 4.0)
+
+
+func _hukot(d: Node3D, cas: float, vyska: float) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load("res://zvuky/bzucanie.wav")
+	p.pitch_scale = vyska
+	p.volume_db = 2.0
+	d.add_child(p)
+	p.play()
+	var tw := create_tween()
+	tw.tween_interval(cas * 0.6)
+	tw.tween_property(p, "volume_db", -40.0, cas * 0.4)
+	tw.tween_callback(p.queue_free)
+
+
+func _sirena(d: Node3D) -> void:
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load("res://zvuky/sirena.wav")
+	p.volume_db = 4.0
+	p.max_distance = 30.0
+	d.add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+	var l := OmniLight3D.new()
+	l.light_color = Color.hex(0xff2a1aff)
+	l.omni_range = 9.0
+	l.omni_attenuation = 1.3
+	l.light_energy = 0.0
+	d.add_child(l)
+	l.position = Vector3(0, 0, 0.6)
+	var tw := create_tween()
+	for i in 13:
+		tw.tween_property(l, "light_energy", 3.0, 0.12)
+		tw.tween_property(l, "light_energy", 0.2, 0.36)
+	tw.tween_property(l, "light_energy", 0.0, 0.2)
+	tw.tween_callback(l.queue_free)
 
 
 func _skontroluj_koniec() -> void:
@@ -946,6 +1026,8 @@ func _skontroluj_koniec() -> void:
 			return
 	hotovo = true
 	ui.obnov()
+	for kk in 4:
+		get_tree().create_timer(kk * 0.12).timeout.connect(func(): zv.hraj("pip", -9.0, [1.0, 1.26, 1.5, 2.0][kk]))
 	await get_tree().create_timer(1.0).timeout
 	if argy.has("kapitola"):
 		print("TEST KAPITOLA DOKONČENÁ")
@@ -1430,6 +1512,7 @@ func _vyries() -> void:
 	for sid in svetla:
 		print("TEST L ", sid, " ", svetla[sid].light_energy)
 	print("TEST svetla=", svietidla().map(func(x): return [x, svieti_svetlo(x)]), " vyp=", vyp)
+	print("TEST toci=", namontovane.keys().filter(func(x): return is_instance_valid(namontovane[x]) and namontovane[x].get_meta("toci", false)), " kaluze=", get_tree().get_nodes_in_group("kaluz").size())
 	print("TEST hotovo=", hotovo)
 
 
