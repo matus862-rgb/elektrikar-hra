@@ -1342,6 +1342,12 @@ func _osad(m: Dictionary, zn: Node3D) -> Node3D:
 	if m["wall"] != "ceil":
 		svorky[m["id"]]["e"] = wp + nn * 0.016 + Vector3(0, HH.get(acc, 0.0), 0)
 	klik.append({"uzol": d, "druh": "svorka", "id": m["id"]})
+	if acc in ["stove", "motor"] and m["wall"] != "ceil":
+		# veľké prístroje sú prekážka ako v pôvodnej hre (až keď dorastú na plnú veľkosť)
+		var mst = miestnost
+		get_tree().create_timer(0.45).timeout.connect(func():
+			if is_instance_valid(d) and is_instance_valid(mst):
+				mst.prekazka(d))
 	uloz()
 	return d
 

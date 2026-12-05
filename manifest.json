@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "0a68abaee91bb90ab73e12b4840cf63f673ab6f7c674df103368ac8c762dce5f",
-   "size": 42713099
+   "sha": "56b104e9a5954d322f2d36a89e28a569275e2b12b420a490cbf1e7b908052e64",
+   "size": 42713275
   }
  ],
  "godot": true,
- "gnotes": "Ako v pôvodnej hre: keď krížik nemieri na nič, ponúkne sa najbližšia vec do 1 metra (netreba mieriť presne). Pri otvorení debny sa zvíri prach a ruka siahne. Výmena veci v ruke s animáciou."
+ "gnotes": "Opravené: cez namontovaný sporák a motor sa už nedá prechádzať (ako v pôvodnej hre). Najbližšia vec sa ponúkne aj bez presného mierenia, prach pri otvorení debny."
 }
