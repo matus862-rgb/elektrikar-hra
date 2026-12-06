@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1625,6 +1625,27 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("prehliadka"):
+		# všetky predmety vedľa seba na zemi pred hráčom
+		var typy: Array = IT.keys()
+		var rozsah: PackedStringArray = str(argy["prehliadka"]).split(",")
+		if rozsah.size() == 2:
+			typy = typy.slice(int(rozsah[0]), int(rozsah[0]) + int(rozsah[1]))
+		var stlpce := 4
+		for i in typy.size():
+			var o := P.vytvor(typy[i], IT)
+			miestnost.add_child(o)
+			var r := int(i / stlpce)
+			o.global_position = Vector3(-0.9 + (i % stlpce) * 0.6, 0.0 if not IT[typy[i]].get("cable", 0) else 0.08, 0.3 - r * 0.6)
+			var lb := Label3D.new()
+			lb.text = typy[i]
+			lb.font_size = 32
+			lb.pixel_size = 0.0018
+			lb.modulate = Color(1, 1, 0.3)
+			lb.no_depth_test = true
+			miestnost.add_child(lb)
+			lb.global_position = o.global_position + Vector3(0, 0.38, 0.12)
+		print("TEST prehliadka ", typy.size(), " ", typy)
 	if argy.has("dalsia"):
 		await get_tree().create_timer(1.0).timeout
 		await spusti(kap_i + 1, false)
