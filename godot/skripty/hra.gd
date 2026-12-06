@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1625,6 +1625,17 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("dalsia"):
+		await get_tree().create_timer(1.0).timeout
+		await spusti(kap_i + 1, false)
+		await get_tree().create_timer(1.0).timeout
+		print("TEST dalsia kap=", kap_i + 1, " mont=", namontovane.size(), " kable=", kable.size(), " svetla=", svetla.size(), " hlavny=", hlavny, " svieti=", svieti, " hotovo=", hotovo, " deti_miestnosti=", get_children().filter(func(c): return c is Node3D).size(), " inv=", inv)
+	if argy.has("zasah"):
+		for i in int(argy["zasah"]):
+			print("TEST bezpecny=", el.bezpecny(el.obvod_zariadenia("lamp")), " zivoty=", zivoty)
+			await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(2.0).timeout
+		print("TEST po_zasahu menu=", ui.menu.visible, " aktivny=", hrac.aktivny if hrac else null)
 	if argy.has("uloz_stav"):
 		var f := FileAccess.open(argy["uloz_stav"], FileAccess.WRITE)
 		f.store_string(JSON.stringify(stav_slovnik()))
