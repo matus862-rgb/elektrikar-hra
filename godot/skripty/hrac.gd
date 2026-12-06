@@ -107,6 +107,10 @@ func _otacanie_pri_okraji(dt: float) -> void:
 	var r := vp.get_visible_rect().size
 	if m.x < 0 or m.y < 0 or m.x > r.x or m.y > r.y:
 		return
+	# nad tlačidlom (menu, rada, inventár…) sa pohľad neotáča
+	var nad := vp.gui_get_hovered_control()
+	if nad != null and nad.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		return
 	var o: float = max(28.0, r.x * 0.04)
 	if m.x < o:
 		yaw += dt * 1.6 * (1.0 - m.x / o)

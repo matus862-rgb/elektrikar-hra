@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "7819e4b9b64d1edc52cb9f0e3771d03cd12dbb363d20009a263af25ac444cffa",
-   "size": 42722598
+   "sha": "780c15cf3742174f02e0c68495f4a0b9d93db256dac7d1ad724470b3cff6172e",
+   "size": 42724742
   }
  ],
  "godot": true,
- "gnotes": "Rada: druhé stlačenie H do 4 sekúnd radu aj modrý stĺp schová (ako v pôvodnej hre). Batoh (B), vypínateľné rozhliadanie myšou, otáčanie pri okraji obrazovky."
+ "gnotes": "Pri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
 }
