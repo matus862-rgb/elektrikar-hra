@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1713,6 +1713,60 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("ui_meranie"):
+		# skúška beznapäťového stavu ako hráč: ťahanie hrotov skúšačky na svorky
+		var PK = preload("res://skripty/panel_kresba.gd")
+		if argy.has("vyries"):
+			# po vyriešení: hlavný zapnutý, ističe obvodov vypnuté, merania zabudnuté
+			if not hlavny:
+				prepni_istic("main")
+			for m in mods:
+				if m["t"] != "main":
+					m["on"] = false
+			mz = {}
+			okP = false
+			tv = false
+		elif hlavny:
+			prepni_istic("main")
+		ui.obr.otvor_meranie()
+		await get_tree().process_frame
+		var kr = null
+		for n in ui.obr.find_children("*", "Control", true, false):
+			if n.get_script() == PK:
+				kr = n
+		var tahaj := func(pr: String, ciel: Vector2):
+			var bp: Vector2 = kr._bod_sondy(pr) + Vector2(0, 26)
+			var mb := InputEventMouseButton.new()
+			mb.button_index = MOUSE_BUTTON_LEFT
+			mb.pressed = true
+			mb.position = bp * kr.S
+			kr._gui_input(mb)
+			var mm := InputEventMouseMotion.new()
+			mm.position = (ciel + Vector2(0, 26)) * kr.S
+			kr._gui_input(mm)
+			var mb2 := mb.duplicate()
+			mb2.pressed = false
+			mb2.position = mm.position
+			kr._gui_input(mb2)
+			await get_tree().process_frame
+		var B: Dictionary = kr._body()
+		var mer := func(a: String, b: String):
+			await tahaj.call("A", B[a])
+			await tahaj.call("B", B[b])
+			print("TEST UM ", a, "–", b, " = ", kr.volt)
+		await mer.call("IN1", "N")
+		if not hlavny:
+			await mer.call("o:main:0", "N")
+			await mer.call("o:main:0", "PE")
+		for c in el.obvody():
+			var m = el.modul_obvodu(c)
+			if m == null or not el.pripojeny(c) or el.overeny(c):
+				continue
+			for ph in EL.MT[m["t"]]["ph"]:
+				await mer.call("o:%s:%d" % [m["id"], ph], "PE")
+			await mer.call("o:%s:0" % m["id"], "N")
+		print("TEST UM tv=", tv, " okP=", okP, " ulohy=", kr.ulohy().map(func(u): return u[0]))
+		print("TEST UM neoverene=", el.obvody().filter(func(c): return el.pripojeny(c) and not el.overeny(c)).map(func(c): return c["n"]))
 	if argy.has("ui_panel"):
 		# rozvádzač ako hráč: vypnúť, odskrutkovať, istič z tácky na DIN, vstup na fázu, žily, žľab, kryt
 		var ZK = preload("res://skripty/zapojenie_kresba.gd")
