@@ -613,11 +613,36 @@ func _bar(tid: String) -> Array:
 	return [40.0, 172.0, 292.0] if tid == "N" else [188.0, 320.0, 292.0]
 
 
-func _bar_pos(tid: String, k: String, cs: Array) -> Vector2:
-	var b := _bar(tid)
-	var ks: Array = cs.filter(func(q): return h.el.tp(id).get(q["k"]) == tid).map(func(q): return q["k"])
+## Obsadené dierky lišty: {číslo dierky: žila} – ako barUsed v pôvodnej hre.
+func _bar_used(tid: String) -> Dictionary:
+	var u := {}
+	var p: Dictionary = h.el.tp(id)
+	var ks: Array = _cs().filter(func(q): return p.get(q["k"]) == tid).map(func(q): return q["k"])
 	ks.sort()
-	var i: int = max(ks.find(k), 0)
+	for k in ks:
+		if h.bh.has(k) and not u.has(int(h.bh[k])):
+			u[int(h.bh[k])] = k
+	for k in ks:
+		if not k in u.values():
+			var i := 0
+			while u.has(i):
+				i += 1
+			u[i] = k
+			h.bh[k] = i
+	return u
+
+
+func _bar_pos(tid: String, k: String, _cs_: Array = []) -> Vector2:
+	var b := _bar(tid)
+	var u := _bar_used(tid)
+	var i := -1
+	for j in u:
+		if u[j] == k:
+			i = j
+	if i < 0:
+		i = 0
+		while u.has(i):
+			i += 1
 	return Vector2(b[0] + 14 + i * 16, b[2] + 4)
 
 
@@ -960,6 +985,17 @@ func _pusti_zilu(k: String, q: Vector2) -> void:
 			if dd < bd:
 				bd = dd
 				best = tid
+		if best in ["N", "PE"]:
+			# dierku na lište si vyberáš sám (ako v pôvodnej hre)
+			var bb := _bar(best)
+			var hi := clampi(roundi((q.x - (bb[0] + 14)) / 16.0), 0, 5)
+			var u := _bar_used(best)
+			if u.has(hi) and u[hi] != k:
+				h.ui.oznam("Táto dierka na lište je už obsadená. Vyber inú.")
+				zmena.emit()
+				queue_redraw()
+				return
+			h.bh[k] = hi
 		_prirad(k, best)
 		return
 	if a == "box":
