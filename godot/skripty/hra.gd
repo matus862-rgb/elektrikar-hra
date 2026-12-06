@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1625,6 +1625,13 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("uloz_stav"):
+		var f := FileAccess.open(argy["uloz_stav"], FileAccess.WRITE)
+		f.store_string(JSON.stringify(stav_slovnik()))
+		f.close()
+		print("TEST ulozene")
+	if argy.has("vypis"):
+		print("TEST nacitane mont=", namontovane.keys(), " kable=", kable.keys(), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]), " tp=", tp.size(), " hlavny=", hlavny, " svieti=", svieti, " inv=", inv)
 	if argy.has("meraj_cas"):
 		var t0 := Time.get_ticks_usec()
 		for i in 200:
