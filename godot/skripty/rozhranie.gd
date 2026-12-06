@@ -397,9 +397,9 @@ func ukaz_pomoc(spat: Callable) -> void:
 	_vycisti_menu()
 	_h2("Ako hrať")
 	var odseky := [
-		["Chôdza:", "klávesy W A S D alebo šípky, so Shiftom bežíš. Rozhliadaš sa myšou."],
+		["Chôdza:", "klávesy W A S D alebo šípky, so Shiftom bežíš. Rozhliadaš sa myšou. Ak v Nastaveniach vypneš Rozhliadanie pohybom myši, pozeráš sa ťahaním so stlačeným tlačidlom a pri okraji obrazovky sa pohľad otáča sám."],
 		["Práca:", "zameraj krížik na vec a stlač E. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke."],
-		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších máš veci. Vyberáš ich klávesmi 1 až 9 alebo kolieskom myši."],
+		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších piatich máš veci po ruke. Vyberáš ich klávesmi 1 až 6 alebo kolieskom myši. Ostatné veci sú v batohu (%s) – odtiaľ si ich presunieš do spodného radu." % Klavesy.nazov("batoh")],
 		["Klávesy:", "%s, medzerník alebo ľavé tlačidlo myši Použiť, %s čelovka, %s úlohy, %s rada, %s vyhodiť vec na zem, Esc pauza. Klávesy si prestavíš v Nastaveniach → Ovládanie klávesnicou." % [Klavesy.nazov("pouzit"), Klavesy.nazov("lampa"), Klavesy.nazov("ulohy"), Klavesy.nazov("rada"), Klavesy.nazov("vyhodit")]],
 		["Kým obvod nie je pripojený v rozvádzači,", "nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie."],
 		["Bezpečnosť:", "v rozvádzači vypni istič obvodu, na ktorom robíš (do rozvádzača samotného siahaj len pri vypnutom hlavnom vypínači). V meraní najprv over skúšačku na prívode (L prívod – N), potom na vypnutom obvode zmeraj L–N aj L–PE. Inak ťa kopne prúd."],
@@ -764,7 +764,7 @@ func pokracuj() -> void:
 	menu.visible = false
 	hud.visible = true
 	hra.hrac.aktivny = true
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hra.zachyt_mys()
 
 
 ## Nastavenia: hlasitosť, citlivosť myši, celá obrazovka, kvalita grafiky.
@@ -801,7 +801,7 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 		N["cela"] = v
 		hra.pouzi_nastavenia())
 	menu_stlpec.add_child(cel)
-	for x in [["Pohupovanie pri chôdzi", "pohupovanie"], ["Obrátená os pohľadu", "obratena"]]:
+	for x in [["Rozhliadanie pohybom myši", "mys_pohlad"], ["Pohupovanie pri chôdzi", "pohupovanie"], ["Obrátená os pohľadu", "obratena"]]:
 		var cb := CheckButton.new()
 		cb.text = x[0]
 		cb.button_pressed = bool(N.get(x[1], x[1] == "pohupovanie"))
@@ -1018,7 +1018,7 @@ func ukaz_hrdinu(kapitoly: Array) -> void:
 
 
 func v_hre() -> bool:
-	return hud.visible and not menu.visible and not _dlg_bezi and not (obr and obr.visible)
+	return hud.visible and not menu.visible and not _dlg_bezi and not (obr and obr.visible) and not (batoh_okno and batoh_okno.visible)
 
 
 # --- horná lišta a inventár -----------------------------------------------------------
@@ -1373,7 +1373,7 @@ func prepni_ulohy() -> void:
 	ulohy.visible = not ulohy.visible
 
 
-func _policko(t, i: int, vybrane: bool) -> Control:
+func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 	# vybrané políčko má rámik zo zeleno-žltých pruhov ako ochranný vodič
 	var vonk := Control.new()
 	vonk.custom_minimum_size = Vector2(76, 86)
@@ -1402,27 +1402,29 @@ func _policko(t, i: int, vybrane: bool) -> Control:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 1)
 	vn.add_child(v)
+	var prazdne: bool = t is String and t == ""
 	var ik := TextureRect.new()
-	ik.texture = ikona("ruka" if t == null else t)
+	ik.texture = null if prazdne else ikona("ruka" if t == null else t)
 	ik.custom_minimum_size = Vector2(38, 38)
 	ik.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ik.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ik.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ik)
-	var n := _label("Ruka" if t == null else hra.IT[t].get("s", t), 12, INK)
+	var n := _label("" if prazdne else ("Ruka" if t == null else hra.IT[t].get("s", t)), 12, INK)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(n)
-	if t != null:
+	if t != null and not prazdne:
 		var it: Dictionary = hra.IT[t]
 		var q := "%s m" % String.num(hra.metre.get(t, 0), 1).replace(".", ",") if it.get("cable", 0) else "× %d" % hra.inv[t]
 		var ql := _label(q, 12, MUT)
 		ql.add_theme_font_override("font", TUCNE)
 		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(ql)
-	var kl := _label(str(i + 1), 12, MUT)
-	kl.add_theme_font_override("font", NADPIS)
-	kl.position = Vector2(8, 5)
-	vonk.add_child(kl)
+	if i >= 0:
+		var kl := _label(str(i + 1), 12, MUT)
+		kl.add_theme_font_override("font", NADPIS)
+		kl.position = Vector2(8, 5)
+		vonk.add_child(kl)
 	# klik myšou vyberie predmet
 	var b := Button.new()
 	b.flat = true
@@ -1431,10 +1433,17 @@ func _policko(t, i: int, vybrane: bool) -> Control:
 	b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-	b.pressed.connect(func():
-		hra.sel = null if t == null or hra.sel == t else t
-		obnov())
+	if klik is Callable:
+		b.pressed.connect(klik)
+	else:
+		b.pressed.connect(func():
+			if prazdne:
+				return
+			hra.sel = null if t == null or hra.sel == t else t
+			obnov())
 	vonk.add_child(b)
+	if prazdne:
+		vonk.modulate.a = 0.55
 	return vonk
 
 
@@ -1442,13 +1451,173 @@ func obnov() -> void:
 	hra.obnov_kryty()
 	for c in lista.get_children():
 		c.queue_free()
+	hra.sync_hot()
 	lista.add_child(_policko(null, 0, hra.sel == null))
-	var i := 1
-	for t in hra.inv:
-		lista.add_child(_policko(t, i, hra.sel == t))
-		i += 1
+	for i in hra.HOT_N:
+		var t = hra.hot[i]
+		lista.add_child(_policko(t if t != null else "", i + 1, t != null and hra.sel == t))
+	lista.add_child(_batoh_tlacidlo())
+	if batoh_okno and batoh_okno.visible:
+		_kresli_batoh()
 	_popis_vybraneho()
 	_ulohy()
+
+
+func _batoh_tlacidlo() -> Control:
+	var vonk := Control.new()
+	vonk.custom_minimum_size = Vector2(76, 86)
+	var vn := PanelContainer.new()
+	vn.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vn.add_theme_stylebox_override("panel", styl(PANEL, 14, Color(1, 1, 1, 0.14)))
+	vonk.add_child(vn)
+	var v := VBoxContainer.new()
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 1)
+	vn.add_child(v)
+	var ik := Label.new()
+	ik.text = "🎒"
+	ik.add_theme_font_size_override("font_size", 28)
+	ik.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ik)
+	var n := _label("Batoh", 12, INK)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	var kl := _label(Klavesy.nazov("batoh"), 12, MUT)
+	kl.add_theme_font_override("font", TUCNE)
+	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(kl)
+	var pocet: int = hra.batoh().size()
+	if pocet > 0:
+		var bd := _label(str(pocet), 13, Color.hex(0x15171aff))
+		bd.add_theme_font_override("font", TUCNE)
+		var bp := PanelContainer.new()
+		bp.add_theme_stylebox_override("panel", styl(Color.hex(0xf1d220ff), 9, Color(0, 0, 0, 0)))
+		bp.add_child(bd)
+		bp.position = Vector2(52, -6)
+		vonk.add_child(bp)
+	var b := Button.new()
+	b.flat = true
+	b.set_anchors_preset(Control.PRESET_FULL_RECT)
+	b.focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	b.pressed.connect(ukaz_batoh)
+	vonk.add_child(b)
+	return vonk
+
+
+# --- batoh (ako v pôvodnej hre) ---
+var batoh_okno: PanelContainer
+var _batoh_vyber = null
+
+
+func ukaz_batoh() -> void:
+	if batoh_okno and batoh_okno.visible:
+		zavri_batoh()
+		return
+	if not v_hre():
+		return
+	_batoh_vyber = null
+	if batoh_okno == null:
+		batoh_okno = PanelContainer.new()
+		batoh_okno.add_theme_stylebox_override("panel", styl(Color(0.07, 0.08, 0.1, 0.97), 16, Color(1, 1, 1, 0.12)))
+		batoh_okno.set_anchors_preset(Control.PRESET_CENTER)
+		add_child(batoh_okno)
+	batoh_okno.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if hra.hrac:
+		hra.hrac.aktivny = false
+	_kresli_batoh()
+
+
+func zavri_batoh() -> void:
+	if batoh_okno:
+		batoh_okno.visible = false
+	_batoh_vyber = null
+	if hra.hrac:
+		hra.hrac.aktivny = true
+	hra.zachyt_mys()
+	obnov()
+
+
+func _kresli_batoh() -> void:
+	for c in batoh_okno.get_children():
+		c.queue_free()
+	var m := MarginContainer.new()
+	for x in ["margin_left", "margin_right", "margin_top", "margin_bottom"]:
+		m.add_theme_constant_override(x, 22)
+	batoh_okno.add_child(m)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	v.custom_minimum_size = Vector2(560, 0)
+	m.add_child(v)
+	var h := _label("Batoh", 30, INK)
+	h.add_theme_font_override("font", NADPIS)
+	v.add_child(h)
+	var pz := _label("Klikni na vec a potom na políčko spodného radu (klávesy 2 – 6), kam ju chceš dať, alebo naopak z radu do batohu. Vec môžeš aj vziať rovno do ruky alebo vyhodiť na zem (%s)." % Klavesy.nazov("vyhodit"), 15, MUT)
+	pz.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pz.custom_minimum_size = Vector2(560, 0)
+	v.add_child(pz)
+	var mriezka := GridContainer.new()
+	mriezka.columns = 6
+	mriezka.add_theme_constant_override("h_separation", 8)
+	mriezka.add_theme_constant_override("v_separation", 8)
+	var vb: Array = hra.batoh()
+	for t in vb:
+		var tt: String = t
+		mriezka.add_child(_policko(tt, -1, _batoh_vyber == tt, func():
+			_batoh_vyber = null if _batoh_vyber == tt else tt
+			_kresli_batoh()))
+	if vb.is_empty():
+		v.add_child(_label("Batoh je prázdny. Všetko máš v spodnom rade.", 15, MUT))
+	else:
+		v.add_child(mriezka)
+	v.add_child(_label("Spodný rad", 16, INK))
+	var rad := HBoxContainer.new()
+	rad.add_theme_constant_override("separation", 8)
+	for i in hra.HOT_N:
+		var t = hra.hot[i]
+		var ii: int = i
+		rad.add_child(_policko(t if t != null else "", i + 1, t != null and _batoh_vyber == t, func():
+			if _batoh_vyber != null and _batoh_vyber != hra.hot[ii]:
+				hra.presun(_batoh_vyber, ii)
+				_batoh_vyber = null
+			else:
+				var x = hra.hot[ii]
+				_batoh_vyber = null if x == null or _batoh_vyber == x else x
+			_kresli_batoh()))
+	v.add_child(rad)
+	var akcie := HBoxContainer.new()
+	akcie.add_theme_constant_override("separation", 8)
+	if _batoh_vyber != null:
+		var t: String = _batoh_vyber
+		akcie.add_child(_tl_maly("Vziať do ruky: " + hra.IT[t].get("s", t), func():
+			hra.sel = t
+			zavri_batoh()))
+		if t in hra.hot:
+			akcie.add_child(_tl_maly("Dať do batohu", func():
+				hra.presun(t, -1)
+				_batoh_vyber = null
+				_kresli_batoh()))
+		if t != "tester":
+			akcie.add_child(_tl_maly("Vyhodiť na zem (%s)" % Klavesy.nazov("vyhodit"), func():
+				hra.sel = t
+				zavri_batoh()
+				hra.vyhod()))
+	akcie.add_child(_tl_maly("Zavrieť (%s)" % Klavesy.nazov("batoh"), zavri_batoh))
+	v.add_child(akcie)
+	batoh_okno.reset_size()
+	batoh_okno.position = (get_viewport().get_visible_rect().size - batoh_okno.get_combined_minimum_size()) / 2.0
+
+
+func _tl_maly(text: String, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 42)
+	b.add_theme_font_size_override("font_size", 15)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(f)
+	return b
 
 
 func _popis_vybraneho() -> void:
@@ -1591,6 +1760,23 @@ func dialog_zavri() -> void:
 
 
 func _input(e: InputEvent) -> void:
+	if batoh_okno and batoh_okno.visible and e is InputEventKey and e.pressed and not e.echo:
+		if Klavesy.je(e, "batoh") or e.physical_keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			zavri_batoh()
+			return
+		if Klavesy.je(e, "vyhodit") and _batoh_vyber != null and _batoh_vyber != "tester":
+			get_viewport().set_input_as_handled()
+			hra.sel = _batoh_vyber
+			zavri_batoh()
+			hra.vyhod()
+			return
+		if e.physical_keycode >= KEY_2 and e.physical_keycode <= KEY_6 and _batoh_vyber != null:
+			get_viewport().set_input_as_handled()
+			hra.presun(_batoh_vyber, e.physical_keycode - KEY_2)
+			_batoh_vyber = null
+			_kresli_batoh()
+			return
 	if _caka_klaves != "" and e is InputEventKey and e.pressed and not e.echo:
 		get_viewport().set_input_as_handled()
 		_priradi_klaves(e)
