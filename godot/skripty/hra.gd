@@ -318,6 +318,13 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		hrac.aktivny = false
 		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
 		await ui.dialog(riadky)
+		if not _tip_dany:
+			# ako v pôvodnej hre: po prvom úvode krátka rada k ovládaniu
+			_tip_dany = true
+			if bool(nastavenia.get("mys_pohlad", true)):
+				ui.oznam("Pohybom myši sa rozhliadaš, %s %s %s %s chodíš. Zameraj krížik na vec a stlač %s alebo ľavé tlačidlo myši. Esc myš uvoľní a otvorí pauzu." % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("pouzit")], 8.0)
+			else:
+				ui.oznam("Myš je voľná: klikni na vec, ktorú chceš použiť, a so stlačeným tlačidlom ťahaním sa rozhliadaš. %s %s %s %s chodíš." % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo")], 8.0)
 	hrac.aktivny = true
 	if stav is Dictionary and not (siet and siet.zapnute()):
 		ui.oznam("Pokračuješ tam, kde si skončil{a|}.", 3.6)
@@ -364,6 +371,7 @@ var _obrysy := {}
 const HOT_N := 5
 var hot: Array = [null, null, null, null, null]
 var _hlasene_batoh := {}
+var _tip_dany := false   # rada k ovládaniu sa ukáže raz za spustenie hry
 var posledna_chyba: Array = []   # chyby z posledného výpadku (lastErr v pôvodnej hre)
 var v_batohu := {}   # veci, ktoré hráč sám dal do batohu (nevyťahujú sa samé do radu)
 
