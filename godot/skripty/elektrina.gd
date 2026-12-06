@@ -248,7 +248,7 @@ func volne_sloty(typ: String) -> Array:
 	var o := obsadenie()
 	var w: int = MT[typ]["w"]
 	var r: Array = []
-	for s in range(0, 13 - w):
+	for s in range(4, 13 - w):  # ako v pôvodnej hre: pozície 1–4 patria hlavnému vypínaču
 		var ok := true
 		for x in range(s, s + w):
 			if o[x] != null:
