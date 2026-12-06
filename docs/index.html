@@ -16,11 +16,11 @@
     <nav class="menu">
       <a href="#o-hre">O hre</a>
       <a href="#obrazky">Obrázky</a>
-      <a href="#kupit">Kúpiť</a>
+      <a href="#kupit">Cena</a>
       <a href="#stiahnut">Stiahnuť</a>
       <a href="#otazky">Otázky</a>
     </nav>
-    <a class="tl tl-hlavne" href="#kupit">Kúpiť hru</a>
+    <a class="tl tl-hlavne" href="#stiahnut">Stiahnuť hru</a>
   </div>
 </header>
 
@@ -32,8 +32,8 @@
     <div class="drot"></div>
     <p class="pod">Po búrke v Lipovci vypadol prúd. Nájdi materiál, natiahni káble, zapoj rozvádzač a krok po kroku rozsvieť celú dedinu – sám alebo s kamarátom.</p>
     <div class="tlacidla">
-      <a class="tl tl-hlavne" href="#kupit">Kúpiť od 5 €</a>
-      <a class="tl tl-druhe" href="#stiahnut">Už mám kľúč – stiahnuť</a>
+      <a class="tl tl-hlavne" href="#stiahnut">Stiahnuť pre Windows</a>
+      <a class="tl tl-druhe" href="#kupit">Objednať od 5 €</a>
     </div>
   </div>
 </div>
@@ -70,14 +70,12 @@
 <section id="kupit">
   <div class="obal">
     <div class="nadpis">
-      <h2>Kúpiť hru</h2>
-      <p class="tlmeny">Zaplatíš kartou (aj Apple Pay alebo Google Pay) a licenčný kľúč sa ti ukáže hneď po zaplatení. Spolu s ním dostaneš aj odkaz na stiahnutie hry.</p>
+      <h2>Cena</h2>
+      <p class="tlmeny">Na hranie potrebuješ licenčný kľúč. Každý kľúč platí pre jeden počítač.</p>
     </div>
 
-    <form id="nakup" novalidate>
-      <div class="ceny">
-        <label class="cena vybrana">
-          <input type="radio" name="balik" value="1" checked>
+    <div class="ceny">
+        <div class="cena">
           <h3>Pre jedného</h3>
           <div class="suma">5 <small>€</small></div>
           <span class="tlmeny">1 licenčný kľúč</span>
@@ -86,10 +84,9 @@
             <li>aktualizácie zadarmo</li>
             <li>hra s kamarátom (aj on potrebuje svoj kľúč)</li>
           </ul>
-        </label>
-        <label class="cena">
+        </div>
+        <div class="cena">
           <span class="vyhoda">ušetríš 2 €</span>
-          <input type="radio" name="balik" value="2">
           <h3>Ty + kamarát</h3>
           <div class="suma">8 <small>€</small></div>
           <span class="tlmeny">2 licenčné kľúče</span>
@@ -98,25 +95,12 @@
             <li>hneď môžete hrať spolu cez internet</li>
             <li>aktualizácie zadarmo pre oboch</li>
           </ul>
-        </label>
-      </div>
-
-      <div class="formular">
-        <div>
-          <label for="meno">Tvoje meno alebo prezývka</label>
-          <input type="text" id="meno" maxlength="40" autocomplete="nickname" placeholder="napr. Jano">
-        </div>
-        <div id="pole-meno2" class="skryte">
-          <label for="meno2">Meno kamaráta (nepovinné)</label>
-          <input type="text" id="meno2" maxlength="40" placeholder="napr. Fero">
         </div>
       </div>
-      <p id="chyba" class="chyba" role="alert"></p>
-      <div class="zaplatit">
-        <button class="tl tl-hlavne" id="tl-zaplatit" type="submit">Zaplatiť 5 €</button>
-        <span class="tlmeny male">Platba prebehne bezpečne cez Stripe. Údaje o karte nikdy nevidíme.</span>
-      </div>
-    </form>
+    <div class="zaplatit">
+      <a class="tl tl-hlavne" href="https://elektrikar-aktivacia.matus862.workers.dev/hra#kupit">Objednať hru</a>
+      <span class="tlmeny male">Vyplníš meno a kontakt, autor hry sa ti ozve a dohodnete platbu. Keď ju potvrdí, na stránke tvojej objednávky sa ti ukáže licenčný kľúč a tlačidlo na stiahnutie.</span>
+    </div>
   </div>
 </section>
 
@@ -131,7 +115,7 @@
         <li><b>Zadaj licenčný kľúč</b><span class="tlmeny">Pri prvom spustení zadaj kľúč, ktorý si dostal. Raz pri tom treba internet – kľúč sa priradí k tvojmu počítaču.</span></li>
         <li><b>Klikni AKTUALIZOVAŤ</b><span class="tlmeny">Hra si stiahne najnovšiu verziu. Rovnako sa aktualizuje aj neskôr – vždy zadarmo.</span></li>
       </ol>
-      <a class="tl tl-hlavne" href="stiahnut/Elektrikar-Windows.zip" download>⬇ Stiahnuť pre Windows</a>
+      <a class="tl tl-hlavne" href="https://github.com/matus862-rgb/elektrikar-hra/raw/main/docs/stiahnut/Elektrikar-Windows.zip" target="_blank" rel="noopener">⬇ Stiahnuť pre Windows</a>
       <p class="tlmeny male" style="margin-top:10px">Elektrikar-Windows.zip · 7 MB · zvyšok hry si stiahne sama</p>
     </div>
     <div class="karta">
@@ -151,9 +135,9 @@
 <section id="otazky">
   <div class="obal" style="max-width:860px">
     <div class="nadpis"><h2>Časté otázky</h2></div>
-    <details><summary>Na koľkých počítačoch môžem hrať s jedným kľúčom?</summary><p>Jeden kľúč platí pre jeden počítač. Pri prvom spustení sa k nemu priradí. Ak si kúpiš nový počítač, napíš na kontakt uvedený v potvrdení platby a kľúč ti uvoľníme.</p></details>
-    <details><summary>Ako hráme s kamarátom?</summary><p>Každý z vás potrebuje vlastný kľúč – preto je tu balík pre dvoch za 8 €. V hre jeden z vás v menu založí hru a druhý sa k nej pripojí kódom alebo zo zoznamu otvorených hier.</p></details>
-    <details><summary>Stratil som kľúč. Čo teraz?</summary><p>Kľúč nájdeš v e-mailovom potvrdení platby od Stripe. Ostáva aj na stránke, ktorá sa ti ukázala po zaplatení – ak si si uložil jej odkaz, otvor ho znova.</p></details>
+    <details><summary>Na koľkých počítačoch môžem hrať s jedným kľúčom?</summary><p>Jeden kľúč platí pre jeden počítač. Pri prvom spustení sa k nemu priradí. Ak si kúpiš nový počítač, napíš autorovi hry a kľúč ti uvoľní.</p></details>
+    <details><summary>Ako hráme s kamarátom?</summary><p>Každý z vás potrebuje vlastný kľúč – preto je balík pre dvoch za 8 €. V hre jeden z vás v menu založí hru a druhý sa k nej pripojí kódom alebo zo zoznamu otvorených hier.</p></details>
+    <details><summary>Stratil som kľúč. Čo teraz?</summary><p>Napíš autorovi hry, od ktorého si kľúč kúpil – v zozname vydaných kľúčov ho nájde podľa tvojho mena.</p></details>
     <details><summary>Sú aktualizácie naozaj zadarmo?</summary><p>Áno. Keď vyjde nová verzia, hra ti po spustení ponúkne tlačidlo AKTUALIZOVAŤ a stiahne ju sama.</p></details>
     <details><summary>Prečo Windows pri inštalácii varuje?</summary><p>Hra nemá platený digitálny podpis od Microsoftu, preto ju Windows zatiaľ nepozná. Klikni „Ďalšie informácie“ a „Spustiť aj tak“.</p></details>
   </div>
@@ -166,48 +150,5 @@
   </div>
 </footer>
 
-<script>
-const SERVER = "https://elektrikar-aktivacia.matus862.workers.dev";
-const form = document.getElementById("nakup");
-const tl = document.getElementById("tl-zaplatit");
-const chyba = document.getElementById("chyba");
-const meno2 = document.getElementById("pole-meno2");
-
-function balik() { return +form.querySelector("input[name=balik]:checked").value; }
-function obnov() {
-  const b = balik();
-  form.querySelectorAll(".cena").forEach(c => c.classList.toggle("vybrana", c.querySelector("input").checked));
-  meno2.classList.toggle("skryte", b !== 2);
-  tl.textContent = b === 2 ? "Zaplatiť 8 €" : "Zaplatiť 5 €";
-}
-form.querySelectorAll("input[name=balik]").forEach(r => r.addEventListener("change", obnov));
-obnov();
-
-form.addEventListener("submit", async e => {
-  e.preventDefault();
-  chyba.textContent = "";
-  const meno = document.getElementById("meno").value.trim();
-  if (!meno) { chyba.textContent = "Napíš svoje meno alebo prezývku – uvidíš ho pri svojom kľúči."; document.getElementById("meno").focus(); return; }
-  tl.disabled = true;
-  const povodny = tl.textContent;
-  tl.textContent = "Otváram platbu…";
-  try {
-    const r = await fetch(SERVER + "/kup", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ balik: balik(), meno, meno2: document.getElementById("meno2").value.trim() }),
-    });
-    const d = await r.json();
-    if (d.ok && d.url) { location.href = d.url; return; }
-    chyba.textContent = d.e === "vypnute"
-      ? "Predaj na stránke ešte nie je spustený. Skús to prosím neskôr."
-      : "Platbu sa nepodarilo otvoriť. Skús to prosím znova o chvíľu.";
-  } catch (err) {
-    chyba.textContent = "Nepodarilo sa spojiť so serverom. Skontroluj internet a skús to znova.";
-  }
-  tl.disabled = false;
-  tl.textContent = povodny;
-});
-</script>
 </body>
 </html>
