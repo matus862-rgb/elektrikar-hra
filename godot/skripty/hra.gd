@@ -215,6 +215,7 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	_obrysy.clear()
 	hot = [null, null, null, null, null]
 	v_batohu = {}
+	_hlasene_batoh = {}
 	if _spustam:
 		return
 	_spustam = true
@@ -317,6 +318,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
 		await ui.dialog(riadky)
 	hrac.aktivny = true
+	if stav is Dictionary and not (siet and siet.zapnute()):
+		ui.oznam("Pokračuješ tam, kde si skončil{a|}.", 3.6)
 	if not argy.has("snimka"):
 		zachyt_mys()
 
@@ -359,6 +362,7 @@ var _obrysy := {}
 ## Spodný rad ako v pôvodnej hre: ruka + 5 políčok; ostatné veci sú v batohu (kláves B).
 const HOT_N := 5
 var hot: Array = [null, null, null, null, null]
+var _hlasene_batoh := {}
 var v_batohu := {}   # veci, ktoré hráč sám dal do batohu (nevyťahujú sa samé do radu)
 
 
@@ -390,7 +394,13 @@ func sync_hot() -> void:
 			continue
 		var volne := hot.find(null)
 		if volne < 0:
-			break
+			# rad je plný: vec ostane v batohu a hráč sa to dozvie (ako v pôvodnej hre);
+			# keď sa v rade uvoľní miesto, sama sa doň vráti
+			if IT.has(t) and ui and not _spustam and not _hlasene_batoh.has(t):
+				_hlasene_batoh[t] = true
+				var nm: String = IT[t]["n"]
+				get_tree().create_timer(3.3).timeout.connect(func(): ui.oznam("%s je v batohu – spodný rad je plný. Otvor batoh (%s alebo tlačidlo Batoh)." % [nm, Klavesy.nazov("batoh")], 4.2))
+			continue
 		hot[volne] = t
 
 
@@ -1357,6 +1367,9 @@ func _otvor(c: Dictionary) -> void:
 func _montuj(m: Dictionary) -> void:
 	var acc: String = m["acc"]
 	if sel != acc or inv.get(acc, 0) <= 0:
+		if sel != null and IT.has(sel) and IT[sel].get("cable", 0):
+			ui.oznam("Najprv sem namontuj: %s." % IT[acc]["n"])
+			return
 		ui.oznam("Sem patrí: %s.%s" % [IT[acc]["n"], " Vyber ho v inventári." if inv.get(acc, 0) > 0 else ""])
 		return
 	zamok = true
