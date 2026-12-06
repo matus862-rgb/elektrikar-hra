@@ -625,8 +625,10 @@ func ukaz_klavesy(z_pauzy := false) -> void:
 	var pozn := _label("Klikni na akciu a stlač nový kláves. Esc zruší zmenu. Šípky na chôdzu a medzerník na Použiť fungujú vždy.", 15, MUT)
 	pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu_stlpec.add_child(pozn)
+	if _upoz_klaves != "":
+		menu_stlpec.add_child(_label(_upoz_klaves, 15, Color.hex(0xff8a80ff)))
 	var gr := GridContainer.new()
-	gr.columns = 2
+	gr.columns = 4
 	gr.add_theme_constant_override("h_separation", 16)
 	gr.add_theme_constant_override("v_separation", 6)
 	for a in Klavesy.PORADIE:
@@ -635,7 +637,7 @@ func ukaz_klavesy(z_pauzy := false) -> void:
 		gr.add_child(l)
 		var b := Button.new()
 		b.text = "Stlač kláves…" if _caka_klaves == a else Klavesy.nazov(a)
-		b.custom_minimum_size = Vector2(170, 38)
+		b.custom_minimum_size = Vector2(150, 36)
 		b.add_theme_font_size_override("font_size", 17)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(func():
@@ -651,10 +653,20 @@ func ukaz_klavesy(z_pauzy := false) -> void:
 		ukaz_klavesy(_klavesy_z_pauzy))
 	_mb("Späť", "", func():
 		_caka_klaves = ""
+		_upoz_klaves = ""
 		ukaz_nastavenia(_klavesy_z_pauzy), true)
 
 
+var _upoz_klaves := ""
+
+
 func _priradi_klaves(e: InputEventKey) -> void:
+	if e.physical_keycode in Klavesy.ZAKAZANE and e.physical_keycode != KEY_ESCAPE:
+		# šípky a medzerník majú stálu úlohu – počkaj na iný kláves
+		_upoz_klaves = "%s má stálu úlohu, vyber iný kláves." % Klavesy.nazov_klavesu(e.physical_keycode)
+		ukaz_klavesy(_klavesy_z_pauzy)
+		return
+	_upoz_klaves = ""
 	if e.physical_keycode != KEY_ESCAPE:
 		var k: int = e.physical_keycode
 		var m: Dictionary = hra.nastavenia.get("klavesy", {})
@@ -1428,7 +1440,7 @@ func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(ql)
 	if i >= 0:
-		var kl := _label(str(i + 1), 12, MUT)
+		var kl := _label(Klavesy.nazov("s%d" % (i + 1)) if i < 6 else str(i + 1), 12, MUT)
 		kl.add_theme_font_override("font", NADPIS)
 		kl.position = Vector2(8, 5)
 		vonk.add_child(kl)
@@ -1561,7 +1573,7 @@ func _kresli_batoh() -> void:
 	var h := _label("Batoh", 30, INK)
 	h.add_theme_font_override("font", NADPIS)
 	v.add_child(h)
-	var pz := _label("Klikni na vec a potom na políčko spodného radu (klávesy 2 – 6), kam ju chceš dať, alebo naopak z radu do batohu. Vec môžeš aj vziať rovno do ruky alebo vyhodiť na zem (%s)." % Klavesy.nazov("vyhodit"), 15, MUT)
+	var pz := _label("Klikni na vec a potom na políčko spodného radu (klávesy %s – %s), kam ju chceš dať, alebo naopak z radu do batohu. Vec môžeš aj vziať rovno do ruky alebo vyhodiť na zem (%s)." % [Klavesy.nazov("s2"), Klavesy.nazov("s6"), Klavesy.nazov("vyhodit")], 15, MUT)
 	pz.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pz.custom_minimum_size = Vector2(560, 0)
 	v.add_child(pz)
@@ -1778,9 +1790,9 @@ func _input(e: InputEvent) -> void:
 			zavri_batoh()
 			hra.vyhod()
 			return
-		if e.physical_keycode >= KEY_2 and e.physical_keycode <= KEY_6 and _batoh_vyber != null:
+		if Klavesy.policko(e) >= 1 and _batoh_vyber != null:
 			get_viewport().set_input_as_handled()
-			hra.presun(_batoh_vyber, e.physical_keycode - KEY_2)
+			hra.presun(_batoh_vyber, Klavesy.policko(e) - 1)
 			_batoh_vyber = null
 			_kresli_batoh()
 			return

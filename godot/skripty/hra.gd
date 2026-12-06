@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1573,7 +1573,7 @@ func _input(e: InputEvent) -> void:
 			zachyt_mys()
 		get_viewport().set_input_as_handled()
 		pouzi()
-	elif e is InputEventKey and e.pressed and not e.echo and (Klavesy.je(e, "pouzit") or e.physical_keycode == KEY_F):
+	elif e is InputEventKey and e.pressed and not e.echo and (Klavesy.je(e, "pouzit") or Klavesy.je(e, "otvorit")):
 		get_viewport().set_input_as_handled()
 		if not Klavesy.je(e, "pouzit") and not (ciel and ciel["druh"] == "kont"):
 			return
@@ -1594,8 +1594,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			prepni_radu()
 		elif Klavesy.je(e, "batoh"):
 			ui.ukaz_batoh()
-		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6:
-			vyber(e.physical_keycode - KEY_1)
+		elif Klavesy.policko(e) >= 0:
+			vyber(Klavesy.policko(e))
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			sync_hot()
@@ -1813,6 +1813,27 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("mp_zivoty"):
+		if siet.som_hostitel:
+			await get_tree().create_timer(2.0).timeout
+			for c in klik.duplicate():
+				if c["druh"] == "predmet":
+					await _zober(c)
+					break
+			await get_tree().create_timer(6.0).timeout
+			print("TEST MPZ host pred: inv=", inv, " zobrate=", zobrate)
+			for i in 3:
+				await zasah()
+			await get_tree().create_timer(5.0).timeout
+			print("TEST MPZ host po: zivoty=", zivoty, " inv=", inv, " zobrate=", zobrate)
+			await get_tree().create_timer(4.0).timeout
+		else:
+			for i in 3:
+				await zasah()
+			print("TEST MPZ hosť: zivoty=", zivoty, " kap=", kap_i, " uraz_okno=", not ui.hud.visible)
+			for i in 12:
+				await get_tree().create_timer(2.0).timeout
+				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
 	if argy.has("mp_dalsia"):
 		if siet.som_hostitel:
 			await get_tree().create_timer(2.0).timeout
