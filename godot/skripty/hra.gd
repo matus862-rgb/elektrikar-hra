@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1821,6 +1821,67 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("mys_klik"):
+		# voľná myš: kurzor na vec → zameranie a použitie; vzdialená vec → „Podíď bližšie“
+		nastavenia["mys_pohlad"] = false
+		hrac.mys_pohlad = false
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		var vp := get_viewport()
+		var posun := func(q: Vector2):
+			var mm := InputEventMouseMotion.new()
+			mm.position = q
+			mm.global_position = q
+			Input.parse_input_event(mm)
+			Input.warp_mouse(q)
+			for i in 3:
+				await get_tree().process_frame
+		var klikni := func(q: Vector2):
+			for pr in [true, false]:
+				var mb := InputEventMouseButton.new()
+				mb.button_index = MOUSE_BUTTON_LEFT
+				mb.pressed = pr
+				mb.position = q
+				mb.global_position = q
+				Input.parse_input_event(mb)
+				await get_tree().process_frame
+			for i in 3:
+				await get_tree().process_frame
+		var c0 = null
+		for c in klik:
+			if c["druh"] == "kont" and not miestnost.kontajnery[c["id"]]["otvoreny"]:
+				c0 = c
+				break
+		var stred: Vector3 = obrys(c0["uzol"]).get_center()
+		var k2 := Vector2(-stred.x, 1.0 - stred.z).normalized()
+		# blízko: 1,1 m pred debnou, pozerám mierne vedľa, kurzor priamo na debnu
+		hrac.umiestni(Vector3(stred.x + k2.x * 1.1, 0, stred.z + k2.y * 1.1), atan2(k2.x, k2.y) + 0.35)
+		hrac.pitch = -0.35
+		hrac._otoc()
+		await get_tree().process_frame
+		var sp: Vector2 = hrac.kamera.unproject_position(stred)
+		await posun.call(sp)
+		print("TEST MK viewport=", vp.get_visible_rect().size, " mys=", vp.get_mouse_position(), " bod=", sp, " ciel=", ciel["druh"] + ":" + str(ciel.get("id", "")) if ciel else "nic")
+		await klikni.call(sp)
+		print("TEST MK po kliku otvorena=", miestnost.kontajnery[c0["id"]]["otvoreny"])
+		# ďaleko: iná zatvorená debna 4+ m od hráča
+		var c1 = null
+		for c in klik:
+			if c["druh"] in ["kont", "svorka"] and c != c0 and (c["druh"] != "kont" or not miestnost.kontajnery[c["id"]]["otvoreny"]):
+				hrac.umiestni(Vector3(0, 0, 0), 0.0)
+				if _dxz(c) > 2.5:
+					c1 = c
+					break
+		var st1: Vector3 = obrys(c1["uzol"]).get_center()
+		var smer := Vector2(st1.x, st1.z).normalized()
+		hrac.umiestni(Vector3(0, 0, 0), atan2(-smer.x, -smer.y))
+		hrac.pitch = atan2(st1.y - 1.6, Vector2(st1.x, st1.z).length())
+		hrac._otoc()
+		await get_tree().process_frame
+		var sp1: Vector2 = hrac.kamera.unproject_position(st1)
+		await posun.call(sp1)
+		var pred = ciel
+		await klikni.call(sp1)
+		print("TEST MK ďaleko ", c1["druh"], ":", c1.get("id", ""), " dxz=%.1f" % _dxz(c1), " ciel=", pred, " oznam=", ui.oznam_l.text if ui.oznam_panel.visible else "")
 	if argy.has("mp_zivoty"):
 		if siet.som_hostitel:
 			await get_tree().create_timer(2.0).timeout
