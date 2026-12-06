@@ -1130,7 +1130,7 @@ func _hud() -> void:
 	hore.add_child(lampa_b)
 	ulohy_b = _tlacidlo("Úlohy", Klavesy.nazov("ulohy"), prepni_ulohy)
 	hore.add_child(ulohy_b)
-	rada_b = _tlacidlo("Rada", Klavesy.nazov("rada"), func(): oznam(hra.rada(), 6.0))
+	rada_b = _tlacidlo("Rada", Klavesy.nazov("rada"), func(): hra.prepni_radu())
 	hore.add_child(rada_b)
 	online_l = _label("", 15, ZLTA)
 	online_l.position = Vector2(14, 60)
