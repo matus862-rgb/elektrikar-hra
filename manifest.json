@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "6956261b74ad0e7c978c2003f3158e272c1516e9bc0e186b35797754797733b3",
-   "size": 42748127
+   "sha": "ed905b381365b28d125867b461c2522a8f7d2cc7d52d3feda5dbd6152f4c3416",
+   "size": 42751454
   }
  ],
  "godot": true,
- "gnotes": "Ako v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
+ "gnotes": "Voľná myš: klik použije vec pod kurzorom (nie v strede obrazovky) a pri vzdialenej veci hra povie „Podíď bližšie“. Hra s kamarátom: ďalšiu kapitolu spúšťa len ten, kto hru vytvoril, a kamarát sa presunie s ním. Debna už nestojí pred rozvádzačom (kapitoly 7 a 10).\nAko v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
 }

@@ -185,6 +185,13 @@ func _sprava(d: Dictionary) -> void:
 			hra.vrat_veci(d.get("nechaj", {}))
 			hra.ui.oznam("Hráte spolu s %s. Postup sa započíta obom." % meno_druheho, 4.0)
 		"stav":
+			if hra.miestnost and int(d["s"].get("i", hra.kap_i)) != hra.kap_i:
+				# stav z inej kapitoly sa nesmie zlúčiť do tejto miestnosti
+				if not som_hostitel:
+					aplikujem = true
+					await hra.spusti(int(d["s"]["i"]), false, d["s"])
+					aplikujem = false
+				return
 			if hra.miestnost:
 				_posledny = _otlacok(d["s"])
 				if som_hostitel:

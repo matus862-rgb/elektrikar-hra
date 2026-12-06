@@ -733,7 +733,10 @@ func ukaz_koniec_kapitoly() -> void:
 	med.custom_minimum_size.y = 6
 	menu_stlpec.add_child(med)
 	if not posledna:
-		_mb("Ďalšia kapitola", "", func(): hra.spusti(hra.kap_i + 1), true)
+		if hra.siet and hra.siet.zapnute() and hra.siet.druhy >= 2 and not hra.siet.som_hostitel:
+			menu_stlpec.add_child(_label("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril – počkaj na neho.", 16, MUT))
+		else:
+			_mb("Ďalšia kapitola", "", func(): hra.spusti_spolocne(hra.kap_i + 1), true)
 		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 	else:
 		_mb("Do menu", "", func(): ukaz_menu(hra.kapitoly), true)
@@ -753,7 +756,8 @@ func ukaz_pauzu() -> void:
 	_mb("Ako hrať", "", func(): ukaz_pomoc(func(): ukaz_pauzu()))
 	_mb("Reštartovať kapitolu", "", func():
 		menu.visible = false
-		hra.spusti(hra.kap_i, false))
+		if not await hra.spusti_spolocne(hra.kap_i, false):
+			pokracuj())
 	_mb("Hlavné menu", "", func():
 		if hra.siet.zapnute():
 			hra.siet.odpoj()

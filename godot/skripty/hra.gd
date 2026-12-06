@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -496,26 +496,16 @@ func _process(_dt: float) -> void:
 	var kam: Camera3D = hrac.kamera
 	var od: Vector3 = kam.global_position
 	var smer: Vector3 = -kam.global_transform.basis.z
-	ciel = null
-	var naj := 2.4
-	for c in klik:
-		var u: Node3D = c["uzol"]
-		if not is_instance_valid(u) or not u.is_visible_in_tree():
-			continue
-		# Otvorená debna/krabica sa už nedá použiť – nesmie zakrývať vec, čo leží v nej.
-		if c["druh"] == "kont" and miestnost.kontajnery[c["id"]]["otvoreny"]:
-			continue
-		var bb := obrys(u).grow(0.12 if c["druh"] in ["miesto", "predmet", "navnada", "svorka"] else 0.03)
-		var bod = bb.intersects_ray(od, smer)
-		if bod == null:
-			continue
-		var d := od.distance_to(bod)
-		if c["druh"] == "predmet":
-			d -= 0.35   # veci majú prednosť pred tým, na čom/v čom ležia
-		if d < naj:
-			naj = d
-			ciel = c
-	if ciel == null:
+	var volna := _volna_mys()
+	if volna:
+		# voľná myš: mieri sa tým, na čo ukazuje kurzor (ako ťuknutie v pôvodnej hre)
+		var mp := get_viewport().get_mouse_position()
+		od = kam.project_ray_origin(mp)
+		smer = kam.project_ray_normal(mp)
+	ciel = _luc(od, smer, 2.4)
+	if ciel != null and _dxz(ciel) > DOSAH:
+		ciel = null
+	if ciel == null and not volna:
 		# ako v pôvodnej hre: keď krížik nemieri na nič, ponúkne sa najbližšia vec do 1,1 m
 		var bd := 1.1
 		var hp: Vector3 = hrac.global_position
@@ -532,6 +522,71 @@ func _process(_dt: float) -> void:
 				ciel = c
 	_zvyrazni(ciel["uzol"] if ciel != null and ciel["druh"] == "predmet" else null)
 	ui.vyzva(_text_vyzvy())
+
+
+const DOSAH := 1.85   # REACH + 0,35 z pôvodnej hry (vodorovná vzdialenosť hráča od veci)
+
+
+func _volna_mys() -> bool:
+	return Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not bool(nastavenia.get("mys_pohlad", true))
+
+
+func _dxz(c: Dictionary) -> float:
+	var up: Vector3 = obrys(c["uzol"]).get_center()
+	var hp: Vector3 = hrac.global_position
+	return Vector2(up.x - hp.x, up.z - hp.z).length()
+
+
+## Prvá klikateľná vec na lúči do vzdialenosti `naj` (veci majú prednosť pred tým, na čom ležia).
+func _luc(od: Vector3, smer: Vector3, naj: float):
+	var vys = null
+	for c in klik:
+		var u: Node3D = c["uzol"]
+		if not is_instance_valid(u) or not u.is_visible_in_tree():
+			continue
+		# Otvorená debna/krabica sa už nedá použiť – nesmie zakrývať vec, čo leží v nej.
+		if c["druh"] == "kont" and miestnost.kontajnery[c["id"]]["otvoreny"]:
+			continue
+		var bb := obrys(u).grow(0.12 if c["druh"] in ["miesto", "predmet", "navnada", "svorka"] else 0.03)
+		var bod = bb.intersects_ray(od, smer)
+		if bod == null:
+			continue
+		var d := od.distance_to(bod)
+		if c["druh"] == "predmet":
+			d -= 0.35   # veci majú prednosť pred tým, na čom/v čom ležia
+		if d < naj:
+			naj = d
+			vys = c
+	return vys
+
+
+## Meno veci do hlásenia „Podíď bližšie“ (ako label() v pôvodnej hre).
+func _meno_ciela(c: Dictionary) -> String:
+	match c["druh"]:
+		"predmet":
+			return IT[c["t"]]["s"]
+		"navnada":
+			return "Predmet"
+		"kont":
+			var dr: String = miestnost.kontajnery[c["id"]]["druh"]
+			return "Debna" if dr == "crate" else ("Kufrík" if dr == "tool" else "Skrinka")
+		"miesto":
+			return "Miesto: " + IT[c["m"]["acc"]]["s"]
+		"svorka":
+			return nazov(c["id"])
+	return ""
+
+
+## Klik voľnou myšou: keď kurzor ukazuje na vec, ktorá je ďaleko, hra povie „Podíď bližšie“.
+func _klik_mysou() -> void:
+	if ciel == null and hrac and hrac.kamera:
+		var kam: Camera3D = hrac.kamera
+		var mp := get_viewport().get_mouse_position()
+		var c = _luc(kam.project_ray_origin(mp), kam.project_ray_normal(mp), 6.0)
+		if c != null and _dxz(c) > DOSAH:
+			ui.oznam("Podíď bližšie: %s." % _meno_ciela(c))
+			return
+	pouzi()
 
 
 var _zvyr_uzol = null
@@ -1490,7 +1545,7 @@ func _input(e: InputEvent) -> void:
 		elif _klik_od != Vector2.INF and e.position.distance_to(_klik_od) < 10.0:
 			_klik_od = Vector2.INF
 			get_viewport().set_input_as_handled()
-			pouzi()
+			_klik_mysou()
 		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
@@ -1728,6 +1783,51 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("mp_dalsia"):
+		if siet.som_hostitel:
+			await get_tree().create_timer(2.0).timeout
+			await spusti_spolocne(kap_i + 1)
+			await get_tree().create_timer(2.0).timeout
+			# zmena stavu v novej kapitole
+			for c in klik.duplicate():
+				if c["druh"] == "predmet":
+					await _zober(c)
+					break
+			print("TEST MPD host kap=", kap_i, " inv=", inv)
+			await get_tree().create_timer(8.0).timeout
+		else:
+			var r = await spusti_spolocne(kap_i + 1)
+			print("TEST MPD hosť sám spustiť=", r, " kap=", kap_i)
+			await get_tree().create_timer(12.0).timeout
+			print("TEST MPD hosť kap=", kap_i, " inv=", inv, " kont=", miestnost.kontajnery.keys())
+	if argy.has("zamer_test"):
+		# každá klikateľná vec: postav sa 1,1 m pred ňu, pozri sa na ňu a over, že ju krížik zameria
+		var zle: Array = []
+		var spolu := 0
+		for c in klik.duplicate():
+			var u: Node3D = c["uzol"]
+			if not is_instance_valid(u) or not u.is_visible_in_tree():
+				continue
+			if c["druh"] == "kont" and miestnost.kontajnery[c["id"]]["otvoreny"]:
+				continue
+			spolu += 1
+			var stred: Vector3 = obrys(u).get_center()
+			var k2 := Vector2(-stred.x, 1.0 - stred.z)
+			if k2.length() < 0.01:
+				k2 = Vector2(0, 1)
+			k2 = k2.normalized()
+			var pos := Vector3(stred.x + k2.x * 1.1, 0, stred.z + k2.y * 1.1)
+			hrac.umiestni(pos, atan2(k2.x, k2.y))
+			var oko: Vector3 = hrac.kamera.global_position
+			hrac.pitch = atan2(stred.y - oko.y, Vector2(stred.x - oko.x, stred.z - oko.z).length())
+			hrac._otoc()
+			for i in 2:
+				await get_tree().process_frame
+			if ciel != c:
+				zle.append([c["druh"], c.get("id", c.get("t", "")), "->", (ciel["druh"] + ":" + str(ciel.get("id", ciel.get("t", "")))) if ciel else "nic", "dxz=%.2f" % _dxz(c)])
+		print("TEST ZAMER spolu=", spolu, " zle=", zle.size())
+		for z in zle:
+			print("TEST ZAMER ", z)
 	if argy.has("ui_meranie"):
 		# skúška beznapäťového stavu ako hráč: ťahanie hrotov skúšačky na svorky
 		var PK = preload("res://skripty/panel_kresba.gd")
@@ -2365,6 +2465,21 @@ func _obnov_stav(st: Dictionary) -> void:
 
 
 ## Zlúči uložený alebo prijatý stav do práve postavenej kapitoly (bez jej prestavby).
+## Spustenie kapitoly z obrazovky konca alebo pauzy. V hre s kamarátom ju spúšťa len ten,
+## kto hru vytvoril, a kamarátovi ju hneď pošle (ako v pôvodnej hre).
+func spusti_spolocne(i: int, s_dialogom := true) -> bool:
+	if siet and siet.zapnute() and siet.druhy >= 2:
+		if not siet.som_hostitel:
+			ui.oznam("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril.", 4.0)
+			return false
+		siet.set_meta("kapitola", i)
+		await spusti(i, false)
+		siet._posli({"t": "start", "ch": i, "stav": stav_slovnik(), "nechaj": {}})
+		return true
+	await spusti(i, s_dialogom)
+	return true
+
+
 func zluc_stav(st: Dictionary) -> void:
 	var allw = st.get("allW")
 	if allw is Array and allw.size() == k["wires"].size():
