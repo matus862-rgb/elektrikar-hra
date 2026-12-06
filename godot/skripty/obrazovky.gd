@@ -84,7 +84,7 @@ func zavri() -> void:
 		h.miestnost.dvierka_rozvadzaca(false)
 	visible = false
 	druh = ""
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	h.zachyt_mys()
 	h.ui.obnov()
 
 

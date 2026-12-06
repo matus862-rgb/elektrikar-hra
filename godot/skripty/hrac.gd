@@ -65,11 +65,13 @@ func umiestni(pos: Vector3, smer := 0.0) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not aktivny:
 		return
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= e.relative.x * citlivost
-		pitch = clamp(pitch - e.relative.y * citlivost * (-1.0 if obratena_os else 1.0), -1.45, 1.45)
+	if e is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or (not mys_pohlad and e.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_LEFT))):
+		# pri vypnutom rozhliadaní myšou sa pozerá ťahaním so stlačeným tlačidlom (ako v pôvodnej hre)
+		var k := 1.0 if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else 1.3
+		yaw -= e.relative.x * citlivost * k
+		pitch = clamp(pitch - e.relative.y * citlivost * k * (-1.0 if obratena_os else 1.0), -1.45, 1.45)
 		_otoc()
-	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and mys_pohlad:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("lampa"):
 		prepni_lampu()
@@ -90,9 +92,35 @@ func _otoc() -> void:
 		kamera.rotation.x = pitch
 
 
+var mys_pohlad := true
+
+
+## Keď je kurzor voľný a pri okraji okna, pohľad sa pomaly otáča (edgeTurn v pôvodnej hre).
+func _otacanie_pri_okraji(dt: float) -> void:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not get_window().has_focus():
+		return
+	var h = get_parent()
+	if h and h.get("ui") and not h.ui.v_hre():
+		return
+	var vp := get_viewport()
+	var m := vp.get_mouse_position()
+	var r := vp.get_visible_rect().size
+	if m.x < 0 or m.y < 0 or m.x > r.x or m.y > r.y:
+		return
+	var o: float = max(28.0, r.x * 0.04)
+	if m.x < o:
+		yaw += dt * 1.6 * (1.0 - m.x / o)
+	elif m.x > r.x - o:
+		yaw -= dt * 1.6 * (1.0 - (r.x - m.x) / o)
+	if m.y < o:
+		pitch = clamp(pitch + dt * 0.9 * (1.0 - m.y / o) * (-1.0 if obratena_os else 1.0), -1.45, 1.45)
+	_otoc()
+
+
 func _physics_process(dt: float) -> void:
 	if not aktivny:
 		return
+	_otacanie_pri_okraji(dt)
 	var smer := Input.get_vector("vlavo", "vpravo", "vpred", "vzad")
 	var v := (transform.basis * Vector3(smer.x, 0, smer.y))
 	v.y = 0

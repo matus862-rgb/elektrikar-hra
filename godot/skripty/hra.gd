@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true}
 
 var miestnost
 var zv  # zvuky
@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -212,6 +212,8 @@ func _diag(co: String) -> void:
 ## sa ignoruje – inak by sa postavili dve miestnosti naraz a nič by sa nedalo zobrať.
 func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	_obrysy.clear()
+	hot = [null, null, null, null, null]
+	v_batohu = {}
 	if _spustam:
 		return
 	_spustam = true
@@ -314,7 +316,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		await ui.dialog(riadky)
 	hrac.aktivny = true
 	if not argy.has("snimka"):
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		zachyt_mys()
 
 
 func _predmety() -> void:
@@ -351,6 +353,71 @@ func potrebne() -> Dictionary:
 # --- mierenie a akcie ---------------------------------------------------------------
 
 var _obrysy := {}
+
+## Spodný rad ako v pôvodnej hre: ruka + 5 políčok; ostatné veci sú v batohu (kláves B).
+const HOT_N := 5
+var hot: Array = [null, null, null, null, null]
+var v_batohu := {}   # veci, ktoré hráč sám dal do batohu (nevyťahujú sa samé do radu)
+
+
+## Myš zachytená (rozhliadanie pohybom myši) alebo voľná – podľa nastavenia, ako v pôvodnej hre.
+var _klik_od := Vector2.INF
+
+
+func zachyt_mys() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if bool(nastavenia.get("mys_pohlad", true)) else Input.MOUSE_MODE_VISIBLE
+
+
+func sync_hot() -> void:
+	for i in HOT_N:
+		if hot[i] != null and not inv.has(hot[i]):
+			hot[i] = null
+	for t in v_batohu.keys():
+		if not inv.has(t):
+			v_batohu.erase(t)
+	# vec v ruke musí byť v rade
+	if sel != null and inv.has(sel) and not (sel in hot):
+		v_batohu.erase(sel)
+		var volne := hot.find(null)
+		if volne < 0:
+			volne = HOT_N - 1
+			v_batohu[hot[volne]] = true
+		hot[volne] = sel
+	for t in inv:
+		if t in hot or v_batohu.has(t):
+			continue
+		var volne := hot.find(null)
+		if volne < 0:
+			break
+		hot[volne] = t
+
+
+func batoh() -> Array:
+	return inv.keys().filter(func(t): return not (t in hot))
+
+
+## Presun veci: do políčka i spodného radu (vymení sa s tým, čo tam bolo) alebo do batohu (i = -1).
+func presun(t: String, i: int) -> void:
+	var od := hot.find(t)
+	if i < 0:
+		if od >= 0:
+			hot[od] = null
+		v_batohu[t] = true
+		if sel == t:
+			sel = null
+	else:
+		var pred = hot[i]
+		if od >= 0:
+			hot[od] = pred
+		elif pred != null:
+			v_batohu[pred] = true
+			if sel == pred:
+				sel = null
+		hot[i] = t
+		v_batohu.erase(t)
+	zv.hraj("cvak", -16.0, 1.4)
+	uloz()
+	ui.obnov()
 
 
 ## Obrys sa pamätá krátku chvíľu (počítať ho každú snímku pre každú vec spomaľovalo hru).
@@ -1377,9 +1444,9 @@ func vyber(i: int) -> void:
 		caka = null
 		ui.obnov()
 		return
-	var zoznam: Array = inv.keys()
-	if i - 1 < zoznam.size():
-		sel = null if sel == zoznam[i - 1] else zoznam[i - 1]
+	sync_hot()
+	if i - 1 < HOT_N and hot[i - 1] != null:
+		sel = null if sel == hot[i - 1] else hot[i - 1]
 		zv.hraj("cvak", -16.0, 1.6)
 		ui.obnov()
 
@@ -1390,6 +1457,19 @@ func _input(e: InputEvent) -> void:
 		_diag("E" if e is InputEventKey else "klik")
 	if not ui.v_hre() or hrac == null or not hrac.aktivny:
 		return
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not bool(nastavenia.get("mys_pohlad", true)):
+		# voľná myš: klik bez ťahania = použiť, ťahanie = rozhliadanie (ako v pôvodnej hre)
+		if e.pressed:
+			var hc := get_viewport().gui_get_hovered_control()
+			if hc is BaseButton or hc is Range or hc is LineEdit:
+				_klik_od = Vector2.INF
+				return
+			_klik_od = e.position
+		elif _klik_od != Vector2.INF and e.position.distance_to(_klik_od) < 10.0:
+			_klik_od = Vector2.INF
+			get_viewport().set_input_as_handled()
+			pouzi()
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			# Klik na skutočné tlačidlo (menu, úlohy, inventár…) nechaj tlačidlu.
@@ -1397,7 +1477,7 @@ func _input(e: InputEvent) -> void:
 			if h is BaseButton or h is Range or h is LineEdit:
 				return
 			# Inak vráť ovládanie myšou a klik hneď aj použi (predtým sa „stratil“).
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			zachyt_mys()
 		get_viewport().set_input_as_handled()
 		pouzi()
 	elif e is InputEventKey and e.pressed and not e.echo and (Klavesy.je(e, "pouzit") or e.physical_keycode == KEY_F):
@@ -1419,13 +1499,14 @@ func _unhandled_input(e: InputEvent) -> void:
 			vyhod()
 		elif Klavesy.je(e, "rada"):
 			ui.oznam(rada(), 6.0)
-		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_9:
+		elif Klavesy.je(e, "batoh"):
+			ui.ukaz_batoh()
+		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6:
 			vyber(e.physical_keycode - KEY_1)
 	elif e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			var zoznam: Array = inv.keys()
-			if zoznam.is_empty():
-				return
+			sync_hot()
+			var zoznam: Array = [null] + hot.filter(func(x): return x != null)
 			var i: int = zoznam.find(sel)
 			i = (i + (1 if e.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1) + zoznam.size()) % zoznam.size()
 			sel = zoznam[i]
@@ -1625,6 +1706,10 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("batoh"):
+		ui.obnov()
+		ui.ukaz_batoh()
+		print("TEST batoh hot=", hot, " batoh=", batoh())
 	if argy.has("prehliadka"):
 		# všetky predmety vedľa seba na zemi pred hráčom
 		var typy: Array = IT.keys()
@@ -1904,7 +1989,7 @@ func stav_slovnik() -> Dictionary:
 		if miestnost.kontajnery[id]["otvoreny"]:
 			otv.append(id)
 	return {
-		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel,
+		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel, "hot": hot, "batoh": v_batohu.keys(),
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
 		"kable": kable.keys(), "allW": k["wires"], "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
@@ -1996,6 +2081,11 @@ func zluc_stav(st: Dictionary) -> void:
 		ziskane = {}
 		for x in st["ziskane"]:
 			ziskane[x] = int(st["ziskane"][x])
+	if not zo_siete and st.get("hot") is Array and st["hot"].size() == HOT_N:
+		hot = st["hot"].duplicate()
+		v_batohu = {}
+		for t in st.get("batoh", []):
+			v_batohu[t] = true
 	if sel != null and not inv.has(sel):
 		sel = null
 	if sel == null and st.get("sel") != null and inv.has(st["sel"]) and not siet.zapnute():
@@ -2349,6 +2439,9 @@ func pouzi_nastavenia() -> void:
 		hrac.kamera.fov = float(nastavenia["fov"])
 		hrac.pohupovanie = bool(nastavenia.get("pohupovanie", true))
 		hrac.obratena_os = bool(nastavenia.get("obratena", false))
+		hrac.mys_pohlad = bool(nastavenia.get("mys_pohlad", true))
+		if ui and ui.v_hre():
+			zachyt_mys()
 	if zv:
 		zv.nastav_hudbu(float(nastavenia.get("hudba", 45.0)))
 		zv.nastav_prostredie(float(nastavenia.get("prostredie", 40.0)))

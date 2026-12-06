@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "8a4284f0701e91a87b3de40b614cb9052ddd403fd94d2052b0fd5f43bf634d17",
-   "size": 42713793
+   "sha": "bbbd74ee0c85631a7e859c8176cb0ec746ac53570c5ddba37e1db56c7a01aca2",
+   "size": 42722068
   }
  ],
  "godot": true,
- "gnotes": "Pomoc (Ako hrať) opisuje nové veci: zapojenie do série, modrý stĺp pri rade, vlastné klávesy, vyhodenie veci. Rýchlejšie mierenie."
+ "gnotes": "Ako v pôvodnej hre: batoh (kláves B) – v spodnom rade máš ruku a 5 vecí po ruke, ostatné sú v batohu. V Nastaveniach prepínač Rozhliadanie pohybom myši: keď je vypnutý, myš je voľná, pozeráš sa ťahaním a pri okraji obrazovky sa pohľad otáča."
 }
