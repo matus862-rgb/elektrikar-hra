@@ -400,15 +400,15 @@ func ukaz_pomoc(spat: Callable) -> void:
 		["Chôdza:", "klávesy W A S D alebo šípky, so Shiftom bežíš. Rozhliadaš sa myšou."],
 		["Práca:", "zameraj krížik na vec a stlač E. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke."],
 		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších máš veci. Vyberáš ich klávesmi 1 až 9 alebo kolieskom myši."],
-		["Klávesy:", "E alebo ľavé tlačidlo myši Použiť, L čelovka, U úlohy, H rada, Esc pauza."],
+		["Klávesy:", "%s, medzerník alebo ľavé tlačidlo myši Použiť, %s čelovka, %s úlohy, %s rada, %s vyhodiť vec na zem, Esc pauza. Klávesy si prestavíš v Nastaveniach → Ovládanie klávesnicou." % [Klavesy.nazov("pouzit"), Klavesy.nazov("lampa"), Klavesy.nazov("ulohy"), Klavesy.nazov("rada"), Klavesy.nazov("vyhodit")]],
 		["Kým obvod nie je pripojený v rozvádzači,", "nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie."],
 		["Bezpečnosť:", "v rozvádzači vypni istič obvodu, na ktorom robíš (do rozvádzača samotného siahaj len pri vypnutom hlavnom vypínači). V meraní najprv over skúšačku na prívode (L prívod – N), potom na vypnutom obvode zmeraj L–N aj L–PE. Inak ťa kopne prúd."],
-		["Káble:", "s káblom v ruke použi prvý bod, prejdi k druhému a použi ho. Pozor na správny prierez."],
+		["Káble:", "s káblom v ruke použi prvý bod, prejdi k druhému a použi ho – kábel sa ťahá za tebou a potom sa odvinie po stene. Pozor na správny prierez. Svetlá aj zásuvky s rovnakým káblom môžeš zapojiť do série v ľubovoľnom poradí."],
 		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: ťukni na oranžovú žilu a potom na ľavý alebo pravý žľab."],
 		["Otvoriť:", "keď zameriaš debnu, krabicu alebo skrinku, stlač E (alebo F)."],
 		["Schodiskový vypínač:", "má spoločnú svorku L a prepínacie svorky 1 a 2. Prepínacie vodiče oboch vypínačov spoj v krabici: jednotku s jednotkou, dvojku s dvojkou."],
 		["Svorky:", "otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne."],
-		["Rada", "v hornej lište ukáže, čo robiť ďalej. Čelovku zapneš klávesom L."],
+		["Rada", "(tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť."],
 	]
 	for o in odseky:
 		var r := RichTextLabel.new()

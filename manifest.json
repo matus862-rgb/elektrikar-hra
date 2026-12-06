@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "309ec95d267fe5e16ae21274e9ce80a675a49342a77e857acb83f4e687607d31",
-   "size": 42713783
+   "sha": "8a4284f0701e91a87b3de40b614cb9052ddd403fd94d2052b0fd5f43bf634d17",
+   "size": 42713793
   }
  ],
  "godot": true,
- "gnotes": "Rýchlejšie mierenie (hra už neprepočítava obrysy všetkých vecí každú snímku). Sporák a motor sú prekážka, najbližšia vec sa ponúkne aj bez presného mierenia."
+ "gnotes": "Pomoc (Ako hrať) opisuje nové veci: zapojenie do série, modrý stĺp pri rade, vlastné klávesy, vyhodenie veci. Rýchlejšie mierenie."
 }
