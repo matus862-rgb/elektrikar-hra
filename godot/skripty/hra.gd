@@ -1498,7 +1498,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif Klavesy.je(e, "vyhodit"):
 			vyhod()
 		elif Klavesy.je(e, "rada"):
-			ui.oznam(rada(), 6.0)
+			prepni_radu()
 		elif Klavesy.je(e, "batoh"):
 			ui.ukaz_batoh()
 		elif e.physical_keycode >= KEY_1 and e.physical_keycode <= KEY_6:
@@ -2394,6 +2394,24 @@ func _rada() -> Array:
 
 
 ## Rada (H): text a modrý svetelný stĺp tam, kam treba ísť (ako v pôvodnej hre).
+var _rada_cas := 0
+var _stlpy: Array = []
+
+
+## H: rada; druhé stlačenie do 4 sekúnd radu aj stĺp schová (toggleHint v pôvodnej hre).
+func prepni_radu() -> void:
+	if _rada_cas > 0 and Time.get_ticks_msec() - _rada_cas < 4200:
+		_rada_cas = 0
+		for st in _stlpy:
+			if is_instance_valid(st):
+				st.queue_free()
+		_stlpy.clear()
+		ui.oznam_panel.visible = false
+		return
+	ui.oznam(rada(), 6.0)
+	_rada_cas = Time.get_ticks_msec()
+
+
 func rada() -> String:
 	var r := _rada()
 	for p in r[1]:
@@ -2424,6 +2442,7 @@ func _stlp_rady(p: Vector3) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	miestnost.add_child(mi)
 	mi.global_position = Vector3(p.x, 1.6, p.z)
+	_stlpy.append(mi)
 	var tw := create_tween()
 	tw.tween_property(m, "albedo_color:a", 0.0, 3.5)
 	tw.tween_callback(mi.queue_free)

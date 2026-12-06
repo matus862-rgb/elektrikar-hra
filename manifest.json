@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "bbbd74ee0c85631a7e859c8176cb0ec746ac53570c5ddba37e1db56c7a01aca2",
-   "size": 42722068
+   "sha": "7819e4b9b64d1edc52cb9f0e3771d03cd12dbb363d20009a263af25ac444cffa",
+   "size": 42722598
   }
  ],
  "godot": true,
- "gnotes": "Ako v pôvodnej hre: batoh (kláves B) – v spodnom rade máš ruku a 5 vecí po ruke, ostatné sú v batohu. V Nastaveniach prepínač Rozhliadanie pohybom myši: keď je vypnutý, myš je voľná, pozeráš sa ťahaním a pri okraji obrazovky sa pohľad otáča."
+ "gnotes": "Rada: druhé stlačenie H do 4 sekúnd radu aj modrý stĺp schová (ako v pôvodnej hre). Batoh (B), vypínateľné rozhliadanie myšou, otáčanie pri okraji obrazovky."
 }
