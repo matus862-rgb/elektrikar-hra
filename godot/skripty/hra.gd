@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -216,6 +216,7 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	hot = [null, null, null, null, null]
 	v_batohu = {}
 	_hlasene_batoh = {}
+	posledna_chyba = []
 	if _spustam:
 		return
 	_spustam = true
@@ -363,6 +364,7 @@ var _obrysy := {}
 const HOT_N := 5
 var hot: Array = [null, null, null, null, null]
 var _hlasene_batoh := {}
+var posledna_chyba: Array = []   # chyby z posledného výpadku (lastErr v pôvodnej hre)
 var v_batohu := {}   # veci, ktoré hráč sám dal do batohu (nevyťahujú sa samé do radu)
 
 
@@ -821,6 +823,18 @@ func zasah() -> void:
 	if zivoty <= 0:
 		ui.blesk(Color(1, 1, 1, 1))
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
+		if siet and siet.zapnute() and siet.druhy >= 2:
+			if siet.som_hostitel:
+				# hostiteľ začne kapitolu odznova pre oboch (kamarát dostane nový začiatok)
+				ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova pre oboch – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
+				await get_tree().create_timer(2.5).timeout
+				spusti_spolocne(kap_i, false)
+			else:
+				# kamarát nemôže reštartovať spoločnú hru – dostane životy späť a varovanie
+				zivoty = 3
+				ui.obnov_zivoty()
+				ui.oznam("Prišiel{a|} si o všetky životy! V spoločnej hre pokračuješ ďalej, ale nabudúce najprv vypni istič a over skúšačkou.", 6.0)
+			return
 		if siet and siet.zapnute():
 			ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
 			await get_tree().create_timer(2.5).timeout
@@ -939,6 +953,7 @@ func vypadok(c: Dictionary, er: Array) -> void:
 			"front": nrm = Vector3(0, 0, -1)
 		iskry(pp + nrm * 0.2)
 		dym(pp + nrm * 0.2)
+	posledna_chyba = er.duplicate()
 	ui.oznam("%s (%s) vypadol! %s%s" % [EL.MT[m["t"]]["lab"] if m else "Istič", c["n"], er[0], (" (a ďalšie chyby: %d)" % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
 	if ui.obr.visible:
 		ui.obr.prekresli()
@@ -1119,6 +1134,7 @@ func prepni_vypinac(id: String) -> void:
 
 
 func finale() -> void:
+	posledna_chyba = []
 	if not svieti:
 		svieti = true
 		ui.oznam("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi.", 4.5)
@@ -1637,9 +1653,18 @@ func _mp_test(rola: String) -> void:
 
 
 ## Automaticky prejde celú kapitolu správnym postupom (na skúšanie).
+func _rk(tag: String) -> void:
+	if argy.has("rada_kroky"):
+		print("TEST RK [", tag, "] ", _rada()[0])
+
+
 func _vyries() -> void:
+	_rk("zaciatok")
 	# 1. vypnúť hlavný vypínač a overiť skúšačkou
 	prepni_istic("main")
+	_rk("hlavny vyp")
+	el.zmeraj(_bod("IN1"), _bod("N"))
+	_rk("tv")
 	el.zmeraj(_bod("IN1"), _bod("N"))
 	el.zmeraj(_bod("o:main:0"), _bod("N"))
 	el.zmeraj(_bod("o:main:0"), _bod("PE"))
@@ -1648,18 +1673,21 @@ func _vyries() -> void:
 			el.zmeraj(_bod("o:%s:0" % m["id"]), _bod("N"))
 			el.zmeraj(_bod("o:%s:0" % m["id"]), _bod("PE"))
 	print("TEST tv=", tv, " okP=", okP)
+	_rk("overene")
 	# 2. káble
 	for w in k.get("wires", []):
 		sel = w[2]
 		_svorka(w[0])
 		_svorka(w[1])
 	print("TEST kable=", kable.keys())
+	_rk("kable")
 	for pr in k.get("panelMounts", []):
 		var t: String = EL.I2M[pr]
 		var m: Dictionary = el.osad(pr, el.volne_sloty(t)[0])
 		for i in m["in"].size():
 			m["in"][i] = i + 1
 		m["nin"] = true
+	_rk("osadene")
 	# 3. žily v zariadeniach (kryty dole, káble odizolované, potom kryty späť)
 	for d in el.zariadenia():
 		for c in el.zily(d):
@@ -1723,6 +1751,7 @@ func _vyries() -> void:
 		for c in el.zily("lamp"):
 			if c["rola"] == "Lsw" or c["rola"] == "L":
 				p[c["k"]] = "N"
+	_rk("zily")
 	# 4. zapnúť
 	prepni_istic("main")
 	for m in mods:
@@ -1730,6 +1759,7 @@ func _vyries() -> void:
 			prepni_istic(m["id"])
 	print("TEST istice=", mods.map(func(m): return m["on"]))
 	print("TEST svieti=", svieti)
+	_rk("zapnute")
 	for d in el.zariadenia():
 		if el.je_vypinac(d):
 			prepni_vypinac(d)
@@ -2202,6 +2232,8 @@ func _testovacie_kroky() -> void:
 					_obrys_spocitaj(c["uzol"])
 		print("TEST cas s_pamatou=%.2f ms bez=%.2f ms na snimku, veci=%d" % [(t1 - t0) / 200000.0, (Time.get_ticks_usec() - t1) / 200000.0, klik.size()])
 	if argy.has("rada"):
+		if str(argy["rada"]) == "tv":
+			tv = true   # skúšačka overená, hlavný vypínač ostáva zapnutý
 		print("TEST rada ", _rada())
 		ui.oznam(rada(), 6.0)
 	if argy.has("obrazovka"):
@@ -2817,11 +2849,33 @@ func _rada() -> Array:
 			return ["Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky." % IT[t]["n"], []]
 	if not tv:
 		return ["Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N.", [svorky["panel"]["p"]]]
+	var pp: Array = [svorky["panel"]["p"]]
+	# ako pwr() a pin v pôvodnej hre: napätie a overenie skúšačkou majú prednosť
+	var pwr := func(c) -> String:
+		if c == null or not el.pripojeny(c):
+			return ""
+		var m = el.modul_obvodu(c)
+		var lab: String = ("%s na pozícii %d" % [EL.MT[m["t"]]["lab"], int(m["slot"]) + 1]) if m else ""
+		if el.zivy(c):
+			return "Obvod „%s“ je pod napätím. V rozvádzači vypni jeho istič (%s) alebo hlavný vypínač." % [c["n"], lab]
+		if not el.overeny(c):
+			return "Zmeraj skúšačkou výstup ističa %s proti N aj proti PE." % lab
+		return ""
+	var pin := "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup ističa proti N aj PE." if not okP else "")
 	for m in k["mounts"]:
 		if not namontovane.has(m["id"]):
 			return ["Vyber %s v inventári a namier na modrý krúžok, kam patrí." % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
 	if el.osadene() < el.treba_osadit():
-		return ["Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else "Otvor rozvádzač a osaď nový istič na voľné miesto DIN lišty, potom prepoj jeho vstup na fázu L1, L2 alebo L3.", [svorky["panel"]["p"]]]
+		return [pin if pin != "" else "Otvor rozvádzač, odskrutkuj kryt a potiahni nový istič z tácky na voľné miesto DIN lišty. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.", pp]
+	for m in mods:
+		if m.get("inv", false) and (m["in"].has(0) or not m.get("nin", true)):
+			return [pin if pin != "" else "Nový istič ešte nemá prívod: v rozvádzači potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3.", pp]
+	for w in k["wires"]:
+		if not kable.has(w[0] + "|" + w[1]):
+			var tx: String = pwr.call(el.obvod_kabla(w))
+			if tx != "":
+				return [tx, pp]
+			break
 	for w in k["wires"]:
 		if not kable.has(w[0] + "|" + w[1]):
 			var bw: Array = []
@@ -2831,20 +2885,24 @@ func _rada() -> Array:
 			return ["Vyber kábel %s a klikni na %s, potom na %s." % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])], bw]
 	for d in el.zariadenia():
 		if not el.hotove(d):
+			var tx2: String = pin if d == "panel" else pwr.call(el.obvod_zariadenia(d))
+			if tx2 != "":
+				return [tx2, pp]
 			if d == "panel":
 				return ["Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu.")), [svorky["panel"]["p"]]]
 			var bd: Array = [svorky[d]["p"]] if svorky.has(d) else []
 			if el.vsetko_zapojene(d):
 				return ["%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d), bd]
 			return ["Podíď k: %s, zameraj ho a stlač %s. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % [nazov(d), _kl()], bd]
-	if not svieti:
-		return ["Všetko je zapojené. Zapni hlavný vypínač a všetky ističe.", [svorky["panel"]["p"]]]
-	var bs: Array = []
-	for d in el.zariadenia():
-		if el.je_vypinac(d) and svorky.has(d):
-			bs.append(svorky[d]["p"])
-			break
-	return ["Rozsvieť svetlo vypínačom.", bs]
+	if not posledna_chyba.is_empty():
+		return ["Pri poslednom zapnutí: %s Oprav to a skús znova." % posledna_chyba[0], pp]
+	if svieti:
+		for d in el.zariadenia():
+			if el.je_vypinac(d) and svorky.has(d):
+				return ["Podíď k: %s a stlač %s – rozsvieť svetlo." % [nazov(d), _kl()], [svorky[d]["p"]]]
+	if hotovo:
+		return ["Všetko funguje – kapitola je hotová.", []]
+	return ["Hotovo. Priskrutkuj kryty, zapni hlavný vypínač a všetky ističe.", pp]
 
 
 
