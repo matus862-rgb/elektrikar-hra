@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1713,6 +1713,107 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("ui_panel"):
+		# rozvádzač ako hráč: vypnúť, odskrutkovať, istič z tácky na DIN, vstup na fázu, žily, žľab, kryt
+		var ZK = preload("res://skripty/zapojenie_kresba.gd")
+		if hlavny:
+			prepni_istic("main")
+		el.zmeraj(_bod("IN1"), _bod("N"))
+		el.zmeraj(_bod("o:main:0"), _bod("N"))
+		el.zmeraj(_bod("o:main:0"), _bod("PE"))
+		for w in k.get("wires", []):
+			sel = w[2]
+			_svorka(w[0])
+			_svorka(w[1])
+		sel = null
+		ui.obr.otvor_zapojenie("panel")
+		await get_tree().process_frame
+		var kr = null
+		for n in ui.obr.find_children("*", "Control", true, false):
+			if n.get_script() == ZK:
+				kr = n
+		var mys := func(q: Vector2, ciel = null):
+			var mb := InputEventMouseButton.new()
+			mb.button_index = MOUSE_BUTTON_LEFT
+			mb.pressed = true
+			mb.position = (q - kr.zo) * kr.S * kr.zk
+			kr._gui_input(mb)
+			if ciel != null:
+				var mm := InputEventMouseMotion.new()
+				mm.position = (ciel - kr.zo) * kr.S * kr.zk
+				kr._gui_input(mm)
+			var mb2 := mb.duplicate()
+			mb2.pressed = false
+			if ciel != null:
+				mb2.position = (ciel - kr.zo) * kr.S * kr.zk
+			kr._gui_input(mb2)
+			for i in 2:
+				await get_tree().process_frame
+			while kr.anim != null:
+				await get_tree().process_frame
+		for i in kr._skrutky().size():
+			await mys.call(kr._skrutky()[i])
+		print("TEST UP kryt=", el.kryt("panel")["st"])
+		for pr in k.get("panelMounts", []):
+			var t: String = EL.I2M[pr]
+			var rect = null
+			for tr in kr._tray_rects():
+				if tr[0] == pr:
+					rect = tr[1]
+			if rect == null:
+				print("TEST UP chyba: v tácke nie je ", pr)
+				continue
+			var slot: int = el.volne_sloty(t)[0]
+			var w: int = EL.MT[t]["w"]
+			await mys.call(rect.get_center(), Vector2(ZK.RX + (slot + w / 2.0) * ZK.SW, ZK.MY + 40))
+			var m = null
+			for x in mods:
+				if x.get("inv", false) and x["t"] == t and x["slot"] == slot:
+					m = x
+			if m == null:
+				print("TEST UP chyba: ", pr, " sa neosadil")
+				continue
+			for ph in EL.MT[t]["ph"]:
+				await mys.call(Vector2(kr._pk._mx(m, ph), ZK.MY + 8), Vector2(ZK.RX + 4 * ZK.SW + 12, ZK.BUSY[ph + 1]))
+			if t in ["rcbo", "rcbo3"]:
+				await mys.call(Vector2(kr._pk._nx(m), ZK.MY + 8))
+			print("TEST UP osadeny ", pr, " slot=", m["slot"], " in=", m["in"], " nin=", m.get("nin"))
+		kr.odizoluj()
+		for c in el.zily("panel"):
+			var r: String = c["rola"]
+			var ci = el.obvod_zariadenia(k["wires"].filter(func(w): return w[0] + "|" + w[1] == c["k"].split("#")[0])[0][1])
+			var m = null
+			for x in mods:
+				if ci.has("pre") and x.get("pre") == ci["id"]:
+					m = x
+			if m == null:
+				for x in mods:
+					if x.get("inv", false) and x["t"] == ci.get("need", ""):
+						m = x
+			var zr := EL.zaklad(r)
+			var pol := 0
+			if zr in ["L1", "L2", "L3"]:
+				pol = int(zr.substr(1)) - 1
+			var ciel: Vector2
+			if EL.je_faza(r):
+				ciel = kr._term_pt("o:%s:%d" % [m["id"], pol])
+			elif zr == "N" and m["t"] in ["rcbo", "rcbo3"]:
+				ciel = kr._term_pt("n:" + m["id"])
+			else:
+				var b: Array = kr._bar(zr)
+				ciel = Vector2((b[0] + b[1]) / 2.0, b[2])
+			await mys.call(kr._konce()[c["k"]] + Vector2(0, 4), ciel)
+			# žilu ulož do žľabu
+			kr.sel_w = c["k"]
+			await mys.call(Vector2(30 if kr._rt().size() % 2 == 0 else 330, 400))
+		print("TEST UP zapojene=", el.vsetko_zapojene("panel"), " chyby=", el.chyby("panel"), " zlab=", kr._rt().size(), "/", el.zily("panel").size())
+		kr.nasad_kryt()
+		while kr.anim != null:
+			await get_tree().process_frame
+		for i in kr._skrutky().size():
+			await mys.call(kr._skrutky()[i])
+		print("TEST UP kryt=", el.kryt("panel")["st"], " hotove=", el.hotove("panel"))
+		ui.obr.zavri()
 	if argy.has("ui_zapoj"):
 		# zapojenie prístroja ako hráč: myšou skrutky, žily na svorky, kryt
 		for w in k.get("wires", []):
