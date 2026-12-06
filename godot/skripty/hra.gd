@@ -1805,6 +1805,13 @@ func _testovacie_kroky() -> void:
 				await get_tree().process_frame
 			while kr.anim != null:
 				await get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
+		var sv: String = kr._svg()
+		var t1 := Time.get_ticks_usec()
+		var im := Image.new()
+		im.load_svg_from_string(sv, kr.S * kr.zk)
+		var t2 := Time.get_ticks_usec()
+		print("TEST UP cas svg=%d ms raster=%d ms S=%.2f zk=%.2f velkost=%s" % [(t1 - t0) / 1000, (t2 - t1) / 1000, kr.S, kr.zk, im.get_size()])
 		for i in kr._skrutky().size():
 			await mys.call(kr._skrutky()[i])
 		print("TEST UP kryt=", el.kryt("panel")["st"])

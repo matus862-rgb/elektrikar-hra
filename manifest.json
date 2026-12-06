@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "a7e071e6b2cad196c7d226d29d784a0bc092f5618c4c58012b28195999912110",
-   "size": 42744857
+   "sha": "064024648f17497df5c79845559abfa7539f39e382dc0cc90a1558e53bb14747",
+   "size": 42746058
   }
  ],
  "godot": true,
- "gnotes": "Rozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
+ "gnotes": "Koniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
 }

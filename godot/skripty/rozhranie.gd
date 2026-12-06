@@ -710,7 +710,7 @@ func ukaz_koniec_kapitoly() -> void:
 	var mriezka := GridContainer.new()
 	mriezka.columns = 4
 	mriezka.add_theme_constant_override("h_separation", 10)
-	for x in [["%s m" % String.num(st["kabel"], 1).replace(".", ","), "natiahnutého kábla"], ["%d/3" % hra.zivoty, "zdravie"], [str(st["zasahy"]), "zásahy prúdom"], [str(st["chyby"]), "chyby v zapojení"]]:
+	for x in [["%s m" % String.num(st["kabel"], 1).replace(".", ","), "natiahnutého kábla"], ["%d/3" % hra.zivoty, "zdravie"], [str(st["zasahy"]), "zásah prúdom" if int(st["zasahy"]) == 1 else "zásahy prúdom"], [str(st["chyby"]), "chyby v zapojení"]]:
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", styl(PANEL, 12, Color(1, 1, 1, 0.08)))
 		p.custom_minimum_size = Vector2(138, 86)
