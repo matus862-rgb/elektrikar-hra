@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1164,6 +1164,13 @@ func _skontroluj_koniec() -> void:
 	ui.ukaz_koniec_kapitoly()
 
 
+func E_WG_INDEX(n: int) -> int:
+	for i in EL.WG.size():
+		if EL.WG[i] >= n:
+			return i
+	return EL.WG.size() - 1
+
+
 func _kl() -> String:
 	return Klavesy.nazov("pouzit")
 
@@ -1706,6 +1713,99 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("ui_zapoj"):
+		# zapojenie prístroja ako hráč: myšou skrutky, žily na svorky, kryt
+		for w in k.get("wires", []):
+			sel = w[2]
+			_svorka(w[0])
+			_svorka(w[1])
+		sel = null
+		var zoz: Array = Array(str(argy["ui_zapoj"]).split(","))
+		if argy["ui_zapoj"] == "vsetko":
+			zoz = el.zariadenia().filter(func(x): return x != "panel")
+		for d in zoz:
+			ui.obr.otvor_zapojenie(d)
+			await get_tree().process_frame
+			var kr = null
+			for n in ui.obr.find_children("*", "Control", true, false):
+				if n.get_script() == preload("res://skripty/zapojenie_kresba.gd"):
+					kr = n
+			var klik := func(q: Vector2, ciel = null):
+				var mb := InputEventMouseButton.new()
+				mb.button_index = MOUSE_BUTTON_LEFT
+				mb.pressed = true
+				mb.position = (q - kr.zo) * kr.S * kr.zk
+				kr._gui_input(mb)
+				if ciel != null:
+					var mm := InputEventMouseMotion.new()
+					mm.position = (ciel - kr.zo) * kr.S * kr.zk
+					kr._gui_input(mm)
+				var mb2 := mb.duplicate()
+				mb2.pressed = false
+				if ciel != null:
+					mb2.position = (ciel - kr.zo) * kr.S * kr.zk
+				kr._gui_input(mb2)
+				for i in 2:
+					await get_tree().process_frame
+				while kr.anim != null:
+					await get_tree().process_frame
+			for i in kr._skrutky().size():
+				await klik.call(kr._skrutky()[i])
+			print("TEST UI ", d, " kryt po odskrutkovaní=", el.kryt(d)["st"])
+			kr.odizoluj()
+			if kr.a == "box":
+				# skupiny žíl podľa úlohy → jedna WAGO na skupinu
+				var skup := {}
+				for c in kr._cs():
+					if c["rola"] == "X":
+						continue
+					skup[c["rola"]] = skup.get(c["rola"], []) + [c["k"]]
+				for r in skup:
+					var i_wg: int = E_WG_INDEX(skup[r].size())
+					await klik.call(Vector2(24.0 + i_wg * 62 + 28, 60))
+				var lay_b: Array = el.box_layout(d)
+				var ri := 0
+				for r in skup:
+					var wid: String = lay_b[ri]["w"]["id"]
+					var hole := 0
+					for kk in skup[r]:
+						var ciel_t: Vector2
+						for t in el.svorky(d):
+							if t["id"] == "w:%s:%d" % [wid, hole]:
+								ciel_t = Vector2(t["x"], t["y"])
+						await klik.call(kr._konce()[kk] + Vector2(0, 4), ciel_t)
+						hole += 1
+					ri += 1
+				for c in kr._cs():
+					if c["rola"] == "X":
+						await klik.call(kr._konce()[c["k"]] + Vector2(0, 4), Vector2(310, 58))
+				print("TEST UI box wago=", el.box_wago(d).size(), " zapojene=", el.vsetko_zapojene(d), " chyby=", el.chyby(d))
+				kr.nasad_kryt()
+				while kr.anim != null:
+					await get_tree().process_frame
+				for i in kr._skrutky().size():
+					await klik.call(kr._skrutky()[i])
+				print("TEST UI ", d, " kryt=", el.kryt(d)["st"], " hotove=", el.hotove(d))
+				ui.obr.zavri()
+				continue
+			var lay: Dictionary = kr._lay()
+			for c in kr._cs():
+				var tid = null
+				for t in el.svorky(d):
+					if c["rola"] in t.get("acc", []) or EL.zaklad(c["rola"]) in t.get("acc", []):
+						tid = t["id"]
+						break
+				var konce: Dictionary = kr._konce()
+				var cpos: Vector2 = lay["pos"][tid]["x"] * Vector2(1, 0) + Vector2(0, lay["pos"][tid]["y"])
+				await klik.call(konce[c["k"]] + Vector2(0, 4), cpos)
+			print("TEST UI ", d, " zapojene=", el.vsetko_zapojene(d), " chyby=", el.chyby(d), " tp=", el.tp(d))
+			kr.nasad_kryt()
+			while kr.anim != null:
+				await get_tree().process_frame
+			for i in kr._skrutky().size():
+				await klik.call(kr._skrutky()[i])
+			print("TEST UI ", d, " kryt=", el.kryt(d)["st"], " hotove=", el.hotove(d))
+			ui.obr.zavri()
 	if argy.has("klavesy_test"):
 		var stlac := func(kc: int):
 			var ev := InputEventKey.new()
