@@ -46,6 +46,7 @@ var wgid := 0
 var tp := {}               # zariadenie -> {žila: svorka}
 var kryt := {}             # zariadenie -> {st, s}
 var odiz := {}             # "zariadenie@kábel" -> odizolovaný
+var bh := {}               # žila -> číslo dierky na lište N/PE v rozvádzači (ako L.bh v pôvodnej hre)
 var rt := {}               # zariadenie -> {žila: "L"/"R"} uloženie žíl do lišty v rozvádzači
 var hlavny := true         # hlavný vypínač
 var tv := false            # skúšačka overená na prívode
@@ -252,6 +253,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	kryt = {}
 	odiz = {}
 	rt = {}
+	bh = {}
 	hlavny = true
 	tv = false
 	okP = false
@@ -1862,11 +1864,16 @@ func _testovacie_kroky() -> void:
 				ciel = kr._term_pt("n:" + m["id"])
 			else:
 				var b: Array = kr._bar(zr)
-				ciel = Vector2((b[0] + b[1]) / 2.0, b[2])
+				var u: Dictionary = kr._bar_used(zr)
+				var hi := 5
+				while u.has(hi) and hi > 0:
+					hi -= 1
+				ciel = Vector2(b[0] + 14 + hi * 16, b[2])
 			await mys.call(kr._konce()[c["k"]] + Vector2(0, 4), ciel)
 			# žilu ulož do žľabu
 			kr.sel_w = c["k"]
 			await mys.call(Vector2(30 if kr._rt().size() % 2 == 0 else 330, 400))
+		print("TEST UP bh=", bh, " N=", kr._bar_used("N"), " PE=", kr._bar_used("PE"), " konce=", el.zily("panel").filter(func(c): return el.tp("panel").get(c["k"]) in ["N", "PE"]).map(func(c): return [c["k"], kr._konce().get(c["k"])]))
 		print("TEST UP zapojene=", el.vsetko_zapojene("panel"), " chyby=", el.chyby("panel"), " zlab=", kr._rt().size(), "/", el.zily("panel").size())
 		kr.nasad_kryt()
 		while kr.anim != null:
@@ -1874,7 +1881,8 @@ func _testovacie_kroky() -> void:
 		for i in kr._skrutky().size():
 			await mys.call(kr._skrutky()[i])
 		print("TEST UP kryt=", el.kryt("panel")["st"], " hotove=", el.hotove("panel"))
-		ui.obr.zavri()
+		if not argy.has("snimka"):
+			ui.obr.zavri()
 	if argy.has("ui_zapoj"):
 		# zapojenie prístroja ako hráč: myšou skrutky, žily na svorky, kryt
 		for w in k.get("wires", []):
@@ -2310,7 +2318,7 @@ func stav_slovnik() -> Dictionary:
 	return {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel, "hot": hot, "batoh": v_batohu.keys(),
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
-		"kable": kable.keys(), "allW": k["wires"], "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
+		"kable": kable.keys(), "allW": k["wires"], "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "bh": bh, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
 		"mpN": mpN, "mpPE": mpPE, "mz": mz, "vyp": vyp, "svieti": svieti, "zivoty": zivoty, "stat": stat,
 		"zem": na_zemi, "zdv": zdvihnute,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
@@ -2439,6 +2447,7 @@ func zluc_stav(st: Dictionary) -> void:
 		kryt[x]["s"] = kryt[x]["s"].map(func(v): return int(v))
 	odiz = st.get("odiz", {})
 	rt = st.get("rt", {})
+	bh = st.get("bh", {})
 	# Uložený zoznam prístrojov ber len ak je úplný – prázdny (zo staršej verzie)
 	# by z rozvádzača zmazal hlavný vypínač aj ističe kapitoly.
 	var ulozene: Array = st.get("mods", [])

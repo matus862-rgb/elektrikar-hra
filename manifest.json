@@ -598,10 +598,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "42731aa144e6869bc068858f607f44271a2ac13f551cf88e14f6d50a77edaeb4",
-   "size": 42745985
+   "sha": "a1e663631ecf65dcee6652a91ddc4ae0100504fdaf18152d210d9eea259193e3",
+   "size": 42746894
   }
  ],
  "godot": true,
- "gnotes": "Hra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
+ "gnotes": "Rozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
 }
