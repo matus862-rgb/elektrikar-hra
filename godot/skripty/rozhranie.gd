@@ -397,18 +397,18 @@ func ukaz_pomoc(spat: Callable) -> void:
 	_vycisti_menu()
 	_h2("Ako hrať")
 	var odseky := [
-		["Chôdza:", "klávesy W A S D alebo šípky, so Shiftom bežíš. Rozhliadaš sa myšou. Ak v Nastaveniach vypneš Rozhliadanie pohybom myši, pozeráš sa ťahaním so stlačeným tlačidlom a pri okraji obrazovky sa pohľad otáča sám."],
-		["Práca:", "zameraj krížik na vec a stlač E. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke."],
-		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších piatich máš veci po ruke. Vyberáš ich klávesmi 1 až 6 alebo kolieskom myši. Ostatné veci sú v batohu (%s) – odtiaľ si ich presunieš do spodného radu." % Klavesy.nazov("batoh")],
+		["Chôdza:", ("klávesy %s %s %s %s alebo šípky, s klávesom %s bežíš." % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("beh")]) + " Rozhliadaš sa myšou. Ak v Nastaveniach vypneš Rozhliadanie pohybom myši, pozeráš sa ťahaním so stlačeným tlačidlom a pri okraji obrazovky sa pohľad otáča sám."],
+		["Práca:", "zameraj krížik na vec a stlač %s. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke." % Klavesy.nazov("pouzit")],
+		["Spodný rad:", "prvé políčko je tvoja ruka (nič nedržíš), na ďalších piatich máš veci po ruke. Vyberáš ich klávesmi %s až %s alebo kolieskom myši. Ostatné veci sú v batohu (%s) – odtiaľ si ich presunieš do spodného radu." % [Klavesy.nazov("s1"), Klavesy.nazov("s6"), Klavesy.nazov("batoh")]],
 		["Klávesy:", "%s, medzerník alebo ľavé tlačidlo myši Použiť, %s čelovka, %s úlohy, %s rada, %s vyhodiť vec na zem, Esc pauza. Klávesy si prestavíš v Nastaveniach → Ovládanie klávesnicou." % [Klavesy.nazov("pouzit"), Klavesy.nazov("lampa"), Klavesy.nazov("ulohy"), Klavesy.nazov("rada"), Klavesy.nazov("vyhodit")]],
 		["Kým obvod nie je pripojený v rozvádzači,", "nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie."],
 		["Bezpečnosť:", "v rozvádzači vypni istič obvodu, na ktorom robíš (do rozvádzača samotného siahaj len pri vypnutom hlavnom vypínači). V meraní najprv over skúšačku na prívode (L prívod – N), potom na vypnutom obvode zmeraj L–N aj L–PE. Inak ťa kopne prúd."],
 		["Káble:", "s káblom v ruke použi prvý bod, prejdi k druhému a použi ho – kábel sa ťahá za tebou a potom sa odvinie po stene. Pozor na správny prierez. Svetlá aj zásuvky s rovnakým káblom môžeš zapojiť do série v ľubovoľnom poradí."],
 		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: ťukni na oranžovú žilu a potom na ľavý alebo pravý žľab."],
-		["Otvoriť:", "keď zameriaš debnu, krabicu alebo skrinku, stlač E (alebo F)."],
+		["Otvoriť:", "keď zameriaš debnu, krabicu alebo skrinku, stlač %s (alebo %s)." % [Klavesy.nazov("pouzit"), Klavesy.nazov("otvorit")]],
 		["Schodiskový vypínač:", "má spoločnú svorku L a prepínacie svorky 1 a 2. Prepínacie vodiče oboch vypínačov spoj v krabici: jednotku s jednotkou, dvojku s dvojkou."],
 		["Svorky:", "otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne."],
-		["Rada", "(tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť."],
+		["Rada", "(%s alebo tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť." % Klavesy.nazov("rada")],
 	]
 	for o in odseky:
 		var r := RichTextLabel.new()
