@@ -129,7 +129,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1706,6 +1706,63 @@ func _testovacie_kroky() -> void:
 		ui.obnov()
 	if argy.has("tahaj"):
 		caka = argy["tahaj"]
+	if argy.has("klavesy_test"):
+		var stlac := func(kc: int):
+			var ev := InputEventKey.new()
+			ev.physical_keycode = kc
+			ev.keycode = kc
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await get_tree().process_frame
+			var ev2 := ev.duplicate()
+			ev2.pressed = false
+			Input.parse_input_event(ev2)
+			for i in 3:
+				await get_tree().process_frame
+		ui.obnov()
+		for i in 10:
+			await get_tree().process_frame
+		print("TEST K0 hot=", hot, " batoh=", batoh(), " sel=", sel)
+		await stlac.call(KEY_3)
+		print("TEST K1 po 3: sel=", sel)
+		await stlac.call(KEY_B)
+		print("TEST K2 po B: okno=", ui.batoh_okno.visible if ui.batoh_okno else null, " aktivny=", hrac.aktivny)
+		var b0 = batoh()[0] if not batoh().is_empty() else null
+		ui._batoh_vyber = b0
+		await stlac.call(KEY_2)
+		print("TEST K3 po 2: hot=", hot, " batoh=", batoh(), " (", b0, " ma byt v hot[0])")
+		await stlac.call(KEY_B)
+		print("TEST K4 po B: okno=", ui.batoh_okno.visible, " aktivny=", hrac.aktivny, " v_hre=", ui.v_hre())
+		await stlac.call(KEY_H)
+		print("TEST K5 po H: oznam=", ui.oznam_panel.visible, " stlpy=", _stlpy.filter(func(x): return is_instance_valid(x)).size())
+		await stlac.call(KEY_H)
+		await get_tree().process_frame
+		print("TEST K6 po H znova: oznam=", ui.oznam_panel.visible, " stlpy=", _stlpy.size())
+		await stlac.call(KEY_Q)
+		print("TEST K7 po Q: sel=", sel, " na_zemi=", na_zemi.size())
+		for smer in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+			var mb := InputEventMouseButton.new()
+			mb.button_index = smer
+			mb.pressed = true
+			Input.parse_input_event(mb)
+			for i in 3:
+				await get_tree().process_frame
+		print("TEST K8 koliesko: sel=", sel)
+		nastavenia["mys_pohlad"] = false
+		pouzi_nastavenia()
+		print("TEST K9 voľná myš: rezim=", Input.mouse_mode, " hrac.mys_pohlad=", hrac.mys_pohlad)
+		var y0: float = hrac.yaw
+		for i in 5:
+			await get_tree().process_frame
+		print("TEST K9b bez pohybu: zmena yaw=", snapped(hrac.yaw - y0, 0.001), " mys=", get_viewport().get_mouse_position(), " citlivost=", hrac.citlivost)
+		y0 = hrac.yaw
+		var mm := InputEventMouseMotion.new()
+		mm.relative = Vector2(80, 0)
+		mm.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		Input.parse_input_event(mm)
+		for i in 3:
+			await get_tree().process_frame
+		print("TEST K10 ťahanie pravým: zmena yaw=", snapped(hrac.yaw - y0, 0.01))
 	if argy.has("batoh"):
 		ui.obnov()
 		ui.ukaz_batoh()
