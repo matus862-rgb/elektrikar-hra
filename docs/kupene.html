@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ďakujeme za nákup – Elektrikár</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="obr/ikona.png">
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+
+<header class="lista">
+  <div class="obal">
+    <a class="znacka" href="./"><img src="obr/ikona.png" alt="">Elektrikár</a>
+  </div>
+</header>
+
+<main class="dakujeme">
+  <div class="obal" style="width:100%">
+    <div class="karta" id="obsah">
+      <p><span class="cakaj"></span>Overujem platbu…</p>
+    </div>
+  </div>
+</main>
+
+<script>
+const SERVER = "https://elektrikar-aktivacia.matus862.workers.dev";
+const obsah = document.getElementById("obsah");
+const sid = new URLSearchParams(location.search).get("s") || "";
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function chyba(nadpis, text) {
+  obsah.innerHTML = `<h2>${nadpis}</h2><p class="tlmeny">${text}</p><a class="tl tl-druhe" href="./">Späť na stránku hry</a>`;
+}
+
+function ukaz(d) {
+  const viac = d.kluce.length > 1;
+  const kluce = d.kluce.map(x => `
+    <div class="kluc">
+      <div><span class="kto">${viac ? "Kľúč pre: " + esc(x.kto) : "Tvoj licenčný kľúč"}</span><code>${esc(x.k)}</code></div>
+      <button class="tl tl-druhe tl-maly" data-k="${esc(x.k)}">Kopírovať</button>
+    </div>`).join("");
+  obsah.innerHTML = `
+    <span class="stitok">Objednávka č. ${d.cislo}</span>
+    <h2>Ďakujeme, platba prebehla!</h2>
+    <p class="tlmeny">${viac ? "Tu sú vaše dva licenčné kľúče – jeden pre teba, druhý pošli kamarátovi." : "Tu je tvoj licenčný kľúč."} Každý kľúč platí pre jeden počítač.</p>
+    ${kluce}
+    <div class="upozornenie"><b>Ulož si kľúč.</b> Pošli si ho e-mailom alebo si túto stránku ulož do záložiek – keď ju otvoríš znova, kľúč tu bude. Nájdeš ho aj v potvrdení platby od Stripe.</div>
+    <h3 style="margin-top:26px">Ako začať hrať</h3>
+    <ol class="kroky" style="margin:14px 0 22px">
+      <li><b>Stiahni hru a rozbaľ ju</b><span class="tlmeny">Pravé tlačidlo na súbore → Extrahovať všetko.</span></li>
+      <li><b>Spusti Elektrikar-Instalacia.exe</b><span class="tlmeny">Ak Windows varuje, klikni „Ďalšie informácie“ → „Spustiť aj tak“.</span></li>
+      <li><b>Zadaj kľúč a klikni AKTUALIZOVAŤ</b><span class="tlmeny">Hra si stiahne najnovšiu verziu a môžeš hrať.</span></li>
+    </ol>
+    <a class="tl tl-hlavne" href="stiahnut/Elektrikar-Windows.zip" download>⬇ Stiahnuť hru pre Windows</a>
+    <p class="tlmeny male" style="margin-top:10px">Windows 10 alebo 11, 64-bit · 7 MB, zvyšok hry si stiahne sama</p>`;
+  obsah.querySelectorAll("[data-k]").forEach(b => b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(b.dataset.k); b.textContent = "Skopírované ✓"; }
+    catch (e) { b.textContent = "Označ a skopíruj"; }
+    setTimeout(() => b.textContent = "Kopírovať", 2500);
+  }));
+}
+
+async function over(pokus) {
+  try {
+    const r = await fetch(SERVER + "/kupene", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ s: sid }) });
+    const d = await r.json();
+    if (d.ok && d.kluce) return ukaz(d);
+    // platba sa niekedy potvrdí o pár sekúnd neskôr
+    if (d.e === "nezaplatene" && pokus < 8) return setTimeout(() => over(pokus + 1), 2500);
+    if (d.e === "nezaplatene") return chyba("Platba ešte nie je potvrdená", "Ak ti z karty peniaze odišli, počkaj chvíľu a obnov túto stránku. Kľúč sa ukáže, hneď ako banka platbu potvrdí.");
+    chyba("Túto objednávku sa nepodarilo nájsť", "Skontroluj, či máš celý odkaz zo stránky po zaplatení.");
+  } catch (e) {
+    if (pokus < 3) return setTimeout(() => over(pokus + 1), 2500);
+    chyba("Nepodarilo sa spojiť so serverom", "Skontroluj internet a obnov túto stránku. Tvoja platba je v poriadku – kľúč sa ukáže, keď sa spojenie podarí.");
+  }
+}
+
+if (!sid) chyba("Chýba číslo objednávky", "Túto stránku otvoríš po zaplatení hry. Ak si už platil, použi odkaz, ktorý sa ti ukázal po platbe.");
+else over(0);
+</script>
+</body>
+</html>
