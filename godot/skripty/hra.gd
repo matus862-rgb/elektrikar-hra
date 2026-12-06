@@ -2197,6 +2197,22 @@ func _testovacie_kroky() -> void:
 		for i in 3:
 			await get_tree().process_frame
 		print("TEST K10 ťahanie pravým: zmena yaw=", snapped(hrac.yaw - y0, 0.01))
+		# prestavené klávesy: políčko 3 na 9, batoh na I, kláves 3 už nič nerobí
+		nastavenia["mys_pohlad"] = true
+		hrac.mys_pohlad = true
+		zachyt_mys()
+		Klavesy.nastav({"s3": KEY_9, "batoh": KEY_I})
+		sel = null
+		await stlac.call(KEY_3)
+		var po3 = sel
+		await stlac.call(KEY_9)
+		print("TEST K11 po 3: sel=", po3, " po 9: sel=", sel, " (má byť ", hot[1], ")")
+		await stlac.call(KEY_B)
+		var okno_b: bool = ui.batoh_okno != null and ui.batoh_okno.visible
+		await stlac.call(KEY_I)
+		print("TEST K12 B otvorí=", okno_b, " I otvorí=", ui.batoh_okno != null and ui.batoh_okno.visible, " nazov=", Klavesy.nazov("s3"), "/", Klavesy.nazov("batoh"))
+		await stlac.call(KEY_I)
+		Klavesy.nastav({})
 	if argy.has("batoh"):
 		ui.obnov()
 		ui.ukaz_batoh()
@@ -2252,6 +2268,24 @@ func _testovacie_kroky() -> void:
 				if is_instance_valid(c["uzol"]):
 					_obrys_spocitaj(c["uzol"])
 		print("TEST cas s_pamatou=%.2f ms bez=%.2f ms na snimku, veci=%d" % [(t1 - t0) / 200000.0, (Time.get_ticks_usec() - t1) / 200000.0, klik.size()])
+		# čas skriptov za snímku s rôznymi vecami v ruke (aj pri ťahaní kábla)
+		var vzorky: Array = [null, "tester"] + inv.keys().filter(func(x): return x != "tester")
+		for t in vzorky:
+			sel = t
+			if je_kabel(t) and svorky.has("panel"):
+				caka = "panel"
+			for i in 20:
+				await get_tree().process_frame
+			var spolu := 0.0
+			var mx := 0.0
+			for i in 60:
+				var tz := Time.get_ticks_usec()
+				await get_tree().process_frame
+				var pt: float = (Time.get_ticks_usec() - tz) / 1000.0
+				spolu += pt
+				mx = max(mx, pt)
+			caka = null
+			print("TEST cas v ruke %s: priemer=%.2f ms max=%.2f ms" % [t, spolu / 60.0, mx])
 	if argy.has("rada"):
 		if str(argy["rada"]) == "tv":
 			tv = true   # skúšačka overená, hlavný vypínač ostáva zapnutý
@@ -2508,7 +2542,15 @@ func nacitaj_stav():
 	if not FileAccess.file_exists(SUBOR_STAV):
 		return null
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SUBOR_STAV))
-	return d if d is Dictionary and d.get("v") == 1 else null
+	if not (d is Dictionary and d.get("v") == 1):
+		return null
+	# poškodený alebo neúplný súbor radšej zahoď, než by hra spadla
+	for kl in ["i", "inv", "kable", "metre", "namontovane", "otvorene", "zobrate", "ziskane", "tp", "mz", "vyp", "stat", "zivoty", "hlavny", "tv", "okP", "mpN", "mpPE", "svieti"]:
+		if not d.has(kl):
+			return null
+	if int(d["i"]) < 0 or int(d["i"]) >= kapitoly.size():
+		return null
+	return d
 
 
 func _obnov_stav(st: Dictionary) -> void:
@@ -2517,7 +2559,6 @@ func _obnov_stav(st: Dictionary) -> void:
 	hrac.umiestni(Vector3(p[0], 0, p[1]), p[2])
 
 
-## Zlúči uložený alebo prijatý stav do práve postavenej kapitoly (bez jej prestavby).
 ## Spustenie kapitoly z obrazovky konca alebo pauzy. V hre s kamarátom ju spúšťa len ten,
 ## kto hru vytvoril, a kamarátovi ju hneď pošle (ako v pôvodnej hre).
 func spusti_spolocne(i: int, s_dialogom := true) -> bool:
@@ -2533,6 +2574,7 @@ func spusti_spolocne(i: int, s_dialogom := true) -> bool:
 	return true
 
 
+## Zlúči uložený alebo prijatý stav do práve postavenej kapitoly (bez jej prestavby).
 func zluc_stav(st: Dictionary) -> void:
 	var allw = st.get("allW")
 	if allw is Array and allw.size() == k["wires"].size():
