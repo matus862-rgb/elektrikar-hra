@@ -689,6 +689,9 @@ func ukaz_koniec_kapitoly() -> void:
 		menu_stlpec.add_child(ptx)
 	else:
 		_h2(str(hra.k.get("short", "")), "Kapitola %d z %d hotová" % [hra.kap_i + 1, hra.kapitoly.size()])
+		if hra.siet and hra.siet.zapnute():
+			# ako v pôvodnej hre: hra s kamarátom sa počíta aj do vlastného postupu
+			menu_stlpec.add_child(_label("Kapitola sa započítala aj do tvojej hry – ďalšia je odomknutá.", 16, PE2))
 	# hviezdy – postupne „vyskočia“
 	var hr := HBoxContainer.new()
 	hr.add_theme_constant_override("separation", 8)
