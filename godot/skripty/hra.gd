@@ -142,7 +142,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -271,6 +271,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	kable = {}
 	_kabel_uzly = {}
 	ciel_kabel = null
+	_nahlad = null
+	_nahlad_kluc = ""
 	caka = null
 	el = EL.new(self)
 	tp = {}
@@ -542,6 +544,8 @@ func _process(_dt: float) -> void:
 	ciel = _luc(od, smer, 2.4)
 	if ciel != null and _dxz(ciel) > DOSAH:
 		ciel = null
+	if _test_ciel != null:
+		ciel = _test_ciel
 	ciel_kabel = _luc_kabel(od, smer, 3.0) if ciel == null else null
 	if ciel == null and ciel_kabel == null and not volna:
 		# ako v pôvodnej hre: keď krížik nemieri na nič, ponúkne sa najbližšia vec do 1,1 m
@@ -591,17 +595,69 @@ func _obnov_duchov() -> void:
 		if g != null:
 			g.visible = chcem
 		drzi_pristroj = drzi_pristroj or chcem
-	if drzi_pristroj and _duch_mat:
+	_obnov_nahlad_kabla()
+	if (drzi_pristroj or _nahlad != null) and _duch_mat:
 		_duch_mat.albedo_color.a = 0.32 + 0.12 * sin(_duch_t * 4.0)
 
 
-func _postav_ducha(m: Dictionary) -> Node3D:
+var _nahlad: MeshInstance3D = null
+var _nahlad_body := PackedVector3Array()
+var _test_ciel = null   # len pre snímky: podrží zameraný cieľ, keď kamera odstúpi
+var _nahlad_kluc := ""
+var _nahlad_dlzka := 0.0
+
+
+## Náhľad trasy: keď ťaháš kábel a mieriš na prístroj, kam tento kábel patrí,
+## priesvitne sa ukáže, kade po stenách povedie (rovnaká trasa, aká sa potom natiahne).
+func _obnov_nahlad_kabla() -> void:
+	var w = null
+	if caka != null and je_kabel(sel) and ciel != null and ciel["druh"] == "svorka" and ciel["id"] != caka and svorky.has(caka) and svorky.has(ciel["id"]):
+		var b: String = ciel["id"]
+		for x in k.get("wires", []):
+			if (x[0] == caka and x[1] == b) or (x[0] == b and x[1] == caka):
+				w = x
+		if w == null:
+			var r = _flex_najdi(caka, b)
+			if r != null:
+				w = r[1]
+		if w != null and (w[2] != sel or kable.has(w[0] + "|" + w[1])):
+			w = null
+	var kl := "" if w == null else "%s|%s|%d" % [w[0], w[1], kable.size()]
+	if kl == _nahlad_kluc and (kl == "" or is_instance_valid(_nahlad)):
+		return
+	_nahlad_kluc = kl
+	if is_instance_valid(_nahlad):
+		_nahlad.queue_free()
+	_nahlad = null
+	_nahlad_dlzka = 0.0
+	if w == null:
+		return
+	var body := K.najlepsia_trasa(svorky[w[0]], svorky[w[1]], k, kable.values())
+	_nahlad_body = body
+	_nahlad_dlzka = K.dlzka(body)
+	_nahlad = K.trubica(body, Color.WHITE, 0.011)
+	_nahlad.material_override = _duch_material()
+	_nahlad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	miestnost.add_child(_nahlad)
+
+
+func _duch_material() -> StandardMaterial3D:
 	if _duch_mat == null:
 		_duch_mat = StandardMaterial3D.new()
 		_duch_mat.albedo_color = Color(0.3, 0.62, 1.0, 0.3)   # sýtejšia modrá: vidno ju aj na svetlej stene
 		_duch_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_duch_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_duch_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	return _duch_mat
+
+
+## Metre s desatinnou čiarkou (4,2).
+func _m(x: float) -> String:
+	return ("%.1f" % x).replace(".", ",")
+
+
+func _postav_ducha(m: Dictionary) -> Node3D:
+	_duch_material()
 	var g: Node3D = P.namontuj(m["acc"], IT)
 	g.name = "Duch"
 	for l in g.find_children("*", "Light3D", true, false):
@@ -781,6 +837,11 @@ func _text_vyzvy() -> String:
 			if je_kabel(sel):
 				if caka == ciel["id"]:
 					return _kl() + " – zrušiť ťahanie kábla"
+				if caka != null and _nahlad != null:
+					var zost: float = metre.get(sel, 0.0)
+					if zost < _nahlad_dlzka:
+						return "%s – sem treba %s m kábla, máš len %s m. Hľadaj ďalší kotúč." % [meno, _m(_nahlad_dlzka), _m(zost)]
+					return _kl() + " – dotiahnuť kábel sem: %s (%s m)" % [meno, _m(_nahlad_dlzka)]
 				return (_kl() + " – dotiahnuť kábel sem: " if caka != null else _kl() + " – začať ťahať kábel z: ") + meno
 			return meno
 		"miesto":
@@ -1417,6 +1478,19 @@ func _podpis(w: Array) -> String:
 ## Zariadenia s rovnakými žilami (svetlá, zásuvky) môžeš zapojiť do série v ľubovoľnom poradí –
 ## ak spoj a–b zachová strom zapojenia, nahradí ešte nenatiahnutý kábel (ako flexWire v pôvodnej hre).
 func _flex_kabel(a: String, b: String, ticho := false):
+	var r = _flex_najdi(a, b)
+	if r == null:
+		return null
+	var ws: Array = k["wires"]
+	ws[ws.find(r[0])] = r[1]
+	if not ticho:
+		ui.oznam("Zapojenie do série: %s → %s." % [nazov(r[1][0]), nazov(r[1][1])], 2.6)
+	return r[1]
+
+
+## Dá sa kábel a–b zapojiť do série namiesto niektorého ešte nenatiahnutého kábla toho istého obvodu?
+## Vráti [pôvodný, nový] alebo null – nič nemení (používa ho aj náhľad trasy).
+func _flex_najdi(a: String, b: String):
 	var ws: Array = k["wires"]
 	var podpisy := {}
 	for w in ws:
@@ -1464,10 +1538,7 @@ func _flex_kabel(a: String, b: String, ticho := false):
 			var nw: Array = [a if a_prvy else b, b if a_prvy else a, e[2]]
 			if e.size() > 3:
 				nw.append(e[3])
-			ws[ws.find(e)] = nw
-			if not ticho:
-				ui.oznam("Zapojenie do série: %s → %s." % [nazov(nw[0]), nazov(nw[1])], 2.6)
-			return nw
+			return [e, nw]
 	return null
 
 
@@ -3360,6 +3431,42 @@ func _testovacie_kroky() -> void:
 			for j in 10:
 				await get_tree().process_frame
 		var kam: Camera3D = hrac.kamera
+		print("TEST mier_nahlad=", _nahlad != null, " dĺžka=", _nahlad_dlzka)
+		if argy.has("ukaz_trasu") and _nahlad != null:
+			# odstúp a pozri sa na stred trasy, cieľ ostáva zameraný (výzva aj náhľad zostanú)
+			_test_ciel = ciel
+			var b2 := _nahlad_body
+			var sp := 0.0
+			for j in range(b2.size() - 1):
+				sp += b2[j].distance_to(b2[j + 1])
+			var mid: Vector3 = b2[0]
+			var xx := sp * 0.5
+			for j in range(b2.size() - 1):
+				var dl2 := b2[j].distance_to(b2[j + 1])
+				if xx <= dl2:
+					mid = b2[j].lerp(b2[j + 1], xx / max(dl2, 0.001))
+					break
+				xx -= dl2
+			var ku2: Vector3 = -mid
+			ku2.y = 0
+			ku2 = ku2.normalized()
+			var pp2: Vector3 = mid + ku2 * float(argy["ukaz_trasu"])
+			hrac.global_position = Vector3(pp2.x, 0.0, pp2.z)
+			for j in 5:
+				await get_tree().process_frame
+			var sm2: Vector3 = (mid - hrac.kamera.global_position).normalized()
+			hrac.yaw = atan2(-sm2.x, -sm2.z)
+			hrac.pitch = asin(clamp(sm2.y, -1.0, 1.0))
+			hrac._otoc()
+			for j in 20:
+				await get_tree().process_frame
+			print("TEST ukaz_trasu výzva=", ui.vyzva_l.text, " náhľad=", _nahlad != null)
+		if argy.has("dokonci") and ciel != null and ciel["druh"] == "svorka":
+			var pred := kable.duplicate()
+			_svorka(ciel["id"])
+			for kk in kable:
+				if not pred.has(kk):
+					print("TEST mier_natiahnutý %s dĺžka=%s rovnaká_ako_náhľad=%s" % [kk, K.dlzka(kable[kk]), absf(K.dlzka(kable[kk]) - _nahlad_dlzka) < 0.001 or _nahlad_dlzka == 0.0])
 		print("TEST mier_kabel ciel_kabel=", ciel_kabel, " výzva=", ui.vyzva_l.text, " v_hre=", ui.v_hre(), " hud=", ui.hud.visible, " menu=", ui.menu.visible, " dlg=", ui._dlg_bezi, " priamo=", _luc_kabel(kam.global_position, -kam.global_transform.basis.z, 3.0), " oko=", kam.global_position, " stred=", stred, " yaw=", hrac.yaw)
 	if argy.has("stlac_e"):
 		for i in 30:
