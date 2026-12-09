@@ -543,7 +543,8 @@ func rtable(x: float, z: float) -> void:
 		var st = m.skupina(Vector3(cos(u) * 0.8, 0, sin(u) * 0.8), -u - PI / 2, g)
 		if not m.model_do("WoodenChair_01", st, Vector3(0.45, 0.9, 0.45)):
 			m.kvader(0.4, 0.45, 0.4, f("oak_veneer_01"), Vector3(0, 0.225, 0), st)
-	m.pevny(g)
+		m.pevny(st)   # každá stolička zvlášť, aby sa dalo prejsť pomedzi ne
+	m.pevny(v)
 
 
 func disco(x: float, y: float, z: float) -> void:
