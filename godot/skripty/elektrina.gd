@@ -339,7 +339,7 @@ func chyby(id: String, cid := "") -> Array:
 				er.append("%s: v jednej WAGO svorke sú spojené rôzne vodiče (%s). To je skrat!" % [nm, " + ".join(rs.keys().map(func(r): return ROLE[zaklad(r)]))])
 			for r in rs:
 				if videl.has(r) and videl[r] != t:
-					er.append("%s: %s je rozdelená do dvoch WAGO svoriek, obvod nebude fungovať." % [nm, ROLE[zaklad(r)]])
+					er.append("%s: %s je %s do dvoch WAGO svoriek, obvod nebude fungovať." % [nm, ROLE[zaklad(r)], "rozdelený" if zaklad(r) in ["N", "PE", "T1", "T2"] else "rozdelená"])
 				videl[r] = t
 		return er
 	for c in cs:
@@ -348,7 +348,15 @@ func chyby(id: String, cid := "") -> Array:
 			continue
 		for t in T:
 			if t["id"] == tid and not _sedi(t, c["rola"]):
-				er.append("%s: %s žila z kábla od %s (%s) je na svorke %s%s." % [nm, c["farba"], c["od"], ROLE[zaklad(c["rola"])], t["n"], (" – " + t["d"]) if not t.get("iso") else ""])
+				var kam := ""
+				for t2 in T:
+					if _sedi(t2, c["rola"]) and not t2.get("iso"):
+						kam = " Patrí na svorku %s." % ("↑ (vývod)" if t2["n"] == "↑" else t2["n"])
+						break
+				if t.get("iso"):
+					er.append("%s: %s žila z kábla od %s (%s) je zaizolovaná, ale musí byť zapojená.%s" % [nm, c["farba"], c["od"], ROLE[zaklad(c["rola"])], kam])
+				else:
+					er.append("%s: %s žila z kábla od %s (%s) je na svorke %s – %s.%s" % [nm, c["farba"], c["od"], ROLE[zaklad(c["rola"])], t["n"], t["d"], kam])
 	return er
 
 
