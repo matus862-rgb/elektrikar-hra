@@ -22,7 +22,10 @@ var meno_druheho := ""
 var aplikujem := false
 var stav_druheho := {}      # posledný stav od kamaráta (jeho inventár)
 var nechaj := {}            # čo dostane kamarát späť po opätovnom pripojení
+var _cakajuce := {}         # veci kamaráta, ktorému vypadlo spojenie – 15 s čakajú, kým sa vráti
 var _posledny := ""
+var _pokusy := 0            # opätovné pripájanie po výpadku spojenia
+var _umyselne := false      # hráč sa odpojil sám (menu), nepripájať znova
 
 signal zmena  # pre obrazovku čakárne
 
@@ -40,6 +43,8 @@ func _nahodny_kod() -> String:
 
 
 func zaloz(kapitola: int, pevny_kod := "") -> void:
+	_pokusy = 0
+	_umyselne = false
 	kod = pevny_kod if pevny_kod != "" else _nahodny_kod()
 	som_hostitel = true
 	set_meta("kapitola", kapitola)
@@ -48,6 +53,8 @@ func zaloz(kapitola: int, pevny_kod := "") -> void:
 
 
 func pripoj(k: String) -> void:
+	_pokusy = 0
+	_umyselne = false
 	kod = k.strip_edges().to_upper()
 	som_hostitel = false
 	_pripoj()
@@ -62,6 +69,7 @@ func _pripoj() -> void:
 
 
 func odpoj() -> void:
+	_umyselne = true
 	if ws:
 		_posli({"t": "bye"})
 		ws.close()
@@ -119,12 +127,31 @@ func _process(dt: float) -> void:
 		_stav_ws = st
 		if st == WebSocketPeer.STATE_OPEN:
 			pripojene = true
+			if _pokusy > 0:
+				hra.ui.oznam("Spojenie je späť.", 2.5)
+			_pokusy = 0
 			_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"]})
 		elif st == WebSocketPeer.STATE_CLOSED:
+			var bol_v_hre := pripojene
 			pripojene = false
-			if ws.get_close_code() == 409 or (not som_hostitel and druhy == 0):
-				hra.ui.oznam("Do hry sa nedá pripojiť – kód neexistuje alebo je hra plná.", 4.0)
+			var zatvorenie := ws.get_close_code()
 			ws = null
+			if zatvorenie == 409 or (not som_hostitel and druhy == 0 and _pokusy == 0 and not bol_v_hre):
+				hra.ui.oznam("Do hry sa nedá pripojiť – kód neexistuje alebo je hra plná.", 4.0)
+			elif not _umyselne and kod != "":
+				# výpadok spojenia (napr. Wi-Fi): kamarát „zamrzne“ – povedať to a skúsiť sa pripojiť znova
+				druhy = 0
+				if avatar and is_instance_valid(avatar):
+					avatar.visible = false
+				if _pokusy < 5:
+					_pokusy += 1
+					hra.ui.oznam("Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…" % _pokusy, 3.0)
+					get_tree().create_timer(1.5 * _pokusy).timeout.connect(func():
+						if ws == null and not _umyselne and kod != "":
+							_pripoj())
+				else:
+					hra.ui.oznam("Spojenie sa nepodarilo obnoviť. Hráš ďalej sám – kamaráta pozveš znova v menu Hra s kamarátom.", 5.0)
+					kod = ""
 		zmena.emit()
 	if ws == null:
 		return
@@ -153,13 +180,20 @@ func _sprava(d: Dictionary) -> void:
 				_lobby_zapis(true)
 				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"]})
 			elif druhy < 2 and meno_druheho != "":
-				hra.ui.oznam("%s odišiel z hry." % meno_druheho, 3.5)
+				hra.ui.oznam("%s sa odpojil." % meno_druheho, 3.5)
 				if som_hostitel and not stav_druheho.is_empty():
 					var kde := Vector3.ZERO
 					if avatar and is_instance_valid(avatar):
 						kde = avatar.get_meta("ciel", avatar.position)
-					nechaj = hra.kamarat_odisiel(stav_druheho.get("inv", {}), stav_druheho.get("metre", {}), kde)
+					# keď sa vráti do 15 s (výpadok Wi-Fi), dostane veci späť do batohu;
+					# inak ostanú ležať na zemi, kde stál
+					var cak := {"inv": stav_druheho.get("inv", {}), "metre": stav_druheho.get("metre", {}), "kde": kde}
+					_cakajuce = cak
 					stav_druheho = {}
+					get_tree().create_timer(15.0).timeout.connect(func():
+						if _cakajuce == cak and druhy < 2 and hra.miestnost:
+							nechaj = hra.kamarat_odisiel(cak["inv"], cak["metre"], cak["kde"])
+							_cakajuce = {})
 				if avatar:
 					avatar.queue_free()
 					avatar = null
@@ -175,6 +209,9 @@ func _sprava(d: Dictionary) -> void:
 				if not (hra.miestnost and hra.k == hra.kapitoly[ch] and hra.ui.hud.visible):
 					await hra.spusti(ch, false)
 					nechaj = {}
+				if not _cakajuce.is_empty():
+					nechaj = {"_batoh": {"inv": _cakajuce["inv"], "metre": _cakajuce["metre"]}}
+					_cakajuce = {}
 				_posli({"t": "start", "ch": ch, "stav": hra.stav_slovnik(), "nechaj": nechaj})
 				nechaj = {}
 				hra.ui.oznam("%s je v hre s tebou." % meno_druheho, 3.5)
@@ -232,6 +269,7 @@ func _poloha(d: Dictionary) -> void:
 		avatar = _postava()
 		hra.miestnost.add_child(avatar)
 		avatar.position = Vector3(d["x"], 0, d["z"])
+	avatar.visible = true
 	avatar.set_meta("ciel", Vector3(d["x"], 0, d["z"]))
 	avatar.set_meta("yaw", float(d["y"]))
 	var s: String = d.get("s", "")
