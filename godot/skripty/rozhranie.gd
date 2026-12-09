@@ -370,7 +370,7 @@ func ukaz_menu(kapitoly: Array) -> void:
 		_mb("Pokračovať", "Kapitola %d · %s" % [posl + 1, kapitoly[posl]["short"]], func(): hra.spusti(posl), true)
 		ma_pokracovat = true
 	_mb("Nová hra", "Začneš od prvej kapitoly" if odomk > 0 else "Búrka, tma a dvanásť zákaziek v Lipovci", func(): ukaz_hrdinu(kapitoly), not ma_pokracovat)
-	_mb("Hra s kamarátom (online)", "Čakáreň – spolu si vyberiete kapitolu", func(): ukaz_online(kapitoly))
+	_mb("Hra s kamarátom (cez internet)", "Čakáreň – spolu si vyberiete kapitolu", func(): ukaz_online(kapitoly))
 	_mb("Kapitoly", "", func(): ukaz_kapitoly(kapitoly))
 	_mb("Nastavenia", "", func(): ukaz_nastavenia(false))
 	_mb("Ako hrať", "", func(): ukaz_pomoc(func(): ukaz_menu(kapitoly)))
@@ -406,8 +406,8 @@ func ukaz_pomoc(spat: Callable) -> void:
 		["Kým obvod nie je pripojený v rozvádzači,", "nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie."],
 		["Bezpečnosť:", "v rozvádzači vypni istič obvodu, na ktorom robíš (do rozvádzača samotného siahaj len pri vypnutom hlavnom vypínači). V meraní najprv over skúšačku na prívode (L prívod – N), potom na vypnutom obvode zmeraj L–N aj L–PE. Inak ťa kopne prúd."],
 		["Káble:", "s káblom v ruke použi prvý bod, prejdi k druhému a použi ho – kábel sa ťahá za tebou a potom sa odvinie po stene. Pozor na správny prierez. Svetlá aj zásuvky s rovnakým káblom môžeš zapojiť do série v ľubovoľnom poradí."],
-		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: ťukni na oranžovú žilu a potom na ľavý alebo pravý žľab."],
-		["Otvoriť:", "keď zameriaš debnu, krabicu alebo skrinku, stlač %s (alebo %s)." % [Klavesy.nazov("pouzit"), Klavesy.nazov("otvorit")]],
+		["Rozvádzač:", "pri vypnutom hlavnom vypínači ho otvor, odskrutkuj kryt a nové ističe potiahni z tácky na voľné miesto DIN lišty. Hornú svorku ističa prepoj na fázový hrebeň L1, L2 alebo L3. Žily ukladaj do žľabu: klikni na oranžovú žilu a potom na ľavý alebo pravý žľab."],
+		["Otvoriť:", "keď zameriaš debnu alebo skrinku, stlač %s alebo %s. Kláves %s otvorí aj prístroj či rozvádzač, keď máš v ruke kábel alebo inú vec – nemusíš ju odkladať." % [Klavesy.nazov("pouzit"), Klavesy.nazov("otvorit"), Klavesy.nazov("otvorit")]],
 		["Schodiskový vypínač:", "má spoločnú svorku L a prepínacie svorky 1 a 2. Prepínacie vodiče oboch vypínačov spoj v krabici: jednotku s jednotkou, dvojku s dvojkou."],
 		["Svorky:", "otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne."],
 		["Rada", "(%s alebo tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť." % Klavesy.nazov("rada")],
@@ -1403,7 +1403,7 @@ func _process(dt: float) -> void:
 	if fps_l and fps_l.visible:
 		fps_l.text = "%d snímok/s" % Engine.get_frames_per_second()
 	if online_l and hra and hra.siet:
-		online_l.text = ("● Online s hráčom %s · kód %s" % [hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Online · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
+		online_l.text = ("● Hráš s hráčom %s · kód %s" % [hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Hra s kamarátom · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
 		online_l.position.y = 62 + (ulohy.size.y + 8 if ulohy.visible else 0)
 	if _oznam_cas > 0:
 		_oznam_cas -= dt
@@ -1785,7 +1785,7 @@ func _dialog_panel() -> void:
 	dlg_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dlg_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(dlg_text)
-	var dal := _label("Medzerník / E / klik – ďalej", 13, Color(1, 1, 1, 0.45))
+	var dal := _label("Medzerník / %s / klik – ďalej" % Klavesy.nazov("pouzit"), 13, Color(1, 1, 1, 0.45))
 	dal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(dal)
 	dlg.visible = false

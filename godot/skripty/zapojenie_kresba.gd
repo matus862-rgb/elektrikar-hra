@@ -155,11 +155,11 @@ func krok_text() -> String:
 	var vsetko: bool = h.el.vsetko_zapojene(id)
 	var nazov_kr := "veko krabice" if a == "box" else "kryt"
 	if c["st"] == "on" and not vsetko:
-		return "Najprv odskrutkuj %s: ťukni na skrutky." % nazov_kr if a == "box" else "Najprv odskrutkuj kryt: ťukni na každú skrutku."
+		return "Najprv odskrutkuj %s: klikni na skrutky." % nazov_kr if a == "box" else "Najprv odskrutkuj kryt: klikni na každú skrutku."
 	if c["st"] == "on":
 		return ("Veko je priskrutkované. Hotovo." if a == "box" else "Kryt je priskrutkovaný. Hotovo.")
 	if c["st"] == "loose":
-		return ("Veko je nasadené. Ťukni na skrutky a dotiahni ich." if a == "box" else "Kryt je nasadený. Ťukni na skrutky a dotiahni ich.")
+		return ("Veko je nasadené. Klikni na skrutky a dotiahni ich." if a == "box" else "Kryt je nasadený. Klikni na skrutky a dotiahni ich.")
 	if anim != null:
 		return "…"
 	if id == "panel":
@@ -170,15 +170,15 @@ func krok_text() -> String:
 			if m["t"] != "main" and m.get("inv", false) and int(m["in"].min()) == 0:
 				return "Prepoj vstup ističa na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe."
 			if m.get("inv", false) and m["t"] in ["rcbo", "rcbo3"] and not m.get("nin", false):
-				return "Chránič musí mať pripojený aj nulák: ťukni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."
+				return "Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."
 		if sel_w != null:
-			return "Teraz ťukni na ľavý alebo pravý žľab – tam žilu uložíš."
+			return "Teraz klikni na ľavý alebo pravý žľab – tam žilu uložíš."
 		if un:
 			return "Odizoluj káble: zlož plášť a obnaž konce žíl."
 		if left:
 			return "Pretiahni žily: fázu na svorku 2 ističa (spodná, výstup), modrú na lištu N (pri chrániči na jeho spodnú svorku N), zelenožltú na PE. Zostáva: %d." % left
 		if ls:
-			return "Ulož žily do žľabu: ťukni na oranžovú žilu a potom na ľavý alebo pravý žľab. Zostáva: %d." % ls
+			return "Ulož žily do žľabu: klikni na oranžovú žilu a potom na ľavý alebo pravý žľab. Zostáva: %d." % ls
 		return "Všetko je zapojené. Žily môžeš kedykoľvek preložiť. Nasaď kryt a priskrutkuj ho."
 	if a == "box":
 		if un:
@@ -1099,7 +1099,7 @@ func _stlac(q: Vector2) -> void:
 	var c: Dictionary = h.el.kryt(id)
 	if c["st"] != "off":
 		if c["st"] == "on":
-			h.ui.oznam("Najprv odskrutkuj kryt: ťukni na skrutky." if a != "box" else "Najprv odskrutkuj veko krabice: ťukni na skrutky.")
+			h.ui.oznam("Najprv odskrutkuj kryt: klikni na skrutky." if a != "box" else "Najprv odskrutkuj veko krabice: klikni na skrutky.")
 		return
 	if a == "box" and _stlac_box(q):
 		return
