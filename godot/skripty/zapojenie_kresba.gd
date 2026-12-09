@@ -1,4 +1,5 @@
 extends Control
+const JZ := preload("res://skripty/jazyk.gd")
 ## Zapojenie žíl presne ako v pôvodnej hre (rovnaké súradnice, tvary a postup):
 ##  • prístroj (zásuvka, vypínač, svietidlo…): svorky hore, káble zdola, kryt so skrutkami,
 ##  • krabica: WAGO svorky (2/3/5/10 dierok) si pridávaš sám, posúvaš ich a nevyužité mažeš,
@@ -95,7 +96,7 @@ func _cs() -> Array:
 
 func _kratky(d: String) -> String:
 	if d == "panel":
-		return "Rozvádzač"
+		return JZ.t("Rozvádzač")
 	for m in h.k.get("mounts", []):
 		if m["id"] == d:
 			return str(m.get("sn", m.get("n", d)))
@@ -153,46 +154,46 @@ func krok_text() -> String:
 		if id == "panel" and p.has(q["k"]) and not _rt().has(q["k"]):
 			ls += 1
 	var vsetko: bool = h.el.vsetko_zapojene(id)
-	var nazov_kr := "veko krabice" if a == "box" else "kryt"
+	var nazov_kr := JZ.t("veko krabice") if a == "box" else "kryt"
 	if c["st"] == "on" and not vsetko:
-		return "Najprv odskrutkuj %s: klikni na skrutky." % nazov_kr if a == "box" else "Najprv odskrutkuj kryt: klikni na každú skrutku."
+		return JZ.t("Najprv odskrutkuj %s: klikni na skrutky.") % nazov_kr if a == "box" else JZ.t("Najprv odskrutkuj kryt: klikni na každú skrutku.")
 	if c["st"] == "on":
-		return ("Veko je priskrutkované. Hotovo." if a == "box" else "Kryt je priskrutkovaný. Hotovo.")
+		return (JZ.t("Veko je priskrutkované. Hotovo.") if a == "box" else JZ.t("Kryt je priskrutkovaný. Hotovo."))
 	if c["st"] == "loose":
-		return ("Veko je nasadené. Klikni na skrutky a dotiahni ich." if a == "box" else "Kryt je nasadený. Klikni na skrutky a dotiahni ich.")
+		return (JZ.t("Veko je nasadené. Klikni na skrutky a dotiahni ich.") if a == "box" else JZ.t("Kryt je nasadený. Klikni na skrutky a dotiahni ich."))
 	if anim != null:
 		return "…"
 	if id == "panel":
 		var tray := _tray()
 		if not tray.is_empty() and h.el.osadene() < h.el.treba_osadit():
-			return "Potiahni nový prístroj z tácky na voľné miesto DIN lišty. Kam ho dáš, je na tebe."
+			return JZ.t("Potiahni nový prístroj z tácky na voľné miesto DIN lišty. Kam ho dáš, je na tebe.")
 		for m in h.mods:
 			if m["t"] != "main" and m.get("inv", false) and int(m["in"].min()) == 0:
-				return "Prepoj vstup ističa na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe."
+				return JZ.t("Prepoj vstup ističa na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe.")
 			if m.get("inv", false) and m["t"] in ["rcbo", "rcbo3"] and not m.get("nin", false):
-				return "Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."
+				return JZ.t("Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou.")
 		if sel_w != null:
-			return "Teraz klikni na ľavý alebo pravý žľab – tam žilu uložíš."
+			return JZ.t("Teraz klikni na ľavý alebo pravý žľab – tam žilu uložíš.")
 		if un:
-			return "Odizoluj káble: zlož plášť a obnaž konce žíl."
+			return JZ.t("Odizoluj káble: zlož plášť a obnaž konce žíl.")
 		if left:
-			return "Pretiahni žily: fázu na svorku 2 ističa (spodná, výstup), modrú na lištu N (pri chrániči na jeho spodnú svorku N), zelenožltú na PE. Zostáva: %d." % left
+			return JZ.t("Pretiahni žily: fázu na svorku 2 ističa (spodná, výstup), modrú na lištu N (pri chrániči na jeho spodnú svorku N), zelenožltú na PE. Zostáva: %d.") % left
 		if ls:
-			return "Ulož žily do žľabu: klikni na oranžovú žilu a potom na ľavý alebo pravý žľab. Zostáva: %d." % ls
-		return "Všetko je zapojené. Žily môžeš kedykoľvek preložiť. Nasaď kryt a priskrutkuj ho."
+			return JZ.t("Ulož žily do žľabu: klikni na oranžovú žilu a potom na ľavý alebo pravý žľab. Zostáva: %d.") % ls
+		return JZ.t("Všetko je zapojené. Žily môžeš kedykoľvek preložiť. Nasaď kryt a priskrutkuj ho.")
 	if a == "box":
 		if un:
-			return "Odizoluj káble: zlož plášť a obnaž konce žíl."
+			return JZ.t("Odizoluj káble: zlož plášť a obnaž konce žíl.")
 		if h.el.box_wago(id).is_empty():
-			return "Pridaj WAGO svorky – vyber si, koľko dierok majú mať."
+			return JZ.t("Pridaj WAGO svorky – vyber si, koľko dierok majú mať.")
 		if left:
-			return "Zasuň žily do dierok WAGO. Do jednej svorky patria vždy rovnaké vodiče. Nevyužitú žilu zaizoluj. Zostáva: %d." % left
-		return "Všetko je zapojené. Nasaď veko a priskrutkuj ho."
+			return JZ.t("Zasuň žily do dierok WAGO. Do jednej svorky patria vždy rovnaké vodiče. Nevyužitú žilu zaizoluj. Zostáva: %d.") % left
+		return JZ.t("Všetko je zapojené. Nasaď veko a priskrutkuj ho.")
 	if un:
-		return "Odizoluj káble: zlož plášť a obnaž konce žíl."
+		return JZ.t("Odizoluj káble: zlož plášť a obnaž konce žíl.")
 	if left:
-		return "Pretiahni žily na svorky. Zostáva: %d." % left
-	return "Všetko je zapojené. Nasaď kryt a priskrutkuj ho."
+		return JZ.t("Pretiahni žily na svorky. Zostáva: %d.") % left
+	return JZ.t("Všetko je zapojené. Nasaď kryt a priskrutkuj ho.")
 
 
 # --- kryt a skrutky -------------------------------------------------------------------
@@ -273,7 +274,7 @@ func _toc_skrutku(i: int) -> void:
 			uhly[i] = 0.0
 			if c["s"].all(func(v): return v == 2):
 				c["st"] = "on"
-				h.ui.oznam("Kryt je priskrutkovaný." if a != "box" else "Veko je priskrutkované.")
+				h.ui.oznam(JZ.t("Kryt je priskrutkovaný.") if a != "box" else JZ.t("Veko je priskrutkované."))
 				if h.zv:
 					h.zv.hraj("pip", -10.0, 1.3)
 		zmena.emit())
@@ -282,6 +283,7 @@ func _toc_skrutku(i: int) -> void:
 # --- SVG pomocníci ----------------------------------------------------------------------
 
 func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
+	txt = JZ.t(txt)
 	var c := Color.html(farba)
 	if _v_kryte:
 		c.a *= _kryt_a
@@ -345,15 +347,15 @@ func _kryt_svg(bh: float) -> String:
 	if id == "panel":
 		s = _rect(6, y0, 348, bh, 10, "#c5c9cd", "#7d8287", 2) + _rect(18, y0 + 12, 324, bh - 24, 6, "none", "#a9aeb3", 1)
 		s += '<path d="M180 %sl22 38h-44z" fill="#f1d220" stroke="#15171a" stroke-width="2"/><path d="M182 %sl-8 14h7l-4 11 11-16h-7z" fill="#15171a"/>' % [_f(y0 + 28), _f(y0 + 38)]
-		_t(180, y0 + bh - 22, "ROZVÁDZAČ RS1 · 230/400 V", 16, "#3b3f45", FC)
+		_t(180, y0 + bh - 22, JZ.t("ROZVÁDZAČ RS1 · 230/400 V"), 16, "#3b3f45", FC)
 		s += _rect(320, y0 + bh / 2 - 20, 10, 40, 4, "#5f646a")
 	elif a == "box":
 		s = _rect(30, y0, 300, bh, 40, "#9aa0a6", "#6b7075", 3) + _kruh(180, y0 + bh / 2, bh / 2 - 18, "none", "#7d838a", 3)
-		_t(180, y0 + bh / 2 + 6, "KU 68", 18, "#3b3f45", FC)
+		_t(180, y0 + bh / 2 + 6, JZ.t("KU 68"), 18, "#3b3f45", FC)
 	elif a in ["siren", "motor", "stove", "boiler"]:
 		var cl: Array = ["#b3352b", "#7a2019", "#ffffff"] if a == "siren" else (["#4f6f8f", "#2c4560", "#ffffff"] if a == "motor" else ["#eceae4", "#9aa0a6", "#3b3f45"])
 		s = _rect(40, y0, 280, bh, 12, cl[0], cl[1], 3)
-		_t(180, y0 + bh / 2 + 6, "SVORKOVNICA SPORÁKA" if a == "stove" else ("SVORKOVNICA OHRIEVAČA" if a == "boiler" else "SVORKOVNICA MOTORA"), 17, cl[2], FC)
+		_t(180, y0 + bh / 2 + 6, JZ.t("SVORKOVNICA SPORÁKA") if a == "stove" else (JZ.t("SVORKOVNICA OHRIEVAČA") if a == "boiler" else JZ.t("SVORKOVNICA MOTORA")), 17, cl[2], FC)
 	else:
 		var ip := a == "ip44"
 		var fl := a == "flood"
@@ -530,12 +532,12 @@ func _wago_svg(n: int, x: float, y: float, used: Array) -> String:
 		s += _rect(hx - 5, y + 12 if u else y + 3, 10, 12 if u else 18, 2, "#f08a1c", "#a85a0c", 1)
 		s += _kruh(hx, y + 38, 4.6, "#0d0f12", "#ffffff66", 0.8)
 	# nápis nad svorkou: žily vchádzajú do dierok zdola, pod svorkou by ho prečiarkli
-	_t(x + wd / 2, y - 3, "WAGO %d" % n, 7.5, "#d8dce0", F7)
+	_t(x + wd / 2, y - 3, JZ.t("WAGO %d") % n, 7.5, "#d8dce0", F7)
 	return s
 
 
 static func wg_lab(n: int) -> String:
-	return "2 dierky" if n == 2 else ("3 dierky" if n == 3 else "%d dierok" % n)
+	return JZ.t("2 dierky") if n == 2 else (JZ.t("3 dierky") if n == 3 else JZ.t("%d dierok") % n)
 
 
 func _svg_box() -> String:
@@ -546,14 +548,14 @@ func _svg_box() -> String:
 	var lay: Array = h.el.box_layout(id)
 	var T: Array = h.el.svorky(id)
 	var o := _rect(8, 20, 344, 260, 40, "#7d838a")
-	_t(24, 40, "Pridaj WAGO svorku – koľko dierok, je na tebe:", 11, "#ffffff", F7, "start")
+	_t(24, 40, JZ.t("Pridaj WAGO svorku – koľko dierok, je na tebe:"), 11, "#ffffff", F7, "start")
 	for i in E.WG.size():
 		var n: int = E.WG[i]
 		var x := 24.0 + i * 62
 		o += _rect(x, 48, 56, 26, 7, "#f08a1c" if int(h.get_meta("wago_sel", 2)) == n else "#3b3f45", "#15171a", 1)
 		_t(x + 28, 65, wg_lab(n), 11, "#ffffff", F7)
 	o += _rect(282, 46, 58, 24, 5, "#1d1f22")
-	_t(311, 40, "izolácia", 9.5, "#ffffff", F4)
+	_t(311, 40, JZ.t("izolácia"), 9.5, "#ffffff", F4)
 	for l in lay:
 		var used: Array = []
 		for k in int(l["w"]["n"]):
@@ -564,8 +566,8 @@ func _svg_box() -> String:
 			o += _kruh(l["x"] + l["wd"] - 2, l["y"] - 2, 8, "#e5483b")
 			_t(l["x"] + l["wd"] - 2, l["y"] + 2, "×", 11, "#ffffff")
 	if lay.is_empty():
-		_t(180, 150, "Ešte tu nie je žiadna WAGO svorka.", 13, "#eef0f2", F4)
-		_t(180, 170, "Pridaj ju tlačidlami hore.", 11, "#dfe2e5", F4)
+		_t(180, 150, JZ.t("Ešte tu nie je žiadna WAGO svorka."), 13, "#eef0f2", F4)
+		_t(180, 170, JZ.t("Pridaj ju tlačidlami hore."), 11, "#dfe2e5", F4)
 	var iso_k: Array = cs.filter(func(q): return p.get(q["k"]) == "X").map(func(q): return q["k"])
 	for i in ws.size():
 		var w: String = ws[i]
@@ -783,7 +785,7 @@ func _svg_panel() -> String:
 	var tray := _tray()
 	if edit and not tray.is_empty():
 		o += _rect(56, 462, 248, 110, 12, "#ffffff", "#7d838a", 1, ' fill-opacity="0.06" stroke-dasharray="5 5"')
-		_t(180, 480, "Nové prístroje – potiahni na voľné miesto DIN lišty", 11, "#dfe2e5", F4)
+		_t(180, 480, JZ.t("Nové prístroje – potiahni na voľné miesto DIN lišty"), 11, "#dfe2e5", F4)
 		for i in tray.size():
 			var t: String = E.I2M[tray[i]]
 			var tw: float = E.MT[t]["w"] * SW
@@ -952,7 +954,7 @@ func _prirad(k: String, tid) -> void:
 		if p[kk] == tid and kk != k:
 			obs += 1
 	if obs >= cap:
-		h.ui.oznam("Táto svorka je už plná." if a != "box" else "Táto dierka je už obsadená.")
+		h.ui.oznam(JZ.t("Táto svorka je už plná.") if a != "box" else JZ.t("Táto dierka je už obsadená."))
 		zmena.emit()
 		return
 	p[k] = tid
@@ -999,7 +1001,7 @@ func _pusti_zilu(k: String, q: Vector2) -> void:
 			var hi := clampi(roundi((q.x - (bb[0] + 14)) / 16.0), 0, 5)
 			var u := _bar_used(best)
 			if u.has(hi) and u[hi] != k:
-				h.ui.oznam("Táto dierka na lište je už obsadená. Vyber inú.")
+				h.ui.oznam(JZ.t("Táto dierka na lište je už obsadená. Vyber inú."))
 				zmena.emit()
 				queue_redraw()
 				return
@@ -1107,7 +1109,7 @@ func _stlac(q: Vector2) -> void:
 	var c: Dictionary = h.el.kryt(id)
 	if c["st"] != "off":
 		if c["st"] == "on":
-			h.ui.oznam("Najprv odskrutkuj kryt: klikni na skrutky." if a != "box" else "Najprv odskrutkuj veko krabice: klikni na skrutky.")
+			h.ui.oznam(JZ.t("Najprv odskrutkuj kryt: klikni na skrutky.") if a != "box" else JZ.t("Najprv odskrutkuj veko krabice: klikni na skrutky."))
 		return
 	if a == "box" and _stlac_box(q):
 		return
@@ -1138,7 +1140,7 @@ func _pusti(q: Vector2) -> void:
 			if d["w"]["x"] < o["x"] + o["wd"] + 4 and d["w"]["x"] + wd + 4 > o["x"] and d["w"]["y"] < o["y"] + 58 and d["w"]["y"] + 58 > o["y"]:
 				d["w"]["x"] = d["x0"]
 				d["w"]["y"] = d["y0"]
-				h.ui.oznam("Tam už je iná svorka.")
+				h.ui.oznam(JZ.t("Tam už je iná svorka."))
 				break
 		zmena.emit()
 		queue_redraw()
@@ -1178,12 +1180,12 @@ func _pusti(q: Vector2) -> void:
 					h.el.osad(md["item"], s)
 				if h.zv:
 					h.zv.hraj("montaz", -6.0)
-				h.ui.oznam("%s je na DIN lište na pozícii %d, vo vypnutej polohe." % [E.MT[t]["n"], s + 1])
+				h.ui.oznam(JZ.t("%s je na DIN lište na pozícii %d, vo vypnutej polohe.") % [E.MT[t]["n"], s + 1])
 			else:
-				h.ui.oznam("Tu nie je dosť voľného miesta na DIN lište.")
+				h.ui.oznam(JZ.t("Tu nie je dosť voľného miesta na DIN lište."))
 		elif m != null:
 			h.el.vyber(m)
-			h.ui.oznam("%s je dole z lišty, späť v inventári." % E.MT[t]["n"])
+			h.ui.oznam(JZ.t("%s je dole z lišty, späť v inventári.") % E.MT[t]["n"])
 		zmena.emit()
 		queue_redraw()
 		return
@@ -1216,7 +1218,7 @@ func _stlac_box(q: Vector2) -> bool:
 					koliz = true
 			if posl["y"] > 220 or koliz:
 				zoz.erase(w)
-				h.ui.oznam("V krabici už nie je miesto na ďalšiu svorku.")
+				h.ui.oznam(JZ.t("V krabici už nie je miesto na ďalšiu svorku."))
 			else:
 				h.set_meta("wago_sel", n)
 				if h.zv:
@@ -1273,7 +1275,7 @@ func _stlac_panel(q: Vector2) -> bool:
 			m["nin"] = not m.get("nin", false)
 			if m["nin"]:
 				_skrutkuj_kratko(Vector2(_pk._nx(m), MY + 8))
-				h.ui.oznam("Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N." % E.MT[m["t"]]["lab"], 4.2)
+				h.ui.oznam(JZ.t("Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.") % E.MT[m["t"]]["lab"], 4.2)
 			zmena.emit()
 			queue_redraw()
 			return true
@@ -1300,7 +1302,7 @@ func _stlac_panel(q: Vector2) -> bool:
 			var w: float = E.MT[m3["t"]]["w"] * SW
 			if Rect2(RX + m3["slot"] * SW + 2, MY + 22, w - 4, 44).has_point(q):
 				if not m3.get("inv", false):
-					h.ui.oznam("Tento istič (%s) patrí k inej časti domu. Nechaj ho na mieste." % (str(m3.get("lbl", "")) if str(m3.get("lbl", "")) != "" else "iný obvod"))
+					h.ui.oznam(JZ.t("Tento istič (%s) patrí k inej časti domu. Nechaj ho na mieste.") % (str(m3.get("lbl", "")) if str(m3.get("lbl", "")) != "" else JZ.t("iný obvod")))
 					return true
 				var pripojene := false
 				for kk in h.el.tp(id):

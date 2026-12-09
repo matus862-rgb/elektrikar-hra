@@ -1,4 +1,5 @@
 extends Node
+const JZ := preload("res://skripty/jazyk.gd")
 ## Hra s kamarátom cez internet (2 hráči v jednej kapitole).
 ## Používa ten istý server ako pôvodná hra: miestnosť /r/KÓD preposiela správy, /lobby zoznam hier.
 ## Stav kapitoly sa po každej zmene pošle druhému hráčovi a ten si ho zlúči so svojím.
@@ -114,10 +115,10 @@ func _lobby_zapis(zavri := false) -> void:
 	add_child(r)
 	r.request_completed.connect(func(_a, _b, _c, _d): r.queue_free())
 	var ch: int = get_meta("kapitola", 0)
-	var telo := {"code": kod, "name": hra.hrdina["meno"], "ch": ch, "chn": ZNACKA + hra.kapitoly[ch]["short"]}
+	var telo := {"code": kod, "name": hra.hrdina["meno"], "ch": ch, "chn": ZNACKA + JZ.t(hra.kapitoly[ch]["short"])}
 	if zavri:
 		telo = {"code": kod, "close": true}
-	r.request("%s://%s/lobby" % [HTTP, SERVER], ["content-type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(telo))
+	r.request("%s://%s/lobby" % [HTTP, SERVER], [JZ.t("content-type: application/json")], HTTPClient.METHOD_POST, JSON.stringify(telo))
 
 
 func _process(dt: float) -> void:
@@ -130,7 +131,7 @@ func _process(dt: float) -> void:
 		if st == WebSocketPeer.STATE_OPEN:
 			pripojene = true
 			if _pokusy > 0:
-				hra.ui.oznam("Spojenie je späť.", 2.5)
+				hra.ui.oznam(JZ.t("Spojenie je späť."), 2.5)
 			_pokusy = 0
 			_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {})})
 		elif st == WebSocketPeer.STATE_CLOSED:
@@ -139,7 +140,7 @@ func _process(dt: float) -> void:
 			var zatvorenie := ws.get_close_code()
 			ws = null
 			if zatvorenie == 409 or (not som_hostitel and druhy == 0 and _pokusy == 0 and not bol_v_hre):
-				hra.ui.oznam("Do hry sa nedá pripojiť – kód neexistuje alebo je hra plná.", 4.0)
+				hra.ui.oznam(JZ.t("Do hry sa nedá pripojiť – kód neexistuje alebo je hra plná."), 4.0)
 			elif not _umyselne and kod != "":
 				# výpadok spojenia (napr. Wi-Fi): kamarát „zamrzne“ – povedať to a skúsiť sa pripojiť znova
 				druhy = 0
@@ -147,12 +148,12 @@ func _process(dt: float) -> void:
 					avatar.visible = false
 				if _pokusy < 5:
 					_pokusy += 1
-					hra.ui.oznam("Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…" % _pokusy, 3.0)
+					hra.ui.oznam(JZ.t("Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…") % _pokusy, 3.0)
 					get_tree().create_timer(1.5 * _pokusy).timeout.connect(func():
 						if ws == null and not _umyselne and kod != "":
 							_pripoj())
 				else:
-					hra.ui.oznam(hra.G("Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom."), 5.0)
+					hra.ui.oznam(hra.G(JZ.t("Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.")), 5.0)
 					kod = ""
 		zmena.emit()
 	if ws == null:
@@ -182,7 +183,7 @@ func _sprava(d: Dictionary) -> void:
 				_lobby_zapis(true)
 				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {})})
 			elif druhy < 2 and meno_druheho != "":
-				hra.ui.oznam("%s sa odpojil%s." % [meno_druheho, "a" if zena_druheho else ""], 3.5)
+				hra.ui.oznam((JZ.t("%s sa odpojila.") if zena_druheho else JZ.t("%s sa odpojil.")) % meno_druheho, 3.5)
 				if som_hostitel and not stav_druheho.is_empty():
 					var kde := Vector3.ZERO
 					if avatar and is_instance_valid(avatar):
@@ -203,7 +204,7 @@ func _sprava(d: Dictionary) -> void:
 		"hi":
 			if d.get("v") != "g1":
 				return
-			meno_druheho = str(d.get("meno", "Kamarát"))
+			meno_druheho = str(d.get("meno", JZ.t("Kamarát")))
 			zena_druheho = bool(d.get("zena", false))
 			var vz = d.get("vzhlad", {})
 			var novy_vzhlad: Dictionary = vz if vz is Dictionary else {}
@@ -214,7 +215,7 @@ func _sprava(d: Dictionary) -> void:
 			zmena.emit()
 			if str(d.get("dat", "")) != hra.otlacok_dat:
 				# iné údaje kapitol (staršia verzia): stav by sa nemusel zhodovať
-				hra.ui.oznam("%s má inú verziu hry ako ty. Aktualizujte si ju obaja v hlavnom menu (zelený pruh „Je dostupná nová verzia“), inak sa vám hra môže rozchádzať." % meno_druheho, 8.0)
+				hra.ui.oznam(JZ.t("%s má inú verziu hry ako ty. Aktualizujte si ju obaja v hlavnom menu (zelený pruh „Je dostupná nová verzia“), inak sa vám hra môže rozchádzať.") % meno_druheho, 8.0)
 			if som_hostitel:
 				# hostiteľ pošle kapitolu a celý stav
 				var ch: int = get_meta("kapitola", 0)
@@ -231,7 +232,7 @@ func _sprava(d: Dictionary) -> void:
 					_cakajuce = {}
 				_posli({"t": "start", "ch": ch, "stav": hra.stav_slovnik(), "nechaj": nechaj})
 				nechaj = {}
-				hra.ui.oznam("%s je v hre s tebou." % meno_druheho, 3.5)
+				hra.ui.oznam(JZ.t("%s je v hre s tebou.") % meno_druheho, 3.5)
 		"start":
 			var ch_s := int(d.get("ch", -1)) if (d.get("ch") is int or d.get("ch") is float) else -1
 			if ch_s < 0 or ch_s >= hra.kapitoly.size():
@@ -240,7 +241,7 @@ func _sprava(d: Dictionary) -> void:
 			await hra.spusti(ch_s, false, d.get("stav"))
 			aplikujem = false
 			hra.vrat_veci(d.get("nechaj", {}))
-			hra.ui.oznam("Hráte spolu – %s a ty. Postup sa započíta obom." % meno_druheho, 4.0)
+			hra.ui.oznam(JZ.t("Hráte spolu – %s a ty. Postup sa započíta obom.") % meno_druheho, 4.0)
 		"stav":
 			if not hra.platny_stav(d.get("s")):
 				return   # stav z nezlučiteľnej verzie hry

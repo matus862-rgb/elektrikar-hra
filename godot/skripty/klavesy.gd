@@ -1,5 +1,6 @@
 extends RefCounted
 class_name Klavesy
+const JZ := preload("res://skripty/jazyk.gd")
 ## Klávesy, ktoré si hráč môže prestaviť (ako „Ovládanie klávesnicou“ v pôvodnej hre).
 ## Šípky na chôdzu a medzerník na Použiť fungujú vždy.
 
@@ -61,9 +62,9 @@ static func nazov_klavesu(k: int) -> String:
 	if k == 0:
 		return "–"
 	if SLOVENSKY.has(k):
-		return SLOVENSKY[k]
+		return JZ.t(SLOVENSKY[k])
 	if k >= KEY_KP_0 and k <= KEY_KP_9:
-		return "Num " + str(k - KEY_KP_0)
+		return JZ.t("Num ") + str(k - KEY_KP_0)
 	return OS.get_keycode_string(k)
 
 
