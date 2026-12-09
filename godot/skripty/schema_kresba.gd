@@ -272,7 +272,7 @@ func _svg() -> String:
 		o += '<rect x="%s" y="%s" width="48" height="40" rx="8" fill="#e9e6df" stroke="#9a968c"/>' % [_f(cx - 24), _f(by)]
 		_t(cx, by + 64, cc[0]["fs"], 13, "#1d7a4a")
 		var kab: String = cc[0]["kabel"]
-		var lab := "%d žily" % cc.size()
+		var lab := ("%d žily" if cc.size() >= 2 and cc.size() <= 4 else "%d žíl") % cc.size()
 		if kab.length() >= 3 and kab.substr(0, 1) == "c":
 			lab = "%d×%s,%s%s" % [cc.size(), kab.substr(1, 1), kab.substr(2, 1), "-O" if kab.ends_with("o") else ""]
 		_t(cx, by + 25, lab, 11, "#444444")

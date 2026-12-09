@@ -3463,6 +3463,13 @@ func _pouzi_vykreslovanie() -> void:
 	var filtr: int = [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][clampi(q, 0, 3)]
 	RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
 	RenderingServer.directional_soft_shadow_filter_set_quality(filtr)
+	# objemová hmla a tiene v kútoch: na Strednej v menšom rozlíšení, od Vysokej ako doteraz
+	if q <= 1:
+		RenderingServer.environment_set_volumetric_fog_volume_size(64, 64)
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
+	else:
+		RenderingServer.environment_set_volumetric_fog_volume_size(96, 96)
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50.0, 300.0)
 	var vp := get_viewport()
 	vp.positional_shadow_atlas_size = [2048, 4096, 8192, 8192][clampi(q, 0, 3)]
 	var m := clampf(float(nastavenia.get("mierka3d", 1.0)), 0.5, 1.0)
