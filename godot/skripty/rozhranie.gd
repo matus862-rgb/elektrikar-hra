@@ -15,6 +15,7 @@ var menu_stlpec: VBoxContainer
 var hud: Control
 var nazov: Label
 var online_l: Label
+var fps_l: Label
 var vyzva_l: Label
 var oznam_l: Label
 var oznam_panel: PanelContainer
@@ -820,7 +821,7 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 		N["cela"] = v
 		hra.pouzi_nastavenia())
 	menu_stlpec.add_child(cel)
-	for x in [["Rozhliadanie pohybom myši", "mys_pohlad"], ["Pohupovanie pri chôdzi", "pohupovanie"], ["Obrátená os pohľadu", "obratena"]]:
+	for x in [["Rozhliadanie pohybom myši", "mys_pohlad"], ["Pohupovanie pri chôdzi", "pohupovanie"], ["Obrátená os pohľadu", "obratena"], ["Ukazovať snímky za sekundu", "fps"]]:
 		var cb := CheckButton.new()
 		cb.text = x[0]
 		cb.button_pressed = bool(N.get(x[1], x[1] == "pohupovanie"))
@@ -844,7 +845,24 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 			ukaz_nastavenia(z_pauzy))
 		gr.add_child(q)
 	menu_stlpec.add_child(gr)
-	menu_stlpec.add_child(_label("Zmena grafiky sa prejaví pri ďalšom spustení kapitoly.", 14, Color(1, 1, 1, 0.5)))
+	var ro := HBoxContainer.new()
+	ro.add_child(_label("Rozlíšenie:  ", 17, Color(1, 1, 1, 0.75)))
+	for mi in [1.0, 0.85, 0.7, 0.55]:
+		var qb := Button.new()
+		qb.text = "%d %%" % roundi(mi * 100)
+		qb.toggle_mode = true
+		qb.button_pressed = absf(float(N.get("mierka3d", 1.0)) - mi) < 0.01
+		qb.custom_minimum_size = Vector2(110, 36)
+		qb.pressed.connect(func():
+			N["mierka3d"] = mi
+			hra.pouzi_nastavenia()
+			ukaz_nastavenia(z_pauzy))
+		ro.add_child(qb)
+	menu_stlpec.add_child(ro)
+	var pozn_g := _label("Keď hra seká, zníž najprv rozlíšenie (obraz sa doostrí), potom grafiku. Zmena platí hneď; dážď na oknách a prach vo vzduchu sa pridajú alebo uberú až v ďalšej kapitole.", 14, Color(1, 1, 1, 0.5))
+	pozn_g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pozn_g.custom_minimum_size.x = 500
+	menu_stlpec.add_child(pozn_g)
 	_mb("Ovládanie klávesnicou", "Nastav si vlastné klávesy", func(): ukaz_klavesy(z_pauzy))
 	_mb("Späť", "", func():
 		hra.uloz_nastavenia()
@@ -1349,7 +1367,25 @@ func oznam(t: String, cas := 2.6) -> void:
 	_oznam_cas = cas
 
 
+## Počítadlo snímok za sekundu vpravo hore (Nastavenia → Ukazovať snímky za sekundu).
+func ukaz_fps(zap: bool) -> void:
+	if zap and fps_l == null and hud:
+		fps_l = _label("", 15, Color(1, 1, 1, 0.8))
+		fps_l.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		fps_l.offset_left = -170
+		fps_l.offset_right = -14
+		fps_l.offset_top = 62
+		fps_l.offset_bottom = 86
+		fps_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fps_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(fps_l)
+	if fps_l:
+		fps_l.visible = zap
+
+
 func _process(dt: float) -> void:
+	if fps_l and fps_l.visible:
+		fps_l.text = "%d snímok/s" % Engine.get_frames_per_second()
 	if online_l and hra and hra.siet:
 		online_l.text = ("● Online s hráčom %s · kód %s" % [hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Online · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
 		online_l.position.y = 62 + (ulohy.size.y + 8 if ulohy.visible else 0)

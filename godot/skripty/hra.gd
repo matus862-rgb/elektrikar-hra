@@ -14,7 +14,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true}
+var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false}
 
 var miestnost
 var zv  # zvuky
@@ -88,6 +88,10 @@ func _ready() -> void:
 		for kl in nastavenia:
 			nastavenia[kl] = cf.get_value("nastavenia", kl, nastavenia[kl])
 		nastavenia["kvalita"] = cf.get_value("grafika", "kvalita", nastavenia["kvalita"])
+	elif RenderingServer.get_video_adapter_type() == RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU:
+		# prvé spustenie na notebooku so zabudovanou grafikou: radšej plynulá hra
+		nastavenia["kvalita"] = 1
+		nastavenia["mierka3d"] = 0.85
 	Miestnost.kvalita = int(nastavenia["kvalita"])
 	Klavesy.nastav(nastavenia.get("klavesy"))
 	var hd = citaj_postup("hrdina", {})
@@ -95,6 +99,8 @@ func _ready() -> void:
 		hrdina = hd
 	if argy.has("kvalita"):
 		Miestnost.kvalita = int(argy["kvalita"])
+	if argy.has("fps"):
+		nastavenia["fps"] = true
 	kapitoly = JSON.parse_string(FileAccess.get_file_as_string("res://data/kapitoly.json"))
 	var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/texty.json"))
 	IT = tx["IT"]
@@ -130,7 +136,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -304,6 +310,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		add_child(hrac)
 		if not argy.has("kapitola"):
 			pouzi_nastavenia()
+		elif argy.has("fps"):
+			_pouzi_vykreslovanie()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
 	ui.zacni_kapitolu(k["name"])
@@ -1077,6 +1085,7 @@ func _aktualizuj_svetla() -> void:
 				tw.tween_property(svetla[id], "light_energy", float(kr[0]), float(kr[1]))
 		else:
 			tw.tween_property(svetla[id], "light_energy", cie, 0.6)
+		tw.tween_callback(func(): if miestnost: miestnost.obnov_odrazy())
 		var d: Node3D = namontovane.get(id)
 		if d:
 			for z in d.find_children("Ziarovka", "MeshInstance3D", true, false):
@@ -1858,7 +1867,7 @@ func _hrac_test() -> void:
 	print("TEST HT problémy=", zle.size())
 	for z in zle:
 		print("TEST HT   ", z)
-	if argy.has("cely"):
+	if argy.has("cely") or argy.has("polovica"):
 		return   # ďalej meranie, rozvádzač a prístroje myšou (ui_panel, ui_zapoj), potom zapnutie
 	if not hlavny:
 		prepni_istic("main")   # riešenie si hlavný vypínač vypne samo
@@ -2454,6 +2463,11 @@ func _testovacie_kroky() -> void:
 				zle2.append("nedá sa zamerať pri %s" % pz)
 				await _zober(c)
 		print("TEST VYH spolu=", n, " ok=", ok, " zle=", zle2)
+	if argy.has("cas_nacitania"):
+		for i in kapitoly.size():
+			var t0 := Time.get_ticks_msec()
+			await spusti(i, false)
+			print("TEST NAC kap=%d %.2f s" % [i + 1, (Time.get_ticks_msec() - t0) / 1000.0])
 	if argy.has("unik_test"):
 		# spodný rad: 500 prekreslení s vybranou vecou nesmie nechať osirotené objekty
 		var o0 := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
@@ -2486,6 +2500,8 @@ func _testovacie_kroky() -> void:
 				print("TEST UNIK kolo=%d kap=%d uzly=%d objekty=%d pamäť=%.1f MB orphan=%d" % [kolo, i + 1, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
 	if argy.has("cely"):
 		# koniec celého prechodu: zapnúť hlavný vypínač a ističe, potom vypínač ako hráč
+		if _dosiahnut.is_empty():
+			await _mapa_pohybu(hrac.global_position)
 		print("TEST CELY zariadenia hotové=", el.zariadenia().filter(func(d): return el.hotove(d)).size(), "/", el.zariadenia().size(), " kryt rozvádzača=", el.kryt("panel")["st"])
 		if not hlavny:
 			prepni_istic("main")
@@ -3420,6 +3436,9 @@ func pouzi_nastavenia() -> void:
 	Miestnost.jas = float(nastavenia.get("jas", 1.0))
 	if miestnost and miestnost.env:
 		miestnost.env.tonemap_exposure = 1.35 * Miestnost.jas
+	if miestnost:
+		miestnost.pouzi_kvalitu()
+	_pouzi_vykreslovanie()
 	if hrac:
 		hrac.citlivost = 0.0025 * float(nastavenia["citlivost"])
 		hrac.kamera.fov = float(nastavenia["fov"])
@@ -3435,6 +3454,23 @@ func pouzi_nastavenia() -> void:
 	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != rezim:
 		DisplayServer.window_set_mode(rezim)
+
+
+## Tiene a rozlíšenie vykresľovania podľa nastavení (menej = plynulejšie na slabšom počítači).
+func _pouzi_vykreslovanie() -> void:
+	var q := int(nastavenia["kvalita"])
+	# kvalita mäkkých tieňov: Nízka → nízka … Ultra → najvyššia; Vysoká ostáva ako doteraz
+	var filtr: int = [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][clampi(q, 0, 3)]
+	RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
+	RenderingServer.directional_soft_shadow_filter_set_quality(filtr)
+	var vp := get_viewport()
+	vp.positional_shadow_atlas_size = [2048, 4096, 8192, 8192][clampi(q, 0, 3)]
+	var m := clampf(float(nastavenia.get("mierka3d", 1.0)), 0.5, 1.0)
+	vp.scaling_3d_scale = m
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if m < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.fsr_sharpness = 0.25
+	if ui:
+		ui.ukaz_fps(bool(nastavenia.get("fps", false)))
 
 
 func uloz_nastavenia() -> void:
