@@ -142,7 +142,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -3253,24 +3253,36 @@ func _testovacie_kroky() -> void:
 		for i in 5:
 			await get_tree().process_frame
 		print("TEST mier stred=", stred, " ciel=", ciel, " mods=", mods.map(func(m): return m["id"]))
-	if argy.has("mier_kabel"):
-		# postav hráča pred stred kábla (zo strany miestnosti) a pozri sa naň – na snímku popisu kábla
-		var b: PackedVector3Array = kable[str(argy["mier_kabel"])]
-		var spolu := 0.0
-		for j in range(b.size() - 1):
-			spolu += b[j].distance_to(b[j + 1])
-		var stred: Vector3 = b[0]
-		var x := spolu * 0.5
-		for j in range(b.size() - 1):
-			var dl := b[j].distance_to(b[j + 1])
-			if x <= dl:
-				stred = b[j].lerp(b[j + 1], x / max(dl, 0.001))
-				break
-			x -= dl
+	if argy.has("mier_kabel") or argy.has("mier_na"):
+		# postav hráča pred stred kábla / miesto / prístroj (zo strany miestnosti) a pozri sa naň – na snímky výziev
+		var stred := Vector3.ZERO
+		if argy.has("mier_kabel"):
+			var b: PackedVector3Array = kable[str(argy["mier_kabel"])]
+			var spolu := 0.0
+			for j in range(b.size() - 1):
+				spolu += b[j].distance_to(b[j + 1])
+			stred = b[0]
+			var x := spolu * 0.5
+			for j in range(b.size() - 1):
+				var dl := b[j].distance_to(b[j + 1])
+				if x <= dl:
+					stred = b[j].lerp(b[j + 1], x / max(dl, 0.001))
+					break
+				x -= dl
+		else:
+			var id := str(argy["mier_na"])
+			for z in klik:
+				if (z["druh"] == "miesto" and str(z["m"].get("id", "")) == id) or (z["druh"] == "svorka" and z["id"] == id):
+					stred = obrys(z["uzol"]).get_center()
+		if argy.has("drz"):
+			sel = str(argy["drz"])
+			if argy.has("zacni_z"):
+				_svorka(str(argy["zacni_z"]))   # začni ťahať kábel ako hráč (guľôčka na začiatku, kábel za sebou)
+			ui.obnov()
 		var ku: Vector3 = -stred
 		ku.y = 0
 		ku = ku.normalized() if ku.length() > 0.01 else Vector3(0, 0, 1)
-		var pp: Vector3 = stred + ku * 1.2
+		var pp: Vector3 = stred + ku * float(argy.get("odstup", 1.2))
 		hrac.global_position = Vector3(pp.x, 0.0, pp.z)
 		for j in 5:
 			await get_tree().process_frame
