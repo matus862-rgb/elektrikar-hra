@@ -136,7 +136,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -199,6 +199,8 @@ func G(t: String) -> String:
 	var vys := t
 	for mt in r.search_all(t):
 		vys = vys.replace(mt.get_string(0), mt.get_string(1) if hrdina["zena"] else mt.get_string(2))
+	for a in Klavesy.PORADIE:
+		vys = vys.replace("{kl:%s}" % a, Klavesy.nazov(a))
 	return vys.replace("{N}", hrdina["meno"])
 
 
@@ -1608,8 +1610,16 @@ func _input(e: InputEvent) -> void:
 		pouzi()
 	elif e is InputEventKey and e.pressed and not e.echo and (Klavesy.je(e, "pouzit") or Klavesy.je(e, "otvorit")):
 		get_viewport().set_input_as_handled()
-		if not Klavesy.je(e, "pouzit") and not (ciel and ciel["druh"] == "kont"):
-			return
+		if not Klavesy.je(e, "pouzit"):
+			# Otvoriť: debna, skrinka, ale aj prístroj či rozvádzač bez odkladania veci z ruky (ako v pôvodnej hre)
+			if ciel and ciel["druh"] == "svorka" and not zamok:
+				var drz = sel
+				sel = null
+				_svorka(ciel["id"])
+				sel = drz
+				return
+			if not (ciel and ciel["druh"] == "kont"):
+				return
 		pouzi()
 
 
@@ -2294,6 +2304,30 @@ func _testovacie_kroky() -> void:
 			for i in 12:
 				await get_tree().create_timer(2.0).timeout
 				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
+	if argy.has("otvor_test"):
+		prepni_istic("main")
+		el.zmeraj(_bod("IN1"), _bod("N"))
+		el.zmeraj(_bod("o:main:0"), _bod("N"))
+		el.zmeraj(_bod("o:main:0"), _bod("PE"))
+		for w in k["wires"]:
+			if "box" in [w[0], w[1]]:
+				sel = w[2]
+				_svorka(w[0])
+				_svorka(w[1])
+				break
+		for c in klik:
+			if c["druh"] == "svorka" and c["id"] == "box":
+				ciel = c
+		sel = "c15"
+		zachyt_mys()
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_F
+		ev.physical_keycode = KEY_F
+		ev.pressed = true
+		_input(ev)
+		await get_tree().process_frame
+		print("TEST OTV obrazovka=", ui.obr.otvorena(), " druh=", ui.obr.druh, " zariadenie=", ui.obr.zariadenie, " v ruke=", sel, " ťahám=", caka)
+		print("TEST OTV dialóg: ", G("klávesom {kl:otvorit} a {kl:pouzit}"))
 	if argy.has("mp_vypadok"):
 		# výpadok spojenia u hosťa: spojenie spadne, hra sa má sama pripojiť späť
 		if siet.som_hostitel:
@@ -3694,6 +3728,8 @@ func _pouzi_vykreslovanie() -> void:
 
 
 func uloz_nastavenia() -> void:
+	if argy.has("menu_chaos"):
+		return   # náhodný test nesmie meniť uložené nastavenia
 	var cf := ConfigFile.new()
 	cf.load("user://nastavenia.cfg")
 	for kl in nastavenia:
