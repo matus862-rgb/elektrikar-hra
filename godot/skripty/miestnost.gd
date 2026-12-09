@@ -739,6 +739,8 @@ func dvierka_rozvadzaca(otvorit: bool) -> void:
 static var kvalita := 2
 static var jas := 1.0  # nastavenie jasu (expozícia)
 var env: Environment
+var kam_atr: CameraAttributesPractical
+var odrazy: ReflectionProbe
 var mesiac_lucy: Array[SpotLight3D] = []
 var okna_obloha: Array[StandardMaterial3D] = []
 var zavesy: Array[Node3D] = []
@@ -801,27 +803,20 @@ func _svetla() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.08
-	# tiene v kútoch a nepriame svetlo
-	env.ssao_enabled = kvalita >= 1
+	# tiene v kútoch, nepriame svetlo, odrazy, GI – podľa kvality (pouzi_kvalitu)
 	env.ssao_radius = 0.8
 	env.ssao_intensity = 2.0
 	env.ssao_power = 1.6
 	env.ssao_detail = 0.6
-	env.ssil_enabled = kvalita >= 2
 	env.ssil_radius = 3.0
 	env.ssil_intensity = 1.2
-	# odrazy na podlahe, dlažbe, kove
-	env.ssr_enabled = kvalita >= 2
 	env.ssr_max_steps = 48
 	env.ssr_fade_in = 0.2
 	env.ssr_fade_out = 2.0
-	# globálne osvetlenie – svetlo sa odráža od stien
-	env.sdfgi_enabled = kvalita >= 3
-	if kvalita >= 3:
-		env.sdfgi_use_occlusion = true
-		env.sdfgi_cascades = 2
-		env.sdfgi_min_cell_size = 0.1
-		env.sdfgi_energy = 1.1
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_cascades = 2
+	env.sdfgi_min_cell_size = 0.1
+	env.sdfgi_energy = 1.1
 	# žiara okolo svetiel
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
@@ -829,19 +824,17 @@ func _svetla() -> void:
 	env.glow_hdr_threshold = 0.9
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	# objemová hmla – lúče svetla z čelovky a mesiaca
-	env.volumetric_fog_enabled = kvalita >= 1
 	env.volumetric_fog_density = 0.018 if not zahrada else 0.012
 	env.volumetric_fog_albedo = Color(0.75, 0.8, 0.9)
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 24.0
-	env.fog_enabled = kvalita == 0
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_light_color = Color.hex(0x0b0d12ff)
 	env.fog_density = float(kap.get("fog", 0.022))
 	var we := WorldEnvironment.new()
 	we.environment = env
 	var kam := CameraAttributesPractical.new()
-	kam.dof_blur_far_enabled = kvalita >= 2
+	kam_atr = kam
 	kam.dof_blur_far_distance = 9.0
 	kam.dof_blur_far_transition = 6.0
 	kam.dof_blur_amount = 0.05
@@ -852,10 +845,11 @@ func _svetla() -> void:
 	sonda.size = Vector3(2 * W, H, 6) if not zahrada else Vector3(30, 8, 30)
 	sonda.position = Vector3(0, H / 2, 0)
 	sonda.box_projection = not zahrada
-	sonda.update_mode = ReflectionProbe.UPDATE_ALWAYS
 	sonda.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
 	sonda.enable_shadows = true
 	add_child(sonda)
+	odrazy = sonda
+	pouzi_kvalitu()
 	var mesiac := DirectionalLight3D.new()
 	mesiac.light_color = Color.hex(0x8fa8ffff)
 	mesiac.light_energy = float(kap.get("moon", 0.35)) * (1.0 if zahrada else 0.25)
@@ -864,6 +858,33 @@ func _svetla() -> void:
 	mesiac.light_volumetric_fog_energy = 0.4
 	add_child(mesiac)
 	mesiac.look_at_from_position(Vector3(2, 5, 6), Vector3.ZERO)
+
+
+## Efekty podľa kvality grafiky – dajú sa meniť aj počas hry (Nastavenia).
+func pouzi_kvalitu() -> void:
+	if env:
+		env.ssao_enabled = kvalita >= 1
+		env.ssil_enabled = kvalita >= 2
+		env.ssr_enabled = kvalita >= 2
+		env.sdfgi_enabled = kvalita >= 3
+		env.volumetric_fog_enabled = kvalita >= 1
+		env.fog_enabled = kvalita == 0
+	if kam_atr:
+		kam_atr.dof_blur_far_enabled = kvalita >= 2
+	if odrazy:
+		# prekresľovanie odrazov pri každej snímke je veľmi drahé (miestnosť sa kreslí 6× navyše);
+		# okrem Ultra sa odrazy prekreslia len pri zmene svetla (obnov_odrazy)
+		odrazy.update_mode = ReflectionProbe.UPDATE_ALWAYS if kvalita >= 3 else ReflectionProbe.UPDATE_ONCE
+
+
+## Rozsvietilo sa alebo zhaslo svetlo: odrazy na kove, skle a dlažbe treba nakresliť znova.
+func obnov_odrazy() -> void:
+	if odrazy == null or kvalita >= 3:
+		return
+	odrazy.update_mode = ReflectionProbe.UPDATE_ALWAYS
+	get_tree().create_timer(0.35).timeout.connect(func():
+		if is_instance_valid(odrazy) and kvalita < 3:
+			odrazy.update_mode = ReflectionProbe.UPDATE_ONCE)
 
 
 func _process(dt: float) -> void:
