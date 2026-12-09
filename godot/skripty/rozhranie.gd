@@ -1402,11 +1402,6 @@ func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 		pr.stretch_mode = TextureRect.STRETCH_TILE
 		pr.set_anchors_preset(Control.PRESET_FULL_RECT)
 		vonk.add_child(pr)
-		var maska := Panel.new()
-		var ms := StyleBoxFlat.new()
-		ms.bg_color = Color(0, 0, 0, 0)
-		ms.set_corner_radius_all(14)
-		ms.border_color = Color(0, 0, 0, 0)
 		vonk.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
 	var vn := PanelContainer.new()
 	vn.set_anchors_preset(Control.PRESET_FULL_RECT)

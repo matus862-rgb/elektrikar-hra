@@ -63,10 +63,24 @@ static func textura(rel: String, srgb := true) -> Texture2D:
 	if existuje(rel):
 		var img := Image.load_from_file(cesta(rel))
 		if img:
+			if img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
+				# kompresia potrebuje rozmery deliteľné 4 (napr. 2048 × 1971 → 2048 × 1972)
+				img.resize(maxi(4, (img.get_width() + 3) / 4 * 4), maxi(4, (img.get_height() + 3) / 4 * 4), Image.INTERPOLATE_BILINEAR)
 			img.generate_mipmaps()
+			komprimuj(img, Image.COMPRESS_SOURCE_NORMAL if rel.contains("_nor") else (Image.COMPRESS_SOURCE_SRGB if srgb else Image.COMPRESS_SOURCE_GENERIC))
 			t = ImageTexture.create_from_image(img)
 	_tex[k] = t
 	return t
+
+
+## Kompresia pre grafickú kartu (BC/DXT ako v bežných hrách): 4- až 8-krát menej pamäte
+## grafiky a rýchlejšie vykresľovanie. Normálové mapy idú do formátu len s X a Y (Z dopočíta Godot).
+static func komprimuj(img: Image, zdroj: int) -> void:
+	if img.is_compressed() or img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
+		return
+	if DisplayServer.get_name() != "headless" and not RenderingServer.has_os_feature("s3tc"):
+		return
+	img.compress(Image.COMPRESS_S3TC, zdroj)
 
 
 static func ma_sadu(id: String) -> bool:
@@ -204,6 +218,7 @@ static func _oprav_textury(n: Node) -> void:
 					img.decompress()
 				if not img.has_mipmaps():
 					img.generate_mipmaps()
+				komprimuj(img, Image.COMPRESS_SOURCE_NORMAL if slot == BaseMaterial3D.TEXTURE_NORMAL else (Image.COMPRESS_SOURCE_SRGB if slot in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_EMISSION] else Image.COMPRESS_SOURCE_GENERIC))
 				var nova := ImageTexture.create_from_image(img)
 				hotove[tx] = nova
 				mat.set_texture(slot, nova)
