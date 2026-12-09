@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -2415,6 +2415,45 @@ func _testovacie_kroky() -> void:
 				await klik.call(kr._skrutky()[i])
 			print("TEST UI ", d, " kryt=", el.kryt(d)["st"], " hotove=", el.hotove(d))
 			ui.obr.zavri()
+	if argy.has("vyhod_test"):
+		# hráč tesne pred nábytkom, pozerá naň, vyhodí vec – musí sa dať znova zamerať a zdvihnúť
+		await _mapa_pohybu(hrac.global_position)
+		var kraj: Array = []
+		for b in _dosiahnut:
+			for d in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3)]:
+				if _volne.has(b + d) and not _volne[b + d]:
+					kraj.append([b, d])
+					break
+		kraj.shuffle()
+		var ok := 0
+		var zle2: Array = []
+		var n := mini(kraj.size(), 14)
+		for i in n:
+			var b: Vector2i = kraj[i][0]
+			var d: Vector2i = kraj[i][1]
+			hrac.umiestni(Vector3(b.x * BUNKA, 0, b.y * BUNKA), atan2(-float(d.x), -float(d.y)))
+			await get_tree().physics_frame
+			sel = "c15" if inv.has("c15") else inv.keys().filter(func(x): return x != "tester")[0]
+			var t: String = sel
+			var pred := klik.size()
+			vyhod()
+			await get_tree().process_frame
+			var c = klik[-1] if klik.size() > pred else null
+			if c == null:
+				zle2.append("nič neleží")
+				continue
+			var pz: Vector3 = c["uzol"].global_position
+			if await _podid(c, obrys(c["uzol"]).get_center()):
+				pouzi()
+				await get_tree().create_timer(0.45).timeout
+				if inv.has(t):
+					ok += 1
+				else:
+					zle2.append("nezdvihlo sa")
+			else:
+				zle2.append("nedá sa zamerať pri %s" % pz)
+				await _zober(c)
+		print("TEST VYH spolu=", n, " ok=", ok, " zle=", zle2)
 	if argy.has("cely"):
 		# koniec celého prechodu: zapnúť hlavný vypínač a ističe, potom vypínač ako hráč
 		print("TEST CELY zariadenia hotové=", el.zariadenia().filter(func(d): return el.hotove(d)).size(), "/", el.zariadenia().size(), " kryt rozvádzača=", el.kryt("panel")["st"])
@@ -3082,15 +3121,34 @@ func vyhod(t = null) -> void:
 		metre.erase(t)
 		if sel == t:
 			sel = null
-	var p: Vector3 = hrac.global_position + Vector3(-sin(hrac.yaw), 0, -cos(hrac.yaw)) * 0.75
-	if k.get("env") != "garden":
-		p.x = clamp(p.x, -miestnost.W + 0.3, miestnost.W - 0.3)
-		p.z = clamp(p.z, -miestnost.D + 0.3, 2.7)
+	var p := _miesto_na_zem()
 	_poloz_na_zem(t, p.x, p.z, extra, _nove_id_zem())
 	zv.hraj("zober", -10.0, 0.7)
-	ui.oznam("Vyhodené na zem: %s. Zdvihneš ho späť tlačidlom E." % IT[t]["n"], 3.0)
+	ui.oznam("Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s." % [IT[t]["n"], Klavesy.nazov("pouzit")], 3.0)
 	uloz()
 	ui.obnov()
+
+
+## Voľné miesto na zemi pred hráčom: nie vo vnútri nábytku ani za stenou, aby sa vec dala zdvihnúť.
+func _miesto_na_zem() -> Vector3:
+	var hp: Vector3 = hrac.global_position
+	var ss := get_viewport().get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var gula := SphereShape3D.new()
+	gula.radius = 0.16
+	q.shape = gula
+	q.exclude = [hrac.get_rid()]
+	var vonku: bool = k.get("env") == "garden"
+	for da in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]:
+		for r in [0.75, 0.55, 0.4]:
+			var a: float = hrac.yaw + da
+			var p: Vector3 = hp + Vector3(-sin(a), 0, -cos(a)) * r
+			if not vonku and (absf(p.x) > Miestnost.W - 0.3 or p.z < -Miestnost.D + 0.3 or p.z > 2.7):
+				continue
+			q.transform = Transform3D(Basis(), Vector3(p.x, 0.2, p.z))
+			if ss.intersect_shape(q, 1).is_empty():
+				return p
+	return Vector3(hp.x, 0, hp.z)   # nikde inde: pod nohy
 
 
 ## Kamarát sa odpojil: jeho veci ostanú ležať tam, kde stál (skúšačku si nechá).
