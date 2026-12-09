@@ -686,6 +686,15 @@ func _priradi_klaves(e: InputEventKey) -> void:
 	ukaz_klavesy(_klavesy_z_pauzy)
 
 
+## Slovenský tvar podľa čísla: 1 chyba, 2 – 4 chyby, 0 a 5+ chýb.
+static func _tvar(n: int, jeden: String, dva_styri: String, viac: String) -> String:
+	if n == 1:
+		return jeden
+	if n >= 2 and n <= 4:
+		return dva_styri
+	return viac
+
+
 func ukaz_koniec_kapitoly() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
@@ -726,7 +735,7 @@ func ukaz_koniec_kapitoly() -> void:
 	var mriezka := GridContainer.new()
 	mriezka.columns = 4
 	mriezka.add_theme_constant_override("h_separation", 10)
-	for x in [["%s m" % String.num(st["kabel"], 1).replace(".", ","), "natiahnutého kábla"], ["%d/3" % hra.zivoty, "zdravie"], [str(st["zasahy"]), "zásah prúdom" if int(st["zasahy"]) == 1 else "zásahy prúdom"], [str(st["chyby"]), "chyby v zapojení"]]:
+	for x in [["%s m" % String.num(st["kabel"], 1).replace(".", ","), "natiahnutého kábla"], ["%d/3" % hra.zivoty, "zdravie"], [str(st["zasahy"]), _tvar(int(st["zasahy"]), "zásah", "zásahy", "zásahov") + " prúdom"], [str(st["chyby"]), _tvar(int(st["chyby"]), "chyba", "chyby", "chýb") + " v zapojení"]]:
 		var p := PanelContainer.new()
 		p.add_theme_stylebox_override("panel", styl(PANEL, 12, Color(1, 1, 1, 0.08)))
 		p.custom_minimum_size = Vector2(138, 86)
