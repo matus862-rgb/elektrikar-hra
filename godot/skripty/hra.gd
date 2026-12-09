@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -1858,6 +1858,8 @@ func _hrac_test() -> void:
 	print("TEST HT problémy=", zle.size())
 	for z in zle:
 		print("TEST HT   ", z)
+	if argy.has("cely"):
+		return   # ďalej meranie, rozvádzač a prístroje myšou (ui_panel, ui_zapoj), potom zapnutie
 	if not hlavny:
 		prepni_istic("main")   # riešenie si hlavný vypínač vypne samo
 	await _vyries()
@@ -2413,6 +2415,33 @@ func _testovacie_kroky() -> void:
 				await klik.call(kr._skrutky()[i])
 			print("TEST UI ", d, " kryt=", el.kryt(d)["st"], " hotove=", el.hotove(d))
 			ui.obr.zavri()
+	if argy.has("cely"):
+		# koniec celého prechodu: zapnúť hlavný vypínač a ističe, potom vypínač ako hráč
+		print("TEST CELY zariadenia hotové=", el.zariadenia().filter(func(d): return el.hotove(d)).size(), "/", el.zariadenia().size(), " kryt rozvádzača=", el.kryt("panel")["st"])
+		if not hlavny:
+			prepni_istic("main")
+		for m in mods:
+			if m["t"] != "main" and not m["on"]:
+				prepni_istic(m["id"])
+		await get_tree().create_timer(1.0).timeout
+		print("TEST CELY hlavný=", hlavny, " ističe=", mods.map(func(m): return m["on"]), " svieti=", svieti)
+		for d in el.zariadenia():
+			if el.je_vypinac(d):
+				var cs = null
+				for c in klik:
+					if c["druh"] == "svorka" and c["id"] == d:
+						cs = c
+				if cs != null and await _podid(cs, svorky[d]["p"]):
+					sel = null
+					pouzi()
+					print("TEST CELY stlačený vypínač ", d)
+				else:
+					print("TEST CELY vypínač sa nedá zamerať: ", d)
+				await get_tree().create_timer(1.3).timeout
+				if hotovo:
+					break
+		await get_tree().create_timer(1.3).timeout
+		print("TEST CELY svetlá=", svetla.keys().map(func(x): return [x, snapped(svetla[x].light_energy, 0.1)]), " hotovo=", hotovo)
 	if argy.has("klavesy_test"):
 		var stlac := func(kc: int):
 			var ev := InputEventKey.new()
