@@ -529,7 +529,8 @@ func _wago_svg(n: int, x: float, y: float, used: Array) -> String:
 		var u: bool = k < used.size() and used[k]
 		s += _rect(hx - 5, y + 12 if u else y + 3, 10, 12 if u else 18, 2, "#f08a1c", "#a85a0c", 1)
 		s += _kruh(hx, y + 38, 4.6, "#0d0f12", "#ffffff66", 0.8)
-	_t(x + wd / 2, y + 50, "WAGO %d" % n, 7.5, "#5f646a", F7)
+	# nápis nad svorkou: žily vchádzajú do dierok zdola, pod svorkou by ho prečiarkli
+	_t(x + wd / 2, y - 3, "WAGO %d" % n, 7.5, "#d8dce0", F7)
 	return s
 
 
@@ -594,6 +595,10 @@ func _svg_box() -> String:
 						ex = t["x"]
 						ey = t["y"]
 			var d := "M%s 470 C%s 410 %s %s %s %s" % [_f(sx), _f(sx), _f(ex), _f(ey + 80), _f(ex), _f(ey + 12)]
+			if tid == "X" and not drag:
+				# do izolácie hore vpravo vedie žila popri pravej stene krabice – nekríži WAGO svorky ani ich nápisy
+				var bok := 347.0 - iso_k.find(q["k"]) * 2.5
+				d = "M%s 470 C%s 420 %s 330 %s 290 L%s 78 Q%s 76 %s %s" % [_f(sx), _f(sx), _f(bok), _f(bok), _f(bok), _f(ex), _f(ex), _f(ey + 12)]
 			o += _zila(d, q["farba"]) + '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#d08a3c" stroke-width="4" stroke-linecap="round"/>' % [_f(ex), _f(ey + 12), _f(ex), _f(ey)] + _kruh(ex, ey, 8.0 if drag else 4.5, "#e0a060", "#7a4a1a", 1)
 	o += _kabel_stitky(ws, cs)
 	if otvorenie < 1.0:
@@ -668,6 +673,7 @@ func _svg_panel() -> String:
 	var ws := _ws(cs)
 	var edit := _edit()
 	_pk._texty = []
+	_pk._navrch = ""
 	var o := _rect(8, 20, 344, 300, 14, "#d3cdbf", "#8f8a7d", 2)
 	o += _pk._supply() + _rect(RX, MY + 32, 320, 10, 0, "#9aa3ab")
 	var jl := ""
@@ -771,6 +777,8 @@ func _svg_panel() -> String:
 				o += _cesta(d, "#ff8a00", 13, ' opacity="0.45"')
 			o += _zila(d, q["farba"]) + _hrot(ex, ey, tip, drag)
 	o += _kabel_stitky(ws, cs)
+	o += _pk._navrch   # štítky líšt N a PE nad žilami
+	_pk._navrch = ""
 	# tácka s novými prístrojmi
 	var tray := _tray()
 	if edit and not tray.is_empty():
