@@ -299,7 +299,7 @@ func text_bb() -> String:
 	var V := _vyries()
 	var cs: Array = V["cs"]
 	var out: Array = []
-	out.append("[bgcolor=#fff6dc] " + (INTRO["box"] if V.has("box") else (INTRO["panel"] if V.has("panel") else str(INTRO.get(a, "")))) + " [/bgcolor]\n")
+	out.append(_ram(INTRO["box"] if V.has("box") else (INTRO["panel"] if V.has("panel") else str(INTRO.get(a, "")))) + "\n")
 	var videl := {}
 	for c in cs:
 		var key: String = (V["map"].get(c["k"], "") if V.has("box") else c["rola"]) + "|" + ("" if V.has("box") else c["fs"])
@@ -339,13 +339,13 @@ func text_bb() -> String:
 		out.append("[color=%s]▌[/color] [b]%s:[/b] %s → %s. %s\n" % [farba, R0[0], who, kam, R0[1]])
 	var bs: Array = cs.map(func(c): return _zaklad(c["rola"]))
 	if "Lsw" in bs:
-		out.append("\n[bgcolor=#fff6dc] [b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne. [/bgcolor]")
+		out.append("\n" + _ram("[b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne."))
 	elif "T1" in bs or "T2" in bs:
-		out.append("\n[bgcolor=#fff6dc] [b]Ako funguje schodiskové zapojenie:[/b] každý z dvoch vypínačov prepína fázu medzi dve cesty (vodiče 1 a 2). Svetlo svieti, keď sú oba vypínače nastavené na tú istú cestu. Preklopením ktoréhokoľvek z nich cestu prerušíš alebo spojíš – svetlo tak ovládaš z oboch koncov chodby. [/bgcolor]")
+		out.append("\n" + _ram("[b]Ako funguje schodiskové zapojenie:[/b] každý z dvoch vypínačov prepína fázu medzi dve cesty (vodiče 1 a 2). Svetlo svieti, keď sú oba vypínače nastavené na tú istú cestu. Preklopením ktoréhokoľvek z nich cestu prerušíš alebo spojíš – svetlo tak ovládaš z oboch koncov chodby."))
 	elif "L1" in bs or "L2" in bs or "L3" in bs:
-		out.append("\n[bgcolor=#fff6dc] [b]Prečo tri fázy:[/b] veľké spotrebiče (sporák, motor) potrebujú veľký výkon. Rozdelia si ho na tri fázy, aby jeden vodič nebol preťažený. Medzi dvoma fázami je 400 V. [/bgcolor]")
+		out.append("\n" + _ram("[b]Prečo tri fázy:[/b] veľké spotrebiče (sporák, motor) potrebujú veľký výkon. Rozdelia si ho na tri fázy, aby jeden vodič nebol preťažený. Medzi dvoma fázami je 400 V."))
 	elif a in ["socket", "ip44"]:
-		out.append("\n[bgcolor=#fff6dc] [b]Ako funguje zásuvka:[/b] fáza a nulák vytvárajú okruh, ktorým tečie prúd do spotrebiča. Ochranný kolík je spojený s kovovým krytom spotrebiča – keď sa vo vnútri niečo pokazí, prúd odtečie ochranným vodičom a istič alebo chránič vypne skôr, než by ťa kopol. [/bgcolor]")
+		out.append("\n" + _ram("[b]Ako funguje zásuvka:[/b] fáza a nulák vytvárajú okruh, ktorým tečie prúd do spotrebiča. Ochranný kolík je spojený s kovovým krytom spotrebiča – keď sa vo vnútri niečo pokazí, prúd odtečie ochranným vodičom a istič alebo chránič vypne skôr, než by ťa kopol."))
 	return "".join(out)
 
 
@@ -355,3 +355,8 @@ func kable_text() -> String:
 		if not c["fs"] in f:
 			f.append(c["fs"])
 	return ", ".join(f)
+
+
+## Vysvetľujúci odsek v jemnom žltom rámčeku (bunka tabuľky – na rozdiel od [bgcolor] neprekrýva susedné riadky).
+func _ram(t: String) -> String:
+	return "[table=1][cell bg=#fff6dc padding=10,6,10,6]" + t + "[/cell][/table]"

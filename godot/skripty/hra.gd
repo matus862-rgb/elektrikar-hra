@@ -136,7 +136,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -2304,6 +2304,49 @@ func _testovacie_kroky() -> void:
 			for i in 12:
 				await get_tree().create_timer(2.0).timeout
 				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
+	if argy.has("mutacie"):
+		# po vyriešení: každú žilu skús dať na každú inú svorku; vypíš presuny, ktoré hra neoznačí ako chybu
+		var prešlo: Array = []
+		var spolu := 0
+		for d in el.zariadenia():
+			var P: Dictionary = el.tp(d)
+			var ciele: Array = []
+			var kap := {}
+			for t in (el.panel_svorky() if d == "panel" else el.svorky(d)):
+				if t.has("acc") or t.has("cap") or t.get("wago", false):
+					ciele.append(t["id"])
+					kap[t["id"]] = int(t.get("cap", 1))
+			for c in el.zily(d):
+				var povod = P.get(c["k"])
+				if povod == null:
+					continue
+				for ci in ciele:
+					if ci == povod:
+						continue
+					var plne := 0
+					for kk in P:
+						if kk != c["k"] and P[kk] == ci:
+							plne += 1
+					if plne >= kap[ci]:
+						continue
+					P[c["k"]] = ci
+					spolu += 1
+					var er: Array = el.chyby(d)
+					if d != "panel":
+						var ob = el.obvod_zariadenia(d)
+						if ob != null:
+							er += el.chyby_panel(ob["id"])
+					for e in er:
+						print("TEST HLAS ", e)
+					if er.is_empty():
+						var typ := ""
+						if str(ci).begins_with("o:"):
+							typ = " [%s → %s]" % [el.modul(str(povod).split(":")[1])["t"], el.modul(str(ci).split(":")[1])["t"]]
+						prešlo.append("%s: %s (%s) %s → %s%s" % [d, c["farba"], c["rola"], povod, ci, typ])
+				P[c["k"]] = povod
+		print("TEST MUT presunov=%d bez chyby=%d" % [spolu, prešlo.size()])
+		for x in prešlo:
+			print("TEST MUT   ", x)
 	if argy.has("otvor_test"):
 		prepni_istic("main")
 		el.zmeraj(_bod("IN1"), _bod("N"))
