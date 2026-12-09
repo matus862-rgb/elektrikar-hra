@@ -190,7 +190,7 @@ func _svg() -> String:
 				g.append(V["map"][c["k"]])
 		var SH := {"L": "fáza L", "N": "nulák N", "PE": "ochranný PE", "Lsw": "spínaná L↑", "T1": "prepínací 1", "T2": "prepínací 2", "L1": "fáza L1", "L2": "fáza L2", "L3": "fáza L3"}
 		for k in g:
-			targets.append({"k": k, "lab": "izolácia" if k == "X" else str(SH.get(_zaklad(k.substr(2)), k.substr(2))), "cls": "x" if k == "X" else _cls(k.substr(2))})
+			targets.append({"k": k, "lab": "izolácia" if k == "X" else str(SH.get(_zaklad(k.substr(2)), k.substr(2))) + _cislo_vetvy(k.substr(2)), "cls": "x" if k == "X" else _cls(k.substr(2))})
 	elif V.has("panel"):
 		var g2: Array = []
 		for c in cs:
@@ -336,7 +336,7 @@ func text_bb() -> String:
 						nm = str(t["n"])
 				kam = "na svorku " + nm
 		var farba: String = {"n": "#2f6fd6", "pe": "#2fa84a", "x": "#999999"}.get(_cls(c["rola"]), "#e0a83a")
-		out.append("[color=%s]▌[/color] [b]%s:[/b] %s → %s. %s\n" % [farba, R0[0], who, kam, R0[1]])
+		out.append("[color=%s]▌[/color] [b]%s%s:[/b] %s → %s. %s\n" % [farba, R0[0], _cislo_vetvy(c["rola"]), who, kam, R0[1]])
 	var bs: Array = cs.map(func(c): return _zaklad(c["rola"]))
 	if "Lsw" in bs:
 		out.append("\n" + _ram("[b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne."))
@@ -360,3 +360,12 @@ func kable_text() -> String:
 ## Vysvetľujúci odsek v jemnom žltom rámčeku (bunka tabuľky – na rozdiel od [bgcolor] neprekrýva susedné riadky).
 func _ram(t: String) -> String:
 	return "[table=1][cell bg=#fff6dc padding=10,6,10,6]" + t + "[/cell][/table]"
+
+
+## Dve spínané fázy z rôznych vypínačov (Lsw@1, Lsw@2) – v schéme ich rozlíš číslom.
+func _cislo_vetvy(rola: String) -> String:
+	var i := rola.find("@")
+	if i < 0:
+		return ""
+	var x := rola.substr(i + 1)
+	return (" " + x) if x.is_valid_int() else ""
