@@ -1,4 +1,5 @@
 extends Node3D
+const JZ := preload("res://skripty/jazyk.gd")
 ## Stavba miestnosti kapitoly z dát (data/kapitoly.json).
 ## Rozmery a súradnice sú rovnaké ako v pôvodnej hre: miestnosť 8 × 6 m, výška 3 m.
 
@@ -328,7 +329,7 @@ func _povrchy() -> void:
 	plocha(2 * W, 6, Z.povrch_izby(strop, 2, cs if strop == "plaster" else cs.lerp(Color.WHITE, 0.4), nc), Vector3(0, H, 0), 0, PI / 2)
 	if (stena == "plaster" or stena == "wtile") and strop == "plaster":
 		_rimsa(cs.lerp(cw, 0.25).lerp(Color.WHITE, 0.15))
-		if kap.get("short", "") in ["Tma u pani Hrušovej", "Katarínska zábava", "Bojler na fare"]:
+		if kap.get("short", "") in ["Tma u pani Hrušovej", JZ.t("Katarínska zábava"), JZ.t("Bojler na fare")]:
 			_rozety(cs.lerp(Color(0.86, 0.84, 0.8), 0.5))
 	if not stena in ["planks", "stone"]:
 		var lis := foto("oak_veneer_01", Vector2(4, 0.1), Color(0.75, 0.62, 0.5))

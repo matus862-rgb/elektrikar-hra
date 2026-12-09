@@ -1,4 +1,5 @@
 extends RefCounted
+const JZ := preload("res://skripty/jazyk.gd")
 ## Nábytok a výbava ostatných kapitol (kuchyňa, garáž, pivnica, záhrada, sála, kúpeľňa, dielňa, škola, stajňa, škôlka).
 ## Rozmery a umiestnenie podľa pôvodnej hry, povrchy z fotografických textúr a modely z balíka.
 
@@ -209,7 +210,7 @@ func pump(x: float, z: float) -> void:
 	TV.cy(g, 0.05, 0.05, 0.12, chrom, Vector3(0.28, 0.5, 0), Vector3.ZERO, 20)
 	for k in 2:
 		TV.rb(g, 0.02, 0.03, 0.15, 0.006, chrom, Vector3(0.53, 0.3, 0)).rotation.x = k * PI / 2
-	TV.napis(g, "PS 12", 0.2, 0.05, Color(0, 0, 0, 0), Color.WHITE, Vector3(-0.15, 0.32, 0.212), 30)
+	TV.napis(g, JZ.t("PS 12"), 0.2, 0.05, Color(0, 0, 0, 0), Color.WHITE, Vector3(-0.15, 0.32, 0.212), 30)
 	m.pevny(g)
 
 
@@ -1056,17 +1057,17 @@ func _hasiaci_pristroj(x: float) -> void:
 	TV.rb(g, 0.12, 0.08, 0.02, 0.01, TV.kov(0x5a5f66, 0.4), Vector3(0, 0.95, 0.01))
 	if m.model_do("hasiaci_pristroj", g, Vector3(0.36, 0.62, 0.36), Vector3(0, 0.42, 0.14)):
 		TV.rb(g, 0.22, 0.22, 0.004, 0.01, TV.mat(0xc8282a, 0.5), Vector3(0, 1.4, 0.004))
-		TV.napis(g, "HASIACI\nPRÍSTROJ", 0.2, 0.03, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 1.4, 0.007), 30)
+		TV.napis(g, JZ.t("HASIACI\nPRÍSTROJ"), 0.2, 0.03, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 1.4, 0.007), 30)
 		return
 	TV.lathe(g, [[0.0, 0.0], [0.075, 0.0], [0.08, 0.02], [0.08, 0.5], [0.06, 0.56], [0.025, 0.58], [0.0, 0.58]], TV.plast(0xc8282a, 0.3, 0.6), Vector3(0, 0.45, 0.1), Vector3.ZERO, 28)
 	TV.cy(g, 0.022, 0.022, 0.06, TV.mat(0x1d1f22, 0.5), Vector3(0, 1.06, 0.1), Vector3.ZERO, 12)
 	TV.rb(g, 0.12, 0.02, 0.03, 0.006, TV.mat(0x1d1f22, 0.5), Vector3(0.03, 1.1, 0.1))
 	TV.cy(g, 0.012, 0.012, 0.35, TV.mat(0x1d1f22, 0.6), Vector3(0.07, 0.9, 0.12), Vector3(0, 0, 0.12), 8)
 	TV.rb(g, 0.11, 0.16, 0.002, 0.006, TV.mat(0xf4f1e8, 0.6), Vector3(0, 0.72, 0.181)).rotation.x = 0
-	TV.napis(g, "PRÁŠKOVÝ\n6 kg", 0.1, 0.022, Color(0, 0, 0, 0), Color(0.15, 0.15, 0.15), Vector3(0, 0.72, 0.183), 28)
+	TV.napis(g, JZ.t("PRÁŠKOVÝ\n6 kg"), 0.1, 0.022, Color(0, 0, 0, 0), Color(0.15, 0.15, 0.15), Vector3(0, 0.72, 0.183), 28)
 	# značka nad prístrojom
 	TV.rb(g, 0.22, 0.22, 0.004, 0.01, TV.mat(0xc8282a, 0.5), Vector3(0, 1.4, 0.004))
-	TV.napis(g, "HASIACI\nPRÍSTROJ", 0.2, 0.03, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 1.4, 0.007), 30)
+	TV.napis(g, JZ.t("HASIACI\nPRÍSTROJ"), 0.2, 0.03, Color(0, 0, 0, 0), Color.WHITE, Vector3(0, 1.4, 0.007), 30)
 
 
 func _plagat_pozor(x: float, y: float) -> void:
@@ -1082,7 +1083,7 @@ func _plagat_pozor(x: float, y: float) -> void:
 	tr.position = Vector3(0, 0.1, 0.009)
 	g.add_child(tr)
 	TV.napis(g, "!", 0.1, 0.12, Color(0, 0, 0, 0), Color(0.1, 0.1, 0.1), Vector3(0, 0.08, 0.012), 60)
-	TV.napis(g, "POZOR!\nELEKTRICKÉ\nZARIADENIE", 0.3, 0.045, Color(0, 0, 0, 0), Color(0.1, 0.1, 0.1), Vector3(0, -0.13, 0.009), 30)
+	TV.napis(g, JZ.t("POZOR!\nELEKTRICKÉ\nZARIADENIE"), 0.3, 0.045, Color(0, 0, 0, 0), Color(0.1, 0.1, 0.1), Vector3(0, -0.13, 0.009), 30)
 
 
 func _detske_kresby(x0: float, y: float, n: int) -> void:

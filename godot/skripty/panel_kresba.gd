@@ -1,4 +1,5 @@
 extends Control
+const JZ := preload("res://skripty/jazyk.gd")
 ## Vnútro rozvádzača nakreslené presne ako v pôvodnej hre (rovnaké súradnice,
 ## farby a tvary): prívodná svorkovnica, hlavný vypínač, fázové lišty L1–L3,
 ## DIN lišta s prístrojmi (svorky 1/2, páčka, indikátor) a lišty N a PE.
@@ -100,6 +101,7 @@ func _body() -> Dictionary:
 # --- skladanie SVG ---------------------------------------------------------------
 
 func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
+	txt = JZ.t(txt)
 	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov])
 
 
@@ -143,7 +145,7 @@ func _supply() -> String:
 	var mn := _main()
 	var o := _cesta("M15 12 L15 292 L40 292", "#2f6fd6", 4.6) + _zz("M11 12 L11 312 L180 312 L180 292 L188 292", 4.6)
 	o += _rect(6, 0, 98, 13, 5, "#34373c") + _rect(110, 0, 112, 14, 7, "#1f9d55")
-	_t(166, 11, "Prívod CYKY 5×6", 10, "#ffffff", F7)
+	_t(166, 11, JZ.t("Prívod CYKY 5×6"), 10, "#ffffff", F7)
 	o += _rect(22, 26, 82, 34, 5, "#4a1f1c", "#e5483b", 2)
 	for i in 3:
 		var ph := i + 1
@@ -154,8 +156,8 @@ func _supply() -> String:
 		o += '<line x1="%s" y1="40" x2="%s" y2="40" stroke="#555" stroke-width="2" transform="rotate(45 %s 40)"/>' % [_f(x - 4), _f(x + 4), _f(x)]
 		_t(x, 56, "L%d" % ph, 8, "#ffd0cb", F7)
 	o += '<path d="M118 31l9 16h-18z" fill="#f1d220" stroke="#15171a" stroke-width="1.2"/><path d="M119 35l-3.5 6h3l-1.8 4.5 4.6-6.5h-3z" fill="#15171a"/>'
-	_t(134, 40, "PRÍVODNÁ SVORKOVNICA", 11, "#b3261e", FC, "start")
-	_t(134, 53, "vždy pod napätím – nesiahať", 9.5, "#b3261e", F7, "start")
+	_t(134, 40, JZ.t("PRÍVODNÁ SVORKOVNICA"), 11, "#b3261e", FC, "start")
+	_t(134, 53, JZ.t("vždy pod napätím – nesiahať"), 9.5, "#b3261e", F7, "start")
 	return o
 
 
@@ -168,7 +170,7 @@ func _bus() -> String:
 		var rx: float = x0 + 15 + (ph - 1) * 6
 		var yb: float = MY + 80 + (3 - ph) * 5
 		o += _cesta("M%s %s L%s %s L%s %s L%s %s" % [_f(ox), _f(MY + 70), _f(ox), _f(yb), _f(rx), _f(yb), _f(rx), _f(BUSY[ph])], PHC[ph], 3.4)
-	_t(x0 + 28, BUSY[1] - 9, "FÁZOVÉ LIŠTY – sem prepoj vstup každého ističa", 8.5, "#3b3f45", F7, "start")
+	_t(x0 + 28, BUSY[1] - 9, JZ.t("FÁZOVÉ LIŠTY – sem prepoj vstup každého ističa"), 8.5, "#3b3f45", F7, "start")
 	for ph in [1, 2, 3]:
 		var y: float = BUSY[ph]
 		o += _rect(x0 + 10, y - 5, 340 - x0 - 10, 10, 2, PHC[ph], "rgba(0,0,0,0.55)")
@@ -176,7 +178,7 @@ func _bus() -> String:
 			o += _kruh(RX + (sl + 0.5) * SW, y, 2.4, "#0d0f12", "#5c5f63", 0.6)
 		o += _kruh(x0 + 15 + (ph - 1) * 6, y, 3.4, "#d4d8dc", "#333", 1)
 		o += _rect(302, y - 5, 38, 10, 2, "#000000", "", 1, ' fill-opacity="0.35"')
-		_t(321, y + 3.2, "L%d lišta" % ph, 8, "#ffffff", F8)
+		_t(321, y + 3.2, JZ.t("L%d lišta") % ph, 8, "#ffffff", F8)
 	return o
 
 
@@ -201,7 +203,7 @@ func _modul(m: Dictionary, x: float, y: float) -> String:
 	o += _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "#c8372d" if main else "#111111")
 	_t(x + 1 + w / 2, y + 64 if main else y + 62, E.MT[m["t"]]["lab"], 8 if w < 30 else 10.5, "#15171a", F7)
 	if main:
-		_t(x + 1 + w / 2, y - 30, "HLAVNÝ", 9, "#555555", F7)
+		_t(x + 1 + w / 2, y - 30, JZ.t("HLAVNÝ"), 9, "#555555", F7)
 	for p in ph:
 		var px := x + (p + 0.5) * _pw(m)
 		if main:
@@ -399,26 +401,26 @@ func _meranie_svg() -> String:
 func ulohy() -> Array:
 	var u: Array = []
 	if not h.tv:
-		u.append(["cur", "Over skúšačku: červený hrot na L1 prívod (červená svorkovnica hore), čierny na lištu N. Má ukázať 230 V."])
+		u.append(["cur", JZ.t("Over skúšačku: červený hrot na L1 prívod (červená svorkovnica hore), čierny na lištu N. Má ukázať 230 V.")])
 	else:
-		u.append(["ok", "Skúšačka overená na živom mieste (230 V)"])
+		u.append(["ok", JZ.t("Skúšačka overená na živom mieste (230 V)")])
 	if not h.hlavny and not h.okP:
-		u.append(["cur" if h.tv else "", "Rozvádzač: zmeraj svorku 2 hlavného vypínača (fáza L1 dole)   %s proti N   %s proti PE" % ["✓" if h.mpN else "○", "✓" if h.mpPE else "○"]])
+		u.append(["cur" if h.tv else "", JZ.t("Rozvádzač: zmeraj svorku 2 hlavného vypínača (fáza L1 dole)   %s proti N   %s proti PE") % ["✓" if h.mpN else "○", "✓" if h.mpPE else "○"]])
 	elif not h.hlavny and h.okP:
-		u.append(["ok", "Rozvádzač: za hlavným vypínačom overené 0 V"])
+		u.append(["ok", JZ.t("Rozvádzač: za hlavným vypínačom overené 0 V")])
 	else:
-		u.append(["ok" if h.okP else "warn", "Rozvádzač overený (teraz je hlavný vypínač zapnutý)" if h.okP else "Rozvádzač: hlavný vypínač je ZAPNUTÝ – pred prácou v rozvádzači ho vypni a zmeraj jeho spodnú svorku L1 proti N a PE."])
+		u.append(["ok" if h.okP else "warn", JZ.t("Rozvádzač overený (teraz je hlavný vypínač zapnutý)") if h.okP else JZ.t("Rozvádzač: hlavný vypínač je ZAPNUTÝ – pred prácou v rozvádzači ho vypni a zmeraj jeho spodnú svorku L1 proti N a PE.")])
 	for c in h.el.obvody():
 		var m = h.el.modul_obvodu(c)
 		if not h.el.pripojeny(c) or m == null:
-			u.append(["na", "„%s“: ešte nie je pripojený v rozvádzači – merať netreba." % c["n"]])
+			u.append(["na", JZ.t("„%s“: ešte nie je pripojený v rozvádzači – merať netreba.") % c["n"]])
 			continue
-		var kde := "ističa %s na pozícii %d" % [E.MT[m["t"]]["lab"], int(m["slot"]) + 1]
+		var kde := JZ.t("ističa %s na pozícii %d") % [E.MT[m["t"]]["lab"], int(m["slot"]) + 1]
 		if h.el.zivy(c):
-			u.append(["ok" if h.el.overeny(c) else "warn", ("„%s“: overené (teraz je zapnutý)" % c["n"]) if h.el.overeny(c) else ("„%s“: POD NAPÄTÍM – najprv vypni istič %s na pozícii %d (alebo hlavný vypínač)." % [c["n"], E.MT[m["t"]]["lab"], int(m["slot"]) + 1])])
+			u.append(["ok" if h.el.overeny(c) else "warn", (JZ.t("„%s“: overené (teraz je zapnutý)") % c["n"]) if h.el.overeny(c) else (JZ.t("„%s“: POD NAPÄTÍM – najprv vypni istič %s na pozícii %d (alebo hlavný vypínač).") % [c["n"], E.MT[m["t"]]["lab"], int(m["slot"]) + 1])])
 			continue
 		if h.el.overeny(c):
-			u.append(["ok", "„%s“: overené 0 V (%s)" % [c["n"], kde]])
+			u.append(["ok", JZ.t("„%s“: overené 0 V (%s)") % [c["n"], kde]])
 			continue
 		var ph: int = E.MT[m["t"]]["ph"]
 		var pe := true
@@ -428,7 +430,7 @@ func ulohy() -> Array:
 				pe = false
 			if h.mz.has("%s|%d|N" % [m["id"], k]):
 				n = true
-		u.append(["cur" if h.tv else "", "„%s“: zmeraj %s (spodné, výstup) %s   %s proti PE   %s proti N" % [c["n"], "svorky 2, 4, 6" if ph > 1 else "svorku 2", kde, "✓" if pe else "○", "✓" if n else "○"]])
+		u.append(["cur" if h.tv else "", JZ.t("„%s“: zmeraj %s (spodné, výstup) %s   %s proti PE   %s proti N") % [c["n"], JZ.t("svorky 2, 4, 6") if ph > 1 else JZ.t("svorku 2"), kde, "✓" if pe else "○", "✓" if n else "○"]])
 	return u
 
 
@@ -532,13 +534,13 @@ func _gui_input(e: InputEvent) -> void:
 				return
 			var pr: String = h.sel if h.sel in nove else nove[0]
 			if not s in h.el.volne_sloty(E.I2M[pr]):
-				h.ui.oznam("Sem sa %s nezmestí." % h.IT[pr]["n"])
+				h.ui.oznam(JZ.t("Sem sa %s nezmestí.") % h.IT[pr]["n"])
 				return
 			if not h.el.bezpecny_panel():
 				return
 			h.el.osad(pr, s)
 			h.zv.hraj("montaz", -6.0)
-			h.ui.oznam("Osadené na pozícii %d. Klikni na jeho žltý krúžok hore a prepoj ho na fázu L1, L2 alebo L3." % (s + 1), 4.5)
+			h.ui.oznam(JZ.t("Osadené na pozícii %d. Klikni na jeho žltý krúžok hore a prepoj ho na fázu L1, L2 alebo L3.") % (s + 1), 4.5)
 			queue_redraw()
 			zmena.emit()
 

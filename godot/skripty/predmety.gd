@@ -1,4 +1,5 @@
 extends RefCounted
+const JZ := preload("res://skripty/jazyk.gd")
 ## 3D podoby predmetov (na zemi, v ruke aj namontované na stene).
 ## Predná strana predmetu je +Z, spodok na y = 0 (pri namontovaných je stred na stene).
 
@@ -111,7 +112,7 @@ static func zariadenie(t: String) -> Node3D:
 			lem.scale = Vector3(1, 0.25, 1)
 			g.add_child(lem)
 			TV.skrutka(g, Vector3(0, 0, 0.017), 0.006)
-			TV.napis(g, "KU 68", 0.04, 0.01, Z.farba(0xc9ccd0), Z.farba(0x5f646a), Vector3(0, -0.022, 0.0172))
+			TV.napis(g, JZ.t("KU 68"), 0.04, 0.01, Z.farba(0xc9ccd0), Z.farba(0x5f646a), Vector3(0, -0.022, 0.0172))
 		"lamp":
 			var y := Node3D.new()
 			y.rotation.x = -PI / 2
@@ -178,7 +179,7 @@ static func zariadenie(t: String) -> Node3D:
 				TV.cy(g, 0.016, 0.016, 0.012, TV.mat(d[1]), Vector3(d[0], -0.42, 0.2), Vector3.ZERO, 12)
 			TV.bx(g, Vector3(0.3, 0.03, 0.03), TV.kov(0x9aa3ab), Vector3(0, 0.3, 0.015))
 			TV.bx(g, Vector3(0.3, 0.03, 0.03), TV.kov(0x9aa3ab), Vector3(0, -0.25, 0.015))
-			TV.napis(g, "80 l · 2 kW", 0.12, 0.03, Z.farba(0xf4f2ec), Z.farba(0x5f646a), Vector3(0, 0.12, 0.446), 40)
+			TV.napis(g, JZ.t("80 l · 2 kW"), 0.12, 0.03, Z.farba(0xf4f2ec), Z.farba(0x5f646a), Vector3(0, 0.12, 0.446), 40)
 			_kontrolka(g, Vector3(0.008, 0.008, 0.004), Vector3(-0.03, -0.24, 0.45))
 		"stove":
 			var n := Node3D.new()
@@ -229,7 +230,7 @@ static func zariadenie(t: String) -> Node3D:
 			TV.bx(g, Vector3(0.02, 0.032, 0.02), TV.plast(0x151515), Vector3(-w / 2 + 0.025, 0.018, 0.075))
 			TV.cy(g, 0.009, 0.009, 0.008, TV.plast(0xf1d220), Vector3(w / 2 - 0.02, 0.022, 0.073), Vector3(PI / 2, 0, 0), 14)
 			TV.bx(g, Vector3(w - 0.02, 0.012, 0.002), TV.mat(0x2fa84a), Vector3(0, -0.03, 0.0705))
-			TV.napis(g, "4P 30mA" if t == "rcd3" else "2P 30mA", w * 0.6, 0.014, Z.farba(0xf4f2ec), Z.farba(0x1b1c1e), Vector3(-0.005, -0.01, 0.0702), 32)
+			TV.napis(g, JZ.t("4P 30mA") if t == "rcd3" else JZ.t("2P 30mA"), w * 0.6, 0.014, Z.farba(0xf4f2ec), Z.farba(0x1b1c1e), Vector3(-0.005, -0.01, 0.0702), 32)
 			for xx in [-w / 2 + 0.02, w / 2 - 0.02]:
 				for yy in [-0.045, 0.045]:
 					TV.skrutka(g, Vector3(xx, yy, 0.0705), 0.0045)
@@ -525,7 +526,7 @@ static func _skusacka(g: Node3D) -> void:
 	var q2 := QuadMesh.new()
 	q2.size = Vector2(0.036, 0.018)
 	TV.mi(n, q2, nm, Vector3.ZERO)
-	for r in [["SKÚŠAČKA", Color(0.95, 0.82, 0.13), 0.0045, 0.00016], ["12 – 1000 V  AC/DC", Color(0.91, 0.91, 0.91), -0.001, 0.0001], ["CAT IV 600 V · IP65", Color(0.78, 0.78, 0.78), -0.0058, 0.00008]]:
+	for r in [[JZ.t("SKÚŠAČKA"), Color(0.95, 0.82, 0.13), 0.0045, 0.00016], [JZ.t("12 – 1000 V  AC/DC"), Color(0.91, 0.91, 0.91), -0.001, 0.0001], [JZ.t("CAT IV 600 V · IP65"), Color(0.78, 0.78, 0.78), -0.0058, 0.00008]]:
 		var t := Label3D.new()
 		t.text = r[0]
 		t.font_size = 32

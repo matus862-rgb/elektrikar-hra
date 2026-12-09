@@ -1,4 +1,5 @@
 extends Node
+const JZ := preload("res://skripty/jazyk.gd")
 ## Aktualizácia novej hry priamo z menu.
 ## Spúšťač pri zapnutej novej hre neotvára svoju stránku, takže hra sa o novej
 ## verzii musí dozvedieť sama: stiahne manifest, porovná ho so súbormi, ktoré má
@@ -109,17 +110,17 @@ func spusti() -> void:
 		_http.body_size_limit = 400 << 20
 		var url: String = manifest_url.get_base_dir() + "/" + str(p["f"])
 		if _http.request(url) != OK:
-			_nastav("chyba", "Nepodarilo sa začať sťahovanie.")
+			_nastav("chyba", JZ.t("Nepodarilo sa začať sťahovanie."))
 			return
 		var v: Array = await _http.request_completed
 		_http.download_file = ""
 		if v[0] != HTTPRequest.RESULT_SUCCESS or v[1] != 200:
 			DirAccess.remove_absolute(tmp)
-			_nastav("chyba", "Sťahovanie sa prerušilo. Skontroluj internet a skús znova.")
+			_nastav("chyba", JZ.t("Sťahovanie sa prerušilo. Skontroluj internet a skús znova."))
 			return
 		if _sha(tmp) != p["sha"]:
 			DirAccess.remove_absolute(tmp)
-			_nastav("chyba", "Stiahnutý súbor je poškodený. Skús to znova.")
+			_nastav("chyba", JZ.t("Stiahnutý súbor je poškodený. Skús to znova."))
 			return
 		_aktualny += int(p["size"])
 		if p["f"] == "godot/hra.zip":
@@ -131,7 +132,7 @@ func spusti() -> void:
 			_uloz_index(idx)
 	if nova_hra != "":
 		if not _priprav_hru(nova_hra):
-			_nastav("chyba", "Novú verziu sa nepodarilo pripraviť na disku.")
+			_nastav("chyba", JZ.t("Novú verziu sa nepodarilo pripraviť na disku."))
 			return
 		var zp := _godot_dir + "/hra.zip"
 		DirAccess.remove_absolute(zp)
@@ -140,11 +141,11 @@ func spusti() -> void:
 			if p["f"] == "godot/hra.zip":
 				idx["godot/hra.zip"] = p["sha"]
 		_uloz_index(idx)
-		_nastav("hotovo", "Hotovo. Hra sa zavrie a otvorí sa Elektrikár – novú verziu zapneš tlačidlom SPUSTIŤ HRU.")
+		_nastav("hotovo", JZ.t("Hotovo. Hra sa zavrie a otvorí sa Elektrikár – novú verziu zapneš tlačidlom SPUSTIŤ HRU."))
 		await get_tree().create_timer(2.0).timeout
 		_vymen_a_restartuj()
 	else:
-		_nastav("hotovo", "Hotovo. Nové súbory sa použijú pri ďalšom spustení kapitoly.")
+		_nastav("hotovo", JZ.t("Hotovo. Nové súbory sa použijú pri ďalšom spustení kapitoly."))
 
 
 func _sha(cesta: String) -> String:
@@ -193,14 +194,14 @@ func _vymen_a_restartuj() -> void:
 		if FileAccess.file_exists(kand):
 			spustac = kand.replace("/", "\\")
 			break
-	var cmd := "@echo off\r\ncd /d \"%s\"\r\nset n=0\r\n:znova\r\nping 127.0.0.1 -n 2 > nul\r\nset /a n+=1\r\n" % g
-	cmd += "if exist \"ElektrikarHra.pck.new\" move /y \"ElektrikarHra.pck.new\" \"ElektrikarHra.pck\" > nul 2>&1\r\n"
-	cmd += "if exist \"ElektrikarHra.exe.new\" move /y \"ElektrikarHra.exe.new\" \"ElektrikarHra.exe\" > nul 2>&1\r\n"
-	cmd += "if exist \"ElektrikarHra.pck.new\" if %n% lss 30 goto znova\r\n"
-	cmd += "if exist \"ElektrikarHra.exe.new\" if %n% lss 30 goto znova\r\n"
+	var cmd := JZ.t("@echo off\r\ncd /d \"%s\"\r\nset n=0\r\n:znova\r\nping 127.0.0.1 -n 2 > nul\r\nset /a n+=1\r\n") % g
+	cmd += JZ.t("if exist \"ElektrikarHra.pck.new\" move /y \"ElektrikarHra.pck.new\" \"ElektrikarHra.pck\" > nul 2>&1\r\n")
+	cmd += JZ.t("if exist \"ElektrikarHra.exe.new\" move /y \"ElektrikarHra.exe.new\" \"ElektrikarHra.exe\" > nul 2>&1\r\n")
+	cmd += JZ.t("if exist \"ElektrikarHra.pck.new\" if %n% lss 30 goto znova\r\n")
+	cmd += JZ.t("if exist \"ElektrikarHra.exe.new\" if %n% lss 30 goto znova\r\n")
 	if spustac != "":
-		cmd += "ping 127.0.0.1 -n 3 > nul\r\nstart \"\" \"%s\"\r\n" % spustac
-	cmd += "del \"%~f0\"\r\n"
+		cmd += JZ.t("ping 127.0.0.1 -n 3 > nul\r\nstart \"\" \"%s\"\r\n") % spustac
+	cmd += JZ.t("del \"%~f0\"\r\n")
 	var skript := _godot_dir + "/aktualizuj.cmd"
 	var f := FileAccess.open(skript, FileAccess.WRITE)
 	if f == null:

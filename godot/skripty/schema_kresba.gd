@@ -1,4 +1,5 @@
 extends Control
+const JZ := preload("res://skripty/jazyk.gd")
 ## „📘 Schéma zapojenia“ z pôvodnej hry: kam patrí ktorá žila (obrázok) a prečo (text).
 
 const E := preload("res://skripty/elektrina.gd")
@@ -83,7 +84,7 @@ static func _cls(r: String) -> String:
 
 func _kratky(d: String) -> String:
 	if d == "panel":
-		return "Rozvádzač"
+		return JZ.t("Rozvádzač")
 	for m in h.k.get("mounts", []):
 		if m["id"] == d:
 			return str(m.get("sn", m.get("n", d)))
@@ -114,7 +115,7 @@ func _info(ci: String) -> Dictionary:
 	var md = h.el.modul_obvodu(cc) if cc != null else null
 	var t: String = md["t"] if md != null else (str(cc.get("need", "")) if cc != null else "")
 	var lab: String = E.MT[t]["lab"] if E.MT.has(t) else ""
-	return {"md": md, "lab": lab, "rcd": t.begins_with("rcbo"), "pos": (" (pozícia %d)" % (int(md["slot"]) + 1)) if md != null else "", "nm": str(cc["n"]) if cc != null else ""}
+	return {"md": md, "lab": lab, "rcd": t.begins_with("rcbo"), "pos": (JZ.t(" (pozícia %d)") % (int(md["slot"]) + 1)) if md != null else "", "nm": str(cc["n"]) if cc != null else ""}
 
 
 func _vyries() -> Dictionary:
@@ -156,7 +157,7 @@ func _vyries() -> Dictionary:
 # --- obrázok -------------------------------------------------------------------------
 
 func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
-	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov])
+	_texty.append([Vector2(x, y), JZ.t(txt), vel, Color.html(farba), f, zarov])
 
 
 func _f(v: float) -> String:
@@ -188,9 +189,9 @@ func _svg() -> String:
 		for c in cs:
 			if not V["map"][c["k"]] in g:
 				g.append(V["map"][c["k"]])
-		var SH := {"L": "fáza L", "N": "nulák N", "PE": "ochranný PE", "Lsw": "spínaná L↑", "T1": "prepínací 1", "T2": "prepínací 2", "L1": "fáza L1", "L2": "fáza L2", "L3": "fáza L3"}
+		var SH := {"L": JZ.t("fáza L"), "N": JZ.t("nulák N"), "PE": JZ.t("ochranný PE"), "Lsw": JZ.t("spínaná L↑"), "T1": JZ.t("prepínací 1"), "T2": JZ.t("prepínací 2"), "L1": JZ.t("fáza L1"), "L2": JZ.t("fáza L2"), "L3": JZ.t("fáza L3")}
 		for k in g:
-			targets.append({"k": k, "lab": "izolácia" if k == "X" else str(SH.get(_zaklad(k.substr(2)), k.substr(2))) + _cislo_vetvy(k.substr(2)), "cls": "x" if k == "X" else _cls(k.substr(2))})
+			targets.append({"k": k, "lab": JZ.t("izolácia") if k == "X" else str(SH.get(_zaklad(k.substr(2)), k.substr(2))) + _cislo_vetvy(k.substr(2)), "cls": "x" if k == "X" else _cls(k.substr(2))})
 	elif V.has("panel"):
 		var g2: Array = []
 		for c in cs:
@@ -200,12 +201,12 @@ func _svg() -> String:
 			if k.begins_with("I:"):
 				var cast: Array = k.substr(2).split("|")
 				var I := _info(cast[1])
-				targets.append({"k": k, "l1": ("chránič " if I["rcd"] else "istič ") + I["lab"], "l2": "svorka %d" % {"L": 2, "L1": 2, "L2": 4, "L3": 6}.get(cast[0], 2), "sub": I["nm"] + ((" · poz. %d" % (int(I["md"]["slot"]) + 1)) if I["md"] != null else ""), "cls": ""})
+				targets.append({"k": k, "l1": (JZ.t("chránič ") if I["rcd"] else JZ.t("istič ")) + I["lab"], "l2": JZ.t("svorka %d") % {"L": 2, "L1": 2, "L2": 4, "L3": 6}.get(cast[0], 2), "sub": I["nm"] + ((JZ.t(" · poz. %d") % (int(I["md"]["slot"]) + 1)) if I["md"] != null else ""), "cls": ""})
 			elif k.begins_with("F:"):
 				var I2 := _info(k.substr(2))
-				targets.append({"k": k, "l1": "chránič " + I2["lab"], "l2": "spodná svorka N", "sub": I2["nm"], "cls": "n"})
+				targets.append({"k": k, "l1": JZ.t("chránič ") + I2["lab"], "l2": JZ.t("spodná svorka N"), "sub": I2["nm"], "cls": "n"})
 			else:
-				targets.append({"k": k, "l1": "nulová lišta" if k == "N" else ("ochranná lišta" if k == "PE" else k), "l2": k if k in ["N", "PE"] else "", "cls": _cls(k)})
+				targets.append({"k": k, "l1": JZ.t("nulová lišta") if k == "N" else (JZ.t("ochranná lišta") if k == "PE" else k), "l2": k if k in ["N", "PE"] else "", "cls": _cls(k)})
 	else:
 		for t in V["T"]:
 			if cs.any(func(c): return V["map"].get(c["k"]) == t["id"]):
@@ -234,7 +235,7 @@ func _svg() -> String:
 	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="820" height="%s" viewBox="0 0 820 %s">' % [_f(_vyska), _f(_vyska)]
 	o += '<rect x="0" y="0" width="820" height="%s" rx="12" fill="#ffffff" stroke="#ddd6c8"/>' % _f(_vyska)
 	o += '<rect x="14" y="20" width="%s" height="%s" rx="14" fill="#eef1f4" stroke="#c9d0d8"/>' % [_f(W - 28), _f(112 + RH)]
-	_t(26, 40, "Krabica – svorky WAGO" if V.has("box") else ("Rozvádzač" if V.has("panel") else h.nazov(id) + " – svorky prístroja"), 14, "#3a4048", F8, "start")
+	_t(26, 40, JZ.t("Krabica – svorky WAGO") if V.has("box") else (JZ.t("Rozvádzač") if V.has("panel") else h.nazov(id) + JZ.t(" – svorky prístroja")), 14, "#3a4048", F8, "start")
 	var pos := {}
 	var oT := ""
 	for i in nT:
@@ -272,7 +273,7 @@ func _svg() -> String:
 		o += '<rect x="%s" y="%s" width="48" height="40" rx="8" fill="#e9e6df" stroke="#9a968c"/>' % [_f(cx - 24), _f(by)]
 		_t(cx, by + 64, cc[0]["fs"], 13, "#1d7a4a")
 		var kab: String = cc[0]["kabel"]
-		var lab := ("%d žily" if cc.size() >= 2 and cc.size() <= 4 else "%d žíl") % cc.size()
+		var lab := (JZ.t("%d žily") if cc.size() >= 2 and cc.size() <= 4 else JZ.t("%d žíl")) % cc.size()
 		if kab.length() >= 3 and kab.substr(0, 1) == "c":
 			lab = "%d×%s,%s%s" % [cc.size(), kab.substr(1, 1), kab.substr(2, 1), "-O" if kab.ends_with("o") else ""]
 		_t(cx, by + 25, lab, 11, "#444444")
@@ -299,7 +300,7 @@ func text_bb() -> String:
 	var V := _vyries()
 	var cs: Array = V["cs"]
 	var out: Array = []
-	out.append(_ram(INTRO["box"] if V.has("box") else (INTRO["panel"] if V.has("panel") else str(INTRO.get(a, "")))) + "\n")
+	out.append(_ram(JZ.t(INTRO["box"] if V.has("box") else (INTRO["panel"] if V.has("panel") else str(INTRO.get(a, ""))))) + "\n")
 	var videl := {}
 	for c in cs:
 		var key: String = (V["map"].get(c["k"], "") if V.has("box") else c["rola"]) + "|" + ("" if V.has("box") else c["fs"])
@@ -307,45 +308,45 @@ func text_bb() -> String:
 			continue
 		videl[key] = true
 		var b := _zaklad(c["rola"])
-		var R0: Array = ROLE_TXT.get(b, [b, ""])
+		var R0: Array = ROLE_TXT.get(b, [b, ""]).map(func(x): return JZ.t(x))
 		var grp: Array = cs.filter(func(q): return V["map"].get(q["k"]) == V["map"].get(c["k"])) if V.has("box") else [c]
-		var who := ", ".join(grp.map(func(q): return "[b]%s[/b] z kábla „%s“" % [q["farba"], q["fs"]]))
+		var who := ", ".join(grp.map(func(q): return JZ.t("[b]%s[/b] z kábla „%s“") % [JZ.t(q["farba"]), q["fs"]]))
 		var kam := ""
 		var m: String = str(V["map"].get(c["k"], ""))
 		if V.has("box"):
-			kam = "zaizoluj" if b == "X" else "spoj do jednej WAGO svorky"
+			kam = JZ.t("zaizoluj") if b == "X" else JZ.t("spoj do jednej WAGO svorky")
 		elif V.has("panel"):
 			if m.begins_with("I:"):
 				var cast: Array = m.substr(2).split("|")
 				var I := _info(cast[1])
-				kam = "na svorku %d%s[b]%s[/b]%s pre obvod „%s“ (spodná, výstup)" % [{"L": 2, "L1": 2, "L2": 4, "L3": 6}.get(cast[0], 2), " chrániča s ističom " if I["rcd"] else " ističa ", I["lab"], I["pos"], I["nm"]]
+				kam = JZ.t("na svorku %d%s[b]%s[/b]%s pre obvod „%s“ (spodná, výstup)") % [{"L": 2, "L1": 2, "L2": 4, "L3": 6}.get(cast[0], 2), JZ.t(" chrániča s ističom ") if I["rcd"] else JZ.t(" ističa "), I["lab"], I["pos"], I["nm"]]
 			elif m.begins_with("F:"):
 				var I2 := _info(m.substr(2))
-				kam = "na [b]spodnú svorku N chrániča %s[/b]%s – nie na nulovú lištu! Chránič porovnáva prúd, ktorý odchádza fázou, s prúdom, ktorý sa vracia nulákom. Keby nulák šiel priamo na lištu, chránič by nefungoval. Horná svorka N chrániča sa prepojí s nulovou lištou" % [I2["lab"], I2["pos"]]
+				kam = JZ.t("na [b]spodnú svorku N chrániča %s[/b]%s – nie na nulovú lištu! Chránič porovnáva prúd, ktorý odchádza fázou, s prúdom, ktorý sa vracia nulákom. Keby nulák šiel priamo na lištu, chránič by nefungoval. Horná svorka N chrániča sa prepojí s nulovou lištou") % [I2["lab"], I2["pos"]]
 			elif m == "N":
-				kam = "na nulovú lištu N" + ((" (obvod „%s“ nejde cez chránič)" % _info(c["ci"])["nm"]) if c["ci"] != "" else "")
+				kam = JZ.t("na nulovú lištu N") + ((JZ.t(" (obvod „%s“ nejde cez chránič)") % _info(c["ci"])["nm"]) if c["ci"] != "" else "")
 			else:
-				kam = "na ochrannú lištu PE"
+				kam = JZ.t("na ochrannú lištu PE")
 		else:
 			if b == "X":
-				kam = "zaizoluj (nikam ju nepripájaj)"
+				kam = JZ.t("zaizoluj (nikam ju nepripájaj)")
 			else:
 				var nm := "?"
 				for t in V["T"]:
 					if t["id"] == m:
 						nm = str(t["n"])
-				kam = "na svorku " + nm
+				kam = JZ.t("na svorku ") + nm
 		var farba: String = {"n": "#2f6fd6", "pe": "#2fa84a", "x": "#999999"}.get(_cls(c["rola"]), "#e0a83a")
 		out.append("[color=%s]▌[/color] [b]%s%s:[/b] %s → %s. %s\n" % [farba, R0[0], _cislo_vetvy(c["rola"]), who, kam, R0[1]])
 	var bs: Array = cs.map(func(c): return _zaklad(c["rola"]))
 	if "Lsw" in bs:
-		out.append("\n" + _ram("[b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne."))
+		out.append("\n" + _ram(JZ.t("[b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne.")))
 	elif "T1" in bs or "T2" in bs:
-		out.append("\n" + _ram("[b]Ako funguje schodiskové zapojenie:[/b] každý z dvoch vypínačov prepína fázu medzi dve cesty (vodiče 1 a 2). Svetlo svieti, keď sú oba vypínače nastavené na tú istú cestu. Preklopením ktoréhokoľvek z nich cestu prerušíš alebo spojíš – svetlo tak ovládaš z oboch koncov chodby."))
+		out.append("\n" + _ram(JZ.t("[b]Ako funguje schodiskové zapojenie:[/b] každý z dvoch vypínačov prepína fázu medzi dve cesty (vodiče 1 a 2). Svetlo svieti, keď sú oba vypínače nastavené na tú istú cestu. Preklopením ktoréhokoľvek z nich cestu prerušíš alebo spojíš – svetlo tak ovládaš z oboch koncov chodby.")))
 	elif "L1" in bs or "L2" in bs or "L3" in bs:
-		out.append("\n" + _ram("[b]Prečo tri fázy:[/b] veľké spotrebiče (sporák, motor) potrebujú veľký výkon. Rozdelia si ho na tri fázy, aby jeden vodič nebol preťažený. Medzi dvoma fázami je 400 V."))
+		out.append("\n" + _ram(JZ.t("[b]Prečo tri fázy:[/b] veľké spotrebiče (sporák, motor) potrebujú veľký výkon. Rozdelia si ho na tri fázy, aby jeden vodič nebol preťažený. Medzi dvoma fázami je 400 V.")))
 	elif a in ["socket", "ip44"]:
-		out.append("\n" + _ram("[b]Ako funguje zásuvka:[/b] fáza a nulák vytvárajú okruh, ktorým tečie prúd do spotrebiča. Ochranný kolík je spojený s kovovým krytom spotrebiča – keď sa vo vnútri niečo pokazí, prúd odtečie ochranným vodičom a istič alebo chránič vypne skôr, než by ťa kopol."))
+		out.append("\n" + _ram(JZ.t("[b]Ako funguje zásuvka:[/b] fáza a nulák vytvárajú okruh, ktorým tečie prúd do spotrebiča. Ochranný kolík je spojený s kovovým krytom spotrebiča – keď sa vo vnútri niečo pokazí, prúd odtečie ochranným vodičom a istič alebo chránič vypne skôr, než by ťa kopol.")))
 	return "".join(out)
 
 
@@ -359,7 +360,7 @@ func kable_text() -> String:
 
 ## Vysvetľujúci odsek v jemnom žltom rámčeku (bunka tabuľky – na rozdiel od [bgcolor] neprekrýva susedné riadky).
 func _ram(t: String) -> String:
-	return "[table=1][cell bg=#fff6dc padding=10,6,10,6]" + t + "[/cell][/table]"
+	return JZ.t("[table=1][cell bg=#fff6dc padding=10,6,10,6]") + t + "[/cell][/table]"
 
 
 ## Dve spínané fázy z rôznych vypínačov (Lsw@1, Lsw@2) – v schéme ich rozlíš číslom.

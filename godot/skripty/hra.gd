@@ -1,4 +1,5 @@
 extends Node3D
+const JZ := preload("res://skripty/jazyk.gd")
 ## Hlavný uzol hry: menu, kapitola, hráč, inventár, dialógy, zbieranie a montáž.
 
 const Miestnost := preload("res://skripty/miestnost.gd")
@@ -10,6 +11,9 @@ const EL := preload("res://skripty/elektrina.gd")
 const HH := {"switch": 0.044, "sw6": 0.044, "socket": 0.044, "box": 0.05, "ip44": 0.06, "flood": 0.1, "siren": 0.16, "fan": 0.08, "boiler": 0.44, "stove": 0.44, "motor": 0.24}
 
 var kapitoly: Array = []
+var _kapitoly_zdroj: Array = []
+var _jazyk_ulozeny := false
+var _texty_zdroj: Dictionary = {}
 ## Odtlačok údajov kapitol, na ktoré sa odvoláva stav hry (predmety, prístroje, káble, debny).
 ## Texty doň nepatria – oprava preklepu nesmie brániť hre s kamarátom.
 var otlacok_dat := ""
@@ -17,7 +21,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false}
+var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false}
 
 var miestnost
 var zv  # zvuky
@@ -90,6 +94,7 @@ func _ready() -> void:
 		argy[p[0]] = p[1] if p.size() > 1 else "1"
 	var cf := ConfigFile.new()
 	if cf.load("user://nastavenia.cfg") == OK:
+		_jazyk_ulozeny = cf.has_section_key("nastavenia", "jazyk")
 		for kl in nastavenia:
 			nastavenia[kl] = cf.get_value("nastavenia", kl, nastavenia[kl])
 		nastavenia["kvalita"] = cf.get_value("grafika", "kvalita", nastavenia["kvalita"])
@@ -106,12 +111,12 @@ func _ready() -> void:
 		Miestnost.kvalita = int(argy["kvalita"])
 	if argy.has("fps"):
 		nastavenia["fps"] = true
-	kapitoly = JSON.parse_string(FileAccess.get_file_as_string("res://data/kapitoly.json"))
-	otlacok_dat = _otlacok_dat()
-	var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/texty.json"))
-	IT = tx["IT"]
-	CH = tx["CH"]
-	PROLOG = tx["PROLOG"]
+	_kapitoly_zdroj = JSON.parse_string(FileAccess.get_file_as_string("res://data/kapitoly.json"))
+	kapitoly = _kapitoly_zdroj
+	otlacok_dat = _otlacok_dat()   # z pôvodných (slovenských) údajov – kamaráti môžu mať rôzne jazyky
+	_texty_zdroj = JSON.parse_string(FileAccess.get_file_as_string("res://data/texty.json"))
+	JZ.nastav(str(argy.get("jazyk", nastavenia.get("jazyk", "sk"))))
+	_preloz_data()
 	zv = preload("res://skripty/zvuky.gd").new()
 	add_child(zv)
 	if not argy.has("kapitola") and not argy.has("menu"):
@@ -142,7 +147,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -171,6 +176,11 @@ func _ready() -> void:
 		await spusti(int(argy["kapitola"]) - 1, false, st)
 		await _testovacie_kroky()
 	else:
+		if not _jazyk_ulozeny and not argy.has("menu") and not argy.has("menu_chaos"):
+			# prvé spustenie: najprv jazyk (predvolený podľa systému)
+			zmen_jazyk(JZ.zo_systemu())
+			ui.ukaz_vyber_jazyka()
+			await ui.jazyk_zvoleny
 		ui.ukaz_menu(kapitoly)
 		if argy.has("menu_chaos"):
 			await _menu_chaos(int(argy["menu_chaos"]), int(argy.get("seed", "1")))
@@ -187,8 +197,9 @@ func _ready() -> void:
 				"kapitoly": ui.ukaz_kapitoly(kapitoly)
 				"pomoc": ui.ukaz_pomoc(func(): pass)
 				"hrdina": ui.ukaz_hrdinu(kapitoly)
+				"jazyk": ui.ukaz_vyber_jazyka()
 				"online": ui.ukaz_online(kapitoly)
-				"titulok": ui.titulok_kapitoly(2, 12, "Zbrojnica pred polnocou")
+				"titulok": ui.titulok_kapitoly(2, 12, JZ.t("Zbrojnica pred polnocou"))
 				"nastavenia": ui.ukaz_nastavenia()
 				"klavesy": ui.ukaz_klavesy()
 		if argy.has("menu"):
@@ -334,7 +345,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 			_pouzi_vykreslovanie()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
-	ui.zacni_kapitolu(k["name"])
+	ui.zacni_kapitolu(JZ.t(k["name"]))
 	if stav is Dictionary:
 		_obnov_stav(stav)
 		s_dialogom = false
@@ -342,7 +353,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	zapis_postup("posledna", i)
 	_spustam = false   # miestnosť je postavená, ďalšie spustenie už nič nepokazí
 	if not argy.has("snimka") and not argy.has("kapitola") and not argy.has("mphost") and not argy.has("mpguest"):
-		await ui.titulok_kapitoly(i, kapitoly.size(), str(k.get("short", k.get("name", ""))))
+		await ui.titulok_kapitoly(i, kapitoly.size(), JZ.t(str(k.get("short", k.get("name", "")))))
 	if s_dialogom:
 		hrac.aktivny = false
 		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
@@ -351,12 +362,12 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 			# ako v pôvodnej hre: po prvom úvode krátka rada k ovládaniu
 			_tip_dany = true
 			if bool(nastavenia.get("mys_pohlad", true)):
-				ui.oznam("Pohybom myši sa rozhliadaš, %s %s %s %s chodíš. Zameraj krížik na vec a stlač %s alebo ľavé tlačidlo myši. Esc myš uvoľní a otvorí pauzu." % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("pouzit")], 8.0)
+				ui.oznam(JZ.t("Pohybom myši sa rozhliadaš, %s %s %s %s chodíš. Zameraj krížik na vec a stlač %s alebo ľavé tlačidlo myši. Esc myš uvoľní a otvorí pauzu.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("pouzit")], 8.0)
 			else:
-				ui.oznam("Myš je voľná: klikni na vec, ktorú chceš použiť, a so stlačeným tlačidlom ťahaním sa rozhliadaš. %s %s %s %s chodíš." % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo")], 8.0)
+				ui.oznam(JZ.t("Myš je voľná: klikni na vec, ktorú chceš použiť, a so stlačeným tlačidlom ťahaním sa rozhliadaš. %s %s %s %s chodíš.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo")], 8.0)
 	hrac.aktivny = true
 	if stav is Dictionary and not (siet and siet.zapnute()):
-		ui.oznam("Pokračuješ tam, kde si skončil{a|}.", 3.6)
+		ui.oznam(JZ.t("Pokračuješ tam, kde si skončil{a|}."), 3.6)
 	if not argy.has("snimka"):
 		zachyt_mys()
 
@@ -466,7 +477,7 @@ func sync_hot() -> void:
 			if IT.has(t) and ui and not _spustam and not _hlasene_batoh.has(t):
 				_hlasene_batoh[t] = true
 				var nm: String = IT[t]["n"]
-				get_tree().create_timer(3.3).timeout.connect(func(): ui.oznam("%s je v batohu – spodný rad je plný. Otvor batoh (%s alebo tlačidlo Batoh)." % [nm, Klavesy.nazov("batoh")], 4.2))
+				get_tree().create_timer(3.3).timeout.connect(func(): ui.oznam(JZ.t("%s je v batohu – spodný rad je plný. Otvor batoh (%s alebo tlačidlo Batoh).") % [nm, Klavesy.nazov("batoh")], 4.2))
 			continue
 		hot[volne] = t
 
@@ -681,7 +692,7 @@ func _duch_material() -> StandardMaterial3D:
 
 ## Metre s desatinnou čiarkou (4,2).
 func _m(x: float) -> String:
-	return ("%.1f" % x).replace(".", ",")
+	return ("%.1f" % x).replace(".", "," if JZ.kod != "en" else ".")
 
 
 func _postav_ducha(m: Dictionary) -> Node3D:
@@ -745,10 +756,10 @@ func popis_kabla(kl: String) -> String:
 		var t := a
 		a = b
 		b = t
-	var txt := "Kábel %s: %s → %s" % [IT[w[2]]["s"], nazov(a), nazov(b)]
+	var txt := JZ.t("Kábel %s: %s → %s") % [IT[w[2]]["s"], nazov(a), nazov(b)]
 	var ob = el.obvod_zariadenia(b)
 	if ob != null and el.pristroj(b) != "box":
-		txt += " · obvod „%s“" % ob["n"]
+		txt += JZ.t(" · obvod „%s“") % ob["n"]
 	return txt
 
 
@@ -794,9 +805,9 @@ func _meno_ciela(c: Dictionary) -> String:
 			return "Predmet"
 		"kont":
 			var dr: String = miestnost.kontajnery[c["id"]]["druh"]
-			return "Debna" if dr == "crate" else ("Kufrík" if dr == "tool" else "Skrinka")
+			return "Debna" if dr == "crate" else (JZ.t("Kufrík") if dr == "tool" else "Skrinka")
 		"miesto":
-			return "Miesto: " + nazov(str(c["m"].get("id", ""))) if c["m"].has("id") else "Miesto: " + IT[c["m"]["acc"]]["s"]
+			return JZ.t("Miesto: ") + nazov(str(c["m"].get("id", ""))) if c["m"].has("id") else JZ.t("Miesto: ") + IT[c["m"]["acc"]]["s"]
 		"svorka":
 			return nazov(c["id"])
 	return ""
@@ -809,7 +820,7 @@ func _klik_mysou() -> void:
 		var mp := get_viewport().get_mouse_position()
 		var c = _luc(kam.project_ray_origin(mp), kam.project_ray_normal(mp), 6.0)
 		if c != null and _dxz(c) > DOSAH:
-			ui.oznam("Podíď bližšie: %s." % _meno_ciela(c))
+			ui.oznam(JZ.t("Podíď bližšie: %s.") % _meno_ciela(c))
 			return
 	pouzi()
 
@@ -843,44 +854,44 @@ func _zvyrazni(u) -> void:
 func _text_vyzvy() -> String:
 	if ciel == null:
 		if caka != null and je_kabel(sel):
-			return "Ťaháš kábel %s z: %s – zameraj prístroj, kam ho dotiahneš." % [IT[sel]["s"], nazov(caka)]
+			return JZ.t("Ťaháš kábel %s z: %s – zameraj prístroj, kam ho dotiahneš.") % [IT[sel]["s"], nazov(caka)]
 		return popis_kabla(ciel_kabel) if ciel_kabel != null else ""
 	match ciel["druh"]:
 		"predmet":
-			return _kl() + " – zobrať: " + IT[ciel["t"]]["n"]
+			return _kl() + JZ.t(" – zobrať: ") + IT[ciel["t"]]["n"]
 		"navnada":
-			return _kl() + " – pozrieť"
+			return _kl() + JZ.t(" – pozrieť")
 		"kont":
 			var c: Dictionary = miestnost.kontajnery[ciel["id"]]
-			return "" if c["otvoreny"] else _kl() + " – otvoriť"
+			return "" if c["otvoreny"] else _kl() + JZ.t(" – otvoriť")
 		"svorka":
 			var meno := nazov(ciel["id"])
 			if not je_kabel(sel):
 				if ciel["id"] == "panel":
-					return _kl() + " – rozvádzač"
+					return _kl() + JZ.t(" – rozvádzač")
 				if el.je_vypinac(ciel["id"]) and svieti:
-					return _kl() + " – prepnúť vypínač"
+					return _kl() + JZ.t(" – prepnúť vypínač")
 				if not el.zily(ciel["id"]).is_empty():
-					return _kl() + " – zapojiť žily: " + meno
+					return _kl() + JZ.t(" – zapojiť žily: ") + meno
 			if je_kabel(sel):
 				if caka == ciel["id"]:
-					return _kl() + " – zrušiť ťahanie kábla"
+					return _kl() + JZ.t(" – zrušiť ťahanie kábla")
 				if caka != null and _nahlad != null:
 					var zost: float = metre.get(sel, 0.0)
 					if zost < _nahlad_dlzka:
-						return "%s – sem treba %s m kábla, máš len %s m. Hľadaj ďalší kotúč." % [meno, _m(_nahlad_dlzka), _m(zost)]
-					return _kl() + " – dotiahnuť kábel sem: %s (%s m)" % [meno, _m(_nahlad_dlzka)]
-				return (_kl() + " – dotiahnuť kábel sem: " if caka != null else _kl() + " – začať ťahať kábel z: ") + meno
+						return JZ.t("%s – sem treba %s m kábla, máš len %s m. Hľadaj ďalší kotúč.") % [meno, _m(_nahlad_dlzka), _m(zost)]
+					return _kl() + JZ.t(" – dotiahnuť kábel sem: %s (%s m)") % [meno, _m(_nahlad_dlzka)]
+				return (_kl() + JZ.t(" – dotiahnuť kábel sem: ") if caka != null else _kl() + JZ.t(" – začať ťahať kábel z: ")) + meno
 			return meno
 		"miesto":
 			var m: Dictionary = ciel["m"]
 			# pri viacerých rovnakých prístrojoch je v mene číslo (Zásuvka 1 pri pódiu)
 			var kde := nazov(str(m.get("id", "")))
 			if sel == m["acc"]:
-				return _kl() + " – namontovať sem: " + kde
+				return _kl() + JZ.t(" – namontovať sem: ") + kde
 			if kde == IT[m["acc"]]["s"] or kde == IT[m["acc"]]["n"]:
-				return "Sem patrí: " + IT[m["acc"]]["n"]   # jediný taký prístroj – stačí názov veci
-			return "Sem patrí: %s (%s)" % [kde, IT[m["acc"]]["n"]]
+				return JZ.t("Sem patrí: ") + IT[m["acc"]]["n"]   # jediný taký prístroj – stačí názov veci
+			return JZ.t("Sem patrí: %s (%s)") % [kde, IT[m["acc"]]["n"]]
 	return ""
 
 
@@ -911,7 +922,7 @@ func je_kabel(t) -> bool:
 
 func nazov(id: String) -> String:
 	if id == "panel":
-		return "Rozvádzač"
+		return JZ.t("Rozvádzač")
 	for m in k.get("mounts", []):
 		if m["id"] == id:
 			return m.get("n", id)
@@ -921,12 +932,12 @@ func nazov(id: String) -> String:
 func kabel_hlaska(t: String) -> String:
 	match t:
 		"c25":
-			return "Na zásuvky a bojler je 1,5 mm² málo, kábel by sa prehrieval. Treba 3×2,5."
+			return JZ.t("Na zásuvky a bojler je 1,5 mm² málo, kábel by sa prehrieval. Treba 3×2,5.")
 		"c525":
-			return "Trojfázový spotrebič potrebuje päť žíl: kábel 5×2,5."
+			return JZ.t("Trojfázový spotrebič potrebuje päť žíl: kábel 5×2,5.")
 		"c15o":
-			return "Na vypínač ťahaj kábel CYKY-O 3×1,5. Potrebuješ hnedú a čiernu žilu, ochranný vodič vypínač nemá."
-	return "Na svetlo patrí kábel CYKY 3×1,5 s ochranným vodičom."
+			return JZ.t("Na vypínač ťahaj kábel CYKY-O 3×1,5. Potrebuješ hnedú a čiernu žilu, ochranný vodič vypínač nemá.")
+	return JZ.t("Na svetlo patrí kábel CYKY 3×1,5 s ochranným vodičom.")
 
 
 func _svorka(id: String) -> void:
@@ -940,10 +951,10 @@ func _svorka(id: String) -> void:
 			prepni_vypinac(id)
 			return
 		if el.zily(id).is_empty():
-			ui.oznam("%s. Najprv sem natiahni kábel: vyber ho v inventári." % nazov(id))
+			ui.oznam(JZ.t("%s. Najprv sem natiahni kábel: vyber ho v inventári.") % nazov(id))
 			return
 		if el.pristroj(id) == "box" and not inv.has("wago"):
-			ui.oznam("V krabici budeš spájať žily svorkami WAGO. Najprv ich nájdi.")
+			ui.oznam(JZ.t("V krabici budeš spájať žily svorkami WAGO. Najprv ich nájdi."))
 			return
 		if not el.bezpecny(el.obvod_zariadenia(id)):
 			return
@@ -976,11 +987,11 @@ func _svorka(id: String) -> void:
 	if w == null:
 		w = _flex_kabel(a, id)
 	if w == null:
-		ui.oznam("Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách." % [nazov(a), nazov(id)], 3.6)
+		ui.oznam(JZ.t("Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách.") % [nazov(a), nazov(id)], 3.6)
 		return
 	var kluc: String = w[0] + "|" + w[1]
 	if kable.has(kluc):
-		ui.oznam("Tento kábel je už natiahnutý.")
+		ui.oznam(JZ.t("Tento kábel je už natiahnutý."))
 		return
 	if w[2] != sel:
 		ui.oznam(kabel_hlaska(w[2]), 4.0)
@@ -990,7 +1001,7 @@ func _svorka(id: String) -> void:
 	var body := K.najlepsia_trasa(svorky[w[0]], svorky[w[1]], k, kable.values())
 	var dl := K.dlzka(body)
 	if metre.get(sel, 0.0) < dl:
-		ui.oznam("Kábla je málo. Hľadaj ďalší kotúč.")
+		ui.oznam(JZ.t("Kábla je málo. Hľadaj ďalší kotúč."))
 		return
 	metre[sel] -= dl
 	stat["kabel"] += dl
@@ -998,7 +1009,7 @@ func _svorka(id: String) -> void:
 	if hrac and hrac.ruky:
 		hrac.ruky.siahni()
 	_poloz_kabel(kluc, body, sel, true)
-	ui.oznam("Natiahnuté: %s m kábla %s." % [String.num(dl, 1).replace(".", ","), IT[sel]["s"]])
+	ui.oznam(JZ.t("Natiahnuté: %s m kábla %s.") % [String.num(dl, 1).replace(".", "," if JZ.kod != "en" else "."), IT[sel]["s"]])
 	ui.obnov()
 
 
@@ -1006,7 +1017,7 @@ func _svorka(id: String) -> void:
 
 func prepni_istic(id: String) -> void:
 	if id == "main" and not hlavny and el.kryt("panel")["st"] != "on":
-		ui.oznam("Najprv priskrutkuj kryt rozvádzača, až potom zapni hlavný vypínač.")
+		ui.oznam(JZ.t("Najprv priskrutkuj kryt rozvádzača, až potom zapni hlavný vypínač."))
 		return
 	zv.hraj("istic", -2.0)
 	if id == "main":
@@ -1016,9 +1027,9 @@ func prepni_istic(id: String) -> void:
 			okP = false
 			mpN = false
 			mpPE = false
-			ui.oznam("Hlavný vypínač zapnutý.")
+			ui.oznam(JZ.t("Hlavný vypínač zapnutý."))
 		else:
-			ui.oznam("Hlavný vypínač vypnutý. Celý rozvádzač za ním je bez napätia, ale prívod hore ostáva živý. Over to skúšačkou.", 4.6)
+			ui.oznam(JZ.t("Hlavný vypínač vypnutý. Celý rozvádzač za ním je bez napätia, ale prívod hore ostáva živý. Over to skúšačkou."), 4.6)
 	else:
 		var m = el.modul(id)
 		m["on"] = not m["on"]
@@ -1027,9 +1038,9 @@ func prepni_istic(id: String) -> void:
 			for kk in mz.keys():
 				if kk.begins_with(id + "|"):
 					mz.erase(kk)
-			ui.oznam("%s na pozícii %d zapnutý." % [lab, m["slot"] + 1])
+			ui.oznam(JZ.t("%s na pozícii %d zapnutý.") % [lab, m["slot"] + 1])
 		else:
-			ui.oznam("%s na pozícii %d vypnutý. Teraz over skúšačkou, že je bez napätia." % [lab, m["slot"] + 1], 4.2)
+			ui.oznam(JZ.t("%s na pozícii %d vypnutý. Teraz over skúšačkou, že je bez napätia.") % [lab, m["slot"] + 1], 4.2)
 	miestnost.panel_stav(hlavny)
 	uloz()
 	var r: String = el.vyhodnot()
@@ -1065,17 +1076,17 @@ func zasah() -> void:
 		if siet and siet.zapnute() and siet.druhy >= 2:
 			if siet.som_hostitel:
 				# hostiteľ začne kapitolu odznova pre oboch (kamarát dostane nový začiatok)
-				ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova pre oboch – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
+				ui.oznam(JZ.t("Prišiel{a|} si o všetky životy. Kapitola začína odznova pre oboch – a tentoraz najprv vypni istič a over skúšačkou!"), 6.0)
 				await get_tree().create_timer(2.5).timeout
 				spusti_spolocne(kap_i, false)
 			else:
 				# kamarát nemôže reštartovať spoločnú hru – dostane životy späť a varovanie
 				zivoty = 3
 				ui.obnov_zivoty()
-				ui.oznam("Prišiel{a|} si o všetky životy! V spoločnej hre pokračuješ ďalej, ale nabudúce najprv vypni istič a over skúšačkou.", 6.0)
+				ui.oznam(JZ.t("Prišiel{a|} si o všetky životy! V spoločnej hre pokračuješ ďalej, ale nabudúce najprv vypni istič a over skúšačkou."), 6.0)
 			return
 		if siet and siet.zapnute():
-			ui.oznam("Prišiel{a|} si o všetky životy. Kapitola začína odznova – a tentoraz najprv vypni istič a over skúšačkou!", 6.0)
+			ui.oznam(JZ.t("Prišiel{a|} si o všetky životy. Kapitola začína odznova – a tentoraz najprv vypni istič a over skúšačkou!"), 6.0)
 			await get_tree().create_timer(2.5).timeout
 			spusti(kap_i, false)
 			return
@@ -1084,7 +1095,7 @@ func zasah() -> void:
 		await get_tree().create_timer(1.2).timeout
 		ui.ukaz_uraz()
 		return
-	ui.oznam("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou.", 4.5)
+	ui.oznam(JZ.t("AU! Dostal{a|} si ranu – obvod je pod napätím! Najprv vypni istič a over skúšačkou."), 4.5)
 	ui.blesk(Color(1, 1, 1, 0.8))
 
 
@@ -1193,7 +1204,7 @@ func vypadok(c: Dictionary, er: Array) -> void:
 		iskry(pp + nrm * 0.2)
 		dym(pp + nrm * 0.2)
 	posledna_chyba = er.duplicate()
-	ui.oznam("%s (%s) vypadol! %s%s" % [EL.MT[m["t"]]["lab"] if m else "Istič", c["n"], er[0], (" (a ďalšie chyby: %d)" % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
+	ui.oznam(JZ.t("%s (%s) vypadol! %s%s") % [EL.MT[m["t"]]["lab"] if m else JZ.t("Istič"), c["n"], er[0], (JZ.t(" (a ďalšie chyby: %d)") % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
 	if ui.obr.visible:
 		ui.obr.prekresli()
 
@@ -1377,7 +1388,7 @@ func finale() -> void:
 	posledna_chyba = []
 	if not svieti:
 		svieti = true
-		ui.oznam("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi.", 4.5)
+		ui.oznam(JZ.t("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi."), 4.5)
 		_efekty_napajania()
 	_aktualizuj_svetla()
 	_skontroluj_koniec()
@@ -1512,7 +1523,7 @@ func _flex_kabel(a: String, b: String, ticho := false):
 	var ws: Array = k["wires"]
 	ws[ws.find(r[0])] = r[1]
 	if not ticho:
-		ui.oznam("Zapojenie do série: %s → %s." % [nazov(r[1][0]), nazov(r[1][1])], 2.6)
+		ui.oznam(JZ.t("Zapojenie do série: %s → %s.") % [nazov(r[1][0]), nazov(r[1][1])], 2.6)
 	return r[1]
 
 
@@ -1648,7 +1659,7 @@ func dostan(t: String, extra = null) -> void:
 		metre[t] = metre.get(t, 0.0) + m
 	if extra == null:
 		ziskane[t] = ziskane.get(t, 0) + 1
-	ui.oznam("Do inventára: %s. %s" % [IT[t]["n"], IT[t]["d"]], 3.2)
+	ui.oznam(JZ.t("Do inventára: %s. %s") % [IT[t]["n"], IT[t]["d"]], 3.2)
 	uloz()
 	if sel == null:
 		sel = t
@@ -1658,7 +1669,7 @@ func dostan(t: String, extra = null) -> void:
 		if ziskane.get(x, 0) < r[x]:
 			hotovo = false
 	if hotovo:
-		get_tree().create_timer(3.3).timeout.connect(func(): ui.oznam("Materiál je kompletný. Teraz k rozvádzaču: vypni istič a over skúšačkou.", 4.2))
+		get_tree().create_timer(3.3).timeout.connect(func(): ui.oznam(JZ.t("Materiál je kompletný. Teraz k rozvádzaču: vypni istič a over skúšačkou."), 4.2))
 	ui.obnov()
 
 
@@ -1688,18 +1699,18 @@ func _otvor(c: Dictionary) -> void:
 		o.visible = true
 		var info: Dictionary = o.get_meta("info")
 		klik.append({"uzol": o, "druh": "predmet", "t": info["t"], "extra": info.get("extra")})
-		ui.oznam("Niečo tu je! Zober si to.")
+		ui.oznam(JZ.t("Niečo tu je! Zober si to."))
 	else:
-		ui.oznam(c["msg"] if c["msg"] != "" else "Prázdne. Hľadaj ďalej.")
+		ui.oznam(c["msg"] if c["msg"] != "" else JZ.t("Prázdne. Hľadaj ďalej."))
 
 
 func _montuj(m: Dictionary) -> void:
 	var acc: String = m["acc"]
 	if sel != acc or inv.get(acc, 0) <= 0:
 		if sel != null and IT.has(sel) and IT[sel].get("cable", 0):
-			ui.oznam("Najprv sem namontuj: %s." % IT[acc]["n"])
+			ui.oznam(JZ.t("Najprv sem namontuj: %s.") % IT[acc]["n"])
 			return
-		ui.oznam("Sem patrí: %s.%s" % [IT[acc]["n"], " Vyber ho v inventári." if inv.get(acc, 0) > 0 else ""])
+		ui.oznam(JZ.t("Sem patrí: %s.%s") % [IT[acc]["n"], JZ.t(" Vyber ho v inventári.") if inv.get(acc, 0) > 0 else ""])
 		return
 	zamok = true
 	inv[acc] -= 1
@@ -1731,7 +1742,7 @@ func _montuj(m: Dictionary) -> void:
 	var tw := create_tween()
 	tw.tween_property(d, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_iskricka(Miestnost.wpos(m) + K.normala(m["wall"]) * 0.04)
-	ui.oznam("Namontované: %s." % IT[acc]["n"])
+	ui.oznam(JZ.t("Namontované: %s.") % IT[acc]["n"])
 	ui.obnov()
 	await tw.finished
 	zamok = false
@@ -2016,13 +2027,13 @@ func _podid(c: Dictionary, bod: Vector3) -> bool:
 func _meno_testu(c: Dictionary) -> String:
 	match c["druh"]:
 		"predmet":
-			return "predmet " + str(c.get("t", ""))
+			return JZ.t("predmet ") + str(c.get("t", ""))
 		"kont":
-			return "debna/skrinka " + str(c["id"])
+			return JZ.t("debna/skrinka ") + str(c["id"])
 		"miesto":
-			return "miesto " + str(c["m"]["id"])
+			return JZ.t("miesto ") + str(c["m"]["id"])
 		"svorka":
-			return "svorka " + str(c["id"])
+			return JZ.t("svorka ") + str(c["id"])
 	return c["druh"]
 
 
@@ -2040,7 +2051,7 @@ func _hrac_test() -> void:
 					pouzi()
 					await get_tree().create_timer(0.9).timeout
 				else:
-					zle.append("nedá sa zamerať: " + _meno_testu(c))
+					zle.append(JZ.t("nedá sa zamerať: ") + _meno_testu(c))
 					await _otvor(miestnost.kontajnery[c["id"]])
 		for c in klik.duplicate():
 			if c["druh"] == "predmet" and is_instance_valid(c["uzol"]) and c["uzol"].is_visible_in_tree():
@@ -2049,7 +2060,7 @@ func _hrac_test() -> void:
 					pouzi()
 					await get_tree().create_timer(0.45).timeout
 				else:
-					zle.append("nedá sa zamerať: " + _meno_testu(c))
+					zle.append(JZ.t("nedá sa zamerať: ") + _meno_testu(c))
 					await _zober(c)
 		if not nieco:
 			break
@@ -2064,7 +2075,7 @@ func _hrac_test() -> void:
 			continue
 		var acc: String = c["m"]["acc"]
 		if inv.get(acc, 0) <= 0:
-			zle.append("chýba materiál na montáž: " + acc)
+			zle.append(JZ.t("chýba materiál na montáž: ") + acc)
 			continue
 		var i := hot.find(acc)
 		if sel != acc:
@@ -2081,9 +2092,9 @@ func _hrac_test() -> void:
 				await get_tree().process_frame
 				tt += 1
 			if not namontovane.has(c["m"]["id"]):
-				zle.append("montáž sa nepodarila: %s (sel=%s, zamok=%s)" % [c["m"]["id"], sel0, zamok])
+				zle.append(JZ.t("montáž sa nepodarila: %s (sel=%s, zamok=%s)") % [c["m"]["id"], sel0, zamok])
 		else:
-			zle.append("nedá sa zamerať: " + _meno_testu(c))
+			zle.append(JZ.t("nedá sa zamerať: ") + _meno_testu(c))
 	print("TEST HT namontované ", namontovane.size(), "/", k.get("mounts", []).size())
 	# 3. vypnúť a overiť (meranie má vlastný test), potom káble ako hráč
 	prepni_istic("main")
@@ -2102,13 +2113,13 @@ func _hrac_test() -> void:
 				if c["druh"] == "svorka" and c["id"] == kon:
 					cs = c
 			if cs == null:
-				zle.append("svorka nie je klikateľná: " + kon)
+				zle.append(JZ.t("svorka nie je klikateľná: ") + kon)
 				_svorka(kon)
 				continue
 			if await _podid(cs, svorky[kon]["p"]):
 				pouzi()
 			else:
-				zle.append("nedá sa zamerať: svorka " + kon)
+				zle.append(JZ.t("nedá sa zamerať: svorka ") + kon)
 				_svorka(kon)
 			await get_tree().process_frame
 	print("TEST HT káble ", kable.size(), "/", k.get("wires", []).size())
@@ -2292,7 +2303,7 @@ func _vyries() -> void:
 	_rk("zaciatok")
 	# 1. vypnúť hlavný vypínač a overiť skúšačkou
 	prepni_istic("main")
-	_rk("hlavny vyp")
+	_rk(JZ.t("hlavny vyp"))
 	el.zmeraj(_bod("IN1"), _bod("N"))
 	_rk("tv")
 	el.zmeraj(_bod("IN1"), _bod("N"))
@@ -2527,6 +2538,14 @@ func _testovacie_kroky() -> void:
 			for i in 12:
 				await get_tree().create_timer(2.0).timeout
 				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
+	if argy.has("jazyk_test"):
+		# prepínanie jazyka počas rozohranej kapitoly: nič nesmie spadnúť a texty sa musia zmeniť
+		var povodny: String = JZ.kod
+		for kd in ["en", "de", "cs", "pl", "hu", "sk"]:
+			zmen_jazyk(kd)
+			await get_tree().process_frame
+			print("TEST JAZYK ", kd, " | ", ui.ulohy_text.text.split("\n")[1] if ui.ulohy_text else "", " | ", rada().substr(0, 60), " | ", nazov(k["mounts"][0]["id"]))
+		zmen_jazyk(povodny)
 	if argy.has("mutacie"):
 		# po vyriešení: každú žilu skús dať na každú inú svorku; vypíš presuny, ktoré hra neoznačí ako chybu
 		var prešlo: Array = []
@@ -2564,8 +2583,8 @@ func _testovacie_kroky() -> void:
 					if er.is_empty():
 						var typ := ""
 						if str(ci).begins_with("o:"):
-							typ = " [%s → %s]" % [el.modul(str(povod).split(":")[1])["t"], el.modul(str(ci).split(":")[1])["t"]]
-						prešlo.append("%s: %s (%s) %s → %s%s" % [d, c["farba"], c["rola"], povod, ci, typ])
+							typ = JZ.t(" [%s → %s]") % [el.modul(str(povod).split(":")[1])["t"], el.modul(str(ci).split(":")[1])["t"]]
+						prešlo.append(JZ.t("%s: %s (%s) %s → %s%s") % [d, c["farba"], c["rola"], povod, ci, typ])
 				P[c["k"]] = povod
 		print("TEST MUT presunov=%d bez chyby=%d" % [spolu, prešlo.size()])
 		for x in prešlo:
@@ -3067,7 +3086,7 @@ func _testovacie_kroky() -> void:
 			await get_tree().process_frame
 			var c = klik[-1] if klik.size() > pred else null
 			if c == null:
-				zle2.append("nič neleží")
+				zle2.append(JZ.t("nič neleží"))
 				continue
 			var pz: Vector3 = c["uzol"].global_position
 			if await _podid(c, obrys(c["uzol"]).get_center()):
@@ -3076,9 +3095,9 @@ func _testovacie_kroky() -> void:
 				if inv.has(t):
 					ok += 1
 				else:
-					zle2.append("nezdvihlo sa")
+					zle2.append(JZ.t("nezdvihlo sa"))
 			else:
-				zle2.append("nedá sa zamerať pri %s" % pz)
+				zle2.append(JZ.t("nedá sa zamerať pri %s") % pz)
 				await _zober(c)
 		print("TEST VYH spolu=", n, " ok=", ok, " zle=", zle2)
 	if argy.has("cas_nacitania"):
@@ -3763,7 +3782,7 @@ func spusti_spolocne(i: int, s_dialogom := true) -> bool:
 		siet._lobby_zapis()
 	if siet and siet.zapnute() and siet.druhy >= 2:
 		if not siet.som_hostitel:
-			ui.oznam("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril.", 4.0)
+			ui.oznam(JZ.t("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril."), 4.0)
 			return false
 		siet.set_meta("kapitola", i)
 		await spusti(i, false)
@@ -3771,6 +3790,54 @@ func spusti_spolocne(i: int, s_dialogom := true) -> bool:
 		return true
 	await spusti(i, s_dialogom)
 	return true
+
+
+## Texty z dát (príbeh, mená prístrojov a obvodov, predmety) v zvolenom jazyku.
+## Mená kapitol ("name", "short") ostávajú po slovensky – podľa nich sa stavia výzdoba miestností;
+## prekladajú sa až pri zobrazení.
+func _preloz_data() -> void:
+	kapitoly = _preloz(_kapitoly_zdroj, ["name", "short"])
+	IT = _preloz(_texty_zdroj["IT"])
+	CH = _preloz(_texty_zdroj["CH"])
+	PROLOG = _preloz(_texty_zdroj["PROLOG"])
+
+
+func _preloz(o, vynechaj: Array = []):
+	if o is String:
+		return JZ.t(o)
+	if o is Array:
+		var a: Array = []
+		for x in o:
+			a.append(_preloz(x, vynechaj))
+		return a
+	if o is Dictionary:
+		var d := {}
+		for kk in o:
+			d[kk] = o[kk] if kk in vynechaj else _preloz(o[kk], vynechaj)
+		return d
+	return o
+
+
+## Prepnutie jazyka počas hry: preložené dáta, mená v rozohranej kapitole, uloženie voľby.
+func zmen_jazyk(kod: String) -> void:
+	JZ.nastav(kod)
+	nastavenia["jazyk"] = JZ.kod
+	uloz_nastavenia()
+	_preloz_data()
+	if not k.is_empty() and kap_i >= 0 and kap_i < kapitoly.size():
+		var nove: Dictionary = kapitoly[kap_i]
+		for kl in ["mounts", "circ", "cont", "din", "panelMounts"]:
+			for x in k.get(kl, []):
+				for y in nove.get(kl, []):
+					if x is Dictionary and y is Dictionary and x.get("id") == y.get("id"):
+						for pole in ["n", "msg", "sn", "lbl", "d"]:
+							if y.has(pole):
+								x[pole] = y[pole]
+		for kl in ["intro", "outro", "novinka", "tip"]:
+			if nove.has(kl):
+				k[kl] = nove[kl]
+	if ui:
+		ui.obnov()
 
 
 func _otlacok_dat() -> String:
@@ -3982,13 +4049,13 @@ func vyhod(t = null) -> void:
 	if t == null:
 		t = sel
 	if t == null:
-		ui.oznam("V ruke nič nemáš.", 2.0)
+		ui.oznam(JZ.t("V ruke nič nemáš."), 2.0)
 		return
 	if t == "tester":
-		ui.oznam("Skúšačku si nechaj – bez nej na vodiče nesiahaj.", 3.0)
+		ui.oznam(JZ.t("Skúšačku si nechaj – bez nej na vodiče nesiahaj."), 3.0)
 		return
 	if caka != null and t == sel:
-		ui.oznam("Najprv dokonči ťahanie kábla alebo ho zruš.", 3.0)
+		ui.oznam(JZ.t("Najprv dokonči ťahanie kábla alebo ho zruš."), 3.0)
 		return
 	if inv.get(t, 0) <= 0:
 		return
@@ -4006,7 +4073,7 @@ func vyhod(t = null) -> void:
 	var p := _miesto_na_zem()
 	_poloz_na_zem(t, p.x, p.z, extra, _nove_id_zem())
 	zv.hraj("zober", -10.0, 0.7)
-	ui.oznam("Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s." % [IT[t]["n"], Klavesy.nazov("pouzit")], 3.0)
+	ui.oznam(JZ.t("Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.") % [IT[t]["n"], Klavesy.nazov("pouzit")], 3.0)
 	uloz()
 	ui.obnov()
 
@@ -4063,7 +4130,7 @@ func kamarat_odisiel(jeho_inv: Dictionary, jeho_metre: Dictionary, kde: Vector3)
 				ex["m"] = na_kus
 			_poloz_na_zem(t, x, z, ex, _nove_id_zem())
 	if n > 0:
-		get_tree().create_timer(1.2).timeout.connect(func(): ui.oznam("Veci, ktoré mal kamarát pri sebe, ostali ležať na zemi.", 4.0))
+		get_tree().create_timer(1.2).timeout.connect(func(): ui.oznam(JZ.t("Veci, ktoré mal kamarát pri sebe, ostali ležať na zemi."), 4.0))
 		uloz()
 		ui.obnov()
 	return nechaj
@@ -4080,7 +4147,7 @@ func vrat_veci(nechaj: Dictionary) -> void:
 				ziskane[t] = max(ziskane.get(t, 0), 1)
 		for t in b.get("metre", {}):
 			metre[t] = metre.get(t, 0.0) + float(b["metre"][t])
-		ui.oznam("Spojenie je späť – veci máš stále pri sebe.", 3.5)
+		ui.oznam(JZ.t("Spojenie je späť – veci máš stále pri sebe."), 3.5)
 		ui.obnov()
 		uloz()
 		return
@@ -4100,7 +4167,7 @@ func vrat_veci(nechaj: Dictionary) -> void:
 				o.queue_free()
 				c["predmet"] = null
 	if nieco:
-		ui.oznam("Skúšačku máš stále pri sebe.", 3.5)
+		ui.oznam(JZ.t("Skúšačku máš stále pri sebe."), 3.5)
 		ui.obnov()
 
 
@@ -4159,36 +4226,36 @@ func _rada() -> Array:
 		if ziskane.get(t, 0) < r[t]:
 			for c in klik:
 				if c["druh"] == "predmet" and c["t"] == t and is_instance_valid(c["uzol"]):
-					return ["Chýba %s. Tu je." % IT[t]["n"], [c["uzol"].global_position]]
+					return [JZ.t("Chýba %s. Tu je.") % IT[t]["n"], [c["uzol"].global_position]]
 			for pi in k.get("items", []).size():
 				var it: Dictionary = k["items"][pi]
 				if it["t"] == t and it.has("in") and not it.get("extra") and not (pi in zobrate) and miestnost.kontajnery.has(it["in"]):
 					var kc: Dictionary = miestnost.kontajnery[it["in"]]
-					return ["Tu ťa čaká: %s." % IT[t]["n"] if kc["otvoreny"] else "Skús sa pozrieť sem. Chýba ešte %s." % IT[t]["n"], [kc["g"].global_position]]
-			return ["Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky." % IT[t]["n"], []]
+					return [JZ.t("Tu ťa čaká: %s.") % IT[t]["n"] if kc["otvoreny"] else JZ.t("Skús sa pozrieť sem. Chýba ešte %s.") % IT[t]["n"], [kc["g"].global_position]]
+			return [JZ.t("Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky.") % IT[t]["n"], []]
 	if not tv:
-		return ["Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N.", [svorky["panel"]["p"]]]
+		return [JZ.t("Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N."), [svorky["panel"]["p"]]]
 	var pp: Array = [svorky["panel"]["p"]]
 	# ako pwr() a pin v pôvodnej hre: napätie a overenie skúšačkou majú prednosť
 	var pwr := func(c) -> String:
 		if c == null or not el.pripojeny(c):
 			return ""
 		var m = el.modul_obvodu(c)
-		var lab: String = ("%s na pozícii %d" % [EL.MT[m["t"]]["lab"], int(m["slot"]) + 1]) if m else ""
+		var lab: String = (JZ.t("%s na pozícii %d") % [EL.MT[m["t"]]["lab"], int(m["slot"]) + 1]) if m else ""
 		if el.zivy(c):
-			return "Obvod „%s“ je pod napätím. V rozvádzači vypni jeho istič (%s) alebo hlavný vypínač." % [c["n"], lab]
+			return JZ.t("Obvod „%s“ je pod napätím. V rozvádzači vypni jeho istič (%s) alebo hlavný vypínač.") % [c["n"], lab]
 		if not el.overeny(c):
-			return "Zmeraj skúšačkou výstup ističa %s proti N aj proti PE." % lab
+			return JZ.t("Zmeraj skúšačkou výstup ističa %s proti N aj proti PE.") % lab
 		return ""
-	var pin := "Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup ističa proti N aj PE." if not okP else "")
+	var pin := JZ.t("Do rozvádzača siahneš až pri vypnutom hlavnom vypínači.") if hlavny else (JZ.t("Za vypnutým hlavným vypínačom zmeraj výstup ističa proti N aj PE.") if not okP else "")
 	for m in k["mounts"]:
 		if not namontovane.has(m["id"]):
-			return ["Vyber %s v inventári a namier na modrý krúžok, kam patrí." % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
+			return [JZ.t("Vyber %s v inventári a namier na modrý krúžok, kam patrí.") % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
 	if el.osadene() < el.treba_osadit():
-		return [pin if pin != "" else "Otvor rozvádzač, odskrutkuj kryt a potiahni nový istič z tácky na voľné miesto DIN lišty. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.", pp]
+		return [pin if pin != "" else JZ.t("Otvor rozvádzač, odskrutkuj kryt a potiahni nový istič z tácky na voľné miesto DIN lišty. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3."), pp]
 	for m in mods:
 		if m.get("inv", false) and (m["in"].has(0) or not m.get("nin", true)):
-			return [pin if pin != "" else "Nový istič ešte nemá prívod: v rozvádzači potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3.", pp]
+			return [pin if pin != "" else JZ.t("Nový istič ešte nemá prívod: v rozvádzači potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3."), pp]
 	for w in k["wires"]:
 		if not kable.has(w[0] + "|" + w[1]):
 			var tx: String = pwr.call(el.obvod_kabla(w))
@@ -4201,27 +4268,27 @@ func _rada() -> Array:
 			for x in [w[0], w[1]]:
 				if svorky.has(x):
 					bw.append(svorky[x]["p"])
-			return ["Vyber kábel %s a klikni na %s, potom na %s." % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])], bw]
+			return [JZ.t("Vyber kábel %s a klikni na %s, potom na %s.") % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])], bw]
 	for d in el.zariadenia():
 		if not el.hotove(d):
 			var tx2: String = pin if d == "panel" else pwr.call(el.obvod_zariadenia(d))
 			if tx2 != "":
 				return [tx2, pp]
 			if d == "panel":
-				return ["Do rozvádzača siahneš až pri vypnutom hlavnom vypínači." if hlavny else ("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE." if not okP else ("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho." if el.vsetko_zapojene("panel") else "Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu.")), [svorky["panel"]["p"]]]
+				return [JZ.t("Do rozvádzača siahneš až pri vypnutom hlavnom vypínači.") if hlavny else (JZ.t("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE.") if not okP else (JZ.t("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho.") if el.vsetko_zapojene("panel") else JZ.t("Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu."))), [svorky["panel"]["p"]]]
 			var bd: Array = [svorky[d]["p"]] if svorky.has(d) else []
 			if el.vsetko_zapojene(d):
-				return ["%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho." % nazov(d), bd]
-			return ["Podíď k: %s, zameraj ho a stlač %s. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj." % [nazov(d), _kl()], bd]
+				return [JZ.t("%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho.") % nazov(d), bd]
+			return [JZ.t("Podíď k: %s, zameraj ho a stlač %s. Odskrutkuj kryt, odizoluj kábel, zapoj žily a kryt zase priskrutkuj.") % [nazov(d), _kl()], bd]
 	if not posledna_chyba.is_empty():
-		return ["Pri poslednom zapnutí: %s Oprav to a skús znova." % posledna_chyba[0], pp]
+		return [JZ.t("Pri poslednom zapnutí: %s Oprav to a skús znova.") % posledna_chyba[0], pp]
 	if svieti:
 		for d in el.zariadenia():
 			if el.je_vypinac(d) and svorky.has(d):
-				return ["Podíď k: %s a stlač %s – rozsvieť svetlo." % [nazov(d), _kl()], [svorky[d]["p"]]]
+				return [JZ.t("Podíď k: %s a stlač %s – rozsvieť svetlo.") % [nazov(d), _kl()], [svorky[d]["p"]]]
 	if hotovo:
-		return ["Všetko funguje – kapitola je hotová.", []]
-	return ["Hotovo. Priskrutkuj kryty, zapni hlavný vypínač a všetky ističe.", pp]
+		return [JZ.t("Všetko funguje – kapitola je hotová."), []]
+	return [JZ.t("Hotovo. Priskrutkuj kryty, zapni hlavný vypínač a všetky ističe."), pp]
 
 
 
@@ -4354,7 +4421,7 @@ func _over_licenciu() -> bool:
 		# skúšobné prepínače fungujú len vo vývojovej verzii, nie vo vydanej hre
 		if OS.has_feature("editor"):
 			return true
-		_blokuj("Hru spusti cez Elektrikár (spúšťač), ktorý overí licenciu.")
+		_blokuj(JZ.t("Hru spusti cez Elektrikár (spúšťač), ktorý overí licenciu."))
 		return false
 	var r := HTTPRequest.new()
 	add_child(r)
@@ -4367,7 +4434,7 @@ func _over_licenciu() -> bool:
 		var d = JSON.parse_string(vys[3].get_string_from_utf8())
 		ok = d is Dictionary and d.get("ok", false) and d.get("lic", false)
 	if not ok:
-		_blokuj("Licencia nie je overená. Zavri hru a spusti ju znova cez Elektrikár.")
+		_blokuj(JZ.t("Licencia nie je overená. Zavri hru a spusti ju znova cez Elektrikár."))
 		return false
 	var tm := Timer.new()
 	tm.wait_time = 4.0

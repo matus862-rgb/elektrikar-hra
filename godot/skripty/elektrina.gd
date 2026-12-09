@@ -1,4 +1,5 @@
 extends RefCounted
+const JZ := preload("res://skripty/jazyk.gd")
 ## Elektrická logika kapitoly – rovnaké pravidlá ako v pôvodnej hre:
 ## žily káblov, svorky zariadení, krabica s WAGO, rozvádzač, ističe, meranie a chyby.
 
@@ -75,28 +76,28 @@ func ma_kabel(w: Array) -> bool:
 func svorky(id: String) -> Array:
 	var a := pristroj(id)
 	var t3 := func(cap: int, lab: String) -> Array:
-		return [{"id": "L", "n": "L", "d": lab, "acc": ["L", "Lsw"], "cap": cap}, {"id": "N", "n": "N", "d": "nulák", "acc": ["N"], "cap": cap}, {"id": "PE", "n": "PE", "d": "ochranný", "acc": ["PE"], "cap": cap}]
+		return [{"id": "L", "n": "L", "d": lab, "acc": ["L", "Lsw"], "cap": cap}, {"id": "N", "n": "N", "d": JZ.t("nulák"), "acc": ["N"], "cap": cap}, {"id": "PE", "n": "PE", "d": JZ.t("ochranný"), "acc": ["PE"], "cap": cap}]
 	match a:
 		"panel":
 			return panel_svorky()
 		"switch":
-			return [{"id": "L", "n": "L", "d": "prívod", "acc": ["L"], "cap": 1}, {"id": "S", "n": "↑", "d": "vývod", "acc": ["Lsw"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true}]
+			return [{"id": "L", "n": "L", "d": JZ.t("prívod"), "acc": ["L"], "cap": 1}, {"id": "S", "n": "↑", "d": JZ.t("vývod"), "acc": ["Lsw"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
 		"socket", "ip44", "lamp", "flood", "ledp", "fan":
-			return t3.call(2, "fáza")
+			return t3.call(2, JZ.t("fáza"))
 		"boiler":
-			return t3.call(1, "fáza")
+			return t3.call(1, JZ.t("fáza"))
 		"sw6":
-			return [{"id": "C", "n": "L", "d": "spoločná", "acc": ["L", "Lsw"], "cap": 1}, {"id": "P1", "n": "1", "d": "prepínací", "acc": ["T1"], "cap": 1}, {"id": "P2", "n": "2", "d": "prepínací", "acc": ["T2"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true}]
+			return [{"id": "C", "n": "L", "d": JZ.t("spoločná"), "acc": ["L", "Lsw"], "cap": 1}, {"id": "P1", "n": "1", "d": JZ.t("prepínací"), "acc": ["T1"], "cap": 1}, {"id": "P2", "n": "2", "d": JZ.t("prepínací"), "acc": ["T2"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
 		"stove":
-			return [{"id": "1", "n": "L1", "d": "fáza", "acc": ["L1"], "cap": 1}, {"id": "2", "n": "L2", "d": "fáza", "acc": ["L2"], "cap": 1}, {"id": "3", "n": "L3", "d": "fáza", "acc": ["L3"], "cap": 1}, {"id": "N", "n": "N", "d": "nulák", "acc": ["N"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}]
+			return [{"id": "1", "n": "L1", "d": JZ.t("fáza"), "acc": ["L1"], "cap": 1}, {"id": "2", "n": "L2", "d": JZ.t("fáza"), "acc": ["L2"], "cap": 1}, {"id": "3", "n": "L3", "d": JZ.t("fáza"), "acc": ["L3"], "cap": 1}, {"id": "N", "n": "N", "d": JZ.t("nulák"), "acc": ["N"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}]
 		"siren", "motor":
-			return [{"id": "U", "n": "U1", "d": "fáza", "acc": ["L1"], "cap": 1}, {"id": "V", "n": "V1", "d": "fáza", "acc": ["L2"], "cap": 1}, {"id": "W", "n": "W1", "d": "fáza", "acc": ["L3"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X", "N"], "cap": 2, "iso": true}]
+			return [{"id": "U", "n": "U1", "d": JZ.t("fáza"), "acc": ["L1"], "cap": 1}, {"id": "V", "n": "V1", "d": JZ.t("fáza"), "acc": ["L2"], "cap": 1}, {"id": "W", "n": "W1", "d": JZ.t("fáza"), "acc": ["L3"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X", "N"], "cap": 2, "iso": true}]
 		"box":
 			var o: Array = []
 			for l in box_layout(id):
 				for k in int(l["w"]["n"]):
 					o.append({"id": "w:%s:%d" % [l["w"]["id"], k], "n": "WAGO", "d": "spojka", "wago": true, "cap": 1, "x": l["x"] + 8 + (k + 0.5) * 14, "y": l["y"] + 38})
-			o.append({"id": "X", "n": "izol.", "d": "nevyužitá", "acc": ["X"], "cap": 2, "iso": true, "x0": 282.0, "x1": 340.0, "y": 58.0})
+			o.append({"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true, "x0": 282.0, "x1": 340.0, "y": 58.0})
 			return o
 	return []
 
@@ -150,11 +151,11 @@ func panel_svorky() -> Array:
 		if m["t"] == "main":
 			continue
 		for p in MT[m["t"]]["ph"]:
-			o.append({"id": "o:%s:%d" % [m["id"], p], "n": "%s poz. %d%s" % [MT[m["t"]]["lab"], m["slot"] + 1, (" L%d" % (p + 1)) if MT[m["t"]]["ph"] > 1 else ""], "d": "výstup ističa", "cap": 1})
+			o.append({"id": "o:%s:%d" % [m["id"], p], "n": JZ.t("%s poz. %d%s") % [MT[m["t"]]["lab"], m["slot"] + 1, (" L%d" % (p + 1)) if MT[m["t"]]["ph"] > 1 else ""], "d": JZ.t("výstup ističa"), "cap": 1})
 		if m["t"] in ["rcbo", "rcbo3"]:
-			o.append({"id": "n:" + m["id"], "n": "N %s poz. %d" % [MT[m["t"]]["lab"], m["slot"] + 1], "d": "nulák chrániča", "cap": 1})
-	o.append({"id": "N", "n": "Lišta N", "d": "nulová lišta", "cap": 6})
-	o.append({"id": "PE", "n": "Lišta PE", "d": "ochranná lišta", "cap": 6})
+			o.append({"id": "n:" + m["id"], "n": JZ.t("N %s poz. %d") % [MT[m["t"]]["lab"], m["slot"] + 1], "d": JZ.t("nulák chrániča"), "cap": 1})
+	o.append({"id": "N", "n": JZ.t("Lišta N"), "d": JZ.t("nulová lišta"), "cap": 6})
+	o.append({"id": "PE", "n": JZ.t("Lišta PE"), "d": JZ.t("ochranná lišta"), "cap": 6})
 	return o
 
 
@@ -321,10 +322,10 @@ func chyby(id: String, cid := "") -> Array:
 				continue
 			if t == "X":
 				if c["rola"] != "X":
-					er.append("%s: %s žila (od: %s) je zaizolovaná, ale patrí do WAGO svorky." % [nm, c["farba"], c["od"]])
+					er.append(JZ.t("%s: %s žila (od: %s) je zaizolovaná, ale patrí do WAGO svorky.") % [nm, JZ.t(c["farba"]), c["od"]])
 				continue
 			if c["rola"] == "X":
-				er.append("%s: nevyužitá sivá žila nepatrí do WAGO, zaizoluj ju." % nm)
+				er.append(JZ.t("%s: nevyužitá sivá žila nepatrí do WAGO, zaizoluj ju.") % nm)
 				continue
 			var wid: String = str(t).split(":")[1] if str(t).begins_with("w:") else str(t)
 			if not podla.has(wid):
@@ -336,10 +337,10 @@ func chyby(id: String, cid := "") -> Array:
 			for c in podla[t]:
 				rs[c["rola"]] = 1
 			if rs.size() > 1:
-				er.append("%s: v jednej WAGO svorke sú spojené rôzne vodiče (%s). To je skrat!" % [nm, " + ".join(rs.keys().map(func(r): return ROLE[zaklad(r)]))])
+				er.append(JZ.t("%s: v jednej WAGO svorke sú spojené rôzne vodiče (%s). To je skrat!") % [nm, " + ".join(rs.keys().map(func(r): return JZ.t(ROLE[zaklad(r)])))])
 			for r in rs:
 				if videl.has(r) and videl[r] != t:
-					er.append("%s: %s je %s do dvoch WAGO svoriek, obvod nebude fungovať." % [nm, ROLE[zaklad(r)], "rozdelený" if zaklad(r) in ["N", "PE", "T1", "T2"] else "rozdelená"])
+					er.append(JZ.t("%s: %s je %s do dvoch WAGO svoriek, obvod nebude fungovať.") % [nm, JZ.t(ROLE[zaklad(r)]), JZ.t("rozdelený") if zaklad(r) in ["N", "PE", "T1", "T2"] else JZ.t("rozdelená")])
 				videl[r] = t
 		return er
 	for c in cs:
@@ -351,12 +352,12 @@ func chyby(id: String, cid := "") -> Array:
 				var kam := ""
 				for t2 in T:
 					if _sedi(t2, c["rola"]) and not t2.get("iso"):
-						kam = " Patrí na svorku %s." % ("↑ (vývod)" if t2["n"] == "↑" else t2["n"])
+						kam = JZ.t(" Patrí na svorku %s.") % (JZ.t("↑ (vývod)") if t2["n"] == "↑" else t2["n"])
 						break
 				if t.get("iso"):
-					er.append("%s: %s žila z kábla od %s (%s) je zaizolovaná, ale musí byť zapojená.%s" % [nm, c["farba"], c["od"], ROLE[zaklad(c["rola"])], kam])
+					er.append(JZ.t("%s: %s žila z kábla od %s (%s) je zaizolovaná, ale musí byť zapojená.%s") % [nm, JZ.t(c["farba"]), c["od"], JZ.t(ROLE[zaklad(c["rola"])]), kam])
 				else:
-					er.append("%s: %s žila z kábla od %s (%s) je na svorke %s – %s.%s" % [nm, c["farba"], c["od"], ROLE[zaklad(c["rola"])], t["n"], t["d"], kam])
+					er.append(JZ.t("%s: %s žila z kábla od %s (%s) je na svorke %s – %s.%s") % [nm, JZ.t(c["farba"]), c["od"], JZ.t(ROLE[zaklad(c["rola"])]), JZ.t(t["n"]), JZ.t(t["d"]), kam])
 	return er
 
 
@@ -399,21 +400,21 @@ func chyby_panel(cid := "") -> Array:
 			var b := zaklad(q["rola"])
 			if je_faza(q["rola"]):
 				if t == "N" or t == "PE":
-					er.append("Rozvádzač: %s žila (%s) obvodu „%s“ je na lište %s. To je skrat!" % [q["farba"], ROLE[b], c["n"], t])
+					er.append(JZ.t("Rozvádzač: %s žila (%s) obvodu „%s“ je na lište %s. To je skrat!") % [JZ.t(q["farba"]), JZ.t(ROLE[b]), c["n"], t])
 					continue
 				if t.begins_with("n:"):
-					er.append("Rozvádzač: %s žila (%s) obvodu „%s“ je na svorke N chrániča. Fáza tam nepatrí!" % [q["farba"], ROLE[b], c["n"]])
+					er.append(JZ.t("Rozvádzač: %s žila (%s) obvodu „%s“ je na svorke N chrániča. Fáza tam nepatrí!") % [JZ.t(q["farba"]), JZ.t(ROLE[b]), c["n"]])
 					continue
 				ms[t.split(":")[1]] = 1
 			elif b == "N":
 				if t != "N" and not t.begins_with("n:"):
-					er.append("Rozvádzač: modrý nulák obvodu „%s“ nie je na nulovej lište N." % c["n"])
+					er.append(JZ.t("Rozvádzač: modrý nulák obvodu „%s“ nie je na nulovej lište N.") % c["n"])
 				else:
 					nT = t
 			elif b == "PE" and t != "PE":
-				er.append("Rozvádzač: zelenožltý ochranný vodič obvodu „%s“ nie je na lište PE." % c["n"])
+				er.append(JZ.t("Rozvádzač: zelenožltý ochranný vodič obvodu „%s“ nie je na lište PE.") % c["n"])
 		if ms.size() > 1:
-			er.append("Rozvádzač: fázy obvodu „%s“ sú na rôznych prístrojoch." % c["n"])
+			er.append(JZ.t("Rozvádzač: fázy obvodu „%s“ sú na rôznych prístrojoch.") % c["n"])
 			continue
 		var m = modul(ms.keys()[0]) if ms.size() else null
 		if m == null:
@@ -422,29 +423,29 @@ func chyby_panel(cid := "") -> Array:
 		var rcd: bool = t in ["rcbo", "rcbo3"]
 		if nT != null:
 			if rcd and nT != "n:" + m["id"]:
-				er.append("Rozvádzač: obvod „%s“ ide cez chránič %s – modrý nulák musí ísť na jeho spodnú svorku N." % [c["n"], MT[t]["lab"]])
+				er.append(JZ.t("Rozvádzač: obvod „%s“ ide cez chránič %s – modrý nulák musí ísť na jeho spodnú svorku N.") % [c["n"], MT[t]["lab"]])
 			elif not rcd and nT != "N":
-				er.append("Rozvádzač: modrý nulák obvodu „%s“ patrí na nulovú lištu N." % c["n"])
+				er.append(JZ.t("Rozvádzač: modrý nulák obvodu „%s“ patrí na nulovú lištu N.") % c["n"])
 		if t in ["rcbo", "rcbo3"] and not m.get("nin", true):
-			er.append("Rozvádzač: %s na pozícii %d nemá prepojený vstup N s nulovou lištou." % [MT[t]["lab"], m["slot"] + 1])
+			er.append(JZ.t("Rozvádzač: %s na pozícii %d nemá prepojený vstup N s nulovou lištou.") % [MT[t]["lab"], m["slot"] + 1])
 		var fd: Array = m["in"].filter(func(v): return v)
 		if fd.size() < MT[t]["ph"]:
-			er.append("Rozvádzač: %s na pozícii %d nemá vstup prepojený na fázový hrebeň." % [MT[t]["lab"], m["slot"] + 1])
+			er.append(JZ.t("Rozvádzač: %s na pozícii %d nemá vstup prepojený na fázový hrebeň.") % [MT[t]["lab"], m["slot"] + 1])
 		elif MT[t]["ph"] == 3:
 			var u := {}
 			for v in fd:
 				u[v] = 1
 			if u.size() < 3:
-				er.append("Rozvádzač: na %s musia ísť tri rôzne fázy L1, L2 a L3." % MT[t]["lab"])
+				er.append(JZ.t("Rozvádzač: na %s musia ísť tri rôzne fázy L1, L2 a L3.") % MT[t]["lab"])
 		var need: String = c.get("need", "")
 		if need == "b10" and t != "b10":
-			er.append("Rozvádzač: „%s“ má kábel 1,5 mm² – patrí na istič B10, nie na %s." % [c["n"], MT[t]["lab"]])
+			er.append(JZ.t("Rozvádzač: „%s“ má kábel 1,5 mm² – patrí na istič B10, nie na %s.") % [c["n"], MT[t]["lab"]])
 		if need == "b16" and t != "b16" and t != "rcbo":
-			er.append("Rozvádzač: „%s“ patrí na istič B16 (kábel 2,5 mm²), %s by pri záťaži vypadával." % [c["n"], MT[t]["lab"]])
+			er.append(JZ.t("Rozvádzač: „%s“ patrí na istič B16 (kábel 2,5 mm²), %s by pri záťaži vypadával.") % [c["n"], MT[t]["lab"]])
 		if need == "rcbo" and t != "rcbo":
-			er.append("Rozvádzač: „%s“ je vo vlhku alebo vonku – musí ísť cez chránič 30 mA s ističom." % c["n"])
+			er.append(JZ.t("Rozvádzač: „%s“ je vo vlhku alebo vonku – musí ísť cez chránič 30 mA s ističom.") % c["n"])
 		if need == "rcbo3" and t != "rcbo3":
-			er.append("Rozvádzač: „%s“ je trojfázový spotrebič – patrí na trojfázový chránič s ističom." % c["n"])
+			er.append(JZ.t("Rozvádzač: „%s“ je trojfázový spotrebič – patrí na trojfázový chránič s ističom.") % c["n"])
 	return er
 
 
@@ -497,17 +498,17 @@ func bezpecny(c) -> bool:
 		return false
 	if not overeny(c):
 		var m = modul_obvodu(c)
-		h.ui.oznam("Najprv skúšačkou over, že obvod „%s“ je bez napätia: zmeraj výstup ističa %s proti N aj proti PE." % [c["n"], ("%s na pozícii %d" % [MT[m["t"]]["lab"], m["slot"] + 1]) if m else ""], 4.6)
+		h.ui.oznam(JZ.t("Najprv skúšačkou over, že obvod „%s“ je bez napätia: zmeraj výstup ističa %s proti N aj proti PE.") % [c["n"], (JZ.t("%s na pozícii %d") % [MT[m["t"]]["lab"], m["slot"] + 1]) if m else ""], 4.6)
 		return false
 	return true
 
 
 func bezpecny_panel() -> bool:
 	if h.hlavny:
-		h.ui.oznam("Do rozvádzača siahni až po vypnutí hlavného vypínača.", 3.4)
+		h.ui.oznam(JZ.t("Do rozvádzača siahni až po vypnutí hlavného vypínača."), 3.4)
 		return false
 	if not h.okP:
-		h.ui.oznam("Za vypnutým hlavným vypínačom zmeraj skúšačkou výstup hlavného vypínača (alebo ističa) proti N aj proti PE.", 4.4)
+		h.ui.oznam(JZ.t("Za vypnutým hlavným vypínačom zmeraj skúšačkou výstup hlavného vypínača (alebo ističa) proti N aj proti PE."), 4.4)
 		return false
 	return true
 
@@ -557,17 +558,17 @@ func vyhodnot() -> String:
 func meracie_body() -> Array:
 	var P: Array = []
 	for ph in [1, 2, 3]:
-		P.append({"id": "IN%d" % ph, "n": "L%d prívod" % ph, "inn": ph})
+		P.append({"id": "IN%d" % ph, "n": JZ.t("L%d prívod") % ph, "inn": ph})
 	var hl = modul("main")
 	for p in 3:
-		P.append({"id": "o:main:%d" % p, "m": hl, "p": p, "n": "hlavný vypínač L%d výstup" % (p + 1)})
+		P.append({"id": "o:main:%d" % p, "m": hl, "p": p, "n": JZ.t("hlavný vypínač L%d výstup") % (p + 1)})
 	for m in h.mods:
 		if m["t"] == "main":
 			continue
 		for p in MT[m["t"]]["ph"]:
-			P.append({"id": "o:%s:%d" % [m["id"], p], "m": m, "p": p, "n": "%s poz. %d%s" % [MT[m["t"]]["lab"], m["slot"] + 1, (" L%d" % (p + 1)) if MT[m["t"]]["ph"] > 1 else ""]})
-	P.append({"id": "N", "z": true, "n": "lišta N"})
-	P.append({"id": "PE", "z": true, "pe": true, "n": "lišta PE"})
+			P.append({"id": "o:%s:%d" % [m["id"], p], "m": m, "p": p, "n": JZ.t("%s poz. %d%s") % [MT[m["t"]]["lab"], m["slot"] + 1, (" L%d" % (p + 1)) if MT[m["t"]]["ph"] > 1 else ""]})
+	P.append({"id": "N", "z": true, "n": JZ.t("lišta N")})
+	P.append({"id": "PE", "z": true, "pe": true, "n": JZ.t("lišta PE")})
 	return P
 
 
@@ -601,19 +602,19 @@ func zmeraj(a: Dictionary, b: Dictionary) -> int:
 		if a.has("inn") or b.has("inn"):
 			if not h.tv:
 				h.tv = true
-				h.ui.oznam("Skúšačka ukazuje %d V. Funguje, môžeš ňou overovať." % v, 3.6)
+				h.ui.oznam(JZ.t("Skúšačka ukazuje %d V. Funguje, môžeš ňou overovať.") % v, 3.6)
 			else:
-				h.ui.oznam("%d V na prívode." % v)
+				h.ui.oznam(JZ.t("%d V na prívode.") % v)
 		else:
-			h.ui.oznam("Pozor: %d V! Tu je napätie." % v, 3.2)
+			h.ui.oznam(JZ.t("Pozor: %d V! Tu je napätie.") % v, 3.2)
 		return v
 	var lp = a if a.has("m") else (b if b.has("m") else null)
 	var zp = a if a.get("z") else (b if b.get("z") else null)
 	if lp == null or zp == null:
-		h.ui.oznam("0 V. Toto meranie o obvode nič nehovorí – meraj výstup ističa proti N alebo PE.", 3.6)
+		h.ui.oznam(JZ.t("0 V. Toto meranie o obvode nič nehovorí – meraj výstup ističa proti N alebo PE."), 3.6)
 		return 0
 	if not h.tv:
-		h.ui.oznam("0 V… ale nevieš, či skúšačka vôbec funguje. Najprv ju over na prívode: L1 prívod proti N.", 4.4)
+		h.ui.oznam(JZ.t("0 V… ale nevieš, či skúšačka vôbec funguje. Najprv ju over na prívode: L1 prívod proti N."), 4.4)
 		return 0
 	var pred := obvody().map(func(c): return overeny(c))
 	h.mz["%s|%d|%s" % [lp["m"]["id"], lp["p"], "PE" if zp.get("pe") else "N"]] = 1
@@ -622,12 +623,12 @@ func zmeraj(a: Dictionary, b: Dictionary) -> int:
 			h.mpPE = true
 		else:
 			h.mpN = true
-	h.ui.oznam("0 V medzi %s a %s." % [lp["n"], zp["n"]], 2.4)
+	h.ui.oznam(JZ.t("0 V medzi %s a %s.") % [lp["n"], zp["n"]], 2.4)
 	var obv := obvody()
 	for i in obv.size():
 		if not pred[i] and overeny(obv[i]) and modul_obvodu(obv[i]) != null:
-			h.ui.oznam("Obvod „%s“ je bez napätia. Môžeš na ňom pracovať." % obv[i]["n"], 3.8)
+			h.ui.oznam(JZ.t("Obvod „%s“ je bez napätia. Môžeš na ňom pracovať.") % obv[i]["n"], 3.8)
 	if not h.hlavny and not h.okP and h.mpN and h.mpPE:
 		h.okP = true
-		h.ui.oznam("Za hlavným vypínačom je bez napätia. Do rozvádzača môžeš siahnuť.", 3.8)
+		h.ui.oznam(JZ.t("Za hlavným vypínačom je bez napätia. Do rozvádzača môžeš siahnuť."), 3.8)
 	return 0
