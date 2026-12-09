@@ -136,7 +136,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -207,6 +207,8 @@ func G(t: String) -> String:
 # --- kapitola -----------------------------------------------------------------
 
 var _spustam := false
+## Hráč je v rozohranej kapitole (aj v pauze či na obrazovke konca), nie v hlavnom menu.
+var v_kapitole := false
 
 
 ## Krátky záznam do denníka (user://logs/godot.log) – pomáha nájsť, prečo „nejde brať veci“.
@@ -245,6 +247,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	# vlastná kópia kapitoly: zapojenie do série môže zmeniť poradie káblov (ako v pôvodnej hre)
 	k = kapitoly[i].duplicate(true)
 	kap_i = i
+	v_kapitole = true
 	zobrate = []
 	na_zemi = {}
 	zdvihnute = []
@@ -2393,6 +2396,45 @@ func _testovacie_kroky() -> void:
 					break
 			await get_tree().create_timer(2.0).timeout
 			print("TEST MPV hosť po: pripojený=", siet.zapnute(), " druhy=", siet.druhy, " pokusy=", siet._pokusy, " inv=", inv, " kap=", kap_i)
+	if argy.has("mp_rejoin"):
+		# kamarát odíde na viac ako 15 s a vráti sa: hostiteľ nesmie prísť o rozohranú kapitolu
+		var druh := str(argy["mp_rejoin"])
+		if siet.som_hostitel:
+			await get_tree().create_timer(1.0).timeout
+			print("TEST MPR hostiteľ na začiatku kap=", kap_i, " káble=", kable.size(), " drôty=", k["wires"].map(func(w): return w[0] + "|" + w[1]))
+			for t in 300:
+				if siet.druhy < 2:
+					break
+				await get_tree().create_timer(0.1).timeout
+			await get_tree().create_timer(16.5).timeout
+			if druh == "2":
+				await spusti_spolocne(kap_i + 1, false)
+				for c in klik.duplicate():
+					if c["druh"] == "predmet":
+						await _zober(c)
+						break
+			else:
+				ui.ukaz_pauzu()
+			print("TEST MPR hostiteľ po odchode druhy=%d pripojený=%s stav_ws=%d" % [siet.druhy, siet.pripojene, siet._stav_ws])
+			var kap0 := kap_i
+			var kab0 := kable.size()
+			var inv0 := inv.duplicate()
+			var mont0 := namontovane.size()
+			for t in 400:
+				if siet.druhy >= 2:
+					break
+				await get_tree().create_timer(0.1).timeout
+			print("TEST MPR hostiteľ čakal druhy=%d pripojený=%s stav_ws=%d" % [siet.druhy, siet.pripojene, siet._stav_ws])
+			await get_tree().create_timer(5.0).timeout
+			print("TEST MPR hostiteľ po návrate kamaráta: kap=%d (pred %d) káble=%d (pred %d) namontované=%d (pred %d) inv rovnaký=%s pauza=%s" % [kap_i, kap0, kable.size(), kab0, namontovane.size(), mont0, inv == inv0, ui.menu.visible])
+		else:
+			await get_tree().create_timer(3.0).timeout
+			print("TEST MPR hosť pred odchodom kap=", kap_i, " káble=", kable.size())
+			siet.odpoj()
+			await get_tree().create_timer(27.0).timeout
+			siet.pripoj("TEST1")
+			await get_tree().create_timer(9.0).timeout
+			print("TEST MPR hosť po návrate kap=", kap_i, " káble=", kable.size(), " druhy=", siet.druhy)
 	if argy.has("mp_dalsia"):
 		if siet.som_hostitel:
 			await get_tree().create_timer(2.0).timeout
@@ -3226,6 +3268,10 @@ func _obnov_stav(st: Dictionary) -> void:
 ## Spustenie kapitoly z obrazovky konca alebo pauzy. V hre s kamarátom ju spúšťa len ten,
 ## kto hru vytvoril, a kamarátovi ju hneď pošle (ako v pôvodnej hre).
 func spusti_spolocne(i: int, s_dialogom := true) -> bool:
+	if siet and siet.zapnute() and siet.som_hostitel and siet.druhy < 2:
+		# hostiteľ čaká na kamaráta a ide ďalej sám: izba aj zoznam hier ukazujú novú kapitolu
+		siet.set_meta("kapitola", i)
+		siet._lobby_zapis()
 	if siet and siet.zapnute() and siet.druhy >= 2:
 		if not siet.som_hostitel:
 			ui.oznam("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril.", 4.0)
@@ -3553,6 +3599,7 @@ func _notification(what: int) -> void:
 
 ## Pozadie hlavného menu: posledná kapitola v tme, kamera pomaly obchádza miestnosť.
 func pozadie_menu() -> void:
+	v_kapitole = false
 	if hrac:
 		hrac.aktivny = false
 	if menu_kamera:

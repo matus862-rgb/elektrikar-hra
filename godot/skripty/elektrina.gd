@@ -442,7 +442,7 @@ func chyby_panel(cid := "") -> Array:
 		if need == "b16" and t != "b16" and t != "rcbo":
 			er.append("Rozvádzač: „%s“ patrí na istič B16 (kábel 2,5 mm²), %s by pri záťaži vypadával." % [c["n"], MT[t]["lab"]])
 		if need == "rcbo" and t != "rcbo":
-			er.append("Rozvádzač: „%s“ je vo vlhku alebo vonku – musí ísť cez chránič s ističom 30 mA." % c["n"])
+			er.append("Rozvádzač: „%s“ je vo vlhku alebo vonku – musí ísť cez chránič 30 mA s ističom." % c["n"])
 		if need == "rcbo3" and t != "rcbo3":
 			er.append("Rozvádzač: „%s“ je trojfázový spotrebič – patrí na trojfázový chránič s ističom." % c["n"])
 	return er
