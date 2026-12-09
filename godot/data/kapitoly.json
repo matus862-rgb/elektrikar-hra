@@ -277,7 +277,7 @@
   "outro": [
    [
     "h",
-    "Svieti! Ako za mladi. Počkaj, zabalím ti kus makovníka na cestu."
+    "Svieti! Ako za mlada. Počkaj, zabalím ti kus makovníka na cestu."
    ],
    [
     "o",
@@ -1242,7 +1242,7 @@
    ],
    [
     "o",
-    "Pivnica je mokrý priestor. Na čerpadlo daj zásuvku IP44 a do rozvádzača chránič 30 mA. Svetlo a čerpadlo má každé svoj istič a svetlo zapínaj vypínačom pri dverách."
+    "Pivnica je mokrý priestor. Na čerpadlo daj zásuvku IP44 a do rozvádzača chránič 30 mA. Svetlo aj čerpadlo majú každé svoj istič a svetlo zapínaj vypínačom pri dverách."
    ],
    [
     "o",
@@ -2375,11 +2375,11 @@
   "intro": [
    [
     "a",
-    "Pochválen buď, {N}. Od búrky nemám teplú vodu a v kúpeľni nesvieti. A ventilátor tiež mlčí, zrkadlo je stále zarosené."
+    "Pochválený buď Ježiš Kristus, {N}. Od búrky nemám teplú vodu a v kúpeľni nesvieti. A ventilátor tiež mlčí, zrkadlo je stále zarosené."
    ],
    [
     "o",
-    "Kúpeľňa je mokrý priestor, takže bojler pôjde cez chránič s ističom 30 mA a kábel 3×2,5. Bojler sa nepripája do zásuvky, ale napevno na svorky L, N a PE."
+    "Kúpeľňa je mokrý priestor, takže bojler pôjde cez chránič 30 mA s ističom a kábel 3×2,5. Bojler sa nepripája do zásuvky, ale napevno na svorky L, N a PE."
    ],
    [
     "o",

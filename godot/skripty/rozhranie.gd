@@ -902,7 +902,7 @@ func ukaz_online(kapitoly: Array) -> void:
 		elif S.druhy < 2:
 			stav.text = "Kód hry: %s – čakám na kamaráta. Hra je aj v zozname nižšie." % S.kod
 		else:
-			stav.text = "Spojené s hráčom %s (kód %s)." % [S.meno_druheho, S.kod]
+			stav.text = "Spojené s %s %s (kód %s)." % ["hráčkou" if S.zena_druheho else "hráčom", S.meno_druheho, S.kod]
 	# len jeden sledovač: starý (s už zmazaným nápisom) odpojiť
 	if _online_obnov.is_valid() and S.zmena.is_connected(_online_obnov):
 		S.zmena.disconnect(_online_obnov)
@@ -1403,7 +1403,7 @@ func _process(dt: float) -> void:
 	if fps_l and fps_l.visible:
 		fps_l.text = "%d snímok/s" % Engine.get_frames_per_second()
 	if online_l and hra and hra.siet:
-		online_l.text = ("● Hráš s hráčom %s · kód %s" % [hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Hra s kamarátom · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
+		online_l.text = ("● Hráš s %s %s · kód %s" % ["hráčkou" if hra.siet.zena_druheho else "hráčom", hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else ("○ Hra s kamarátom · kód %s · čakám na kamaráta" % hra.siet.kod if hra.siet.kod != "" else "")
 		online_l.position.y = 62 + (ulohy.size.y + 8 if ulohy.visible else 0)
 	if _oznam_cas > 0:
 		_oznam_cas -= dt

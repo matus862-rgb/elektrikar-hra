@@ -19,6 +19,7 @@ var _cas_lobby := 0.0
 var _stav_ws := -1
 var avatar: Node3D
 var meno_druheho := ""
+var zena_druheho := false
 var aplikujem := false
 var stav_druheho := {}      # posledný stav od kamaráta (jeho inventár)
 var nechaj := {}            # čo dostane kamarát späť po opätovnom pripojení
@@ -150,7 +151,7 @@ func _process(dt: float) -> void:
 						if ws == null and not _umyselne and kod != "":
 							_pripoj())
 				else:
-					hra.ui.oznam("Spojenie sa nepodarilo obnoviť. Hráš ďalej sám – kamaráta pozveš znova v menu Hra s kamarátom.", 5.0)
+					hra.ui.oznam(hra.G("Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom."), 5.0)
 					kod = ""
 		zmena.emit()
 	if ws == null:
@@ -180,7 +181,7 @@ func _sprava(d: Dictionary) -> void:
 				_lobby_zapis(true)
 				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"]})
 			elif druhy < 2 and meno_druheho != "":
-				hra.ui.oznam("%s sa odpojil." % meno_druheho, 3.5)
+				hra.ui.oznam("%s sa odpojil%s." % [meno_druheho, "a" if zena_druheho else ""], 3.5)
 				if som_hostitel and not stav_druheho.is_empty():
 					var kde := Vector3.ZERO
 					if avatar and is_instance_valid(avatar):
@@ -202,11 +203,17 @@ func _sprava(d: Dictionary) -> void:
 			if d.get("v") != "g1":
 				return
 			meno_druheho = str(d.get("meno", "Kamarát"))
+			zena_druheho = bool(d.get("zena", false))
 			zmena.emit()
 			if som_hostitel:
 				# hostiteľ pošle kapitolu a celý stav
 				var ch: int = get_meta("kapitola", 0)
-				if not (hra.miestnost and hra.k == hra.kapitoly[ch] and hra.ui.hud.visible):
+				if hra.v_kapitole and hra.miestnost:
+					# hostiteľ už hrá (aj v pauze, po zapojení do série či v ďalšej kapitole):
+					# kamarát sa pridá do jeho rozohranej kapitoly, nič sa nezačína odznova
+					ch = hra.kap_i
+					set_meta("kapitola", ch)
+				else:
 					await hra.spusti(ch, false)
 					nechaj = {}
 				if not _cakajuce.is_empty():
@@ -220,7 +227,7 @@ func _sprava(d: Dictionary) -> void:
 			await hra.spusti(int(d["ch"]), false, d["stav"])
 			aplikujem = false
 			hra.vrat_veci(d.get("nechaj", {}))
-			hra.ui.oznam("Hráte spolu s %s. Postup sa započíta obom." % meno_druheho, 4.0)
+			hra.ui.oznam("Hráte spolu – %s a ty. Postup sa započíta obom." % meno_druheho, 4.0)
 		"stav":
 			if hra.miestnost and int(d["s"].get("i", hra.kap_i)) != hra.kap_i:
 				# stav z inej kapitoly sa nesmie zlúčiť do tejto miestnosti
