@@ -1216,6 +1216,8 @@ func _hud() -> void:
 	vyzva_l.offset_right = 300
 	vyzva_l.offset_top = 26
 	vyzva_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vyzva_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # dlhý popis kábla sa zalomí, neutečie zo stredu
+	vyzva_l.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	vyzva_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	vyzva_l.add_theme_constant_override("shadow_offset_x", 1)
 	vyzva_l.add_theme_constant_override("shadow_offset_y", 2)

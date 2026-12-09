@@ -310,7 +310,8 @@
     "wall": "back",
     "a": -0.95,
     "y": 1.15,
-    "n": "Zásuvka 1"
+    "n": "Zásuvka 1",
+    "sn": "Zásuvka 1"
    },
    {
     "id": "s2",
@@ -318,7 +319,8 @@
     "wall": "back",
     "a": 1.95,
     "y": 1.15,
-    "n": "Zásuvka 2"
+    "n": "Zásuvka 2",
+    "sn": "Zásuvka 2"
    }
   ],
   "wires": [
@@ -1744,8 +1746,8 @@
     "wall": "back",
     "a": 3.3,
     "y": 0.4,
-    "n": "Zásuvka pri pódiu",
-    "sn": "Pódium"
+    "n": "Zásuvka 1 pri pódiu",
+    "sn": "Zásuvka 1"
    },
    {
     "id": "s2",
@@ -1753,8 +1755,8 @@
     "wall": "right",
     "a": -1.5,
     "y": 0.4,
-    "n": "Zásuvka pri bare",
-    "sn": "Bar"
+    "n": "Zásuvka 2 pri bare",
+    "sn": "Zásuvka 2"
    },
    {
     "id": "box",
@@ -2505,8 +2507,8 @@
     "wall": "back",
     "a": -1.3,
     "y": 1.12,
-    "n": "Zásuvka pri ponku 1",
-    "sn": "Ponk 1"
+    "n": "Zásuvka 1 pri ponku",
+    "sn": "Zásuvka 1"
    },
    {
     "id": "s2",
@@ -2514,8 +2516,8 @@
     "wall": "back",
     "a": 0.2,
     "y": 1.12,
-    "n": "Zásuvka pri ponku 2",
-    "sn": "Ponk 2"
+    "n": "Zásuvka 2 pri ponku",
+    "sn": "Zásuvka 2"
    },
    {
     "id": "box",
@@ -2904,8 +2906,8 @@
     "wall": "left",
     "a": 0.45,
     "y": 1.2,
-    "n": "Vypínač pri triede",
-    "sn": "Vypínač A"
+    "n": "Vypínač 1 pri triede",
+    "sn": "Vypínač 1"
    },
    {
     "id": "swb",
@@ -2913,8 +2915,8 @@
     "wall": "right",
     "a": 0.45,
     "y": 1.2,
-    "n": "Vypínač pri kabinete",
-    "sn": "Vypínač B"
+    "n": "Vypínač 2 pri kabinete",
+    "sn": "Vypínač 2"
    },
    {
     "id": "lamp1",
@@ -3304,8 +3306,8 @@
     "wall": "back",
     "a": -2.3,
     "y": 1.15,
-    "n": "Zásuvka pri linke 1",
-    "sn": "Linka 1"
+    "n": "Zásuvka 1 pri linke",
+    "sn": "Zásuvka 1"
    },
    {
     "id": "s2",
@@ -3313,8 +3315,8 @@
     "wall": "back",
     "a": 0.6,
     "y": 1.15,
-    "n": "Zásuvka pri linke 2",
-    "sn": "Linka 2"
+    "n": "Zásuvka 2 pri linke",
+    "sn": "Zásuvka 2"
    },
    {
     "id": "box",
@@ -3739,7 +3741,7 @@
     "wall": "right",
     "a": -1.4,
     "y": 1.2,
-    "n": "Vypínač maštaľ",
+    "n": "Vypínač 1 v maštali",
     "sn": "Vypínač 1"
    },
    {
@@ -3748,7 +3750,7 @@
     "wall": "right",
     "a": 0.3,
     "y": 1.2,
-    "n": "Vypínač vráta",
+    "n": "Vypínač 2 pri vrátach",
     "sn": "Vypínač 2"
    },
    {
@@ -3757,7 +3759,7 @@
     "wall": "ceil",
     "x": -1.2,
     "z": -0.2,
-    "n": "Svetlo maštaľ 1",
+    "n": "Svetlo 1 v maštali",
     "sn": "Svetlo 1",
     "sw": "sw1"
    },
@@ -3767,7 +3769,7 @@
     "wall": "ceil",
     "x": 1.2,
     "z": -0.2,
-    "n": "Svetlo maštaľ 2",
+    "n": "Svetlo 2 v maštali",
     "sn": "Svetlo 2",
     "sw": "sw1"
    },
@@ -4195,8 +4197,8 @@
     "wall": "left",
     "a": -0.45,
     "y": 1.2,
-    "n": "Vypínač pri vchode",
-    "sn": "Vypínač A"
+    "n": "Vypínač 1 pri vchode",
+    "sn": "Vypínač 1"
    },
    {
     "id": "swb",
@@ -4204,8 +4206,8 @@
     "wall": "right",
     "a": -0.45,
     "y": 1.2,
-    "n": "Vypínač pri herni",
-    "sn": "Vypínač B"
+    "n": "Vypínač 2 pri herni",
+    "sn": "Vypínač 2"
    },
    {
     "id": "ledp1",
@@ -4231,8 +4233,8 @@
     "wall": "back",
     "a": -2.6,
     "y": 0.4,
-    "n": "Zásuvka v hracom kútiku",
-    "sn": "Kútik"
+    "n": "Zásuvka 1 v hracom kútiku",
+    "sn": "Zásuvka 1"
    },
    {
     "id": "s2",
@@ -4240,8 +4242,8 @@
     "wall": "right",
     "a": -2,
     "y": 0.4,
-    "n": "Zásuvka pri okne",
-    "sn": "Pri okne"
+    "n": "Zásuvka 2 pri okne",
+    "sn": "Zásuvka 2"
    },
    {
     "id": "boiler",

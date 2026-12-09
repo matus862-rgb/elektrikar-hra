@@ -40,6 +40,8 @@ var ciel = null
 var zamok := false         # počas animácie/dialógu
 var svorky := {}           # id -> {p, e, wall}
 var kable := {}            # "a|b" -> body trasy
+var _kabel_uzly := {}      # "a|b" -> trubica kábla (na zvýraznenie pri zameraní)
+var ciel_kabel = null      # natiahnutý kábel, na ktorý hráč mieri (len popis: odkiaľ kam vedie)
 var caka = null            # prvý koniec ťahaného kábla
 var caka_gula: MeshInstance3D
 var el                     # elektrická logika
@@ -140,7 +142,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -267,6 +269,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	klik = []
 	svorky = {}
 	kable = {}
+	_kabel_uzly = {}
+	ciel_kabel = null
 	caka = null
 	el = EL.new(self)
 	tp = {}
@@ -538,7 +542,8 @@ func _process(_dt: float) -> void:
 	ciel = _luc(od, smer, 2.4)
 	if ciel != null and _dxz(ciel) > DOSAH:
 		ciel = null
-	if ciel == null and not volna:
+	ciel_kabel = _luc_kabel(od, smer, 3.0) if ciel == null else null
+	if ciel == null and ciel_kabel == null and not volna:
 		# ako v pôvodnej hre: keď krížik nemieri na nič, ponúkne sa najbližšia vec do 1,1 m
 		var bd := 1.1
 		var hp: Vector3 = hrac.global_position
@@ -553,11 +558,64 @@ func _process(_dt: float) -> void:
 			if dxz < bd:
 				bd = dxz
 				ciel = c
-	_zvyrazni(ciel["uzol"] if ciel != null and ciel["druh"] == "predmet" else null)
+	if ciel != null:
+		_zvyrazni(ciel["uzol"] if ciel["druh"] == "predmet" else null)
+	else:
+		_zvyrazni(_kabel_uzly.get(ciel_kabel) if ciel_kabel != null and is_instance_valid(_kabel_uzly.get(ciel_kabel)) else null)
 	ui.vyzva(_text_vyzvy())
 
 
 const DOSAH := 1.85   # REACH + 0,35 z pôvodnej hry (vodorovná vzdialenosť hráča od veci)
+
+
+## Na ktorý natiahnutý kábel mieri lúč: najbližší úsek trasy, ktorý lúč minie o menej ako 6 cm.
+func _luc_kabel(od: Vector3, smer: Vector3, dlzka: float):
+	# Vo zväzku vedú káble pár centimetrov od seba: rozhoduje, ktorý je lúču najbližšie,
+	# pri rovnakej vzdialenosti ten bližší k hráčovi.
+	var vys = null
+	var naj := INF
+	var kon := od + smer * dlzka
+	for kl in kable:
+		var b: PackedVector3Array = kable[kl]
+		for i in range(b.size() - 1):
+			var pp := Geometry3D.get_closest_points_between_segments(od, kon, b[i], b[i + 1])
+			var bok: float = pp[0].distance_to(pp[1])
+			if bok < 0.06:
+				var skore: float = bok + 0.01 * od.distance_to(pp[0])
+				if skore < naj:
+					naj = skore
+					vys = kl
+	return vys
+
+
+## Popis zameraného kábla: druh, odkiaľ (bližšie k rozvádzaču) a kam vedie, a ktorý obvod napája.
+func popis_kabla(kl: String) -> String:
+	var w = null
+	for x in k.get("wires", []):
+		if EL.kluc(x) == kl:
+			w = x
+	if w == null:
+		return ""
+	var hl := {"panel": 0}
+	var fronta: Array = ["panel"]
+	while not fronta.is_empty():
+		var x = fronta.pop_front()
+		for v in k["wires"]:
+			for i in 2:
+				if v[i] == x and not hl.has(v[1 - i]):
+					hl[v[1 - i]] = hl[x] + 1
+					fronta.append(v[1 - i])
+	var a: String = w[0]
+	var b: String = w[1]
+	if int(hl.get(b, 99)) < int(hl.get(a, 99)):
+		var t := a
+		a = b
+		b = t
+	var txt := "Kábel %s: %s → %s" % [IT[w[2]]["s"], nazov(a), nazov(b)]
+	var ob = el.obvod_zariadenia(b)
+	if ob != null and el.pristroj(b) != "box":
+		txt += " · obvod „%s“" % ob["n"]
+	return txt
 
 
 func _volna_mys() -> bool:
@@ -604,7 +662,7 @@ func _meno_ciela(c: Dictionary) -> String:
 			var dr: String = miestnost.kontajnery[c["id"]]["druh"]
 			return "Debna" if dr == "crate" else ("Kufrík" if dr == "tool" else "Skrinka")
 		"miesto":
-			return "Miesto: " + IT[c["m"]["acc"]]["s"]
+			return "Miesto: " + nazov(str(c["m"].get("id", ""))) if c["m"].has("id") else "Miesto: " + IT[c["m"]["acc"]]["s"]
 		"svorka":
 			return nazov(c["id"])
 	return ""
@@ -650,7 +708,9 @@ func _zvyrazni(u) -> void:
 
 func _text_vyzvy() -> String:
 	if ciel == null:
-		return ""
+		if caka != null and je_kabel(sel):
+			return "Ťaháš kábel %s z: %s – zameraj prístroj, kam ho dotiahneš." % [IT[sel]["s"], nazov(caka)]
+		return popis_kabla(ciel_kabel) if ciel_kabel != null else ""
 	match ciel["druh"]:
 		"predmet":
 			return _kl() + " – zobrať: " + IT[ciel["t"]]["n"]
@@ -675,9 +735,13 @@ func _text_vyzvy() -> String:
 			return meno
 		"miesto":
 			var m: Dictionary = ciel["m"]
+			# pri viacerých rovnakých prístrojoch je v mene číslo (Zásuvka 1 pri pódiu)
+			var kde := nazov(str(m.get("id", "")))
 			if sel == m["acc"]:
-				return _kl() + " – namontovať: " + IT[m["acc"]]["n"]
-			return "Sem patrí: " + IT[m["acc"]]["n"]
+				return _kl() + " – namontovať sem: " + kde
+			if kde == IT[m["acc"]]["s"] or kde == IT[m["acc"]]["n"]:
+				return "Sem patrí: " + IT[m["acc"]]["n"]   # jediný taký prístroj – stačí názov veci
+			return "Sem patrí: %s (%s)" % [kde, IT[m["acc"]]["n"]]
 	return ""
 
 
@@ -1361,6 +1425,7 @@ func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := 
 	kable[kluc] = body
 	var t := K.trubica(body, Z_farba(IT[druh].get("col", 0xd9d8d0)))
 	miestnost.add_child(t)
+	_kabel_uzly[kluc] = t
 	var pr := K.prichytky(body)
 	t.add_child(pr)
 	uloz()
@@ -2402,6 +2467,23 @@ func _testovacie_kroky() -> void:
 					break
 			await get_tree().create_timer(2.0).timeout
 			print("TEST MPV hosť po: pripojený=", siet.zapnute(), " druhy=", siet.druhy, " pokusy=", siet._pokusy, " inv=", inv, " kap=", kap_i)
+	if argy.has("kabel_popis"):
+		for z in klik:
+			if z["druh"] == "miesto":
+				ciel = z
+				print("TEST POPIS miesto: ", _text_vyzvy(), " | ", _meno_ciela(z))
+		ciel = null
+		var zle := 0
+		for kl in kable:
+			var b: PackedVector3Array = kable[kl]
+			var i := b.size() / 2
+			var stred: Vector3 = (b[max(i - 1, 0)] + b[i]) * 0.5
+			var od: Vector3 = stred + Vector3(0.35, -0.25, 0.9).normalized() * 1.3
+			var trafil = _luc_kabel(od, (stred - od).normalized(), 3.0)
+			if trafil != kl:
+				zle += 1
+			print("TEST POPIS %s → zameraný %s: %s" % [kl, trafil, popis_kabla(str(trafil)) if trafil != null else "-"])
+		print("TEST POPIS netrafené=", zle)
 	if argy.has("nacitaj_fuzz"):
 		# poškodené uložené hry: menu ich má zahodiť alebo načítať bez chyby skriptu
 		var dir := str(argy["nacitaj_fuzz"])
@@ -3171,6 +3253,52 @@ func _testovacie_kroky() -> void:
 		for i in 5:
 			await get_tree().process_frame
 		print("TEST mier stred=", stred, " ciel=", ciel, " mods=", mods.map(func(m): return m["id"]))
+	if argy.has("mier_kabel"):
+		# postav hráča pred stred kábla (zo strany miestnosti) a pozri sa naň – na snímku popisu kábla
+		var b: PackedVector3Array = kable[str(argy["mier_kabel"])]
+		var spolu := 0.0
+		for j in range(b.size() - 1):
+			spolu += b[j].distance_to(b[j + 1])
+		var stred: Vector3 = b[0]
+		var x := spolu * 0.5
+		for j in range(b.size() - 1):
+			var dl := b[j].distance_to(b[j + 1])
+			if x <= dl:
+				stred = b[j].lerp(b[j + 1], x / max(dl, 0.001))
+				break
+			x -= dl
+		var ku: Vector3 = -stred
+		ku.y = 0
+		ku = ku.normalized() if ku.length() > 0.01 else Vector3(0, 0, 1)
+		var pp: Vector3 = stred + ku * 1.2
+		hrac.global_position = Vector3(pp.x, 0.0, pp.z)
+		for j in 5:
+			await get_tree().process_frame
+		# po vyriešení býva otvorená záverečná obrazovka: vráť sa do hry, nech sa zameranie prepočítava
+		for j in 30:
+			await get_tree().process_frame
+		ui.menu.visible = false
+		ui.hud.visible = true
+		ui._dlg_bezi = false
+		if ui.obr:
+			ui.obr.visible = false
+		if ui.dlg:
+			ui.dlg.visible = false
+		# hráč si natočenie drží v yaw/pitch – nastav ich, inak ho ďalší snímok prepíše
+		# myš do stredu: pri okraji obrazovky by sa pohľad sám otáčal (voľná myš)
+		get_viewport().warp_mouse(get_viewport().get_visible_rect().size * 0.5)
+		for opak in 3:
+			var oko: Vector3 = hrac.kamera.global_position
+			var sm: Vector3 = (stred - oko).normalized()
+			hrac.yaw = atan2(-sm.x, -sm.z)
+			hrac.pitch = asin(clamp(sm.y, -1.0, 1.0))
+			hrac.set_physics_process(false)   # bez okna je myš v rohu a pohľad by sa pri okraji sám otáčal
+			hrac._otoc()
+			print("TEST mier_kabel nastavené yaw=", hrac.yaw, " pitch=", hrac.pitch, " oko=", oko, " smer=", sm, " kamera vpred=", -hrac.kamera.global_transform.basis.z)
+			for j in 10:
+				await get_tree().process_frame
+		var kam: Camera3D = hrac.kamera
+		print("TEST mier_kabel ciel_kabel=", ciel_kabel, " výzva=", ui.vyzva_l.text, " v_hre=", ui.v_hre(), " hud=", ui.hud.visible, " menu=", ui.menu.visible, " dlg=", ui._dlg_bezi, " priamo=", _luc_kabel(kam.global_position, -kam.global_transform.basis.z, 3.0), " oko=", kam.global_position, " stred=", stred, " yaw=", hrac.yaw)
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame
