@@ -936,7 +936,9 @@ func zablesk(drzat := false) -> void:
 		b.scale.x = -1.0 if randf() < 0.5 else 1.0
 		b.position.x = randf_range(-0.25, 0.25)
 		if not drzat:
-			get_tree().create_timer(0.22).timeout.connect(func(): b.visible = false)
+			var tb := b.create_tween()   # patrí blesku: pri zmene kapitoly zanikne s ním
+			tb.tween_interval(0.22)
+			tb.tween_callback(func(): b.visible = false)
 	tw.tween_interval(0.07)
 	for l in mesiac_lucy:
 		tw.parallel().tween_property(l, "light_energy", l.light_energy, 0.12)

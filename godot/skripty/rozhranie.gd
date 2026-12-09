@@ -126,7 +126,8 @@ func _vycisti_menu() -> void:
 	menu_stlpec.position.y = 0
 	var tw := create_tween()
 	tw.tween_property(menu_stlpec, "modulate:a", 1.0, 0.28).set_ease(Tween.EASE_OUT)
-	menu_stlpec.sort_children.connect(_prisposob_menu, CONNECT_ONE_SHOT)
+	if not menu_stlpec.sort_children.is_connected(_prisposob_menu):
+		menu_stlpec.sort_children.connect(_prisposob_menu, CONNECT_ONE_SHOT)
 	call_deferred("_prisposob_menu")
 
 
@@ -881,6 +882,9 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 			ukaz_menu(hra.kapitoly), true)
 
 
+var _online_obnov: Callable
+
+
 func ukaz_online(kapitoly: Array) -> void:
 	var S = hra.siet
 	_vycisti_menu()
@@ -899,8 +903,11 @@ func ukaz_online(kapitoly: Array) -> void:
 			stav.text = "Kód hry: %s – čakám na kamaráta. Hra je aj v zozname nižšie." % S.kod
 		else:
 			stav.text = "Spojené s hráčom %s (kód %s)." % [S.meno_druheho, S.kod]
-	if not S.zmena.is_connected(obnov_stav):
-		S.zmena.connect(obnov_stav)
+	# len jeden sledovač: starý (s už zmazaným nápisom) odpojiť
+	if _online_obnov.is_valid() and S.zmena.is_connected(_online_obnov):
+		S.zmena.disconnect(_online_obnov)
+	_online_obnov = obnov_stav
+	S.zmena.connect(obnov_stav)
 	obnov_stav.call()
 	var odomk: int = hra.citaj_postup("odomknute", 0)
 	menu_stlpec.add_child(_label("Založiť hru – vyber kapitolu (len odomknuté):", 16, Color(1, 1, 1, 0.65)))

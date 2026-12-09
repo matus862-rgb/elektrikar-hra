@@ -136,7 +136,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -166,6 +166,9 @@ func _ready() -> void:
 		await _testovacie_kroky()
 	else:
 		ui.ukaz_menu(kapitoly)
+		if argy.has("menu_chaos"):
+			await _menu_chaos(int(argy["menu_chaos"]), int(argy.get("seed", "1")))
+			get_tree().quit()
 		if not argy.has("menu"):
 			ui.ukaz_uvod()
 		if argy.has("uvod"):
@@ -1998,6 +2001,53 @@ func _chaos(krokov: int, seed_: int) -> void:
 		for f in 2:
 			await get_tree().process_frame
 	print("TEST CH hotové kroky=%d kapitola=%d hotovo=%s" % [krokov, kap_i + 1, hotovo])
+
+
+## Test: náhodné klikanie po menu, dialógoch a obrazovkách a náhodné klávesy.
+func _menu_chaos(krokov: int, seed_: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	var klavesy := [KEY_ESCAPE, KEY_E, KEY_F, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_B, KEY_H, KEY_U, KEY_L, KEY_Q, KEY_ENTER, KEY_SPACE, KEY_TAB, KEY_W, KEY_X]
+	var stats := {"tl": 0, "kl": 0, "rada": 0, "kap": 0}
+	for i in krokov:
+		var a := r.randf()
+		if a < 0.55:
+			var nap := func(x) -> String:
+				var tx := str(x.get("text")) if x.get("text") != null else ""
+				for l in x.find_children("*", "Label", true, false):
+					tx += " " + l.text
+				return tx.strip_edges()
+			var tl: Array = ui.find_children("*", "BaseButton", true, false).filter(func(x): return x.is_visible_in_tree() and not x.disabled and not nap.call(x).contains("Ukončiť"))
+			if not tl.is_empty():
+				var t = tl[r.randi() % tl.size()]
+				print("TEST MC %d tlačidlo „%s“" % [i, nap.call(t).replace("\n", " ").left(50)])
+				stats["tl"] += 1
+				if t is CheckButton or (t is Button and t.toggle_mode):
+					t.button_pressed = not t.button_pressed
+				t.emit_signal("pressed")
+		elif a < 0.9:
+			var kc: int = klavesy[r.randi() % klavesy.size()]
+			print("TEST MC %d kláves %s" % [i, OS.get_keycode_string(kc)])
+			stats["kl"] += 1
+			for pr in [true, false]:
+				var ev := InputEventKey.new()
+				ev.keycode = kc
+				ev.physical_keycode = kc
+				ev.pressed = pr
+				Input.parse_input_event(ev)
+				await get_tree().process_frame
+		else:
+			if miestnost and k:
+				stats["rada"] += 1
+				_rada()
+				_text_vyzvy()
+		if miestnost:
+			stats["kap"] += 1
+		for f in 3:
+			await get_tree().process_frame
+		if r.randf() < 0.02:
+			await get_tree().create_timer(1.5).timeout   # nech dobehnú animácie a dialógy
+	print("TEST MC hotové kroky=%d %s" % [krokov, stats])
 
 
 func _rk(tag: String) -> void:
