@@ -38,6 +38,8 @@ const TY := 470.0
 
 var _tex: Texture2D
 var _texty: Array = []
+## Časti kresby, ktoré musia byť nad žilami (podklad štítkov líšt) – pridajú sa až na koniec.
+var _navrch := ""
 var _vyska := 330.0
 
 
@@ -257,13 +259,15 @@ func _lista(id: String, x0: float, x1: float, y: float) -> String:
 		o += _rect(x - 3.5, y + 1, 7, 7, 2, "#0d0f12", "#5c5f63", 0.8)
 		x += 16
 		i += 1
-	o += _rect(x1 - 24, y - 8, 21, 16, 3, "#000000", "", 1, ' fill-opacity="0.55"')
+	# štítok lišty ide navrch: žily, ktoré vedú krížom, ho nesmú prekryť
+	_navrch += _rect(x1 - 24, y - 8, 21, 16, 3, "#000000", "", 1, ' fill-opacity="0.8"')
 	_t(x1 - 13.5, y + 4.5, "PE" if pe else "N", 12, "#ffffff", FC)
 	return o
 
 
 func _svg() -> String:
 	_texty = []
+	_navrch = ""
 	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="%s" viewBox="0 0 360 %s">' % [_f(_vyska), _f(_vyska)]
 	o += _rect(8, 20, 344, 300, 14, "#d3cdbf", "#8f8a7d", 2)
 	o += _supply()
@@ -304,6 +308,8 @@ func _svg() -> String:
 	o += _nj()
 	if meranie:
 		o += _meranie_svg()
+	o += _navrch
+	_navrch = ""
 	return o + "</svg>"
 
 

@@ -1516,8 +1516,12 @@ func _kontajner(cd: Dictionary) -> void:
 		kvader(0.8, 0.5, 0.04, w, Vector3(0, 0.27, -0.255), g)
 		kvader(0.04, 0.5, 0.55, w, Vector3(0.38, 0.27, 0), g)
 		kvader(0.04, 0.5, 0.55, w, Vector3(-0.38, 0.27, 0), g)
-		kvader(0.82, 0.05, 0.57, dk, Vector3(0, 0.14, 0), g)
-		kvader(0.82, 0.05, 0.57, dk, Vector3(0, 0.42, 0), g)
+		# výstuž: štyri lišty dookola (plná doska by vnútri spravila falošné dno)
+		for vy in [0.14, 0.42]:
+			for sz in [-0.285, 0.285]:
+				kvader(0.82, 0.05, 0.02, dk, Vector3(0, vy, sz), g)
+			for sx in [-0.41, 0.41]:
+				kvader(0.02, 0.05, 0.57, dk, Vector3(sx, vy, 0), g)
 		# drevitá vlna ako výplň (vidno ju po otvorení)
 		var vlna = Z.material_sady("withered_grass", Vector2(1, 1), Color(0.95, 0.85, 0.62)) if Z.ma_sadu("withered_grass") else mat(0xc9b07a, 0.95)
 		kvader(0.72, 0.06, 0.47, vlna, Vector3(0, 0.33, 0), g)
@@ -1546,10 +1550,11 @@ func _kontajner(cd: Dictionary) -> void:
 			var x2 := -0.12 + k2 * 0.06
 			TVk.cy(g, 0.011, 0.012, 0.09, TVk.plast([0xf1d220, 0xc8282a, 0x2f6fd0][k2], 0.4, 0.2), Vector3(x2, 0.115, -0.02), Vector3(PI / 2, 0, 0), 10)
 			TVk.cy(g, 0.003, 0.003, 0.1, TVk.kov(0xc3c9ce, 0.25), Vector3(x2, 0.115, 0.07), Vector3(PI / 2, 0, 0), 6)
+		# kliešte a meter bližšie k skrutkovačom: vpravo ostane voľná priehradka na nájdenú vec
 		for s3 in [-1, 1]:
-			var rk = TVk.rb(g, 0.016, 0.012, 0.12, 0.005, TVk.plast(0xc8282a, 0.4, 0.2), Vector3(0.1 + s3 * 0.014, 0.112, -0.01))
+			var rk = TVk.rb(g, 0.016, 0.012, 0.12, 0.005, TVk.plast(0xc8282a, 0.4, 0.2), Vector3(0.05 + s3 * 0.014, 0.112, -0.01))
 			rk.rotation.y = s3 * 0.15
-		TVk.rb(g, 0.035, 0.012, 0.045, 0.006, TVk.kov(0x6a6e72, 0.35), Vector3(0.1, 0.112, 0.065))
+		TVk.rb(g, 0.035, 0.012, 0.045, 0.006, TVk.kov(0x6a6e72, 0.35), Vector3(0.05, 0.112, 0.065))
 		veko.position = Vector3(0, 0.175, -0.11)
 		g.add_child(veko)
 		kvader(0.47, 0.05, 0.23, tr, Vector3(0, 0.025, 0.115), veko)
@@ -1567,13 +1572,27 @@ func _kontajner(cd: Dictionary) -> void:
 		var bm := foto("chipboard_004", Vector2(1, 1), Color(0.62, 0.78, 0.75))
 		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.7, 0.85, 0.82))
 		var km := foto("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true)
-		kvader(0.8, 0.9, 0.5, bm, Vector3(0, 0.45, 0), g)
+		# korpus: bočnice, vrch, sokel, chrbát a plná spodná časť; hore je otvor pre vysúvací šuflík
+		kvader(0.02, 0.9, 0.5, bm, Vector3(-0.39, 0.45, 0), g)
+		kvader(0.02, 0.9, 0.5, bm, Vector3(0.39, 0.45, 0), g)
+		kvader(0.8, 0.02, 0.5, bm, Vector3(0, 0.89, 0), g)
+		kvader(0.76, 0.9, 0.02, bm, Vector3(0, 0.45, -0.24), g)
+		kvader(0.76, 0.62, 0.48, bm, Vector3(0, 0.31, 0.0), g)
+		var vnutro := mat(0x2a2724, 0.9)   # tmavé vnútro, aby bol otvor po vysunutí šuflíka vidno
+		kvader(0.74, 0.004, 0.46, vnutro, Vector3(0, 0.623, 0.0), g)
+		kvader(0.74, 0.26, 0.004, vnutro, Vector3(0, 0.755, -0.228), g)
 		for y in [0.2, 0.48]:
 			kvader(0.74, 0.26, 0.02, dm, Vector3(0, y, 0.26), g)
 			kvader(0.2, 0.025, 0.03, km, Vector3(0, y, 0.28), g)
 		g.add_child(veko)
+		# šuflík: čelo s úchytkou, dno, bočnice a zadná stena – po vysunutí je to naozajstný šuflík
+		var sm := foto("chipboard_004", Vector2(1, 1), Color(0.85, 0.82, 0.76))
 		kvader(0.74, 0.24, 0.03, dm, Vector3(0, 0.76, 0.265), veko)
 		kvader(0.2, 0.025, 0.03, km, Vector3(0, 0.76, 0.295), veko)
+		kvader(0.7, 0.012, 0.42, sm, Vector3(0, 0.652, 0.04), veko)
+		for sx in [-0.344, 0.344]:
+			kvader(0.012, 0.17, 0.42, sm, Vector3(sx, 0.733, 0.04), veko)
+		kvader(0.7, 0.17, 0.012, sm, Vector3(0, 0.733, -0.164), veko)
 		pevny(g)
 	g.set_meta("kontajner", cd)
 	var slot: Node3D = veko if k == "cab" else g

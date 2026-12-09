@@ -142,7 +142,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -361,6 +361,33 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		zachyt_mys()
 
 
+## Predmet v nádobe leží spodkom na dne: v debne na drevitej vlne, v šuflíku na dne,
+## v kufríku na polici vedľa klieští; čo je na kufrík priveľké, leží naprieč na jeho okrajoch.
+func _uloz_na_dno(o: Node3D, c: Dictionary) -> void:
+	var bb := AABB()
+	var prvy := true
+	var do_nadoby: Transform3D = (c["slot"] as Node3D).global_transform.affine_inverse()
+	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var a: AABB = (do_nadoby * mi.global_transform) * mi.get_aabb()
+		bb = a if prvy else bb.merge(a)
+		prvy = false
+	if prvy:
+		return
+	var stred := Vector2(bb.get_center().x, bb.get_center().z)
+	var miesto := Vector3(0, 0.36, 0.0)          # debna: vrch drevitej vlny
+	match c["druh"]:
+		"cab":
+			miesto = Vector3(0, 0.659, 0.05)       # dno šuflíka
+		"tool":
+			if bb.size.x <= 0.13 and bb.size.z <= 0.19:
+				miesto = Vector3(0.213 - bb.size.x / 2.0, 0.105, 0.0)   # voľná priehradka na polici vpravo
+			else:
+				miesto = Vector3(0, 0.178, 0.0)          # priveľké: naprieč na okrajoch
+	o.position += Vector3(miesto.x - stred.x, miesto.y - bb.position.y, miesto.z - stred.y)
+
+
 func _predmety() -> void:
 	for pi in k.get("items", []).size():
 		var it: Dictionary = k["items"][pi]
@@ -370,6 +397,7 @@ func _predmety() -> void:
 			var c: Dictionary = miestnost.kontajnery[it["in"]]
 			c["slot"].add_child(o)
 			o.position = c["pos"]
+			_uloz_na_dno(o, c)
 			o.visible = false
 			c["predmet"] = o
 		else:
@@ -2605,6 +2633,50 @@ func _testovacie_kroky() -> void:
 				zle += 1
 			print("TEST POPIS %s → zameraný %s: %s" % [kl, trafil, popis_kabla(str(trafil)) if trafil != null else "-"])
 		print("TEST POPIS netrafené=", zle)
+	if argy.has("vznasanie"):
+		# voľne položené predmety: spodok má ležať na povrchu pod nimi – lúč nadol proti trojuholníkom skutočných modelov
+		var predmety: Array = klik.filter(func(z): return z["druh"] == "predmet" and is_instance_valid(z["uzol"])).map(func(z): return z["uzol"])
+		var modely: Array = []
+		for mi in miestnost.find_children("*", "MeshInstance3D", true, false):
+			var cudzi := false
+			for u in predmety:
+				if u == mi or u.is_ancestor_of(mi):
+					cudzi = true
+			if cudzi or not mi.is_visible_in_tree() or mi.mesh == null:
+				continue
+			modely.append([mi, mi.global_transform * mi.get_aabb()])
+		var tm_cache := {}
+		for z in klik:
+			if z["druh"] != "predmet" or not is_instance_valid(z["uzol"]):
+				continue
+			var bb := obrys(z["uzol"])
+			if bb.size == Vector3.ZERO:
+				continue
+			var povrch := -1.0
+			for dx in [-0.25, 0.0, 0.25]:
+				for dz in [-0.25, 0.0, 0.25]:
+					var bod := bb.get_center() + Vector3(bb.size.x * dx, 0, bb.size.z * dz)
+					var zac := Vector3(bod.x, max(bb.position.y + 0.025, bb.get_center().y), bod.z)
+					for md in modely:
+						var a: AABB = md[1]
+						if bod.x < a.position.x or bod.x > a.end.x or bod.z < a.position.z or bod.z > a.end.z or a.position.y > zac.y:
+							continue
+						var mi: MeshInstance3D = md[0]
+						var tm = tm_cache.get(mi.mesh)
+						if tm == null:
+							tm = mi.mesh.generate_triangle_mesh()
+							tm_cache[mi.mesh] = tm
+						if tm == null:
+							continue
+						var inv := mi.global_transform.affine_inverse()
+						var r: Dictionary = tm.intersect_ray(inv * zac, (inv.basis * Vector3.DOWN).normalized())
+						if not r.is_empty():
+							var hy: float = (mi.global_transform * r["position"]).y
+							if hy <= zac.y and hy > povrch:
+								povrch = hy
+			var medzera: float = bb.position.y - povrch
+			var idx = z["uzol"].get_meta("info", {}).get("idx", -1)
+			print("TEST VZN %s idx=%s %s spodok=%.3f povrch=%.3f medzera=%+.3f%s" % [z["t"], idx, bb.get_center(), bb.position.y, povrch, medzera, "  <<<" if absf(medzera) > 0.025 else ""])
 	if argy.has("nacitaj_fuzz"):
 		# poškodené uložené hry: menu ich má zahodiť alebo načítať bez chyby skriptu
 		var dir := str(argy["nacitaj_fuzz"])
@@ -3260,6 +3332,8 @@ func _testovacie_kroky() -> void:
 				ui.obr.panel_vnutro = true
 				ui.obr.panel_meranie = argy["vnutro"] == "meranie"
 				ui.obr.prekresli()
+			if argy.has("zily"):
+				ui.obr.otvor_zapojenie("panel")   # zapájanie žíl na svorky a lišty
 		else:
 			ui.obr.otvor_zapojenie(d)
 	if argy.has("schema"):
@@ -3393,8 +3467,11 @@ func _testovacie_kroky() -> void:
 		else:
 			var id := str(argy["mier_na"])
 			for z in klik:
-				if (z["druh"] == "miesto" and str(z["m"].get("id", "")) == id) or (z["druh"] == "svorka" and z["id"] == id):
+				if (z["druh"] == "miesto" and str(z["m"].get("id", "")) == id) or (z["druh"] == "svorka" and z["id"] == id) or (z["druh"] == "kont" and z["id"] == id) or (z["druh"] == "predmet" and z["t"] == id):
 					stred = obrys(z["uzol"]).get_center()
+			if argy.has("otvor_kont") and miestnost.kontajnery.has(id):
+				await _otvor(miestnost.kontajnery[id])
+				await get_tree().create_timer(0.3).timeout
 		if argy.has("drz"):
 			sel = str(argy["drz"])
 			if argy.has("zacni_z"):
