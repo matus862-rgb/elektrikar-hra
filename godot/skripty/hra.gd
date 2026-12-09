@@ -10,6 +10,9 @@ const EL := preload("res://skripty/elektrina.gd")
 const HH := {"switch": 0.044, "sw6": 0.044, "socket": 0.044, "box": 0.05, "ip44": 0.06, "flood": 0.1, "siren": 0.16, "fan": 0.08, "boiler": 0.44, "stove": 0.44, "motor": 0.24}
 
 var kapitoly: Array = []
+## Odtlačok údajov kapitol, na ktoré sa odvoláva stav hry (predmety, prístroje, káble, debny).
+## Texty doň nepatria – oprava preklepu nesmie brániť hre s kamarátom.
+var otlacok_dat := ""
 var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
@@ -102,6 +105,7 @@ func _ready() -> void:
 	if argy.has("fps"):
 		nastavenia["fps"] = true
 	kapitoly = JSON.parse_string(FileAccess.get_file_as_string("res://data/kapitoly.json"))
+	otlacok_dat = _otlacok_dat()
 	var tx: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/texty.json"))
 	IT = tx["IT"]
 	CH = tx["CH"]
@@ -136,7 +140,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -245,6 +249,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		miestnost.queue_free()
 		await get_tree().process_frame
 	# vlastná kópia kapitoly: zapojenie do série môže zmeniť poradie káblov (ako v pôvodnej hre)
+	if stav != null and not platny_stav(stav):
+		stav = null   # poškodený alebo nezlučiteľný stav: kapitola začne odznova
 	k = kapitoly[i].duplicate(true)
 	kap_i = i
 	v_kapitole = true
@@ -2396,6 +2402,26 @@ func _testovacie_kroky() -> void:
 					break
 			await get_tree().create_timer(2.0).timeout
 			print("TEST MPV hosť po: pripojený=", siet.zapnute(), " druhy=", siet.druhy, " pokusy=", siet._pokusy, " inv=", inv, " kap=", kap_i)
+	if argy.has("nacitaj_fuzz"):
+		# poškodené uložené hry: menu ich má zahodiť alebo načítať bez chyby skriptu
+		var dir := str(argy["nacitaj_fuzz"])
+		var subory := Array(DirAccess.get_files_at(dir))
+		subory.sort()
+		for f in subory:
+			print("TEST FZ >>> ", f)
+			var fa := FileAccess.open(SUBOR_STAV, FileAccess.WRITE)
+			fa.store_string(FileAccess.get_file_as_string(dir + "/" + f))
+			fa.close()
+			var st = nacitaj_stav()
+			if st == null:
+				print("TEST FZ <<< ", f, " zahodené")
+				continue
+			await spusti(int(st["i"]), false, st)
+			await get_tree().process_frame
+			ui.obnov()
+			_rada()
+			el.vyhodnot()
+			print("TEST FZ <<< ", f, " načítané kap=", kap_i, " mont=", namontovane.size(), " káble=", kable.size())
 	if argy.has("mp_rejoin"):
 		# kamarát odíde na viac ako 15 s a vráti sa: hostiteľ nesmie prísť o rozohranú kapitolu
 		var druh := str(argy["mp_rejoin"])
@@ -3251,12 +3277,59 @@ func nacitaj_stav():
 	if not (d is Dictionary and d.get("v") == 1):
 		return null
 	# poškodený alebo neúplný súbor radšej zahoď, než by hra spadla
-	for kl in ["i", "inv", "kable", "metre", "namontovane", "otvorene", "zobrate", "ziskane", "tp", "mz", "vyp", "stat", "zivoty", "hlavny", "tv", "okP", "mpN", "mpPE", "svieti"]:
-		if not d.has(kl):
-			return null
-	if int(d["i"]) < 0 or int(d["i"]) >= kapitoly.size():
+	if not platny_stav(d):
 		return null
 	return d
+
+
+## Kontrola tvaru uloženého alebo prijatého stavu. Poškodený stav radšej zahodiť,
+## než aby sa kapitola načítala napoly a hráč v nej uviazol.
+func platny_stav(d) -> bool:
+	if not d is Dictionary:
+		return false
+	var cis := func(x): return x is int or x is float
+	var txt := func(x): return x is String
+	var slo := func(x): return x is Dictionary
+	var pol := func(x): return x is Array
+	var bul := func(x): return x is bool
+	var vsetky := func(zbierka, test: Callable) -> bool:
+		for x in (zbierka.values() if zbierka is Dictionary else zbierka):
+			if not test.call(x):
+				return false
+		return true
+	var povinne := {"i": cis, "inv": slo, "kable": pol, "metre": slo, "namontovane": pol, "otvorene": pol, "zobrate": pol, "ziskane": slo, "tp": slo, "mz": slo, "vyp": slo, "stat": slo, "zivoty": cis, "hlavny": bul, "tv": bul, "okP": bul, "mpN": bul, "mpPE": bul, "svieti": bul}
+	var volitelne := {"allW": pol, "batoh": pol, "bh": slo, "hot": pol, "kryt": slo, "mods": pol, "odiz": slo, "poz": pol, "rt": slo, "wg": slo, "wgid": cis, "zdv": pol, "zem": slo}
+	for kl in povinne:
+		if not d.has(kl) or not povinne[kl].call(d[kl]):
+			return false
+	for kl in volitelne:
+		if d.has(kl) and not volitelne[kl].call(d[kl]):
+			return false
+	if d.get("sel") != null and not d["sel"] is String:
+		return false
+	if int(d["i"]) < 0 or int(d["i"]) >= kapitoly.size() or float(d["i"]) != floor(float(d["i"])):
+		return false
+	if not (vsetky.call(d["inv"], cis) and vsetky.call(d["metre"], cis) and vsetky.call(d["ziskane"], cis) and vsetky.call(d["zobrate"], cis) and vsetky.call(d["stat"], cis)):
+		return false
+	if not (vsetky.call(d["namontovane"], txt) and vsetky.call(d["otvorene"], txt) and vsetky.call(d["kable"], txt) and vsetky.call(d.get("batoh", []), txt) and vsetky.call(d.get("zdv", []), txt)):
+		return false
+	if not vsetky.call(d["tp"], func(x): return x is Dictionary and vsetky.call(x, txt)):
+		return false
+	if not vsetky.call(d.get("kryt", {}), func(x): return x is Dictionary and x.get("s", []) is Array and vsetky.call(x.get("s", []), cis) and x.get("st", "") is String):
+		return false
+	if not vsetky.call(d.get("wg", {}), func(x): return x is Array and vsetky.call(x, func(g): return g is Dictionary and g.get("id") is String and cis.call(g.get("n")))):
+		return false
+	if not vsetky.call(d.get("mods", []), func(m): return m is Dictionary and m.get("id") is String and EL.MT.has(str(m.get("t"))) and cis.call(m.get("slot")) and m.get("on") is bool and m.get("in") is Array and vsetky.call(m.get("in"), cis)):
+		return false
+	if not vsetky.call(d.get("zem", {}), func(q): return q is Dictionary and q.get("t") is String and cis.call(q.get("x")) and cis.call(q.get("z"))):
+		return false
+	if not vsetky.call(d.get("allW", []), func(w): return w is Array and w.size() >= 3 and w[0] is String and w[1] is String and w[2] is String):
+		return false
+	if d.has("poz") and not (d["poz"].size() == 3 and vsetky.call(d["poz"], cis)):
+		return false
+	if not vsetky.call(d.get("hot", []), func(x): return x == null or x is String):
+		return false
+	return true
 
 
 func _obnov_stav(st: Dictionary) -> void:
@@ -3284,6 +3357,20 @@ func spusti_spolocne(i: int, s_dialogom := true) -> bool:
 	return true
 
 
+func _otlacok_dat() -> String:
+	var o: Array = []
+	for kp in kapitoly:
+		o.append([
+			kp.get("items", []).map(func(x): return [x.get("t"), x.get("in")]),
+			kp.get("mounts", []).map(func(x): return [x.get("id"), x.get("acc")]),
+			kp.get("wires", []),
+			kp.get("cont", []).map(func(x): return x.get("id")),
+			kp.get("circ", []).map(func(x): return x.get("id")),
+			kp.get("din", []), kp.get("panelMounts", []), kp.get("joins", []),
+		])
+	return JSON.stringify(o).md5_text().substr(0, 10)
+
+
 ## Zlúči uložený alebo prijatý stav do práve postavenej kapitoly (bez jej prestavby).
 func zluc_stav(st: Dictionary) -> void:
 	var allw = st.get("allW")
@@ -3297,6 +3384,8 @@ func zluc_stav(st: Dictionary) -> void:
 			klik.erase(c)
 			c["uzol"].queue_free()
 	for id in st["otvorene"]:
+		if not miestnost.kontajnery.has(id):
+			continue   # debna zo staršej verzie kapitoly
 		var c: Dictionary = miestnost.kontajnery[id]
 		if c["otvoreny"]:
 			continue
@@ -3334,15 +3423,21 @@ func zluc_stav(st: Dictionary) -> void:
 		# v hre s kamarátom má každý vlastný inventár, nájdený materiál sa počíta obom
 		_prepocitaj_ziskane()
 	else:
+		# neznáme veci (zo staršej verzie hry) vynechaj
 		inv = {}
 		for x in st["inv"]:
-			inv[x] = int(st["inv"][x])
-		metre = st["metre"]
+			if IT.has(x):
+				inv[x] = int(st["inv"][x])
+		metre = {}
+		for x in st["metre"]:
+			if IT.has(x):
+				metre[x] = float(st["metre"][x])
 		ziskane = {}
 		for x in st["ziskane"]:
-			ziskane[x] = int(st["ziskane"][x])
+			if IT.has(x):
+				ziskane[x] = int(st["ziskane"][x])
 	if not zo_siete and st.get("hot") is Array and st["hot"].size() == HOT_N:
-		hot = st["hot"].duplicate()
+		hot = st["hot"].map(func(x): return x if x != null and IT.has(x) else null)
 		v_batohu = {}
 		for t in st.get("batoh", []):
 			v_batohu[t] = true
@@ -3443,6 +3538,8 @@ func _zluc_zem(st: Dictionary) -> void:
 		if na_zemi.has(id) or id in zdvihnute:
 			continue
 		var q: Dictionary = zem[id]
+		if not IT.has(str(q["t"])):
+			continue
 		_poloz_na_zem(str(q["t"]), float(q["x"]), float(q["z"]), q.get("extra"), id)
 
 

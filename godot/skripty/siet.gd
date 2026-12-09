@@ -131,7 +131,7 @@ func _process(dt: float) -> void:
 			if _pokusy > 0:
 				hra.ui.oznam("Spojenie je späť.", 2.5)
 			_pokusy = 0
-			_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"]})
+			_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat})
 		elif st == WebSocketPeer.STATE_CLOSED:
 			var bol_v_hre := pripojene
 			pripojene = false
@@ -179,7 +179,7 @@ func _sprava(d: Dictionary) -> void:
 			druhy = int(d["n"])
 			if druhy >= 2 and som_hostitel:
 				_lobby_zapis(true)
-				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"]})
+				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat})
 			elif druhy < 2 and meno_druheho != "":
 				hra.ui.oznam("%s sa odpojil%s." % [meno_druheho, "a" if zena_druheho else ""], 3.5)
 				if som_hostitel and not stav_druheho.is_empty():
@@ -205,6 +205,9 @@ func _sprava(d: Dictionary) -> void:
 			meno_druheho = str(d.get("meno", "Kamarát"))
 			zena_druheho = bool(d.get("zena", false))
 			zmena.emit()
+			if str(d.get("dat", "")) != hra.otlacok_dat:
+				# iné údaje kapitol (staršia verzia): stav by sa nemusel zhodovať
+				hra.ui.oznam("%s má inú verziu hry ako ty. Aktualizujte si ju obaja v hlavnom menu (zelený pruh „Je dostupná nová verzia“), inak sa vám hra môže rozchádzať." % meno_druheho, 8.0)
 			if som_hostitel:
 				# hostiteľ pošle kapitolu a celý stav
 				var ch: int = get_meta("kapitola", 0)
@@ -223,12 +226,17 @@ func _sprava(d: Dictionary) -> void:
 				nechaj = {}
 				hra.ui.oznam("%s je v hre s tebou." % meno_druheho, 3.5)
 		"start":
+			var ch_s := int(d.get("ch", -1)) if (d.get("ch") is int or d.get("ch") is float) else -1
+			if ch_s < 0 or ch_s >= hra.kapitoly.size():
+				return   # kapitola, ktorú táto verzia hry nepozná
 			aplikujem = true
-			await hra.spusti(int(d["ch"]), false, d["stav"])
+			await hra.spusti(ch_s, false, d.get("stav"))
 			aplikujem = false
 			hra.vrat_veci(d.get("nechaj", {}))
 			hra.ui.oznam("Hráte spolu – %s a ty. Postup sa započíta obom." % meno_druheho, 4.0)
 		"stav":
+			if not hra.platny_stav(d.get("s")):
+				return   # stav z nezlučiteľnej verzie hry
 			if hra.miestnost and int(d["s"].get("i", hra.kap_i)) != hra.kap_i:
 				# stav z inej kapitoly sa nesmie zlúčiť do tejto miestnosti
 				if not som_hostitel:
