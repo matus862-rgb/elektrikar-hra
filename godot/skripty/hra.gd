@@ -142,7 +142,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -3468,6 +3468,48 @@ func _testovacie_kroky() -> void:
 				if not pred.has(kk):
 					print("TEST mier_natiahnutý %s dĺžka=%s rovnaká_ako_náhľad=%s" % [kk, K.dlzka(kable[kk]), absf(K.dlzka(kable[kk]) - _nahlad_dlzka) < 0.001 or _nahlad_dlzka == 0.0])
 		print("TEST mier_kabel ciel_kabel=", ciel_kabel, " výzva=", ui.vyzva_l.text, " v_hre=", ui.v_hre(), " hud=", ui.hud.visible, " menu=", ui.menu.visible, " dlg=", ui._dlg_bezi, " priamo=", _luc_kabel(kam.global_position, -kam.global_transform.basis.z, 3.0), " oko=", kam.global_position, " stred=", stred, " yaw=", hrac.yaw)
+	if argy.has("postavy_test"):
+		# štyri rôzne postavy pred kamerou v osvetlenej miestnosti (kontrola vzhľadu)
+		for j in 30:
+			await get_tree().process_frame
+		ui.menu.visible = false
+		ui.hud.visible = true
+		ui._dlg_bezi = false
+		if ui.obr:
+			ui.obr.visible = false
+		if ui.dlg:
+			ui.dlg.visible = false
+		var PST := preload("res://skripty/postava.gd")
+		var vz: Array = [
+			{"zena": true, "plet": 1, "ucs": 4, "fv": 4, "bunda": 0, "prilba": 0, "brada": 0, "okuliare": false},
+			{"zena": false, "plet": 2, "ucs": 0, "fv": 0, "bunda": 1, "prilba": 1, "brada": 3, "okuliare": false},
+			{"zena": true, "plet": 3, "ucs": 5, "fv": 6, "bunda": 2, "prilba": 2, "brada": 0, "okuliare": true},
+			{"zena": false, "plet": 0, "ucs": 6, "fv": 5, "bunda": 3, "prilba": 3, "brada": 2, "okuliare": true},
+		]
+		var pc := str(argy["postavy_test"]).split(",")
+		var stred := Vector3(float(pc[0]), 0, float(pc[1])) if pc.size() >= 2 else Vector3.ZERO
+		var smer_yaw := float(pc[2]) if pc.size() >= 3 else 0.0
+		hrac.yaw = smer_yaw
+		hrac.pitch = -0.08
+		hrac.set_physics_process(false)
+		hrac._otoc()
+		var fw := Vector3(-sin(smer_yaw), 0, -cos(smer_yaw))
+		var rt := fw.cross(Vector3.UP)
+		hrac.global_position = stred - fw * 2.3
+		for i in 4:
+			var q: Node3D = PST.postav(PST.vzhlad({"zena": vz[i]["zena"], "vzhlad": vz[i]}))
+			miestnost.add_child(q)
+			q.global_position = stred + rt * (i - 1.5) * 0.72
+			q.rotation.y = smer_yaw + PI + (0.0 if i != 3 else -1.1)
+			if i == 1:
+				var o := P.vytvor("tester", IT)
+				o.scale = Vector3.ONE * 0.8
+				q.find_child("Ruka", true, false).add_child(o)
+			for j in 40:
+				PST.animuj(q, 0.016, 2.6 if i == 2 else 0.0, i == 1, 0.0)
+		for j in 20:
+			await get_tree().process_frame
+		print("TEST postavy_test hotovo")
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame

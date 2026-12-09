@@ -119,6 +119,7 @@ func _prisposob_menu() -> void:
 
 
 func _vycisti_menu() -> void:
+	_zavri_tvorbu()
 	for c in menu_stlpec.get_children():
 		menu_stlpec.remove_child(c)
 		c.queue_free()
@@ -370,6 +371,8 @@ func ukaz_menu(kapitoly: Array) -> void:
 		_mb("Pokračovať", "Kapitola %d · %s" % [posl + 1, kapitoly[posl]["short"]], func(): hra.spusti(posl), true)
 		ma_pokracovat = true
 	_mb("Nová hra", "Začneš od prvej kapitoly" if odomk > 0 else "Búrka, tma a dvanásť zákaziek v Lipovci", func(): ukaz_hrdinu(kapitoly), not ma_pokracovat)
+	if hra.citaj_postup("hrdina", null) != null:
+		_mb("Upraviť postavu", "%s · vzhľad, montérky, prilba" % hra.hrdina.get("meno", ""), func(): ukaz_hrdinu(kapitoly, true))
 	_mb("Hra s kamarátom (cez internet)", "Čakáreň – spolu si vyberiete kapitolu", func(): ukaz_online(kapitoly))
 	_mb("Kapitoly", "", func(): ukaz_kapitoly(kapitoly))
 	_mb("Nastavenia", "", func(): ukaz_nastavenia(false))
@@ -997,13 +1000,190 @@ static func avatar(zena: bool, vel: int) -> TextureRect:
 	return tr
 
 
-func ukaz_hrdinu(kapitoly: Array) -> void:
+const PST := preload("res://skripty/postava.gd")
+var _tvorba: Control = null
+var _tv_tocna: Node3D = null
+var _tv_postava: Node3D = null
+var _tv_tahanie := false
+
+
+func _zavri_tvorbu() -> void:
+	if _tvorba and is_instance_valid(_tvorba):
+		_tvorba.queue_free()
+	_tvorba = null
+	_tv_tocna = null
+	_tv_postava = null
+	var sc = menu.find_child("Posun", true, false) if menu else null
+	if sc:
+		sc.visible = true
+
+
+## Úprava postavy (ako vo Farming Simulatori): vľavo otáčajúci sa 3D náhľad, vpravo pohlavie,
+## pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby a meno.
+func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	_vycisti_menu()
-	_h2("Kto pôjde do Lipovca?")
+	var sc: Control = menu.find_child("Posun", true, false)
+	if sc:
+		sc.visible = false
+	var hd: Dictionary = {"zena": bool(hra.hrdina.get("zena", true)), "meno": str(hra.hrdina.get("meno", "Ela"))}
+	var v: Dictionary = PST.vzhlad(hra.hrdina)
+	_tvorba = Control.new()
+	_tvorba.name = "TvorbaPostavy"
+	_tvorba.set_anchors_preset(Control.PRESET_FULL_RECT)
+	menu.add_child(_tvorba)
+	var stred := CenterContainer.new()
+	stred.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tvorba.add_child(stred)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 26)
+	stred.add_child(hb)
+	var vyska: float = clamp(menu.size.y - 90.0, 420.0, 640.0)
+	# --- 3D náhľad ---
+	var lavy := VBoxContainer.new()
+	lavy.add_theme_constant_override("separation", 6)
+	hb.add_child(lavy)
+	var karta := PanelContainer.new()
+	var ks := StyleBoxFlat.new()
+	ks.bg_color = Color(1, 1, 1, 0.05)
+	ks.border_color = Color(1, 1, 1, 0.1)
+	ks.set_border_width_all(1)
+	ks.set_corner_radius_all(16)
+	karta.add_theme_stylebox_override("panel", ks)
+	lavy.add_child(karta)
+	var svc := SubViewportContainer.new()
+	svc.stretch = true
+	svc.custom_minimum_size = Vector2(round(vyska * 0.68), vyska - 30.0)
+	karta.add_child(svc)
+	var sv := SubViewport.new()
+	sv.own_world_3d = true
+	sv.transparent_bg = true
+	sv.msaa_3d = Viewport.MSAA_4X
+	svc.add_child(sv)
+	var svet := Node3D.new()
+	sv.add_child(svet)
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.66, 0.74)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	we.environment = env
+	svet.add_child(we)
+	var kam := Camera3D.new()
+	kam.fov = 30.0
+	kam.position = Vector3(0, 1.0, 3.7)
+	kam.rotation.x = -0.012
+	svet.add_child(kam)
+	var slnko := DirectionalLight3D.new()
+	slnko.rotation = Vector3(-0.75, 0.55, 0)
+	slnko.light_energy = 1.25
+	slnko.shadow_enabled = true
+	svet.add_child(slnko)
+	var dopln := OmniLight3D.new()
+	dopln.position = Vector3(-1.6, 1.5, 2.0)
+	dopln.light_energy = 0.7
+	dopln.omni_range = 7.0
+	svet.add_child(dopln)
+	var obrys := OmniLight3D.new()
+	obrys.position = Vector3(1.3, 2.1, -1.6)
+	obrys.light_energy = 1.1
+	obrys.light_color = Color(1.0, 0.86, 0.66)
+	obrys.omni_range = 6.0
+	svet.add_child(obrys)
+	var podlaha := MeshInstance3D.new()
+	var dm := CylinderMesh.new()
+	dm.top_radius = 0.55
+	dm.bottom_radius = 0.55
+	dm.height = 0.02
+	dm.radial_segments = 48
+	podlaha.mesh = dm
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.13, 0.14, 0.16)
+	pm.roughness = 0.9
+	podlaha.material_override = pm
+	podlaha.position.y = -0.011
+	svet.add_child(podlaha)
+	_tv_tocna = Node3D.new()
+	_tv_tocna.rotation.y = PI + 0.45   # postava hľadí -Z: otoč ju tvárou ku kamere
+	svet.add_child(_tv_tocna)
+	svc.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			_tv_tahanie = e.pressed
+		elif e is InputEventMouseMotion and _tv_tahanie and _tv_tocna:
+			_tv_tocna.rotation.y += e.relative.x * 0.012)
+	var tip := _label("Ťahaj myšou – otočíš postavu", 14, MUT)
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lavy.add_child(tip)
+	# --- možnosti ---
+	var pstl := VBoxContainer.new()
+	pstl.add_theme_constant_override("separation", 10)
+	hb.add_child(pstl)
+	var posun := ScrollContainer.new()
+	posun.custom_minimum_size = Vector2(500, vyska - 64.0)
+	posun.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pstl.add_child(posun)
+	var dole := HBoxContainer.new()
+	dole.add_theme_constant_override("separation", 8)
+	pstl.add_child(dole)
+	var pravy := VBoxContainer.new()
+	pravy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pravy.add_theme_constant_override("separation", 6)
+	posun.add_child(pravy)
+	var styl := func(b: Button, on: bool, farba):
+		for stav in ["normal", "hover", "pressed"]:
+			var sb := StyleBoxFlat.new()
+			if farba != null:
+				sb.bg_color = farba
+				sb.border_color = Color.WHITE if on else Color(1, 1, 1, 0.22 if stav != "hover" else 0.6)
+				sb.set_border_width_all(3 if on else 1)
+				sb.set_corner_radius_all(18)
+			else:
+				sb.bg_color = Color.hex(0x3d7cf0ff) if on else (Color(1, 1, 1, 0.14) if stav == "hover" else Color(1, 1, 1, 0.07))
+				sb.border_color = Color(1, 1, 1, 0.1)
+				sb.set_border_width_all(1)
+				sb.set_corner_radius_all(10)
+				sb.content_margin_left = 12
+				sb.content_margin_right = 12
+			b.add_theme_stylebox_override(stav, sb)
+	var prestav := [Callable()]
+	var riadok := func(nadpis: String) -> HFlowContainer:
+		pravy.add_child(_label(nadpis, 15, MUT))
+		var f := HFlowContainer.new()
+		f.add_theme_constant_override("h_separation", 8)
+		f.add_theme_constant_override("v_separation", 8)
+		pravy.add_child(f)
+		return f
+	var text_volby := func(f: HFlowContainer, mena: Array, zvolene: int, nastav: Callable):
+		for i in mena.size():
+			var b := Button.new()
+			b.text = mena[i]
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size.y = 40
+			b.add_theme_font_size_override("font_size", 17)
+			styl.call(b, i == zvolene, null)
+			b.pressed.connect(func():
+				nastav.call(i)
+				if hra.zv:
+					hra.zv.hraj("cvak", -16.0, 1.3)
+				prestav[0].call())
+			f.add_child(b)
+	var farby := func(f: HFlowContainer, zoznam: Array, zvolene: int, nastav: Callable):
+		for i in zoznam.size():
+			var b := Button.new()
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(38, 38)
+			styl.call(b, i == zvolene, Color.hex((int(zoznam[i]) << 8) | 0xff))
+			b.pressed.connect(func():
+				nastav.call(i)
+				if hra.zv:
+					hra.zv.hraj("cvak", -16.0, 1.3)
+				prestav[0].call())
+			f.add_child(b)
 	var meno := LineEdit.new()
-	meno.text = hra.hrdina["meno"]
+	meno.text = hd["meno"]
 	meno.max_length = 14
-	meno.custom_minimum_size.y = 48
+	meno.custom_minimum_size.y = 46
 	meno.add_theme_font_size_override("font_size", 20)
 	var ms := StyleBoxFlat.new()
 	ms.bg_color = Color(1, 1, 1, 0.07)
@@ -1015,59 +1195,72 @@ func ukaz_hrdinu(kapitoly: Array) -> void:
 	var mf := ms.duplicate()
 	mf.border_color = Color.hex(0x3d7cf0ff)
 	meno.add_theme_stylebox_override("focus", mf)
-	var dva := GridContainer.new()
-	dva.columns = 2
-	dva.add_theme_constant_override("h_separation", 10)
-	menu_stlpec.add_child(dva)
-	var tlacidla := []
-	var nastav_styl := func(b: Button, on: bool):
-		for stav in ["normal", "hover", "pressed"]:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color.hex(0x3d7cf0ff) if on else (Color(1, 1, 1, 0.14) if stav == "hover" else Color(1, 1, 1, 0.07))
-			sb.border_color = Color(1, 1, 1, 0.1)
-			sb.set_border_width_all(1)
-			sb.set_corner_radius_all(12)
-			b.add_theme_stylebox_override(stav, sb)
-	for v in [[true, "Žena", "Ela"], [false, "Muž", "Erik"]]:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(255, 150)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.focus_mode = Control.FOCUS_NONE
-		var vb := VBoxContainer.new()
-		vb.alignment = BoxContainer.ALIGNMENT_CENTER
-		vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_theme_constant_override("separation", 6)
-		var av := avatar(v[0], 84)
-		av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		vb.add_child(av)
-		var l := _label(v[1], 20)
-		l.add_theme_font_override("font", preload("res://pisma/BarlowCondensed-SemiBold.ttf"))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		vb.add_child(l)
-		b.add_child(vb)
-		nastav_styl.call(b, hra.hrdina["zena"] == v[0])
-		tlacidla.append([b, v])
-		dva.add_child(b)
-	for x in tlacidla:
-		x[0].pressed.connect(func():
-			hra.hrdina["zena"] = x[1][0]
-			if meno.text in ["Ela", "Erik", ""]:
-				meno.text = x[1][2]
-			for y in tlacidla:
-				nastav_styl.call(y[0], y[0] == x[0]))
-	var med := Control.new()
-	med.custom_minimum_size.y = 6
-	menu_stlpec.add_child(med)
-	menu_stlpec.add_child(_label("Meno postavy", 15, MUT))
-	menu_stlpec.add_child(meno)
-	menu_stlpec.add_child(_label("Podľa postavy sa ti budú ľudia v príbehu prihovárať.", 14, MUT))
-	_mb("Začať hru", "", func():
-		hra.hrdina["meno"] = meno.text.strip_edges() if meno.text.strip_edges() != "" else ("Ela" if hra.hrdina["zena"] else "Erik")
+	meno.text_changed.connect(func(t: String): hd["meno"] = t)
+	var uloz := func():
+		var m := meno.text.strip_edges()
+		hd["meno"] = m if m != "" else ("Ela" if hd["zena"] else "Erik")
+		var vz := v.duplicate()
+		vz.erase("zena")
+		hra.hrdina = {"zena": hd["zena"], "meno": hd["meno"], "vzhlad": vz}
 		hra.zapis_postup("hrdina", hra.hrdina)
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(hra.SUBOR_STAV))
-		hra.spusti(0), true)
-	_mb("Späť", "", func(): ukaz_menu(kapitoly))
+		if hra.hrac and hra.hrac.has_method("prestav_ruky"):
+			hra.hrac.prestav_ruky()
+	prestav[0] = func():
+		for c in pravy.get_children():
+			if c != meno:
+				pravy.remove_child(c)
+				c.queue_free()
+			else:
+				pravy.remove_child(c)
+		v["zena"] = hd["zena"]
+		if _tv_postava and is_instance_valid(_tv_postava):
+			_tv_postava.queue_free()
+		_tv_postava = PST.postav(v)
+		_tv_tocna.add_child(_tv_postava)
+		var h := _label("Úprava postavy" if uprava else "Kto pôjde do Lipovca?", 34)
+		h.add_theme_font_override("font", NADPIS)
+		pravy.add_child(h)
+		text_volby.call(riadok.call("Postava"), ["Žena", "Muž"], 0 if hd["zena"] else 1, func(i):
+			hd["zena"] = i == 0
+			if str(hd["meno"]).strip_edges() in ["Ela", "Erik", ""]:
+				hd["meno"] = "Ela" if hd["zena"] else "Erik"
+				meno.text = hd["meno"]
+			if hd["zena"]:
+				v["brada"] = 0)
+		farby.call(riadok.call("Pleť"), PST.PLET, int(v["plet"]), func(i): v["plet"] = i)
+		text_volby.call(riadok.call("Účes"), PST.UCESY, int(v["ucs"]), func(i): v["ucs"] = i)
+		if int(v["ucs"]) != 6 or not hd["zena"]:
+			farby.call(riadok.call("Farba vlasov"), PST.VLASY, int(v["fv"]), func(i): v["fv"] = i)
+		if not hd["zena"]:
+			text_volby.call(riadok.call("Brada"), PST.BRADY, int(v["brada"]), func(i): v["brada"] = i)
+		text_volby.call(riadok.call("Okuliare"), ["Bez okuliarov", "S okuliarmi"], 1 if v["okuliare"] else 0, func(i): v["okuliare"] = i == 1)
+		farby.call(riadok.call("Montérky"), PST.BUNDY, int(v["bunda"]), func(i): v["bunda"] = i)
+		farby.call(riadok.call("Prilba"), PST.PRILBY, int(v["prilba"]), func(i): v["prilba"] = i)
+		pravy.add_child(_label("Meno postavy", 15, MUT))
+		pravy.add_child(meno)
+		var pozn := _label("Podľa postavy sa ti budú ľudia v príbehu prihovárať. Kamarát ťa v hre uvidí presne takto.", 14, MUT)
+		pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pravy.add_child(pozn)
+	# tlačidlá dole sú mimo posuvnej časti – vždy viditeľné
+	var nb := _mb("Náhodne", "", func():
+		var n := PST.nahodny(hd["zena"])
+		for kl in n:
+			v[kl] = n[kl]
+		prestav[0].call())
+	var hlavne := _mb("Uložiť" if uprava else "Začať hru", "", func():
+		uloz.call()
+		_zavri_tvorbu()
+		if uprava:
+			ukaz_menu(kapitoly)
+		else:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(hra.SUBOR_STAV))
+			hra.spusti(0), true)
+	var spat := _mb("Späť", "", func(): ukaz_menu(kapitoly))
+	for b in [nb, hlavne, spat]:
+		b.get_parent().remove_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		dole.add_child(b)
+	prestav[0].call()
 
 
 func v_hre() -> bool:
@@ -1402,6 +1595,11 @@ func ukaz_fps(zap: bool) -> void:
 
 
 func _process(dt: float) -> void:
+	if _tv_tocna and is_instance_valid(_tv_tocna):
+		if not _tv_tahanie:
+			_tv_tocna.rotation.y += dt * 0.35
+		if _tv_postava and is_instance_valid(_tv_postava):
+			PST.animuj(_tv_postava, dt, 0.0, false, 0.0)
 	if fps_l and fps_l.visible:
 		fps_l.text = "%d snímok/s" % Engine.get_frames_per_second()
 	if online_l and hra and hra.siet:
