@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -2454,6 +2454,36 @@ func _testovacie_kroky() -> void:
 				zle2.append("nedá sa zamerať pri %s" % pz)
 				await _zober(c)
 		print("TEST VYH spolu=", n, " ok=", ok, " zle=", zle2)
+	if argy.has("unik_test"):
+		# spodný rad: 500 prekreslení s vybranou vecou nesmie nechať osirotené objekty
+		var o0 := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+		sel = inv.keys()[0] if not inv.is_empty() else null
+		for i in 500:
+			ui.obnov()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print("TEST UNIK spodný rad: osirotené pred=%d po=%d (sel=%s)" % [o0, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), sel])
+		# pamäť a objekty po opakovanom spúšťaní kapitol (únik pamäte)
+		for kolo in 2:
+			for i in kapitoly.size():
+				await spusti(i, false)
+				for f in 30:
+					await get_tree().process_frame
+				if i == kapitoly.size() - 1:
+					var spolu := 0
+					var n := 0
+					var najv := {}
+					for kl in Miestnost.Z._tex:
+						var t = Miestnost.Z._tex[kl]
+						if t is ImageTexture:
+							n += 1
+							var b: int = t.get_image().get_data_size() if t.get_image() else 0
+							spolu += b
+							najv[kl] = b
+					var zor: Array = najv.keys()
+					zor.sort_custom(func(a, b): return najv[a] > najv[b])
+					print("TEST UNIK textúr=%d spolu≈%.0f MB (nekomprimované s mipmapami), najväčšie=%s" % [n, spolu / 1048576.0, zor.slice(0, 5).map(func(x): return [x, Miestnost.Z._tex[x].get_size()])])
+				print("TEST UNIK kolo=%d kap=%d uzly=%d objekty=%d pamäť=%.1f MB orphan=%d" % [kolo, i + 1, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
 	if argy.has("cely"):
 		# koniec celého prechodu: zapnúť hlavný vypínač a ističe, potom vypínač ako hráč
 		print("TEST CELY zariadenia hotové=", el.zariadenia().filter(func(d): return el.hotove(d)).size(), "/", el.zariadenia().size(), " kryt rozvádzača=", el.kryt("panel")["st"])
