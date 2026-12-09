@@ -558,6 +558,7 @@ func _process(_dt: float) -> void:
 			if dxz < bd:
 				bd = dxz
 				ciel = c
+	_obnov_duchov()
 	if ciel != null:
 		_zvyrazni(ciel["uzol"] if ciel["druh"] == "predmet" else null)
 	else:
@@ -566,6 +567,55 @@ func _process(_dt: float) -> void:
 
 
 const DOSAH := 1.85   # REACH + 0,35 z pôvodnej hry (vodorovná vzdialenosť hráča od veci)
+
+var _duch_mat: StandardMaterial3D
+var _duch_t := 0.0
+
+
+## Priesvitný „duch“ prístroja na voľnom mieste: ukáže sa, keď naň hráč mieri
+## alebo keď drží v ruke presne ten prístroj (vtedy vidno všetky miesta, kam patrí).
+func _obnov_duchov() -> void:
+	if miestnost == null:
+		return
+	_duch_t += get_process_delta_time()
+	var drzi_pristroj := false
+	for z in miestnost.znacky:
+		if not is_instance_valid(z):
+			continue
+		var m: Dictionary = z.get_meta("montaz")
+		var chcem: bool = (ciel != null and ciel["druh"] == "miesto" and ciel["uzol"] == z) or (sel != null and sel == m["acc"])
+		var g = z.get_node_or_null("Duch")
+		if chcem and g == null:
+			g = _postav_ducha(m)
+			z.add_child(g)
+		if g != null:
+			g.visible = chcem
+		drzi_pristroj = drzi_pristroj or chcem
+	if drzi_pristroj and _duch_mat:
+		_duch_mat.albedo_color.a = 0.32 + 0.12 * sin(_duch_t * 4.0)
+
+
+func _postav_ducha(m: Dictionary) -> Node3D:
+	if _duch_mat == null:
+		_duch_mat = StandardMaterial3D.new()
+		_duch_mat.albedo_color = Color(0.3, 0.62, 1.0, 0.3)   # sýtejšia modrá: vidno ju aj na svetlej stene
+		_duch_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_duch_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_duch_mat.cull_mode = BaseMaterial3D.CULL_BACK
+	var g: Node3D = P.namontuj(m["acc"], IT)
+	g.name = "Duch"
+	for l in g.find_children("*", "Light3D", true, false):
+		l.queue_free()
+	for c in g.find_children("*", "CollisionObject3D", true, false):
+		c.queue_free()
+	var geo: Array = g.find_children("*", "GeometryInstance3D", true, false)
+	if g is GeometryInstance3D:
+		geo.append(g)
+	for gi in geo:
+		gi.material_override = _duch_mat
+		gi.material_overlay = null
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return g
 
 
 ## Na ktorý natiahnutý kábel mieri lúč: najbližší úsek trasy, ktorý lúč minie o menej ako 6 cm.
