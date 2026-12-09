@@ -136,7 +136,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -670,6 +670,9 @@ func _text_vyzvy() -> String:
 func pouzi() -> void:
 	if ciel == null or zamok:
 		return
+	if ciel.has("uzol") and not is_instance_valid(ciel["uzol"]):
+		ciel = null   # vec medzitým zmizla (napr. ju zobral kamarát)
+		return
 	if hrac.ruky:
 		hrac.ruky.siahni()
 	match ciel["druh"]:
@@ -710,6 +713,8 @@ func kabel_hlaska(t: String) -> String:
 
 
 func _svorka(id: String) -> void:
+	if not svorky.has(id):
+		return   # prístroj tu ešte nie je namontovaný
 	if not je_kabel(sel):
 		if id == "panel":
 			ui.obr.otvor_panel()
@@ -1356,11 +1361,12 @@ func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := 
 	for c in spony:
 		c.visible = false
 	var n := [0]
-	var tw := create_tween()
+	# animácia patrí káblu: keď kábel zanikne (reštart, načítanie), zanikne aj ona
+	var tw := t.create_tween()
 	tw.tween_method(func(x: float):
 		mat.set_shader_parameter("odkryte", x)
 		for c in spony:
-			if not c.visible and x >= float(c.get_meta("d", 0.0)):
+			if is_instance_valid(c) and not c.visible and x >= float(c.get_meta("d", 0.0)):
 				c.visible = true
 				if c.mesh is ArrayMesh:
 					n[0] += 1
@@ -1370,7 +1376,8 @@ func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := 
 	tw.tween_callback(func():
 		mat.set_shader_parameter("odkryte", 100000.0)
 		for c in spony:
-			c.visible = true)
+			if is_instance_valid(c):
+				c.visible = true)
 
 
 static func Z_farba(c: int) -> Color:
@@ -1379,7 +1386,10 @@ static func Z_farba(c: int) -> Color:
 
 func _zober(c: Dictionary) -> void:
 	klik.erase(c)
+	if not is_instance_valid(c["uzol"]):
+		return
 	var o: Node3D = c["uzol"]
+	var izba: Node3D = miestnost
 	var info: Dictionary = o.get_meta("info")
 	var tw := create_tween()
 	var ciel_pos: Vector3 = hrac.kamera.to_global(Vector3(0.24, -0.3, -0.45))
@@ -1389,6 +1399,8 @@ func _zober(c: Dictionary) -> void:
 	if hrac.ruky:
 		hrac.ruky.siahni()
 	await tw.finished
+	if not is_instance_valid(o) or miestnost != izba:
+		return   # medzitým sa kapitola reštartovala alebo načítala – vec patrí starej miestnosti
 	o.queue_free()
 	if info.has("zem"):
 		zdvihnute.append(info["zem"])
@@ -1874,6 +1886,120 @@ func _hrac_test() -> void:
 	await _vyries()
 
 
+## Test: náhodné akcie zvedavého hráča – hľadá pády a chyby skriptu, nie správne riešenie.
+func _chaos(krokov: int, seed_: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_
+	var log_ := func(t: String): print("TEST CH ", t)
+	for i in krokov:
+		if miestnost == null:
+			await get_tree().process_frame
+			continue
+		var a := r.randi() % 16
+		var obr = ui.obr
+		if obr.otvorena() and r.randf() < 0.75:
+			# obrazovka je otvorená: klikať, ťahať, stláčať tlačidlá
+			var kr = null
+			for n in obr.find_children("*", "Control", true, false):
+				var sc = n.get_script()
+				if sc == preload("res://skripty/zapojenie_kresba.gd") or sc == preload("res://skripty/panel_kresba.gd"):
+					if n.is_visible_in_tree():
+						kr = n
+			var b := r.randi() % 4
+			if kr != null and b < 3:
+				var vel: Vector2 = kr.size
+				var p1 := Vector2(r.randf() * vel.x, r.randf() * vel.y)
+				var p2 := Vector2(r.randf() * vel.x, r.randf() * vel.y) if b == 1 else p1
+				log_.call("%d myš %s→%s v %s" % [i, p1.round(), p2.round(), obr.druh])
+				var mb := InputEventMouseButton.new()
+				mb.button_index = MOUSE_BUTTON_LEFT if r.randf() < 0.9 else MOUSE_BUTTON_RIGHT
+				mb.pressed = true
+				mb.position = p1
+				kr._gui_input(mb)
+				if b == 1:
+					var mm := InputEventMouseMotion.new()
+					mm.position = p2
+					kr._gui_input(mm)
+				var mb2 := mb.duplicate()
+				mb2.pressed = false
+				mb2.position = p2
+				kr._gui_input(mb2)
+			else:
+				var tl: Array = obr.find_children("*", "BaseButton", true, false).filter(func(x): return x.is_visible_in_tree() and not x.disabled)
+				if not tl.is_empty():
+					var t = tl[r.randi() % tl.size()]
+					log_.call("%d tlačidlo „%s“ v %s" % [i, t.get("text") if t.get("text") != null else t.name, obr.druh])
+					t.emit_signal("pressed")
+			for f in 2:
+				await get_tree().process_frame
+			continue
+		match a:
+			0, 1, 2, 3:
+				var kand: Array = klik.filter(func(c): return is_instance_valid(c["uzol"]) and c["uzol"].is_visible_in_tree())
+				if kand.is_empty():
+					continue
+				var c = kand[r.randi() % kand.size()]
+				ciel = c
+				log_.call("%d použi %s (v ruke %s)" % [i, _meno_testu(c), sel])
+				if not zamok:
+					pouzi()
+			4, 5:
+				var moz: Array = [null] + inv.keys()
+				sel = moz[r.randi() % moz.size()]
+				log_.call("%d v ruke %s" % [i, sel])
+			6:
+				log_.call("%d vyber políčko" % i)
+				vyber(r.randi() % 6)
+			7:
+				var ids: Array = ["main"] + mods.map(func(m): return m["id"])
+				var id: String = ids[r.randi() % ids.size()]
+				log_.call("%d istič %s" % [i, id])
+				prepni_istic(id)
+			8:
+				log_.call("%d vyhoď" % i)
+				vyhod()
+			9:
+				log_.call("%d čelovka/rada/úlohy" % i)
+				[func(): hrac.prepni_lampu(), func(): prepni_radu(), func(): ui.prepni_ulohy()][r.randi() % 3].call()
+			10:
+				log_.call("%d batoh" % i)
+				if ui.batoh_okno and ui.batoh_okno.visible:
+					ui.zavri_batoh()
+				else:
+					ui.ukaz_batoh()
+			11:
+				log_.call("%d zavri obrazovku" % i)
+				if obr.otvorena():
+					obr.zavri()
+			12:
+				if r.randf() < 0.15:
+					log_.call("%d ulož a načítaj" % i)
+					var st := stav_slovnik()
+					await spusti(kap_i, false, JSON.parse_string(JSON.stringify(st)))
+			13:
+				var d: Array = el.zariadenia()
+				var id2: String = d[r.randi() % d.size()]
+				log_.call("%d otvor %s" % [i, id2])
+				sel = null
+				_svorka(id2)
+			14, 15:
+				# kábel: správny spoj správnym káblom, iným káblom, náhodné konce alebo len prvý koniec
+				var w: Array = k["wires"][r.randi() % k["wires"].size()]
+				var kab: Array = inv.keys().filter(func(x): return je_kabel(x))
+				var druh := r.randi() % 4
+				sel = w[2] if druh == 0 or kab.is_empty() else kab[r.randi() % kab.size()]
+				var kon: Array = svorky.keys()
+				var a1: String = w[0] if druh < 2 else kon[r.randi() % kon.size()]
+				var b1: String = w[1] if druh < 2 else kon[r.randi() % kon.size()]
+				log_.call("%d kábel %s %s–%s (druh %d)" % [i, sel, a1, b1, druh])
+				_svorka(a1)
+				if druh != 3:
+					_svorka(b1)
+		for f in 2:
+			await get_tree().process_frame
+	print("TEST CH hotové kroky=%d kapitola=%d hotovo=%s" % [krokov, kap_i + 1, hotovo])
+
+
 func _rk(tag: String) -> void:
 	if argy.has("rada_kroky"):
 		print("TEST RK [", tag, "] ", _rada()[0])
@@ -2118,6 +2244,28 @@ func _testovacie_kroky() -> void:
 			for i in 12:
 				await get_tree().create_timer(2.0).timeout
 				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
+	if argy.has("mp_vypadok"):
+		# výpadok spojenia u hosťa: spojenie spadne, hra sa má sama pripojiť späť
+		if siet.som_hostitel:
+			for t in 40:
+				await get_tree().create_timer(1.0).timeout
+				if t % 5 == 0 or t > 35:
+					print("TEST MPV hostiteľ t=%d druhy=%d pripojený=%s veci na zemi=%d" % [t, siet.druhy, siet.zapnute(), na_zemi.size()])
+		else:
+			await get_tree().create_timer(2.0).timeout
+			dostan("lamp")
+			dostan("c15")
+			uloz()
+			await get_tree().create_timer(1.0).timeout
+			var inv0 := inv.duplicate()
+			print("TEST MPV hosť pred výpadkom druhy=", siet.druhy, " inv=", inv0)
+			siet.ws.close()
+			for t in 12:
+				await get_tree().create_timer(1.0).timeout
+				if siet.zapnute() and siet.druhy >= 2 and t > 2:
+					break
+			await get_tree().create_timer(2.0).timeout
+			print("TEST MPV hosť po: pripojený=", siet.zapnute(), " druhy=", siet.druhy, " pokusy=", siet._pokusy, " inv=", inv, " kap=", kap_i)
 	if argy.has("mp_dalsia"):
 		if siet.som_hostitel:
 			await get_tree().create_timer(2.0).timeout
@@ -2468,6 +2616,8 @@ func _testovacie_kroky() -> void:
 			var t0 := Time.get_ticks_msec()
 			await spusti(i, false)
 			print("TEST NAC kap=%d %.2f s" % [i + 1, (Time.get_ticks_msec() - t0) / 1000.0])
+	if argy.has("chaos"):
+		await _chaos(int(argy["chaos"]), int(argy.get("seed", "1")))
 	if argy.has("unik_test"):
 		# spodný rad: 500 prekreslení s vybranou vecou nesmie nechať osirotené objekty
 		var o0 := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
@@ -3235,6 +3385,19 @@ func kamarat_odisiel(jeho_inv: Dictionary, jeho_metre: Dictionary, kde: Vector3)
 
 ## Po opätovnom pripojení dostane hráč späť to, čo si mal nechať (skúšačku).
 func vrat_veci(nechaj: Dictionary) -> void:
+	if nechaj.has("_batoh"):
+		# krátky výpadok spojenia: celý batoh späť
+		var b: Dictionary = nechaj["_batoh"]
+		for t in b.get("inv", {}):
+			if IT.has(t) and int(b["inv"][t]) > 0:
+				inv[t] = inv.get(t, 0) + int(b["inv"][t])
+				ziskane[t] = max(ziskane.get(t, 0), 1)
+		for t in b.get("metre", {}):
+			metre[t] = metre.get(t, 0.0) + float(b["metre"][t])
+		ui.oznam("Spojenie je späť – veci máš stále pri sebe.", 3.5)
+		ui.obnov()
+		uloz()
+		return
 	var nieco := false
 	for t in nechaj:
 		if not IT.has(t) or int(nechaj[t]) <= 0:
