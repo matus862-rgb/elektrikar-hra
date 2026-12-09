@@ -3,6 +3,8 @@ extends Node3D
 ## (rukáv s reflexným pásom, manžeta, rukavica s gumenou dlaňou, článkované prsty).
 
 const Z := preload("res://skripty/zdroje.gd")
+## Farba rukávov podľa zvolených montérok (nastaví hráč pred vytvorením rúk).
+static var farba_bundy := 0x2e5aa8
 const P := preload("res://skripty/predmety.gd")
 const TV := preload("res://skripty/tvary.gd")
 const SHADER := preload("res://shadery/ruky.gdshader")
@@ -118,8 +120,8 @@ func _prst(par: Node3D, pos: Vector3, dl: float, rx: float, ry: float, r: float,
 func _ruka(s: int) -> Node3D:
 	var a := Node3D.new()
 	add_child(a)
-	var bunda := smat(0x2e5aa8, "fabric_086", 2.2, 0.9, 1.1)
-	var bunda2 := smat(0x2e5aa8, "", 1.0, 0.8)
+	var bunda := smat(farba_bundy, "fabric_086", 2.2, 0.9, 1.1)
+	var bunda2 := smat(farba_bundy, "", 1.0, 0.8)
 	var reflex := smat(0xc9ced3, "", 1.0, 0.3, 1.0, Color(0.18, 0.18, 0.18))
 	var rukavica := smat(0x232427, "fabric_086", 4.0, 0.85, 1.3)
 	var dlan_m := smat(0x1b1c1e, "rubber_004", 1.5, 0.85, 1.2)

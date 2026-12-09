@@ -44,9 +44,7 @@ func _ready() -> void:
 	celovka.position = Vector3(0, 0.1, 0.16)
 	kamera.add_child(celovka)
 	_prach()
-	ruky = preload("res://skripty/ruky.gd").new()
-	ruky.hrac = self
-	kamera.add_child(ruky)
+	_vytvor_ruky()
 
 	_vstupy()
 
@@ -201,3 +199,21 @@ func _prach() -> void:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.position = Vector3(0, 0, -2.8)
 	kamera.add_child(p)
+
+
+func _vytvor_ruky() -> void:
+	var RK := preload("res://skripty/ruky.gd")
+	var h = get_parent()
+	if h and "hrdina" in h:
+		var PST := preload("res://skripty/postava.gd")
+		RK.farba_bundy = PST.BUNDY[int(PST.vzhlad(h.hrdina)["bunda"])]
+	ruky = RK.new()
+	ruky.hrac = self
+	kamera.add_child(ruky)
+
+
+## Po úprave postavy: rukávy v novej farbe montérok.
+func prestav_ruky() -> void:
+	if ruky and is_instance_valid(ruky):
+		ruky.queue_free()
+	_vytvor_ruky()

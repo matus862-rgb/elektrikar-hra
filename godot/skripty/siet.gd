@@ -20,6 +20,7 @@ var _stav_ws := -1
 var avatar: Node3D
 var meno_druheho := ""
 var zena_druheho := false
+var vzhlad_druheho := {}
 var aplikujem := false
 var stav_druheho := {}      # posledný stav od kamaráta (jeho inventár)
 var nechaj := {}            # čo dostane kamarát späť po opätovnom pripojení
@@ -131,7 +132,7 @@ func _process(dt: float) -> void:
 			if _pokusy > 0:
 				hra.ui.oznam("Spojenie je späť.", 2.5)
 			_pokusy = 0
-			_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat})
+			_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {})})
 		elif st == WebSocketPeer.STATE_CLOSED:
 			var bol_v_hre := pripojene
 			pripojene = false
@@ -179,7 +180,7 @@ func _sprava(d: Dictionary) -> void:
 			druhy = int(d["n"])
 			if druhy >= 2 and som_hostitel:
 				_lobby_zapis(true)
-				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat})
+				_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {})})
 			elif druhy < 2 and meno_druheho != "":
 				hra.ui.oznam("%s sa odpojil%s." % [meno_druheho, "a" if zena_druheho else ""], 3.5)
 				if som_hostitel and not stav_druheho.is_empty():
@@ -204,6 +205,12 @@ func _sprava(d: Dictionary) -> void:
 				return
 			meno_druheho = str(d.get("meno", "Kamarát"))
 			zena_druheho = bool(d.get("zena", false))
+			var vz = d.get("vzhlad", {})
+			var novy_vzhlad: Dictionary = vz if vz is Dictionary else {}
+			if novy_vzhlad != vzhlad_druheho and avatar and is_instance_valid(avatar):
+				avatar.queue_free()   # kamarát si zmenil postavu: postaví sa nanovo pri ďalšej polohe
+				avatar = null
+			vzhlad_druheho = novy_vzhlad
 			zmena.emit()
 			if str(d.get("dat", "")) != hra.otlacok_dat:
 				# iné údaje kapitol (staršia verzia): stav by sa nemusel zhodovať
@@ -287,10 +294,11 @@ func _poloha(d: Dictionary) -> void:
 	avatar.visible = true
 	avatar.set_meta("ciel", Vector3(d["x"], 0, d["z"]))
 	avatar.set_meta("yaw", float(d["y"]))
+	avatar.set_meta("sklon", float(d.get("pi", 0.0)))
 	var s: String = d.get("s", "")
 	if avatar.get_meta("drzi", "") != s:
 		avatar.set_meta("drzi", s)
-		var ruka: Node3D = avatar.get_node("Ruka")
+		var ruka: Node3D = avatar.find_child("Ruka", true, false)
 		for c in ruka.get_children():
 			c.queue_free()
 		if s != "":
@@ -300,54 +308,23 @@ func _poloha(d: Dictionary) -> void:
 
 
 func _postava() -> Node3D:
-	var TV = preload("res://skripty/tvary.gd")
-	var g := Node3D.new()
+	var PST := preload("res://skripty/postava.gd")
+	var g: Node3D = PST.postav(PST.vzhlad({"zena": zena_druheho, "vzhlad": vzhlad_druheho}))
 	g.name = "Kamarat"
-	var bunda := TV.mat(0x2e5aa8, 0.85)
-	var nohavice := TV.mat(0x2b2f36, 0.9)
-	var koza := TV.mat(0xe0b49a, 0.6)
-	for s in [-0.1, 0.1]:
-		TV.cy(g, 0.07, 0.065, 0.85, nohavice, Vector3(s, 0.43, 0))
-		TV.rb(g, 0.11, 0.08, 0.24, 0.03, TV.mat(0x1c1c1e, 0.7), Vector3(s, 0.04, -0.04))
-	var trup := TV.rb(g, 0.42, 0.62, 0.24, 0.08, bunda, Vector3(0, 1.17, 0))
-	TV.bx(g, Vector3(0.43, 0.05, 0.25), TV.mat(0xdfe3e6, 0.3), Vector3(0, 1.05, 0))
-	for s in [-1, 1]:
-		var r := TV.cy(g, 0.055, 0.05, 0.6, bunda, Vector3(s * 0.26, 1.15, 0))
-		r.rotation.z = s * 0.08
-	var hlava := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.11
-	sm.height = 0.24
-	hlava.mesh = sm
-	hlava.material_override = koza
-	hlava.position.y = 1.62
-	g.add_child(hlava)
-	var prilba := MeshInstance3D.new()
-	var ph := SphereMesh.new()
-	ph.radius = 0.125
-	ph.height = 0.25
-	ph.is_hemisphere = true
-	prilba.mesh = ph
-	prilba.material_override = TV.plast(0xf1d220, 0.4)
-	prilba.position.y = 1.66
-	g.add_child(prilba)
+	# čelovka svieti tam, kam sa kamarát pozerá (hýbe sa s hlavou)
 	var celovka := SpotLight3D.new()
 	celovka.light_color = Color.hex(0xfff0d8ff)
 	celovka.light_energy = 2.5
 	celovka.spot_range = 9
 	celovka.spot_angle = 28
-	celovka.position = Vector3(0, 1.7, -0.13)
-	g.add_child(celovka)
-	var ruka := Node3D.new()
-	ruka.name = "Ruka"
-	ruka.position = Vector3(0.3, 0.95, -0.2)
-	g.add_child(ruka)
+	celovka.position = Vector3(0, 0.19, -0.17)
+	g.find_child("Hlava", true, false).add_child(celovka)
 	var l := Label3D.new()
 	l.text = meno_druheho
 	l.font_size = 48
 	l.pixel_size = 0.004
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.position.y = 1.95
+	l.position.y = 2.02
 	l.outline_size = 8
 	l.modulate = Color(1, 0.85, 0.2)
 	g.add_child(l)
@@ -356,5 +333,9 @@ func _postava() -> Node3D:
 
 func _physics_process(dt: float) -> void:
 	if avatar and is_instance_valid(avatar) and avatar.has_meta("ciel"):
+		var pred: Vector3 = avatar.position
 		avatar.position = avatar.position.lerp(avatar.get_meta("ciel"), min(1.0, dt * 10))
 		avatar.rotation.y = lerp_angle(avatar.rotation.y, avatar.get_meta("yaw"), min(1.0, dt * 10))
+		# chôdza podľa toho, ako rýchlo sa postava naozaj posúva
+		var rychlost: float = Vector2(avatar.position.x - pred.x, avatar.position.z - pred.z).length() / max(dt, 0.001)
+		preload("res://skripty/postava.gd").animuj(avatar, dt, rychlost, str(avatar.get_meta("drzi", "")) != "", float(avatar.get_meta("sklon", 0.0)))
