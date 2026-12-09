@@ -130,7 +130,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -305,6 +305,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		if not argy.has("kapitola"):
 			pouzi_nastavenia()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
+	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
 	ui.zacni_kapitolu(k["name"])
 	if stav is Dictionary:
 		_obnov_stav(stav)
@@ -1661,6 +1662,207 @@ func _mp_test(rola: String) -> void:
 
 
 ## Automaticky prejde celú kapitolu správnym postupom (na skúšanie).
+## Miesto štartu bez nábytku: keď na štarte niečo stojí (napr. stolička pri okrúhlom stole),
+## hráč sa objaví na najbližšom voľnom mieste, aby sa hneď nezasekol.
+func _volny_start(p: Vector3) -> Vector3:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var ss := get_viewport().get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var tv := CapsuleShape3D.new()
+	tv.radius = 0.3
+	tv.height = 1.6
+	q.shape = tv
+	q.exclude = [hrac.get_rid()]
+	for r in [0.0, 0.2, 0.35, 0.5, 0.7, 0.9, 1.2, 1.5, 1.9]:
+		var n := 1 if r == 0.0 else 16
+		for i in n:
+			var a := TAU * i / n
+			var x: float = p.x + sin(a) * r
+			var z: float = p.z + cos(a) * r
+			if absf(x) > Miestnost.W - 0.4 or absf(z) > Miestnost.D - 0.4:
+				continue
+			q.transform = Transform3D(Basis(), Vector3(x, 0.9, z))
+			if ss.intersect_shape(q, 1).is_empty():
+				return Vector3(x, 0, z)
+	return p
+
+# --- test: kapitola ako hráč (pozícia, krížik, Použiť) ------------------------------------
+
+var _volne := {}        # bunka mriežky -> voľná pre hráča
+var _dosiahnut := {}    # bunka -> dá sa na ňu dôjsť zo štartu
+const BUNKA := 0.1
+
+
+func _bunka(x: float, z: float) -> Vector2i:
+	return Vector2i(roundi(x / BUNKA), roundi(z / BUNKA))
+
+
+## Mriežka miest, kde hráč stojí bez zrážky s nábytkom, a ktoré sú dosiahnuteľné zo štartu.
+func _mapa_pohybu(start: Vector3) -> void:
+	await get_tree().physics_frame
+	var ss := get_viewport().get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var tv := CapsuleShape3D.new()
+	tv.radius = 0.28
+	tv.height = 1.6
+	q.shape = tv
+	q.exclude = [hrac.get_rid()]
+	_volne = {}
+	for ix in range(-39, 40):
+		for iz in range(-29, 30):
+			q.transform = Transform3D(Basis(), Vector3(ix * BUNKA, 0.9, iz * BUNKA))
+			_volne[Vector2i(ix, iz)] = ss.intersect_shape(q, 1).is_empty()
+	_dosiahnut = {}
+	var b0 := _bunka(start.x, start.z)
+	if not _volne.get(b0, false):
+		q.transform = Transform3D(Basis(), Vector3(start.x, 0.9, start.z))
+		for r in ss.intersect_shape(q, 8):
+			var co = r["collider"]
+			var sh = co.shape_owner_get_owner(co.shape_find_owner(r["shape"])) if co is CollisionObject3D else null
+			print("TEST HT štart je v prekážke: ", co.name, " tvar=", sh.name if sh else "?", " poz=", sh.global_position if sh is Node3D else "?", " ", sh.shape if sh is CollisionShape3D else "")
+	var fronta: Array = [b0]
+	_dosiahnut[b0] = true
+	while not fronta.is_empty():
+		var b: Vector2i = fronta.pop_back()
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = b + d
+			if _volne.get(n, false) and not _dosiahnut.has(n):
+				_dosiahnut[n] = true
+				fronta.append(n)
+	print("TEST HT voľné=", _volne.values().count(true), " dosiahnuteľné=", _dosiahnut.size())
+
+
+## Postaví hráča na dosiahnuteľné miesto pred bod a namieri naň krížik. Vráti true, ak krížik zameria `c`.
+func _podid(c: Dictionary, bod: Vector3) -> bool:
+	var naj := []
+	for r in [0.7, 0.9, 1.1, 1.3, 0.55]:
+		for i in 24:
+			var a := TAU * i / 24.0
+			var x: float = bod.x + sin(a) * r
+			var z: float = bod.z + cos(a) * r
+			if _dosiahnut.has(_bunka(x, z)):
+				naj.append(Vector3(x, 0, z))
+	for pos in naj:
+		var yaw := atan2(pos.x - bod.x, pos.z - bod.z)
+		hrac.umiestni(pos, yaw)
+		var oko: Vector3 = hrac.kamera.global_position
+		hrac.pitch = atan2(bod.y - oko.y, Vector2(bod.x - oko.x, bod.z - oko.z).length())
+		hrac._otoc()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if ciel == c or (ciel != null and c["druh"] == "svorka" and ciel["druh"] == "svorka" and ciel["id"] == c["id"]):
+			return true
+	return false
+
+
+func _meno_testu(c: Dictionary) -> String:
+	match c["druh"]:
+		"predmet":
+			return "predmet " + str(c.get("t", ""))
+		"kont":
+			return "debna/skrinka " + str(c["id"])
+		"miesto":
+			return "miesto " + str(c["m"]["id"])
+		"svorka":
+			return "svorka " + str(c["id"])
+	return c["druh"]
+
+
+func _hrac_test() -> void:
+	var zle: Array = []
+	await get_tree().create_timer(0.5).timeout
+	await _mapa_pohybu(hrac.global_position)
+	# 1. debny, skrinky a materiál
+	for kolo in 6:
+		var nieco := false
+		for c in klik.duplicate():
+			if c["druh"] == "kont" and not miestnost.kontajnery[c["id"]]["otvoreny"]:
+				nieco = true
+				if await _podid(c, obrys(c["uzol"]).get_center()):
+					pouzi()
+					await get_tree().create_timer(0.9).timeout
+				else:
+					zle.append("nedá sa zamerať: " + _meno_testu(c))
+					await _otvor(miestnost.kontajnery[c["id"]])
+		for c in klik.duplicate():
+			if c["druh"] == "predmet" and is_instance_valid(c["uzol"]) and c["uzol"].is_visible_in_tree():
+				nieco = true
+				if await _podid(c, obrys(c["uzol"]).get_center()):
+					pouzi()
+					await get_tree().create_timer(0.45).timeout
+				else:
+					zle.append("nedá sa zamerať: " + _meno_testu(c))
+					await _zober(c)
+		if not nieco:
+			break
+	var chyba_mat: Array = []
+	for t in potrebne():
+		if inv.get(t, 0) < int(potrebne()[t]) and not IT.get(t, {}).get("cable", 0):
+			chyba_mat.append(t)
+	print("TEST HT materiál: inv=", inv, " chýba=", chyba_mat)
+	# 2. montáž
+	for c in klik.duplicate():
+		if c["druh"] != "miesto":
+			continue
+		var acc: String = c["m"]["acc"]
+		if inv.get(acc, 0) <= 0:
+			zle.append("chýba materiál na montáž: " + acc)
+			continue
+		var i := hot.find(acc)
+		if sel != acc:
+			if i >= 0:
+				vyber(i + 1)
+			else:
+				sel = acc
+		var sel0 = sel
+		if await _podid(c, obrys(c["uzol"]).get_center()):
+			pouzi()
+			await get_tree().create_timer(0.3).timeout
+			var tt := 0
+			while zamok and tt < 300:
+				await get_tree().process_frame
+				tt += 1
+			if not namontovane.has(c["m"]["id"]):
+				zle.append("montáž sa nepodarila: %s (sel=%s, zamok=%s)" % [c["m"]["id"], sel0, zamok])
+		else:
+			zle.append("nedá sa zamerať: " + _meno_testu(c))
+	print("TEST HT namontované ", namontovane.size(), "/", k.get("mounts", []).size())
+	# 3. vypnúť a overiť (meranie má vlastný test), potom káble ako hráč
+	prepni_istic("main")
+	el.zmeraj(_bod("IN1"), _bod("N"))
+	el.zmeraj(_bod("o:main:0"), _bod("N"))
+	el.zmeraj(_bod("o:main:0"), _bod("PE"))
+	for m in mods:
+		if m["t"] != "main":
+			el.zmeraj(_bod("o:%s:0" % m["id"]), _bod("N"))
+			el.zmeraj(_bod("o:%s:0" % m["id"]), _bod("PE"))
+	for w in k.get("wires", []):
+		sel = w[2]
+		for kon in [w[0], w[1]]:
+			var cs = null
+			for c in klik:
+				if c["druh"] == "svorka" and c["id"] == kon:
+					cs = c
+			if cs == null:
+				zle.append("svorka nie je klikateľná: " + kon)
+				_svorka(kon)
+				continue
+			if await _podid(cs, svorky[kon]["p"]):
+				pouzi()
+			else:
+				zle.append("nedá sa zamerať: svorka " + kon)
+				_svorka(kon)
+			await get_tree().process_frame
+	print("TEST HT káble ", kable.size(), "/", k.get("wires", []).size())
+	print("TEST HT problémy=", zle.size())
+	for z in zle:
+		print("TEST HT   ", z)
+	if not hlavny:
+		prepni_istic("main")   # riešenie si hlavný vypínač vypne samo
+	await _vyries()
+
+
 func _rk(tag: String) -> void:
 	if argy.has("rada_kroky"):
 		print("TEST RK [", tag, "] ", _rada()[0])
@@ -1783,6 +1985,8 @@ func _testovacie_kroky() -> void:
 	if argy.has("flex"):
 		var ab: PackedStringArray = argy["flex"].split(",")
 		print("TEST flex ", ab, " -> ", _flex_kabel(ab[0], ab[1], true), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]))
+	if argy.has("hrac_test"):
+		await _hrac_test()
 	if argy.has("vsetko"):
 		# otvorí kontajnery, zoberie všetko a namontuje, čo sa dá
 		for id in miestnost.kontajnery:
