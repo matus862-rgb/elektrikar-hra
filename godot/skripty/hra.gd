@@ -148,8 +148,18 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel"]:
 			argy.erase(x)
+	if argy.has("okno"):
+		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
+		var wh: PackedStringArray = str(argy["okno"]).split("x")
+		get_window().size = Vector2i(int(wh[0]), int(wh[1]))
+	if OS.get_name() == "macOS" or argy.has("cup_test"):
+		# na Macu je Ctrl+klik pravé tlačidlo – pri čupnutí na Ctrl ho vrátime na ľavé
+		var mk := Node.new()
+		mk.name = "MacKlik"
+		mk.set_script(preload("res://skripty/mac_klik.gd"))
+		get_tree().root.add_child.call_deferred(mk)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
 		return
@@ -269,8 +279,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		miestnost.queue_free()
 		await get_tree().process_frame
 	# vlastná kópia kapitoly: zapojenie do série môže zmeniť poradie káblov (ako v pôvodnej hre)
-	if stav != null and not platny_stav(stav):
-		stav = null   # poškodený alebo nezlučiteľný stav: kapitola začne odznova
+	if stav != null and (not platny_stav(stav) or int(stav["i"]) != i):
+		stav = null   # poškodený, nezlučiteľný alebo z inej kapitoly: kapitola začne odznova
 	k = kapitoly[i].duplicate(true)
 	kap_i = i
 	v_kapitole = true
@@ -3384,6 +3394,57 @@ func _testovacie_kroky() -> void:
 					break
 		await get_tree().create_timer(1.3).timeout
 		print("TEST CELY svetlá=", svetla.keys().map(func(x): return [x, snapped(svetla[x].light_energy, 0.1)]), " hotovo=", hotovo)
+	if argy.has("mp_fuzz"):
+		# správy od kamaráta (iná či poškodená verzia hry): žiadna nesmie zhodiť hru
+		var r := RandomNumberGenerator.new()
+		r.seed = int(argy.get("seed", "1"))
+		var zaklad: Dictionary = JSON.parse_string(JSON.stringify(stav_slovnik()))
+		var ZLE := [null, true, false, -1, 0, 3, 99999999, 2.5, -1e30, NAN, INF, "", "x", "panel", "c15", "tester", "main", [], {}, [1, "a"], {"a": 1}, "ľščť".repeat(40)]
+		var nahodna := func(): return ZLE[r.randi() % ZLE.size()]
+		var pokaz := func(o) -> Variant:
+			var c = JSON.parse_string(JSON.stringify(o))
+			for i in r.randi_range(1, 3):
+				var kl: Array = c.keys()
+				var k1 = kl[r.randi() % kl.size()]
+				if c[k1] is Dictionary and not c[k1].is_empty() and r.randf() < 0.6:
+					var k2 = c[k1].keys()[r.randi() % c[k1].size()]
+					c[k1][k2] = nahodna.call()
+				elif c[k1] is Array and not c[k1].is_empty() and r.randf() < 0.6:
+					c[k1][r.randi() % c[k1].size()] = nahodna.call()
+				else:
+					c[k1] = nahodna.call()
+			return c
+		siet.som_hostitel = argy.has("hostitel")
+		siet.druhy = 2
+		siet.meno_druheho = "Test"
+		var n := int(argy["mp_fuzz"])
+		var druhy_spr := {"peers": 0, "hi": 0, "start": 0, "stav": 0, "p": 0, "bye": 0, "?": 0}
+		for i in n:
+			var t: String = ["p", "p", "p", "p", "stav", "stav", "stav", "hi", "hi", "peers", "start", "bye", "?"][r.randi() % 13]
+			var m := {"t": t}
+			match t:
+				"p":
+					m.merge({"x": r.randf_range(-3, 3), "z": r.randf_range(-3, 3), "y": r.randf() * 6.0, "pi": r.randf() - 0.5, "c": r.randi() % 2, "s": ["", "c15", "box", "tester"][r.randi() % 4]})
+				"stav":
+					m["s"] = zaklad if r.randf() < 0.2 else pokaz.call(zaklad)
+				"hi":
+					m.merge({"v": "g1", "meno": "Kamarát", "zena": r.randf() < 0.5, "dat": otlacok_dat, "vzhlad": {"plet": r.randi() % 5, "ucs": r.randi() % 8, "prilba": r.randi() % 3}})
+				"peers":
+					m["n"] = 2
+				"start":
+					m.merge({"ch": kap_i, "stav": zaklad, "nechaj": {"c15": 1}})
+			if t != "stav" and r.randf() < 0.7:
+				m = pokaz.call(m)
+				m["t"] = t if r.randf() < 0.9 else nahodna.call()
+			druhy_spr[t if druhy_spr.has(t) else "?"] += 1
+			siet.druhy = 2
+			await siet._sprava(m)
+			if i % 20 == 0:
+				await get_tree().process_frame
+		await get_tree().create_timer(0.5).timeout
+		print("TEST MPF hotovo správ=", n, " ", druhy_spr, " kap=", kap_i, " mont=", namontovane.size())
+		get_tree().quit()
+		return
 	if argy.has("cup_test"):
 		# čupnutie: Ctrl ako skutočný kláves, výška očí, rýchlosť, návrat a kolízia s uloženými klávesmi
 		var stlac_ctrl := func(dole: bool):
@@ -3441,6 +3502,32 @@ func _testovacie_kroky() -> void:
 		siet._sprava({"t": "p", "x": 0.5, "z": 0.5, "y": 0.0, "pi": 0.3, "s": ""})
 		await get_tree().create_timer(1.0).timeout
 		print("TEST CUP kamarát: panva čupí=%.2f stojí=%.2f menovka=%.2f" % [panva_c, av.find_child("Panva", true, false).position.y, av.get_meta("menovka").position.y])
+		# Mac: Ctrl+klik príde ako pravé tlačidlo → musí sa z neho stať ľavé (aj keď Ctrl pustí skôr)
+		var lavych := [0]
+		var poc := func(ev: InputEvent):
+			if ev is InputEventMouseButton and ev.button_index == MOUSE_BUTTON_LEFT:
+				lavych[0] += 1
+		get_viewport().window_input.connect(poc)
+		var klik := func(dole: bool, ctrl: bool):
+			var mb := InputEventMouseButton.new()
+			mb.button_index = MOUSE_BUTTON_RIGHT
+			mb.pressed = dole
+			mb.ctrl_pressed = ctrl
+			mb.position = get_viewport().get_visible_rect().size / 2
+			Input.parse_input_event(mb)
+		klik.call(true, true)
+		await get_tree().create_timer(0.2).timeout
+		var drzi_lave := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		klik.call(false, false)
+		await get_tree().create_timer(0.2).timeout
+		var pustene := not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		klik.call(true, false)
+		await get_tree().create_timer(0.2).timeout
+		var obycajne_prave := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		klik.call(false, false)
+		await get_tree().create_timer(0.2).timeout
+		get_viewport().window_input.disconnect(poc)
+		print("TEST CUP mac klik: lave_stlacene=", drzi_lave, " pustene=", pustene, " prave_bez_ctrl=", obycajne_prave, " lavych_udalosti=", lavych[0])
 		Klavesy.nastav({"lampa": KEY_CTRL})
 		print("TEST CUP kolizia: lampa=", Klavesy.nazov("lampa"), " cupnut=", Klavesy.nazov("cupnut"))
 		Klavesy.nastav({})
@@ -3564,7 +3651,7 @@ func _testovacie_kroky() -> void:
 	if argy.has("ui_vypis"):
 		# test: aký jazyk naozaj vidí hráč (kód, locale a viditeľné nápisy)
 		await get_tree().process_frame
-		print("TEST UI kod=", JZ.kod, " locale=", TranslationServer.get_locale(), " nast=", nastavenia.get("jazyk"))
+		print("TEST UI kod=", JZ.kod, " locale=", TranslationServer.get_locale(), " nast=", nastavenia.get("jazyk"), " obraz=", get_viewport().get_visible_rect().size)
 		var n := 0
 		for c in ui.find_children("*", "Control", true, false):
 			if (c is Label or c is Button) and c.is_visible_in_tree() and str(c.text).strip_edges() != "" and n < 40:
@@ -3961,7 +4048,20 @@ func zapis_postup(kluc: String, hodnota) -> void:
 
 
 ## Uloženie sa zlúči do jedného zápisu na konci snímky.
+var _over_n := 0
+
+
 func uloz() -> void:
+	if argy.has("over_stav") and miestnost:
+		# test: každý uložený stav (po ceste cez JSON ako v súbore) musí prejsť kontrolou načítania
+		_over_n += 1
+		var st = JSON.parse_string(JSON.stringify(stav_slovnik()))
+		if not platny_stav(st):
+			var cesta := "user://neplatny_%d_%d.json" % [kap_i + 1, _over_n]
+			var f := FileAccess.open(cesta, FileAccess.WRITE)
+			f.store_string(JSON.stringify(st, " "))
+			f.close()
+			print("TEST STAV neplatný uložený stav! ", ProjectSettings.globalize_path(cesta))
 	if _ulozit or (argy.has("kapitola") and not (siet and siet.zapnute())):
 		return
 	_ulozit = true
@@ -4000,7 +4100,8 @@ func nacitaj_stav():
 	if not FileAccess.file_exists(SUBOR_STAV):
 		return null
 	var d = JSON.parse_string(FileAccess.get_file_as_string(SUBOR_STAV))
-	if not (d is Dictionary and d.get("v") == 1):
+	# verzia musí byť číslo 1 (poškodený súbor môže mať namiesto nej text či zoznam)
+	if not (d is Dictionary and (d.get("v") is int or d.get("v") is float) and float(d.get("v")) == 1.0):
 		return null
 	# poškodený alebo neúplný súbor radšej zahoď, než by hra spadla
 	if not platny_stav(d):
@@ -4041,18 +4142,54 @@ func platny_stav(d) -> bool:
 		return false
 	if not vsetky.call(d["tp"], func(x): return x is Dictionary and vsetky.call(x, txt)):
 		return false
-	if not vsetky.call(d.get("kryt", {}), func(x): return x is Dictionary and x.get("s", []) is Array and vsetky.call(x.get("s", []), cis) and x.get("st", "") is String):
+	if not vsetky.call(d.get("kryt", {}), func(x): return x is Dictionary and x.get("s") is Array and vsetky.call(x["s"], cis) and x.get("st") in ["on", "loose", "off"]):
 		return false
 	if not vsetky.call(d.get("wg", {}), func(x): return x is Array and vsetky.call(x, func(g): return g is Dictionary and g.get("id") is String and cis.call(g.get("n")))):
 		return false
-	if not vsetky.call(d.get("mods", []), func(m): return m is Dictionary and m.get("id") is String and EL.MT.has(str(m.get("t"))) and cis.call(m.get("slot")) and m.get("on") is bool and m.get("in") is Array and vsetky.call(m.get("in"), cis)):
+	if not vsetky.call(d.get("mods", []), func(m): return m is Dictionary and m.get("id") is String and EL.MT.has(str(m.get("t"))) and cis.call(m.get("slot")) and m.get("on") is bool and m.get("in") is Array and vsetky.call(m.get("in"), cis) \
+			and m.get("nin", true) is bool and m.get("inv", false) is bool and m.get("lbl", "") is String and (m.get("pre") == null or m.get("pre") is String)):
 		return false
 	if not vsetky.call(d.get("zem", {}), func(q): return q is Dictionary and q.get("t") is String and cis.call(q.get("x")) and cis.call(q.get("z"))):
+		return false
+	# trasy žíl v kanáloch rozvádzača: prístroj → {žila: "L"/"R"}
+	if not vsetky.call(d.get("rt", {}), func(x): return x is Dictionary and vsetky.call(x, txt)):
 		return false
 	if not vsetky.call(d.get("allW", []), func(w): return w is Array and w.size() >= 3 and w[0] is String and w[1] is String and w[2] is String):
 		return false
 	if d.has("poz") and not (d["poz"].size() == 3 and vsetky.call(d["poz"], cis)):
 		return false
+	# obsah musí sedieť s údajmi kapitoly (poškodený súbor či stav od kamaráta so staršou verziou):
+	# neznámy prístroj, kábel či žila by inak zhodili výpočty obvodov a zoznam úloh
+	var kd: Dictionary = kapitoly[int(d["i"])]
+	var pristroje := {"panel": true}
+	for m in kd.get("mounts", []):
+		pristroje[str(m["id"])] = true
+	var drotove: Array = d.get("allW", kd.get("wires", []))
+	var kluce := {}
+	for w in drotove:
+		if not (pristroje.has(w[0]) and pristroje.has(w[1]) and EL.CORES.has(w[2]) and IT.has(w[2])):
+			return false
+		if w.size() > 3 and not (w[3] is Array and w[3].size() == EL.CORES[w[2]].size() and vsetky.call(w[3], func(r): return r is String and EL.ROLE.has(EL.zaklad(r)))):
+			return false
+		kluce[w[0] + "|" + w[1]] = true
+	if not vsetky.call(d["kable"], func(x): return kluce.has(x)):
+		return false
+	if not vsetky.call(d["namontovane"], func(x): return pristroje.has(x)):
+		return false
+	for slovnik in ["tp", "rt", "kryt", "wg"]:
+		for id in d.get(slovnik, {}):
+			if not pristroje.has(id):
+				return false
+	if not (vsetky.call(d["vyp"], bul) and vsetky.call(d.get("odiz", {}), bul)):
+		return false
+	# svorky: v rozvádzači N, PE alebo „n:modul“ / „o:modul:číslo“, v krabici „w:svorka:otvor“
+	for id in d["tp"]:
+		for zila in d["tp"][id]:
+			var cast: PackedStringArray = str(d["tp"][id][zila]).split(":")
+			if cast[0] == "w" and (cast.size() < 2 or cast[1] == ""):
+				return false
+			if id == "panel" and not (cast[0] in ["N", "PE"] or (cast.size() >= 2 and cast[1] != "")):
+				return false
 	if not vsetky.call(d.get("hot", []), func(x): return x == null or x is String):
 		return false
 	return true
@@ -4447,22 +4584,28 @@ func kamarat_odisiel(jeho_inv: Dictionary, jeho_metre: Dictionary, kde: Vector3)
 
 ## Po opätovnom pripojení dostane hráč späť to, čo si mal nechať (skúšačku).
 func vrat_veci(nechaj: Dictionary) -> void:
+	var cis := func(x) -> bool: return (x is int or x is float) and is_finite(float(x))
 	if nechaj.has("_batoh"):
 		# krátky výpadok spojenia: celý batoh späť
-		var b: Dictionary = nechaj["_batoh"]
-		for t in b.get("inv", {}):
-			if IT.has(t) and int(b["inv"][t]) > 0:
-				inv[t] = inv.get(t, 0) + int(b["inv"][t])
+		var b = nechaj["_batoh"]
+		if not b is Dictionary:
+			return
+		var bi = b.get("inv", {})
+		var bm = b.get("metre", {})
+		for t in (bi if bi is Dictionary else {}):
+			if IT.has(t) and cis.call(bi[t]) and int(bi[t]) > 0:
+				inv[t] = inv.get(t, 0) + int(bi[t])
 				ziskane[t] = max(ziskane.get(t, 0), 1)
-		for t in b.get("metre", {}):
-			metre[t] = metre.get(t, 0.0) + float(b["metre"][t])
+		for t in (bm if bm is Dictionary else {}):
+			if IT.has(t) and cis.call(bm[t]) and float(bm[t]) > 0.0:
+				metre[t] = metre.get(t, 0.0) + float(bm[t])
 		ui.oznam(JZ.t("Spojenie je späť – veci máš stále pri sebe."), 3.5)
 		ui.obnov()
 		uloz()
 		return
 	var nieco := false
 	for t in nechaj:
-		if not IT.has(t) or int(nechaj[t]) <= 0:
+		if not IT.has(t) or not cis.call(nechaj[t]) or int(nechaj[t]) <= 0:
 			continue
 		nieco = true
 		inv[t] = inv.get(t, 0) + int(nechaj[t])
@@ -4483,6 +4626,8 @@ func vrat_veci(nechaj: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_zapis_stav()
+	if what == NOTIFICATION_PREDELETE and argy.has("over_stav"):
+		print("TEST STAV overených uložení: ", _over_n)
 
 
 
