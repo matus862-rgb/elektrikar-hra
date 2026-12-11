@@ -118,7 +118,7 @@ func _lobby_zapis(zavri := false) -> void:
 	var telo := {"code": kod, "name": hra.hrdina["meno"], "ch": ch, "chn": ZNACKA + JZ.t(hra.kapitoly[ch]["short"])}
 	if zavri:
 		telo = {"code": kod, "close": true}
-	r.request("%s://%s/lobby" % [HTTP, SERVER], [JZ.t("content-type: application/json")], HTTPClient.METHOD_POST, JSON.stringify(telo))
+	r.request("%s://%s/lobby" % [HTTP, SERVER], ["content-type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(telo))
 
 
 func _process(dt: float) -> void:

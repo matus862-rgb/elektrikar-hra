@@ -282,12 +282,12 @@ func _toc_skrutku(i: int) -> void:
 
 # --- SVG pomocníci ----------------------------------------------------------------------
 
-func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
+func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle", maxw := -1.0) -> void:
 	txt = JZ.t(txt)
 	var c := Color.html(farba)
 	if _v_kryte:
 		c.a *= _kryt_a
-	_texty.append([Vector2(x, y + (_kryt_dy if _v_kryte else 0.0)), txt, vel, c, f, zarov, _v_kryte])
+	_texty.append([Vector2(x, y + (_kryt_dy if _v_kryte else 0.0)), txt, vel, c, f, zarov, _v_kryte, maxw])
 
 
 func _f(v: float) -> String:
@@ -548,7 +548,7 @@ func _svg_box() -> String:
 	var lay: Array = h.el.box_layout(id)
 	var T: Array = h.el.svorky(id)
 	var o := _rect(8, 20, 344, 260, 40, "#7d838a")
-	_t(24, 40, JZ.t("Pridaj WAGO svorku – koľko dierok, je na tebe:"), 11, "#ffffff", F7, "start")
+	_t(24, 40, JZ.t("Pridaj WAGO svorku – koľko dierok, je na tebe:"), 11, "#ffffff", F7, "start", 258.0)
 	for i in E.WG.size():
 		var n: int = E.WG[i]
 		var x := 24.0 + i * 62
@@ -800,7 +800,7 @@ func _svg_panel() -> String:
 		_kryt_a = 1 - otvorenie * 0.6
 		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(-otvorenie * 380), _f(1 - otvorenie * 0.6)] + _kryt_svg(300) + "</g>"
 	for tx2 in _pk._texty:
-		_texty.append(tx2 + [false])
+		_texty.append(tx2)
 	return o
 
 
@@ -833,7 +833,7 @@ func _draw() -> void:
 		if not t[6] and kryt_spodok > 0 and t[0].y < kryt_spodok:
 			continue   # text vnútri je zakrytý krytom
 		var f: Font = t[4]
-		var vel := int(round(t[2] * S * zk))
+		var vel := PK.vel_pre(t, S * zk)
 		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
 		var pp: Vector2 = (t[0] - zo) * S * zk
 		if t[5] == "middle":

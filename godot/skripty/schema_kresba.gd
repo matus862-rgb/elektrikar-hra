@@ -63,7 +63,7 @@ func _draw() -> void:
 		draw_texture(_tex, Vector2.ZERO)
 	for t in _texty:
 		var f: Font = t[4]
-		var vel := int(round(t[2] * S))
+		var vel := preload("res://skripty/panel_kresba.gd").vel_pre(t, S)
 		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
 		var p: Vector2 = t[0] * S
 		if t[5] == "middle":
@@ -360,7 +360,7 @@ func kable_text() -> String:
 
 ## Vysvetľujúci odsek v jemnom žltom rámčeku (bunka tabuľky – na rozdiel od [bgcolor] neprekrýva susedné riadky).
 func _ram(t: String) -> String:
-	return JZ.t("[table=1][cell bg=#fff6dc padding=10,6,10,6]") + t + "[/cell][/table]"
+	return "[table=1][cell bg=#fff6dc padding=10,6,10,6]" + t + "[/cell][/table]"
 
 
 ## Dve spínané fázy z rôznych vypínačov (Lsw@1, Lsw@2) – v schéme ich rozlíš číslom.

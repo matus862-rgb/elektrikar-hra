@@ -116,6 +116,7 @@ func _ready() -> void:
 	otlacok_dat = _otlacok_dat()   # z pôvodných (slovenských) údajov – kamaráti môžu mať rôzne jazyky
 	_texty_zdroj = JSON.parse_string(FileAccess.get_file_as_string("res://data/texty.json"))
 	JZ.nastav(str(argy.get("jazyk", nastavenia.get("jazyk", "sk"))))
+	JZ.zber = argy.has("texty")
 	_preloz_data()
 	zv = preload("res://skripty/zvuky.gd").new()
 	add_child(zv)
@@ -147,7 +148,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -568,7 +569,77 @@ func _kabel_za_sebou() -> void:
 	_tah_kabel.mesh = K.krivka(A, M, B)
 
 
+var _texty_snimka := 0
+
+
+## Test: prejde viditeľné nápisy a tlačidlá a nahlási tie, ktoré ostali po slovensky.
+var _hlasene_sk := {}
+
+
+func _skontroluj_texty() -> void:
+	for n in get_tree().root.find_children("*", "Control", true, false):
+		if not n.is_visible_in_tree():
+			continue
+		var tx := ""
+		if n is RichTextLabel:
+			tx = n.get_parsed_text()
+		elif n is Label or n is Button:
+			tx = n.text
+			if n.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED:
+				var povodny_tx := tx
+				tx = String(n.tr(tx))
+				if JZ.kod == "sk" and tx != povodny_tx and not _hlasene_sk.has(povodny_tx):
+					# v slovenčine nesmie Godot nič „preložiť“ (napr. náhradným jazykom)
+					_hlasene_sk[povodny_tx] = true
+					print("TEST TEXT v slovenčine preložené: ", povodny_tx, " → ", tx)
+		elif n is LineEdit:
+			tx = n.placeholder_text
+		if tx != "" and JZ.kod != "sk":
+			JZ.hlas(tx, "na obrazovke (" + str(n.get_path()).get_file() + ")")
+		if tx != "" and argy.has("pretec") and (n is Label or n is Button):
+			_skontroluj_pretek(n, tx)
+
+
+var _pretek_hlasene := {}
+
+
+## Test: nápis alebo tlačidlo, do ktorého sa text nezmestí, alebo ktoré trčí z obrazovky.
+func _skontroluj_pretek(n: Control, tx: String) -> void:
+	var r := n.get_global_rect()
+	var vp := get_viewport().get_visible_rect()
+	var zle := ""
+	if r.size.x > 4 and (r.position.x < -2 or r.end.x > vp.size.x + 2 or r.end.y > vp.size.y + 2 or r.position.y < -2):
+		zle = "mimo obrazovky"
+	var f: Font = n.get_theme_font("font")
+	var fs: int = n.get_theme_font_size("font_size")
+	if f != null and zle == "":
+		var riadky := tx.split("\n")
+		var najsirsi := 0.0
+		for rd in riadky:
+			najsirsi = max(najsirsi, f.get_string_size(rd, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		var mieste := n.size.x
+		if n is Button:
+			var sb: StyleBox = n.get_theme_stylebox("normal")
+			if sb:
+				mieste -= sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT)
+			if n.icon:
+				mieste -= n.icon.get_width() + n.get_theme_constant("h_separation")
+			if (n.clip_text or n.autowrap_mode == TextServer.AUTOWRAP_OFF) and najsirsi > mieste + 2:
+				zle = "text sa nezmestí do tlačidla (%d > %d px)" % [najsirsi, mieste]
+		elif n is Label and n.autowrap_mode == TextServer.AUTOWRAP_OFF and (n.clip_text or n.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) and najsirsi > mieste + 2:
+			zle = "text je orezaný (%d > %d px)" % [najsirsi, mieste]
+	if zle != "":
+		var kl := JZ.kod + "|" + tx
+		if not _pretek_hlasene.has(kl):
+			_pretek_hlasene[kl] = true
+			print("TEST PRETEK [%s] %s: „%s“" % [JZ.kod, zle, tx.replace("\n", " ⏎ ").substr(0, 90)])
+
+
 func _process(_dt: float) -> void:
+	if JZ.zber:
+		_texty_snimka += 1
+		if _texty_snimka % 20 == 0:
+			_skontroluj_texty()
 	_menu_pohyb(_dt)
 	for id in namontovane:
 		var dv = namontovane[id]
@@ -2036,9 +2107,9 @@ func _podid(c: Dictionary, bod: Vector3) -> bool:
 func _meno_testu(c: Dictionary) -> String:
 	match c["druh"]:
 		"predmet":
-			return JZ.t("predmet ") + str(c.get("t", ""))
+			return "predmet " + str(c.get("t", ""))
 		"kont":
-			return JZ.t("debna/skrinka ") + str(c["id"])
+			return "debna/skrinka " + str(c["id"])
 		"miesto":
 			return JZ.t("miesto ") + str(c["m"]["id"])
 		"svorka":
@@ -2060,7 +2131,7 @@ func _hrac_test() -> void:
 					pouzi()
 					await get_tree().create_timer(0.9).timeout
 				else:
-					zle.append(JZ.t("nedá sa zamerať: ") + _meno_testu(c))
+					zle.append("nedá sa zamerať: " + _meno_testu(c))
 					await _otvor(miestnost.kontajnery[c["id"]])
 		for c in klik.duplicate():
 			if c["druh"] == "predmet" and is_instance_valid(c["uzol"]) and c["uzol"].is_visible_in_tree():
@@ -2069,7 +2140,7 @@ func _hrac_test() -> void:
 					pouzi()
 					await get_tree().create_timer(0.45).timeout
 				else:
-					zle.append(JZ.t("nedá sa zamerať: ") + _meno_testu(c))
+					zle.append("nedá sa zamerať: " + _meno_testu(c))
 					await _zober(c)
 		if not nieco:
 			break
@@ -2103,7 +2174,7 @@ func _hrac_test() -> void:
 			if not namontovane.has(c["m"]["id"]):
 				zle.append(JZ.t("montáž sa nepodarila: %s (sel=%s, zamok=%s)") % [c["m"]["id"], sel0, zamok])
 		else:
-			zle.append(JZ.t("nedá sa zamerať: ") + _meno_testu(c))
+			zle.append("nedá sa zamerať: " + _meno_testu(c))
 	print("TEST HT namontované ", namontovane.size(), "/", k.get("mounts", []).size())
 	# 3. vypnúť a overiť (meranie má vlastný test), potom káble ako hráč
 	prepni_istic("main")
@@ -2128,7 +2199,7 @@ func _hrac_test() -> void:
 			if await _podid(cs, svorky[kon]["p"]):
 				pouzi()
 			else:
-				zle.append(JZ.t("nedá sa zamerať: svorka ") + kon)
+				zle.append("nedá sa zamerať: svorka " + kon)
 				_svorka(kon)
 			await get_tree().process_frame
 	print("TEST HT káble ", kable.size(), "/", k.get("wires", []).size())
@@ -2547,6 +2618,125 @@ func _testovacie_kroky() -> void:
 			for i in 12:
 				await get_tree().create_timer(2.0).timeout
 				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
+	if argy.has("text_fit"):
+		# nápisy kreslené priamo (rozvádzač, meranie, schémy, zapájanie): v každom jazyku sa
+		# musia zmestiť do obrázka a nesmú sa prekrývať viac než v slovenčine
+		var PKs = preload("res://skripty/panel_kresba.gd")
+		var SKs = preload("res://skripty/schema_kresba.gd")
+		var ZKs = preload("res://skripty/zapojenie_kresba.gd")
+		var SC := 1.5
+		var zber := func(texty: Array, sirka: float) -> Array:
+			var boxy: Array = []
+			for t in texty:
+				var f: Font = t[4]
+				var vel: int = PKs.vel_pre(t, SC)
+				if vel < int(round(t[2] * SC)) * 0.8:
+					print("TEST FIT zmenšené %s → %d %%: %s" % [JZ.kod, int(100.0 * vel / round(t[2] * SC)), t[1]])
+				var w: float = f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x / SC
+				var x0: float = t[0].x
+				var v: float = vel / SC
+				var x: float = x0 - (w / 2.0 if t[5] == "middle" else 0.0)
+				boxy.append([str(t[1]), Rect2(x, t[0].y - v * 0.72, w, v * 0.9)])
+			return boxy
+		var obrazky := func() -> Dictionary:
+			var r := {}
+			var pk = PKs.new()
+			pk.nastav(self)
+			for mer in [false, true]:
+				pk.meranie = mer
+				pk._svg()
+				r["panel" + ("_meranie" if mer else "")] = [zber.call(pk._texty, 360.0), 360.0]
+			pk.free()
+			for d in el.zariadenia():
+				var sk = SKs.new()
+				sk.nastav(self, d, 860)
+				sk._svg()
+				r["schema_" + d] = [zber.call(sk._texty, 820.0), 820.0]
+				sk.free()
+				var zk = ZKs.new()
+				zk.nastav(self, d)
+				zk._svg()
+				r["zapoj_" + d] = [zber.call(zk._texty, zk._vb().x), zk._vb().x]
+				zk.free()
+			return r
+		var prekryvy := func(boxy: Array) -> Dictionary:
+			var r := {}
+			for i in boxy.size():
+				for j in range(i + 1, boxy.size()):
+					var a1: Rect2 = boxy[i][1].grow(-0.6)
+					var b1: Rect2 = boxy[j][1].grow(-0.6)
+					if a1.intersects(b1):
+						r["%d|%d" % [i, j]] = [boxy[i][0], boxy[j][0]]
+			return r
+		var povodny: String = JZ.kod
+		zmen_jazyk("sk")
+		var zaklad: Dictionary = obrazky.call()
+		var chyb := 0
+		for jz in JZ.JAZYKY:
+			zmen_jazyk(jz[0])
+			var teraz: Dictionary = obrazky.call()
+			for nm in teraz:
+				var boxy: Array = teraz[nm][0]
+				var sirka: float = teraz[nm][1]
+				for b in boxy:
+					var rr: Rect2 = b[1]
+					if rr.position.x < -0.5 or rr.end.x > sirka + 0.5:
+						chyb += 1
+						print("TEST FIT %s %s mimo obrázka (%.0f–%.0f / %.0f): %s" % [jz[0], nm, rr.position.x, rr.end.x, sirka, b[0]])
+				var zp: Dictionary = prekryvy.call(zaklad[nm][0]) if zaklad.has(nm) and zaklad[nm][0].size() == boxy.size() else {}
+				var pr: Dictionary = prekryvy.call(boxy)
+				for kl in pr:
+					if not zp.has(kl):
+						chyb += 1
+						print("TEST FIT %s %s prekryv: %s  ×  %s" % [jz[0], nm, pr[kl][0], pr[kl][1]])
+		zmen_jazyk(povodny)
+		print("TEST FIT hotovo chyb=", chyb)
+		get_tree().quit()
+		return
+	if argy.has("audit"):
+		# kontrola dát kapitoly: je všetko potrebné naozaj k dispozícii?
+		var a_zle: Array = []
+		var mam := {}
+		var metre_k := {}
+		for it in k.get("items", []):
+			mam[it["t"]] = mam.get(it["t"], 0) + 1
+			if IT.get(it["t"], {}).get("cable", 0):
+				metre_k[it["t"]] = metre_k.get(it["t"], 0.0) + float(it.get("m", IT[it["t"]].get("m", 30)))
+		var treba := {}
+		for m in k.get("mounts", []):
+			treba[m["acc"]] = treba.get(m["acc"], 0) + 1
+		for m in k.get("panelMounts", []):
+			if m is Dictionary and m.has("acc"):
+				treba[m["acc"]] = treba.get(m["acc"], 0) + 1
+		for t in treba:
+			if mam.get(t, 0) < treba[t]:
+				a_zle.append("málo %s: treba %d, je %d" % [t, treba[t], mam.get(t, 0)])
+		var ma_skusacku: bool = kap_i > 0 or mam.has("tester")
+		if not ma_skusacku:
+			a_zle.append("chýba skúšačka")
+		var cesty: Array = []
+		var treba_m := {}
+		for w in k.get("wires", []):
+			if not svorky.has(w[0]) or not svorky.has(w[1]):
+				a_zle.append("svorka neexistuje: %s / %s" % [w[0], w[1]])
+				continue
+			var body := K.najlepsia_trasa(svorky[w[0]], svorky[w[1]], k, cesty)
+			cesty.append(body)
+			treba_m[w[2]] = treba_m.get(w[2], 0.0) + K.dlzka(body)
+		for t in treba_m:
+			var je: float = metre_k.get(t, 0.0)
+			print("TEST AUDIT kábel %s: treba %.1f m, je %.1f m (rezerva %d %%)" % [t, treba_m[t], je, int(100.0 * (je - treba_m[t]) / max(treba_m[t], 0.01))])
+			if je < treba_m[t] * 1.15:
+				a_zle.append("tesno alebo málo kábla %s: treba %.1f m, je %.1f m" % [t, treba_m[t], je])
+		var konty := {}
+		for c in k.get("cont", []):
+			konty[c["id"]] = true
+		for it in k.get("items", []):
+			if it.has("in") and not konty.has(it["in"]):
+				a_zle.append("predmet %s v neexistujúcom kontajneri %s" % [it["t"], it["in"]])
+		print("TEST AUDIT kapitola %d: %s" % [kap_i + 1, "OK" if a_zle.is_empty() else str(a_zle)])
+		get_tree().quit()
+		return
 	if argy.has("jazyk_test"):
 		# prepínanie jazyka počas rozohranej kapitoly: nič nesmie spadnúť a texty sa musia zmeniť
 		var povodny: String = JZ.kod
@@ -2804,8 +2994,25 @@ func _testovacie_kroky() -> void:
 			hrac._otoc()
 			for i in 2:
 				await get_tree().process_frame
+			var prvy = ciel
 			if ciel != c:
-				zle.append([c["druh"], c.get("id", c.get("t", "")), "->", (ciel["druh"] + ":" + str(ciel.get("id", ciel.get("t", "")))) if ciel else "nic", "dxz=%.2f" % _dxz(c)])
+				# skús, či sa to dá zamerať aspoň z iného miesta (ako by to skúsil hráč)
+				for uh in [-0.6, 0.6, -1.1, 1.1, 0.0]:
+					for vz in [0.8, 1.5]:
+						if ciel == c:
+							break
+						var k3 := k2.rotated(uh)
+						var p3 := Vector3(stred.x + k3.x * vz, 0, stred.z + k3.y * vz)
+						hrac.umiestni(p3, atan2(k3.x, k3.y))
+						var oko3: Vector3 = hrac.kamera.global_position
+						hrac.pitch = atan2(stred.y - oko3.y, Vector2(stred.x - oko3.x, stred.z - oko3.z).length())
+						hrac._otoc()
+						for i in 2:
+							await get_tree().process_frame
+			if ciel != c:
+				zle.append([c["druh"], c.get("id", c.get("t", "")), "->", (prvy["druh"] + ":" + str(prvy.get("id", prvy.get("t", "")))) if prvy else "nic", "dxz=%.2f" % _dxz(c), "ani z iného miesta"])
+			elif prvy != c:
+				print("TEST ZAMER (len z iného miesta) ", c["druh"], " ", c.get("id", c.get("t", "")))
 		print("TEST ZAMER spolu=", spolu, " zle=", zle.size())
 		for z in zle:
 			print("TEST ZAMER ", z)
@@ -3080,6 +3287,8 @@ func _testovacie_kroky() -> void:
 					kraj.append([b, d])
 					break
 		kraj.shuffle()
+		if not inv.has("c15"):
+			dostan("c15")   # test potrebuje vec, ktorú sa dá vyhodiť
 		var ok := 0
 		var zle2: Array = []
 		var n := mini(kraj.size(), 14)
@@ -3106,7 +3315,7 @@ func _testovacie_kroky() -> void:
 				else:
 					zle2.append(JZ.t("nezdvihlo sa"))
 			else:
-				zle2.append(JZ.t("nedá sa zamerať pri %s") % pz)
+				zle2.append("nedá sa zamerať pri %s" % pz)
 				await _zober(c)
 		print("TEST VYH spolu=", n, " ok=", ok, " zle=", zle2)
 	if argy.has("cas_nacitania"):
@@ -3289,6 +3498,15 @@ func _testovacie_kroky() -> void:
 		f.store_string(JSON.stringify(stav_slovnik()))
 		f.close()
 		print("TEST ulozene")
+	if argy.has("ui_vypis"):
+		# test: aký jazyk naozaj vidí hráč (kód, locale a viditeľné nápisy)
+		await get_tree().process_frame
+		print("TEST UI kod=", JZ.kod, " locale=", TranslationServer.get_locale(), " nast=", nastavenia.get("jazyk"))
+		var n := 0
+		for c in ui.find_children("*", "Control", true, false):
+			if (c is Label or c is Button) and c.is_visible_in_tree() and str(c.text).strip_edges() != "" and n < 40:
+				n += 1
+				print("TEST UI ", c.get_class(), " „", str(c.text).replace("\n", " ").substr(0, 60), "“ → „", c.tr(c.text).replace("\n", " ").substr(0, 60) if c.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED else "-", "“")
 	if argy.has("vypis"):
 		print("TEST nacitane mont=", namontovane.keys(), " kable=", kable.keys(), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]), " tp=", tp.size(), " hlavny=", hlavny, " svieti=", svieti, " inv=", inv)
 	if argy.has("meraj_cas"):
