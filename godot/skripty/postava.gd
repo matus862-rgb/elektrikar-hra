@@ -260,7 +260,7 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 
 
 ## Pohyb postavy: chôdza podľa rýchlosti (m/s), ruka s predmetom vpredu, hlava podľa sklonu pohľadu.
-static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0.0) -> void:
+static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0.0, cup := 0.0) -> void:
 	var u = g.get_meta("uzly") if g.has_meta("uzly") else null
 	if u == null:
 		u = {}
@@ -279,16 +279,25 @@ static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0
 	g.set_meta("faza", f)
 	g.set_meta("cas", t)
 	var s := sin(f)
-	u["NohaL"].rotation.x = s * 0.55 * amp
-	u["NohaP"].rotation.x = -s * 0.55 * amp
-	u["KolenoL"].rotation.x = -max(0.0, -cos(f)) * 0.85 * amp
-	u["KolenoP"].rotation.x = -max(0.0, cos(f)) * 0.85 * amp
-	u["RukaL"].rotation.x = -s * 0.45 * amp
-	u["LaketL"].rotation.x = 0.12 + 0.25 * amp
-	var cr: float = 0.7 if drzi else s * 0.45 * amp
+	# podrep (kamarát drží Čupnúť): stehná dopredu, kolená ohnuté, panva nižšie, trup naklonený
+	var c: float = lerp(float(g.get_meta("cup_s", 0.0)), clamp(cup, 0.0, 1.0), min(1.0, dt * 6.0))
+	g.set_meta("cup_s", c)
+	var ka := amp * (1.0 - 0.7 * c)   # v podrepe drobné kroky
+	u["NohaL"].rotation.x = lerp(s * 0.55 * amp, 1.5 + s * 0.2 * ka, c)
+	u["NohaP"].rotation.x = lerp(-s * 0.55 * amp, 1.5 - s * 0.2 * ka, c)
+	u["KolenoL"].rotation.x = lerp(-max(0.0, -cos(f)) * 0.85 * amp, -1.85, c)
+	u["KolenoP"].rotation.x = lerp(-max(0.0, cos(f)) * 0.85 * amp, -1.85, c)
+	u["RukaL"].rotation.x = lerp(-s * 0.45 * amp, 0.75, c)
+	u["LaketL"].rotation.x = lerp(0.12 + 0.25 * amp, 0.45, c)
+	var cr: float = 0.7 if drzi else lerp(s * 0.45 * amp, 0.75, c)
 	u["RukaP"].rotation.x = lerp_angle(u["RukaP"].rotation.x, cr, min(1.0, dt * 10.0))
-	u["LaketP"].rotation.x = 0.55 if drzi else 0.12 + 0.25 * amp
-	u["Panva"].position.y = float(u["Panva"].get_meta("y0")) + absf(cos(f)) * 0.022 * amp
-	# dýchanie v stoji a hlava podľa pohľadu
-	u["Trup"].rotation.x = sin(t * 1.7) * 0.012 * (1.0 - amp) + 0.04 * amp
-	u["Hlava"].rotation.x = lerp_angle(u["Hlava"].rotation.x, clamp(-sklon * 0.7, -0.55, 0.55), min(1.0, dt * 8.0))
+	u["LaketP"].rotation.x = 0.55 if drzi else lerp(0.12 + 0.25 * amp, 0.45, c)
+	var y0: float = float(u["Panva"].get_meta("y0"))
+	u["Panva"].position.y = y0 + absf(cos(f)) * 0.022 * ka - 0.36 * (y0 / 0.95) * c
+	# dýchanie v stoji, mierny náklon dopredu pri chôdzi a hlava podľa pohľadu (kladný sklon = hore)
+	u["Trup"].rotation.x = sin(t * 1.7) * 0.012 * (1.0 - amp) - 0.04 * amp - 0.45 * c
+	u["Hlava"].rotation.x = lerp_angle(u["Hlava"].rotation.x, clamp(sklon * 0.7, -0.55, 0.55) + 0.4 * c, min(1.0, dt * 8.0))
+	if g.has_meta("menovka"):
+		var m: Node3D = g.get_meta("menovka")
+		if is_instance_valid(m):
+			m.position.y = 2.02 - 0.42 * c

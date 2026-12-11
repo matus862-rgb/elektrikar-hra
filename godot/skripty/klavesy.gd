@@ -4,15 +4,15 @@ const JZ := preload("res://skripty/jazyk.gd")
 ## Klávesy, ktoré si hráč môže prestaviť (ako „Ovládanie klávesnicou“ v pôvodnej hre).
 ## Šípky na chôdzu a medzerník na Použiť fungujú vždy.
 
-const PORADIE := ["vpred", "vzad", "vlavo", "vpravo", "pouzit", "otvorit", "beh", "lampa", "ulohy", "rada", "vyhodit", "batoh", "s1", "s2", "s3", "s4", "s5", "s6"]
+const PORADIE := ["vpred", "vzad", "vlavo", "vpravo", "pouzit", "otvorit", "beh", "cupnut", "lampa", "ulohy", "rada", "vyhodit", "batoh", "s1", "s2", "s3", "s4", "s5", "s6"]
 const PREDVOLENE := {
 	"vpred": KEY_W, "vzad": KEY_S, "vlavo": KEY_A, "vpravo": KEY_D, "pouzit": KEY_E,
-	"beh": KEY_SHIFT, "lampa": KEY_L, "ulohy": KEY_U, "rada": KEY_H, "vyhodit": KEY_Q, "batoh": KEY_B, "otvorit": KEY_F,
+	"beh": KEY_SHIFT, "cupnut": KEY_CTRL, "lampa": KEY_L, "ulohy": KEY_U, "rada": KEY_H, "vyhodit": KEY_Q, "batoh": KEY_B, "otvorit": KEY_F,
 	"s1": KEY_1, "s2": KEY_2, "s3": KEY_3, "s4": KEY_4, "s5": KEY_5, "s6": KEY_6,
 }
 const NAZVY := {
 	"vpred": "Dopredu", "vzad": "Dozadu", "vlavo": "Doľava", "vpravo": "Doprava", "pouzit": "Použiť / zobrať",
-	"beh": "Beh", "lampa": "Čelovka", "ulohy": "Úlohy", "rada": "Rada", "vyhodit": "Vyhodiť na zem", "batoh": "Batoh", "otvorit": "Otvoriť",
+	"beh": "Beh", "cupnut": "Čupnúť", "lampa": "Čelovka", "ulohy": "Úlohy", "rada": "Rada", "vyhodit": "Vyhodiť na zem", "batoh": "Batoh", "otvorit": "Otvoriť",
 	"s1": "Políčko 1 (ruka)", "s2": "Políčko 2", "s3": "Políčko 3", "s4": "Políčko 4", "s5": "Políčko 5", "s6": "Políčko 6",
 }
 ## Klávesy, ktoré sa nedajú priradiť inej akcii (šípky, medzerník, Esc).
@@ -34,7 +34,13 @@ static func nastav(ulozene) -> void:
 		for a in ulozene:
 			if mapa.has(a):
 				mapa[a] = int(ulozene[a])
-	for akcia in ["vpred", "vzad", "vlavo", "vpravo", "beh", "lampa"]:
+		# nová akcia (napr. čupnutie) nesmie zobrať kláves, ktorý si hráč dal inej akcii
+		for a in mapa:
+			if not ulozene.has(a):
+				for b in ulozene:
+					if b != a and mapa.has(b) and int(mapa[b]) == int(mapa[a]):
+						mapa[a] = 0
+	for akcia in ["vpred", "vzad", "vlavo", "vpravo", "beh", "cupnut", "lampa"]:
 		if not InputMap.has_action(akcia):
 			InputMap.add_action(akcia)
 		InputMap.action_erase_events(akcia)
@@ -50,6 +56,8 @@ static func je(e: InputEvent, akcia: String) -> bool:
 	if not (e is InputEventKey):
 		return false
 	var k: int = e.physical_keycode
+	if k == 0:
+		return false
 	return k == int(mapa.get(akcia, -1)) or k == int(STALE.get(akcia, -1))
 
 

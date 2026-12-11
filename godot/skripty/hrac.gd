@@ -4,6 +4,8 @@ extends CharacterBody3D
 const RYCHLOST := 2.6
 const BEH := 4.2
 const VYSKA_OCI := 1.62
+const VYSKA_CUP := 1.1      # oči pri čupnutí (zhruba ako postava v podrepe, ktorú vidí kamarát)
+const CUP_RYCHLOST := 1.25  # chôdza v podrepe
 
 var kamera: Camera3D
 var ruky
@@ -15,6 +17,8 @@ var yaw := 0.0
 var pitch := 0.0
 var aktivny := false
 var _krok := 0.0
+var cup := 0.0          # 0 = stojí, 1 = čupí (plynulý prechod)
+var cupi := false       # hráč drží kláves Čupnúť
 
 
 func _ready() -> void:
@@ -126,7 +130,11 @@ func _physics_process(dt: float) -> void:
 	var smer := Input.get_vector("vlavo", "vpravo", "vpred", "vzad")
 	var v := (transform.basis * Vector3(smer.x, 0, smer.y))
 	v.y = 0
-	v = v.normalized() * (BEH if Input.is_action_pressed("beh") else RYCHLOST) if smer.length() > 0.01 else Vector3.ZERO
+	# čupnutie (Ctrl): nižší pohľad, pomalšia chôdza, v podrepe sa nebeží
+	cupi = Input.is_action_pressed("cupnut")
+	cup = move_toward(cup, 1.0 if cupi else 0.0, dt * 5.0)
+	var rychlost: float = CUP_RYCHLOST if cupi else (BEH if Input.is_action_pressed("beh") else RYCHLOST)
+	v = v.normalized() * rychlost if smer.length() > 0.01 else Vector3.ZERO
 	velocity.x = lerp(velocity.x, v.x, min(1.0, dt * 12))
 	velocity.z = lerp(velocity.z, v.z, min(1.0, dt * 12))
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * dt
@@ -140,8 +148,13 @@ func _physics_process(dt: float) -> void:
 		if h and h.get("zv"):
 			var pod: String = h.k.get("floor", "wood") if h.get("k") is Dictionary else "wood"
 			var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
-			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0))
-	kamera.position.y = VYSKA_OCI + (sin(_krok) * 0.018 * min(1.0, hor / RYCHLOST) if pohupovanie else 0.0)
+			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0) - 5.0 * cup)
+	kamera.position.y = vyska_oci() + (sin(_krok) * 0.018 * (1.0 - 0.5 * cup) * min(1.0, hor / RYCHLOST) if pohupovanie else 0.0)
+
+
+## Výška očí nad podlahou podľa toho, nakoľko hráč čupí.
+func vyska_oci() -> float:
+	return lerp(VYSKA_OCI, VYSKA_CUP, smoothstep(0.0, 1.0, cup))
 
 
 

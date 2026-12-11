@@ -148,7 +148,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -3384,6 +3384,69 @@ func _testovacie_kroky() -> void:
 					break
 		await get_tree().create_timer(1.3).timeout
 		print("TEST CELY svetlá=", svetla.keys().map(func(x): return [x, snapped(svetla[x].light_energy, 0.1)]), " hotovo=", hotovo)
+	if argy.has("cup_test"):
+		# čupnutie: Ctrl ako skutočný kláves, výška očí, rýchlosť, návrat a kolízia s uloženými klávesmi
+		var stlac_ctrl := func(dole: bool):
+			var ev := InputEventKey.new()
+			ev.physical_keycode = KEY_CTRL
+			ev.keycode = KEY_CTRL
+			ev.ctrl_pressed = dole
+			ev.pressed = dole
+			Input.parse_input_event(ev)
+		hrac.aktivny = true
+		await get_tree().create_timer(0.3).timeout
+		var stoj: float = hrac.kamera.position.y
+		stlac_ctrl.call(true)
+		await get_tree().create_timer(0.6).timeout
+		var dole: float = hrac.kamera.position.y
+		var p0: Vector3 = hrac.global_position
+		Input.action_press("vpred")
+		await get_tree().create_timer(1.0).timeout
+		var cup_v: float = Vector2(hrac.velocity.x, hrac.velocity.z).length()
+		Input.action_press("beh")
+		await get_tree().create_timer(0.5).timeout
+		var cup_beh: float = Vector2(hrac.velocity.x, hrac.velocity.z).length()
+		Input.action_release("beh")
+		Input.action_release("vpred")
+		stlac_ctrl.call(false)
+		await get_tree().create_timer(0.6).timeout
+		var hore: float = hrac.kamera.position.y
+		print("TEST CUP oci stoj=%.2f cup=%.2f po=%.2f rychlost=%.2f s_behom=%.2f posun=%.2f" % [stoj, dole, hore, cup_v, cup_beh, hrac.global_position.distance_to(p0)])
+		# postava kamaráta v podrepe: chodidlá na zemi, hlava nižšie
+		var PSTc := preload("res://skripty/postava.gd")
+		for zena in [true, false]:
+			var q: Node3D = PSTc.postav(PSTc.vzhlad({"zena": zena}))
+			miestnost.add_child(q)
+			q.global_position = Vector3(0, 0, 0)
+			var miery := []
+			for cv in [0.0, 1.0]:
+				for j in 80:
+					PSTc.animuj(q, 0.016, 0.0, false, 0.0, cv)
+				var spodok := 99.0
+				var vrch := -99.0
+				var predok := 99.0
+				for mi in q.find_children("*", "MeshInstance3D", true, false):
+					var bb: AABB = mi.global_transform * mi.get_aabb()
+					spodok = min(spodok, bb.position.y)
+					vrch = max(vrch, bb.end.y)
+					predok = min(predok, bb.position.z)
+				miery.append("spodok=%.3f vrch=%.2f predok=%.2f" % [spodok, vrch, predok])
+			print("TEST CUP postava ", "žena" if zena else "muž", " stojí: ", miery[0], " | čupí: ", miery[1])
+			q.queue_free()
+		# správa o polohe kamaráta: nová (s „c“) aj zo staršej verzie (bez „c“)
+		siet._sprava({"t": "p", "x": 0.5, "z": 0.5, "y": 0.0, "pi": 0.3, "c": 1, "s": ""})
+		await get_tree().create_timer(1.0).timeout
+		var av: Node3D = siet.avatar
+		var panva_c: float = av.find_child("Panva", true, false).position.y
+		siet._sprava({"t": "p", "x": 0.5, "z": 0.5, "y": 0.0, "pi": 0.3, "s": ""})
+		await get_tree().create_timer(1.0).timeout
+		print("TEST CUP kamarát: panva čupí=%.2f stojí=%.2f menovka=%.2f" % [panva_c, av.find_child("Panva", true, false).position.y, av.get_meta("menovka").position.y])
+		Klavesy.nastav({"lampa": KEY_CTRL})
+		print("TEST CUP kolizia: lampa=", Klavesy.nazov("lampa"), " cupnut=", Klavesy.nazov("cupnut"))
+		Klavesy.nastav({})
+		print("TEST CUP predvolene: cupnut=", Klavesy.nazov("cupnut"), " ok=", stoj > 1.55 and dole < 1.15 and hore > 1.55 and cup_v < 1.4 and cup_beh < 1.4)
+		get_tree().quit()
+		return
 	if argy.has("klavesy_test"):
 		var stlac := func(kc: int):
 			var ev := InputEventKey.new()
@@ -3829,7 +3892,8 @@ func _testovacie_kroky() -> void:
 				o.scale = Vector3.ONE * 0.8
 				q.find_child("Ruka", true, false).add_child(o)
 			for j in 40:
-				PST.animuj(q, 0.016, 2.6 if i == 2 else 0.0, i == 1, 0.0)
+				# prvá sa pozerá hore, štvrtá čupí (kontrola hlavy a podrepu)
+				PST.animuj(q, 0.016, 2.6 if i == 2 else 0.0, i == 1, 0.5 if i == 0 else 0.0, 1.0 if i == 3 else 0.0)
 		for j in 20:
 			await get_tree().process_frame
 		print("TEST postavy_test hotovo")
