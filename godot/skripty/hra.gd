@@ -147,7 +147,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor"]:
 			argy.erase(x)
 	if argy.has("mptest"):
 		await _mp_test(argy["mptest"])
@@ -176,11 +176,17 @@ func _ready() -> void:
 		await spusti(int(argy["kapitola"]) - 1, false, st)
 		await _testovacie_kroky()
 	else:
-		if not _jazyk_ulozeny and not argy.has("menu") and not argy.has("menu_chaos"):
+		var z_instalacie := str(argy.get("jazyk_prvy", ""))
+		if not _jazyk_ulozeny and JZ.JAZYKY.map(func(j): return j[0]).has(z_instalacie):
+			# jazyk si hráč vybral už pri inštalácii hry
+			zmen_jazyk(z_instalacie)
+		elif not _jazyk_ulozeny and not argy.has("menu") and not argy.has("menu_chaos"):
 			# prvé spustenie: najprv jazyk (predvolený podľa systému)
 			zmen_jazyk(JZ.zo_systemu())
 			ui.ukaz_vyber_jazyka()
 			await ui.jazyk_zvoleny
+		else:
+			_jazyk_pre_spustac()
 		ui.ukaz_menu(kapitoly)
 		if argy.has("menu_chaos"):
 			await _menu_chaos(int(argy["menu_chaos"]), int(argy.get("seed", "1")))
@@ -273,6 +279,9 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	zivoty = 3
 	stat = {"kabel": 0.0, "zasahy": 0, "chyby": 0}
 	inv = {}
+	# od druhej kapitoly má elektrikár skúšačku pri sebe (ako v pôvodnej hre)
+	if i > 0:
+		inv["tester"] = 1
 	metre = {}
 	ziskane = {}
 	sel = null
@@ -3819,10 +3828,25 @@ func _preloz(o, vynechaj: Array = []):
 
 
 ## Prepnutie jazyka počas hry: preložené dáta, mená v rozohranej kapitole, uloženie voľby.
+## Spúšťač hry (Elektrikar.exe) si číta jazyk zo súboru, aby hovoril rovnakým jazykom ako hra.
+func _jazyk_pre_spustac() -> void:
+	var p := str(argy.get("jazyk_subor", ""))
+	if p == "" or not p.get_file().begins_with("jazyk"):
+		return
+	if FileAccess.file_exists(p):
+		var f0 := FileAccess.open(p, FileAccess.READ)
+		if f0 and f0.get_as_text().strip_edges() == JZ.kod:
+			return
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	if f:
+		f.store_string(JZ.kod)
+
+
 func zmen_jazyk(kod: String) -> void:
 	JZ.nastav(kod)
 	nastavenia["jazyk"] = JZ.kod
 	uloz_nastavenia()
+	_jazyk_pre_spustac()
 	_preloz_data()
 	if not k.is_empty() and kap_i >= 0 and kap_i < kapitoly.size():
 		var nove: Dictionary = kapitoly[kap_i]
@@ -3919,6 +3943,9 @@ func zluc_stav(st: Dictionary) -> void:
 		for x in st["ziskane"]:
 			if IT.has(x):
 				ziskane[x] = int(st["ziskane"][x])
+		# uloženie zo staršej verzie, v ktorej skúšačka od 2. kapitoly chýbala
+		if kap_i > 0 and not inv.has("tester"):
+			inv["tester"] = 1
 	if not zo_siete and st.get("hot") is Array and st["hot"].size() == HOT_N:
 		hot = st["hot"].map(func(x): return x if x != null and IT.has(x) else null)
 		v_batohu = {}
