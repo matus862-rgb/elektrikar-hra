@@ -2002,11 +2002,11 @@ func _ulohy() -> void:
 		elif k == cur:
 			t += "[color=#f1d220]▸[/color] [b]%s[/b]\n" % ts[k][0]
 		else:
-			t += JZ.t("○ %s\n") % ts[k][0]
+			t += "○ %s\n" % ts[k][0]
 	t += JZ.t("\n[font_size=17][b]Schéma zapojenia[/b][/font_size]\n")
 	for w in hra.k.get("wires", []):
 		var ok: bool = hra.kable.has(w[0] + "|" + w[1])
-		t += ("[color=#a7abb1]✓ %s → %s · %s[/color]\n" if ok else JZ.t("○ %s → %s · %s\n")) % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
+		t += ("[color=#a7abb1]✓ %s → %s · %s[/color]\n" if ok else "○ %s → %s · %s\n") % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
 	ulohy_text.text = t.strip_edges()
 
 

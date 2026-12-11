@@ -46,10 +46,29 @@ static func zo_systemu() -> String:
 	return "en"
 
 
+static var zber := false   # test: hlási slovenské texty, ktoré nemajú preklad
+static var _hlasene := {}
+static var _sk_pismena := RegEx.create_from_string("[ľščťžýáíéúäôňĺŕĽŠČŤŽÝÁÍÉÚ]")
+static var _mena := RegEx.create_from_string("(Hrušov|Kováč|Greguš|Mári|Elektrikár|Slovenčin|Češtin|Matúš|Ján|Lipovc)[^\\s'’]*")
+
+
 static func t(s: String) -> String:
 	if kod == "sk" or s == "":
 		return s
-	return String(TranslationServer.translate(s))
+	var r := String(TranslationServer.translate(s))
+	if zber and r == s:
+		hlas(s, "bez prekladu")
+	return r
+
+
+static func hlas(s: String, kde: String) -> void:
+	if _hlasene.has(s) or _sk_pismena.search(s) == null:
+		return
+	var bez_mien := _mena.sub(s, "", true)
+	if _sk_pismena.search(bez_mien) == null:
+		return
+	_hlasene[s] = true
+	print("TEST TEXT ", kde, ": ", s.replace("\n", " ⏎ ").substr(0, 160))
 
 
 ## Desatinné číslo: čiarka všade okrem angličtiny.

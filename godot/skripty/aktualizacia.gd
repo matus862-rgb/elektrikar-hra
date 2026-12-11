@@ -194,14 +194,14 @@ func _vymen_a_restartuj() -> void:
 		if FileAccess.file_exists(kand):
 			spustac = kand.replace("/", "\\")
 			break
-	var cmd := JZ.t("@echo off\r\ncd /d \"%s\"\r\nset n=0\r\n:znova\r\nping 127.0.0.1 -n 2 > nul\r\nset /a n+=1\r\n") % g
-	cmd += JZ.t("if exist \"ElektrikarHra.pck.new\" move /y \"ElektrikarHra.pck.new\" \"ElektrikarHra.pck\" > nul 2>&1\r\n")
-	cmd += JZ.t("if exist \"ElektrikarHra.exe.new\" move /y \"ElektrikarHra.exe.new\" \"ElektrikarHra.exe\" > nul 2>&1\r\n")
-	cmd += JZ.t("if exist \"ElektrikarHra.pck.new\" if %n% lss 30 goto znova\r\n")
-	cmd += JZ.t("if exist \"ElektrikarHra.exe.new\" if %n% lss 30 goto znova\r\n")
+	var cmd := "@echo off\r\ncd /d \"%s\"\r\nset n=0\r\n:znova\r\nping 127.0.0.1 -n 2 > nul\r\nset /a n+=1\r\n" % g
+	cmd += "if exist \"ElektrikarHra.pck.new\" move /y \"ElektrikarHra.pck.new\" \"ElektrikarHra.pck\" > nul 2>&1\r\n"
+	cmd += "if exist \"ElektrikarHra.exe.new\" move /y \"ElektrikarHra.exe.new\" \"ElektrikarHra.exe\" > nul 2>&1\r\n"
+	cmd += "if exist \"ElektrikarHra.pck.new\" if %n% lss 30 goto znova\r\n"
+	cmd += "if exist \"ElektrikarHra.exe.new\" if %n% lss 30 goto znova\r\n"
 	if spustac != "":
-		cmd += JZ.t("ping 127.0.0.1 -n 3 > nul\r\nstart \"\" \"%s\"\r\n") % spustac
-	cmd += JZ.t("del \"%~f0\"\r\n")
+		cmd += "ping 127.0.0.1 -n 3 > nul\r\nstart \"\" \"%s\"\r\n" % spustac
+	cmd += "del \"%~f0\"\r\n"
 	var skript := _godot_dir + "/aktualizuj.cmd"
 	var f := FileAccess.open(skript, FileAccess.WRITE)
 	if f == null:

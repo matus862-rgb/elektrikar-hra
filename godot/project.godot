@@ -45,3 +45,7 @@ textures/default_filters/anisotropic_filtering_level=4
 
 theme/custom_font="res://pisma/Barlow-SemiBold.ttf"
 theme/default_font_antialiasing=1
+
+[internationalization]
+
+locale/fallback="sk"

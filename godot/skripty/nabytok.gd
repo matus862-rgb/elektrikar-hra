@@ -210,7 +210,7 @@ func pump(x: float, z: float) -> void:
 	TV.cy(g, 0.05, 0.05, 0.12, chrom, Vector3(0.28, 0.5, 0), Vector3.ZERO, 20)
 	for k in 2:
 		TV.rb(g, 0.02, 0.03, 0.15, 0.006, chrom, Vector3(0.53, 0.3, 0)).rotation.x = k * PI / 2
-	TV.napis(g, JZ.t("PS 12"), 0.2, 0.05, Color(0, 0, 0, 0), Color.WHITE, Vector3(-0.15, 0.32, 0.212), 30)
+	TV.napis(g, "PS 12", 0.2, 0.05, Color(0, 0, 0, 0), Color.WHITE, Vector3(-0.15, 0.32, 0.212), 30)
 	m.pevny(g)
 
 

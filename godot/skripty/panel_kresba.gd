@@ -102,7 +102,21 @@ func _body() -> Dictionary:
 
 func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
 	txt = JZ.t(txt)
-	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov])
+	# najväčšia šírka: nápis nesmie vybehnúť z rozvádzača (dlhšie preklady sa zmenšia)
+	var maxw: float = (354.0 - x) if zarov == "start" else 2.0 * min(x - 6.0, 354.0 - x)
+	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov, false, maxw])
+
+
+## Veľkosť písma nápisu pri mierke s: ak má nápis najväčšiu šírku (index 7) a preklad je
+## dlhší, písmo sa zmenší (najmenej na 6 px), aby sa zmestil.
+static func vel_pre(t: Array, s: float) -> int:
+	var f: Font = t[4]
+	var vel := int(round(t[2] * s))
+	if t.size() > 7 and float(t[7]) > 0.0 and vel > 6:
+		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
+		if w > float(t[7]) * s:
+			vel = max(6, int(floor(vel * float(t[7]) * s / w)))
+	return vel
 
 
 func _f(v: float) -> String:
@@ -473,7 +487,7 @@ func _draw() -> void:
 		draw_texture(_tex, Vector2.ZERO)
 	for t in _texty:
 		var f: Font = t[4]
-		var vel := int(round(t[2] * S))
+		var vel := vel_pre(t, S)
 		var w := f.get_string_size(t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
 		var p: Vector2 = t[0] * S
 		if t[5] == "middle":
