@@ -170,11 +170,7 @@
         </div>
         <div>
           <label for="f-email">E-mail</label>
-          <input type="email" id="f-email" name="email" autocomplete="email" required maxlength="120" placeholder="sem ti príde faktúra a kľúč">
-        </div>
-        <div class="cely">
-          <label for="f-adresa">Fakturačná adresa <span class="tlmeny">(nepovinné)</span></label>
-          <textarea id="f-adresa" name="Adresa" rows="2" maxlength="300" autocomplete="street-address" placeholder="ulica, mesto, PSČ – ak ju chceš na faktúre"></textarea>
+          <input type="email" id="f-email" name="email" autocomplete="email" required maxlength="120" placeholder="sem ti príde QR kód na platbu a kľúč">
         </div>
         <div class="cely">
           <label for="f-poznamka">Poznámka <span class="tlmeny">(nepovinné)</span></label>
@@ -187,18 +183,18 @@
       <input type="hidden" name="_subject" id="f-predmet" value="Nová objednávka – Elektrikár">
       <input type="hidden" name="_template" value="table">
       <input type="hidden" name="_next" id="f-dalej" value="https://matus862-rgb.github.io/elektrikar-hra/objednavka-prijata.html">
-      <input type="hidden" name="_autoresponse" id="f-odpoved" value="Ďakujeme za objednávku hry Elektrikár: Noc v Lipovci. Čo najskôr ti z adresy dvajanato2@gmail.com pošleme faktúru s údajmi na platbu. Po zaplatení dostaneš licenčný kľúč a odkaz na stiahnutie hry.">
+      <input type="hidden" name="_autoresponse" id="f-odpoved" value="Ďakujeme za objednávku hry Elektrikár: Noc v Lipovci. Čo najskôr ti z adresy dvajanato2@gmail.com pošleme QR kód na zaplatenie. Keď platba príde, dostaneš licenčný kľúč a odkaz na stiahnutie hry.">
       <input type="text" name="_honey" class="skryte" tabindex="-1" autocomplete="off" aria-hidden="true">
 
       <div class="zaplatit">
         <button type="submit" class="tl tl-hlavne" id="f-odoslat">Odoslať objednávku</button>
-        <span class="tlmeny male">Nič neplatíš hneď. Na tvoj e-mail ti príde faktúra, a keď ju zaplatíš, pošleme ti licenčný kľúč. Po odoslaní ťa ešte môže požiadať o overenie, že nie si robot.</span>
+        <span class="tlmeny male">Nič neplatíš hneď. Na tvoj e-mail ti pošleme QR kód na zaplatenie, a keď platba príde, pošleme ti licenčný kľúč. Po odoslaní ťa ešte môže požiadať o overenie, že nie si robot.</span>
       </div>
     </form>
 
     <ol class="kroky postup">
       <li><b>Odošleš objednávku</b><span class="tlmeny">Vyberieš balík a napíšeš meno a e-mail.</span></li>
-      <li><b>Príde ti faktúra</b><span class="tlmeny">Na e-mail ti pošleme faktúru s údajmi na platbu.</span></li>
+      <li><b>Príde ti QR kód na platbu</b><span class="tlmeny">Naskenuješ ho v aplikácii svojej banky – suma aj poznámka sa vyplnia samy.</span></li>
       <li><b>Po zaplatení dostaneš kľúč</b><span class="tlmeny">Licenčný kľúč a odkaz na stiahnutie ti príde e-mailom.</span></li>
     </ol>
   </div>
@@ -236,7 +232,7 @@
 <section id="otazky" class="tmave">
   <div class="obal" style="max-width:860px">
     <div class="nadpis"><h2>Časté otázky</h2></div>
-    <details><summary>Ako prebieha objednávka a platba?</summary><p>Vyplníš objednávku na tejto stránke. Na tvoj e-mail potom príde faktúra s údajmi na platbu. Keď ju zaplatíš, pošleme ti licenčný kľúč a odkaz na stiahnutie hry. Ak ti e-mail nepríde, pozri sa aj do priečinka Spam alebo Reklamy.</p></details>
+    <details><summary>Ako prebieha objednávka a platba?</summary><p>Vyplníš objednávku na tejto stránke. Na tvoj e-mail potom príde QR kód na zaplatenie – naskenuješ ho v aplikácii svojej banky. Keď platba príde, pošleme ti licenčný kľúč a odkaz na stiahnutie hry. Ak ti e-mail nepríde, pozri sa aj do priečinka Spam alebo Reklamy.</p></details>
     <details><summary>Na koľkých počítačoch môžem hrať s jedným kľúčom?</summary><p>Jeden kľúč platí pre jeden počítač. Pri prvom spustení sa k nemu priradí. Ak si kúpiš nový počítač, napíš nám a kľúč ti uvoľníme.</p></details>
     <details><summary>Ako hráme s kamarátom?</summary><p>Každý z vás potrebuje vlastný kľúč – preto je balík pre dvoch za 8 €. V hre jeden z vás v menu založí hru a druhý sa k nej pripojí kódom alebo zo zoznamu otvorených hier. Každý môže mať hru v inom jazyku.</p></details>
     <details><summary>V akých jazykoch je hra?</summary><p>V slovenčine, češtine, nemčine, angličtine, poľštine a maďarčine. Pri prvom spustení si jazyk vyberieš a kedykoľvek ho zmeníš v nastaveniach – aj uprostred rozohranej kapitoly.</p></details>
@@ -278,7 +274,7 @@
     document.getElementById('f-suma').value = vyb.getAttribute('data-suma');
     document.getElementById('f-predmet').value = 'Objednávka ' + c + ': ' + (kluce === '2' ? '2 kľúče (8 €)' : '1 kľúč (5 €)') + ' – ' + meno;
     document.getElementById('f-dalej').value = new URL('objednavka-prijata.html?c=' + encodeURIComponent(c) + '&k=' + kluce, location.href).href;
-    document.getElementById('f-odpoved').value = 'Ďakujeme za objednávku hry Elektrikár: Noc v Lipovci (číslo objednávky ' + c + ', ' + vyb.value + '). Čo najskôr ti z adresy dvajanato2@gmail.com pošleme faktúru s údajmi na platbu. Po zaplatení dostaneš licenčný kľúč a odkaz na stiahnutie hry.';
+    document.getElementById('f-odpoved').value = 'Ďakujeme za objednávku hry Elektrikár: Noc v Lipovci (číslo objednávky ' + c + ', ' + vyb.value + '). Čo najskôr ti z adresy dvajanato2@gmail.com pošleme QR kód na zaplatenie. Keď platba príde, dostaneš licenčný kľúč a odkaz na stiahnutie hry.';
     var b = document.getElementById('f-odoslat');
     b.disabled = true; b.textContent = 'Odosiela sa…';
   });
