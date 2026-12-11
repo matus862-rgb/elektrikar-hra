@@ -172,7 +172,7 @@ func _process(dt: float) -> void:
 	if _cas_p <= 0 and druhy >= 2 and hra.hrac and hra.ui.hud.visible:
 		_cas_p = 0.1
 		var p: Vector3 = hra.hrac.global_position
-		_posli({"t": "p", "x": p.x, "z": p.z, "y": hra.hrac.yaw, "pi": hra.hrac.pitch, "s": hra.sel if hra.sel != null else ""})
+		_posli({"t": "p", "x": p.x, "z": p.z, "y": hra.hrac.yaw, "pi": hra.hrac.pitch, "c": 1 if hra.hrac.cupi else 0, "s": hra.sel if hra.sel != null else ""})
 
 
 func _sprava(d: Dictionary) -> void:
@@ -296,6 +296,7 @@ func _poloha(d: Dictionary) -> void:
 	avatar.set_meta("ciel", Vector3(d["x"], 0, d["z"]))
 	avatar.set_meta("yaw", float(d["y"]))
 	avatar.set_meta("sklon", float(d.get("pi", 0.0)))
+	avatar.set_meta("cup", float(d.get("c", 0)))   # staršia verzia kamaráta „c“ neposiela
 	var s: String = d.get("s", "")
 	if avatar.get_meta("drzi", "") != s:
 		avatar.set_meta("drzi", s)
@@ -329,6 +330,7 @@ func _postava() -> Node3D:
 	l.outline_size = 8
 	l.modulate = Color(1, 0.85, 0.2)
 	g.add_child(l)
+	g.set_meta("menovka", l)   # pri čupnutí ide menovka nižšie
 	return g
 
 
@@ -339,4 +341,4 @@ func _physics_process(dt: float) -> void:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y, avatar.get_meta("yaw"), min(1.0, dt * 10))
 		# chôdza podľa toho, ako rýchlo sa postava naozaj posúva
 		var rychlost: float = Vector2(avatar.position.x - pred.x, avatar.position.z - pred.z).length() / max(dt, 0.001)
-		preload("res://skripty/postava.gd").animuj(avatar, dt, rychlost, str(avatar.get_meta("drzi", "")) != "", float(avatar.get_meta("sklon", 0.0)))
+		preload("res://skripty/postava.gd").animuj(avatar, dt, rychlost, str(avatar.get_meta("drzi", "")) != "", float(avatar.get_meta("sklon", 0.0)), float(avatar.get_meta("cup", 0.0)))

@@ -403,7 +403,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 	_vycisti_menu()
 	_h2(JZ.t("Ako hrať"))
 	var odseky := [
-		[JZ.t("Chôdza:"), (JZ.t("klávesy %s %s %s %s alebo šípky, s klávesom %s bežíš.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("beh")]) + JZ.t(" Rozhliadaš sa myšou. Ak v Nastaveniach vypneš Rozhliadanie pohybom myši, pozeráš sa ťahaním so stlačeným tlačidlom a pri okraji obrazovky sa pohľad otáča sám.")],
+		[JZ.t("Chôdza:"), (JZ.t("klávesy %s %s %s %s alebo šípky, s klávesom %s bežíš.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("beh")]) + (JZ.t(" Keď podržíš %s, čupneš si a lepšie uvidíš veci pri zemi.") % Klavesy.nazov("cupnut")) + JZ.t(" Rozhliadaš sa myšou. Ak v Nastaveniach vypneš Rozhliadanie pohybom myši, pozeráš sa ťahaním so stlačeným tlačidlom a pri okraji obrazovky sa pohľad otáča sám.")],
 		[JZ.t("Práca:"), JZ.t("zameraj krížik na vec a stlač %s. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke.") % Klavesy.nazov("pouzit")],
 		[JZ.t("Spodný rad:"), JZ.t("prvé políčko je tvoja ruka (nič nedržíš), na ďalších piatich máš veci po ruke. Vyberáš ich klávesmi %s až %s alebo kolieskom myši. Ostatné veci sú v batohu (%s) – odtiaľ si ich presunieš do spodného radu.") % [Klavesy.nazov("s1"), Klavesy.nazov("s6"), Klavesy.nazov("batoh")]],
 		[JZ.t("Klávesy:"), JZ.t("%s, medzerník alebo ľavé tlačidlo myši Použiť, %s čelovka, %s úlohy, %s rada, %s vyhodiť vec na zem, Esc pauza. Klávesy si prestavíš v Nastaveniach → Ovládanie klávesnicou.") % [Klavesy.nazov("pouzit"), Klavesy.nazov("lampa"), Klavesy.nazov("ulohy"), Klavesy.nazov("rada"), Klavesy.nazov("vyhodit")]],
