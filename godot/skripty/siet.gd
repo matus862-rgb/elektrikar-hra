@@ -178,6 +178,8 @@ func _process(dt: float) -> void:
 func _sprava(d: Dictionary) -> void:
 	match d.get("t"):
 		"peers":
+			if not (d.get("n") is int or d.get("n") is float):
+				return
 			druhy = int(d["n"])
 			if druhy >= 2 and som_hostitel:
 				_lobby_zapis(true)
@@ -202,10 +204,11 @@ func _sprava(d: Dictionary) -> void:
 					avatar = null
 			zmena.emit()
 		"hi":
-			if d.get("v") != "g1":
+			if not (d.get("v") is String and d["v"] == "g1"):
 				return
-			meno_druheho = str(d.get("meno", JZ.t("Kamarát")))
-			zena_druheho = bool(d.get("zena", false))
+			var mn = d.get("meno")
+			meno_druheho = mn.strip_edges().left(24) if mn is String and mn.strip_edges() != "" else JZ.t("Kamarát")
+			zena_druheho = d.get("zena") is bool and d["zena"]
 			var vz = d.get("vzhlad", {})
 			var novy_vzhlad: Dictionary = vz if vz is Dictionary else {}
 			if novy_vzhlad != vzhlad_druheho and avatar and is_instance_valid(avatar):
@@ -213,7 +216,7 @@ func _sprava(d: Dictionary) -> void:
 				avatar = null
 			vzhlad_druheho = novy_vzhlad
 			zmena.emit()
-			if str(d.get("dat", "")) != hra.otlacok_dat:
+			if not (d.get("dat") is String and d["dat"] == hra.otlacok_dat):
 				# iné údaje kapitol (staršia verzia): stav by sa nemusel zhodovať
 				hra.ui.oznam(JZ.t("%s má inú verziu hry ako ty. Aktualizujte si ju obaja v hlavnom menu (zelený pruh „Je dostupná nová verzia“), inak sa vám hra môže rozchádzať.") % meno_druheho, 8.0)
 			if som_hostitel:
@@ -240,7 +243,8 @@ func _sprava(d: Dictionary) -> void:
 			aplikujem = true
 			await hra.spusti(ch_s, false, d.get("stav"))
 			aplikujem = false
-			hra.vrat_veci(d.get("nechaj", {}))
+			var nech = d.get("nechaj", {})
+			hra.vrat_veci(nech if nech is Dictionary else {})
 			hra.ui.oznam(JZ.t("Hráte spolu – %s a ty. Postup sa započíta obom.") % meno_druheho, 4.0)
 		"stav":
 			if not hra.platny_stav(d.get("s")):
@@ -288,16 +292,23 @@ func posli_stav(st: Dictionary) -> void:
 func _poloha(d: Dictionary) -> void:
 	if hra.miestnost == null:
 		return
+	# poškodená správa (iná verzia hry): bez platnej polohy ju vynecháme
+	var cis := func(x, inak: float) -> float:
+		return float(x) if (x is int or x is float) and is_finite(float(x)) else inak
+	var px: float = cis.call(d.get("x"), NAN)
+	var pz: float = cis.call(d.get("z"), NAN)
+	if is_nan(px) or is_nan(pz):
+		return
 	if avatar == null or not is_instance_valid(avatar):
 		avatar = _postava()
 		hra.miestnost.add_child(avatar)
-		avatar.position = Vector3(d["x"], 0, d["z"])
+		avatar.position = Vector3(px, 0, pz)
 	avatar.visible = true
-	avatar.set_meta("ciel", Vector3(d["x"], 0, d["z"]))
-	avatar.set_meta("yaw", float(d["y"]))
-	avatar.set_meta("sklon", float(d.get("pi", 0.0)))
-	avatar.set_meta("cup", float(d.get("c", 0)))   # staršia verzia kamaráta „c“ neposiela
-	var s: String = d.get("s", "")
+	avatar.set_meta("ciel", Vector3(px, 0, pz))
+	avatar.set_meta("yaw", cis.call(d.get("y"), float(avatar.get_meta("yaw", 0.0))))
+	avatar.set_meta("sklon", clampf(cis.call(d.get("pi"), 0.0), -1.5, 1.5))
+	avatar.set_meta("cup", clampf(cis.call(d.get("c"), 0.0), 0.0, 1.0))   # staršia verzia kamaráta „c“ neposiela
+	var s: String = d.get("s") if d.get("s") is String and hra.IT.has(d.get("s")) else ""
 	if avatar.get_meta("drzi", "") != s:
 		avatar.set_meta("drzi", s)
 		var ruka: Node3D = avatar.find_child("Ruka", true, false)
