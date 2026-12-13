@@ -35,16 +35,7 @@ func _ready() -> void:
 	kamera.near = 0.03
 	add_child(kamera)
 	celovka = SpotLight3D.new()
-	celovka.light_color = Color.hex(0xfff0d8ff)
-	celovka.light_energy = 5.0
-	celovka.spot_range = 14.0
-	celovka.spot_angle = 30.0
-	celovka.spot_angle_attenuation = 0.9
-	celovka.spot_attenuation = 1.2
-	celovka.shadow_enabled = true
-	celovka.shadow_blur = 1.2
-	celovka.light_volumetric_fog_energy = 0.8
-	celovka.light_size = 0.03
+	nastav_celovku(celovka, 1.0)
 	celovka.position = Vector3(0, 0.1, 0.16)
 	kamera.add_child(celovka)
 	_prach()
@@ -156,6 +147,55 @@ func _physics_process(dt: float) -> void:
 func vyska_oci() -> float:
 	return lerp(VYSKA_OCI, VYSKA_CUP, smoothstep(0.0, 1.0, cup))
 
+
+
+static var _kuzel_tex: ImageTexture
+
+
+## Svetelná stopa LED čelovky: jasný stred, mäkký prechod, slabý prstenec od reflektora
+## a široký rozptyl do strán (namiesto plochého kruhu s ostrým okrajom).
+static func kuzel_celovky() -> ImageTexture:
+	if _kuzel_tex:
+		return _kuzel_tex
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	# jemné nerovnosti reflektora: niekoľko slabých sústredných vĺn s náhodnou fázou
+	var faza := [rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU]
+	for y in n:
+		for x in n:
+			var d := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5) / (n * 0.5)
+			var r := d.length()
+			if r >= 1.0:
+				img.set_pixel(x, y, Color.BLACK)
+				continue
+			var stred := exp(-pow(r / 0.2, 2.0))
+			var luc := 0.62 * (1.0 - smoothstep(0.18, 0.6, r))
+			var prsten := 0.1 * exp(-pow((r - 0.56) / 0.045, 2.0))
+			var rozptyl := 0.2 * (1.0 - smoothstep(0.5, 0.98, r))
+			var vlny := 1.0 + 0.035 * sin(r * 48.0 + faza[0]) + 0.02 * sin(r * 91.0 + faza[1]) + 0.015 * sin(atan2(d.y, d.x) * 5.0 + faza[2]) * r
+			var v: float = clampf((stred * 0.75 + luc + prsten + rozptyl) / 1.37 * vlny, 0.0, 1.0)
+			# mierne teplejší okraj (LED s reflektorom má studený stred a teplejší rozptyl)
+			img.set_pixel(x, y, Color(v, v * (0.985 + 0.015 * (1.0 - r)), v * (0.95 + 0.05 * (1.0 - r))))
+	img.generate_mipmaps()
+	_kuzel_tex = ImageTexture.create_from_image(img)
+	return _kuzel_tex
+
+
+## Nastavenie svetla čelovky (hráč aj kamarát v hre pre dvoch); sila 1.0 = vlastná čelovka.
+static func nastav_celovku(l: SpotLight3D, sila: float) -> void:
+	l.light_color = Color.hex(0xfff3e2ff)
+	l.light_projector = kuzel_celovky()
+	l.light_energy = 8.5 * sila
+	l.spot_range = 15.0
+	l.spot_angle = 44.0
+	l.spot_angle_attenuation = 0.35
+	l.spot_attenuation = 1.15
+	l.shadow_enabled = true
+	l.shadow_blur = 1.0
+	l.light_volumetric_fog_energy = 0.9
+	l.light_size = 0.025
 
 
 ## Prach vznášajúci sa vo vzduchu – vidno ho len tam, kam svieti čelovka alebo lampa.

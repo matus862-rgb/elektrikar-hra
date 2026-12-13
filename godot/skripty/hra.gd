@@ -323,6 +323,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	svieti = false
 	hotovo = false
 	svetla = {}
+	_posledne_svieti = false   # nová kapitola začína v tme bez „prispôsobenia očí“
 	mods = [{"id": "main", "t": "main", "slot": 0, "in": [1, 2, 3], "on": true}]
 	var di: Array = k.get("din", [])
 	for j in di.size():
@@ -361,8 +362,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		add_child(hrac)
 		if not argy.has("kapitola"):
 			pouzi_nastavenia()
-		elif argy.has("fps"):
-			_pouzi_vykreslovanie()
+		elif argy.has("fps") or argy.has("snimka"):
+			_pouzi_vykreslovanie()   # snímky na skúšku: tiene a vyhladzovanie ako v hre
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
 	ui.zacni_kapitolu(JZ.t(k["name"]))
@@ -1209,6 +1210,9 @@ func _burst(p: Vector3, n: int, farba: Color, rychlost: float, grav: float, zivo
 	if miestnost == null:
 		return
 	var c := CPUParticles3D.new()
+	# častice majú vysielanie zapnuté hneď od vzniku: vypnúť, kým nie sú na správnom mieste,
+	# inak by sa vypustili v strede miestnosti (pri podlahe) namiesto pri rozvádzači či debne
+	c.emitting = false
 	c.one_shot = true
 	c.explosiveness = 1.0
 	c.amount = n
@@ -1250,24 +1254,104 @@ func _burst(p: Vector3, n: int, farba: Color, rychlost: float, grav: float, zivo
 		cr.add_point(Vector2(1, 3.0))
 		c.scale_amount_curve = cr
 		c.scale_amount_max = 1.0
+	c.position = miestnost.to_local(p)
 	miestnost.add_child(c)
-	c.global_position = p
-	c.emitting = true
+	c.restart()
 	get_tree().create_timer(zivot + 0.3).timeout.connect(c.queue_free)
 
 
-func iskry(p: Vector3) -> void:
-	_burst(p, 46, Color.hex(0xffe08aff), 2.6, -7.0, 0.65, 0.03)
-	_burst(p, 14, Color.hex(0x9fc8ffff), 1.4, -2.0, 0.25, 0.06)
+func iskry(p: Vector3, smer := Vector3.ZERO) -> void:
+	if miestnost == null:
+		return
+	_iskry_ciarky(p, smer, 70 if Miestnost.kvalita >= 1 else 36)
+	_burst(p, 14, Color.hex(0x9fc8ffff), 1.4, -2.0, 0.25, 0.06)   # modrastý záblesk oblúka
 	var l := OmniLight3D.new()
-	l.light_color = Color.hex(0xbfd8ffff)
-	l.light_energy = 4.0
-	l.omni_range = 3.0
+	l.light_color = Color.hex(0xcfe0ffff)
+	l.light_energy = 7.0
+	l.omni_range = 4.0
+	l.light_volumetric_fog_energy = 2.0
 	miestnost.add_child(l)
 	l.global_position = p
+	# oblúk pri skrate bliká, kým nezhasne
 	var tw := create_tween()
-	tw.tween_property(l, "light_energy", 0.0, 0.25)
+	for i in 5:
+		tw.tween_property(l, "light_energy", randf_range(1.0, 7.5) * (1.0 - i / 6.0), 0.035)
+	tw.tween_property(l, "light_energy", 0.0, 0.2)
 	tw.tween_callback(l.queue_free)
+
+
+static var _iskra_mesh: ArrayMesh
+
+
+## Tenká žiariaca čiarka iskry: dve skrížené plôšky pozdĺž osi Y (smer letu), hlava jasná, chvost slabne.
+static func _iskra_tvar() -> ArrayMesh:
+	if _iskra_mesh:
+		return _iskra_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := 0.0024
+	var dl := 0.075
+	for os in [Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+		var a: Vector3 = -os * w
+		var b: Vector3 = os * w
+		var hore := Vector3(0, dl * 0.15, 0)
+		var dole := Vector3(0, -dl * 0.85, 0)
+		var hlava := Color(1, 1, 1, 1)
+		var chvost := Color(1, 1, 1, 0)
+		for v in [[a + hore, hlava], [b + hore, hlava], [b + dole, chvost], [a + hore, hlava], [b + dole, chvost], [a + dole, chvost]]:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+	_iskra_mesh = st.commit()
+	return _iskra_mesh
+
+
+func _iskry_ciarky(p: Vector3, smer: Vector3, n: int) -> void:
+	var g := CPUParticles3D.new()
+	g.emitting = false   # spustí sa až na mieste (pozri _burst)
+	g.one_shot = true
+	g.explosiveness = 0.9
+	g.randomness = 0.5
+	g.amount = n
+	g.lifetime = 1.0
+	g.direction = smer if smer.length() > 0.1 else Vector3.UP
+	g.spread = 75.0 if smer.length() > 0.1 else 180.0
+	g.initial_velocity_min = 1.2
+	g.initial_velocity_max = 4.2
+	g.gravity = Vector3(0, -9.8, 0)
+	g.damping_min = 0.2
+	g.damping_max = 0.8
+	g.particle_flag_align_y = true   # čiarka mieri v smere letu
+	g.scale_amount_min = 0.6
+	g.scale_amount_max = 1.3
+	# farba: biela → žltá → oranžová → tmavočervená (iskra chladne)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 0.97, 0.85, 1))
+	gr.set_color(1, Color(0.6, 0.08, 0.02, 0))
+	gr.add_point(0.25, Color(1, 0.82, 0.35, 1))
+	gr.add_point(0.6, Color(1, 0.45, 0.08, 0.85))
+	g.color_ramp = gr
+	# iskry postupne hasnú (zmenšujú sa)
+	var kr := Curve.new()
+	kr.add_point(Vector2(0, 1))
+	kr.add_point(Vector2(0.7, 0.8))
+	kr.add_point(Vector2(1, 0.2))
+	g.scale_amount_curve = kr
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mt.vertex_color_use_as_albedo = true
+	mt.albedo_color = Color(5.0, 4.0, 3.0)   # nad hranicou žiary – iskry sa rozžiaria
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.disable_receive_shadows = true
+	var tvar := _iskra_tvar().duplicate()
+	tvar.surface_set_material(0, mt)
+	g.mesh = tvar
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.position = miestnost.to_local(p)
+	miestnost.add_child(g)
+	g.restart()
+	get_tree().create_timer(g.lifetime + 0.5).timeout.connect(g.queue_free)
 
 
 func dym(p: Vector3) -> void:
@@ -1291,7 +1375,7 @@ func vypadok(c: Dictionary, er: Array) -> void:
 			"left": nrm = Vector3(1, 0, 0)
 			"right": nrm = Vector3(-1, 0, 0)
 			"front": nrm = Vector3(0, 0, -1)
-		iskry(pp + nrm * 0.2)
+		iskry(pp + nrm * 0.2, (nrm + Vector3(0, 0.35, 0)).normalized())
 		dym(pp + nrm * 0.2)
 	posledna_chyba = er.duplicate()
 	ui.oznam(JZ.t("%s (%s) vypadol! %s%s") % [EL.MT[m["t"]]["lab"] if m else JZ.t("Istič"), c["n"], er[0], (JZ.t(" (a ďalšie chyby: %d)") % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
@@ -1422,6 +1506,41 @@ func _aktualizuj_svetla() -> void:
 		if svorky.has(x) and svieti_svetlo(x):
 			nieco = true
 	_disko_svetla(nieco)
+	_ovzdusie(nieco)
+	if nieco != _posledne_svieti:
+		_posledne_svieti = nieco
+		_adaptacia(nieco)
+
+
+var _hmla_tw: Tween
+var _posledne_svieti := false
+var _adapt_tw: Tween
+
+
+## Oči si zvykajú: po rozsvietení v tme chvíľu oslní, po zhasnutí je chvíľu úplná tma.
+func _adaptacia(svieti: bool) -> void:
+	if miestnost == null or miestnost.env == null:
+		return
+	var zaklad := 1.35 * Miestnost.jas
+	if _adapt_tw and _adapt_tw.is_valid():
+		_adapt_tw.kill()
+	miestnost.env.tonemap_exposure = zaklad * (1.75 if svieti else 0.5)
+	_adapt_tw = create_tween()
+	_adapt_tw.tween_property(miestnost.env, "tonemap_exposure", zaklad, 1.8 if svieti else 2.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Pri rozsvietenej izbe je vzduch čistý: prach v hmle je pekný v lúči čelovky,
+## no pri svetle zo stropu by izbu zbelel a zmazal kontrast. Po zhasnutí sa vráti.
+func _ovzdusie(svieti: bool) -> void:
+	if miestnost == null or miestnost.env == null:
+		return
+	var ciel: float = miestnost.hmla_zaklad * (0.3 if svieti else 1.0)
+	if absf(miestnost.env.volumetric_fog_density - ciel) < 0.0001:
+		return
+	if _hmla_tw and _hmla_tw.is_valid():
+		_hmla_tw.kill()
+	_hmla_tw = create_tween()
+	_hmla_tw.tween_property(miestnost.env, "volumetric_fog_density", ciel, 2.5 if svieti else 1.0)
 
 
 ## V sále sa po rozsvietení roztočí aj zrkadlová guľa a po stenách behajú svetielka.
@@ -4018,8 +4137,15 @@ func _testovacie_kroky() -> void:
 			ui.zasah_efekt()
 			await get_tree().process_frame
 		if argy.has("iskry"):
-			iskry(svorky["panel"]["p"] + Vector3(0, 0, 0.2))
+			# --iskry=0.15: snímka až po toľkých sekundách herného času (pomalé vykresľovanie
+			# na skúšku by inak iskry „preskočilo“ – čas preto beží spomalene už od začiatku)
+			var po := float(argy["iskry"]) if str(argy["iskry"]) != "1" else 0.0
+			iskry(svorky["panel"]["p"] + Vector3(0, 0, 0.2), Vector3(0, 0.35, 1).normalized())
 			dym(svorky["panel"]["p"] + Vector3(0, 0, 0.2))
+			var ubehlo := 0.0
+			while ubehlo < po:
+				await get_tree().process_frame
+				ubehlo += get_process_delta_time()
 			Engine.time_scale = 0.05
 			for i in 2:
 				await get_tree().process_frame
@@ -4653,11 +4779,7 @@ func pozadie_menu() -> void:
 	menu_kamera.fov = 55
 	add_child(menu_kamera)
 	var cel := SpotLight3D.new()
-	cel.light_color = Color.hex(0xfff0d8ff)
-	cel.light_energy = 3.0
-	cel.spot_range = 12
-	cel.spot_angle = 32
-	cel.shadow_enabled = true
+	Hrac.nastav_celovku(cel, 0.6)
 	cel.light_volumetric_fog_energy = 1.0
 	menu_kamera.add_child(cel)
 	menu_kamera.make_current()
@@ -4829,7 +4951,7 @@ func pouzi_nastavenia() -> void:
 
 ## Tiene a rozlíšenie vykresľovania podľa nastavení (menej = plynulejšie na slabšom počítači).
 func _pouzi_vykreslovanie() -> void:
-	var q := int(nastavenia["kvalita"])
+	var q := Miestnost.kvalita   # = nastavenie kvality (pri skúškach ho môže prepísať --kvalita)
 	# kvalita mäkkých tieňov: Nízka → nízka … Ultra → najvyššia; Vysoká ostáva ako doteraz
 	var filtr: int = [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][clampi(q, 0, 3)]
 	RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
@@ -4845,8 +4967,13 @@ func _pouzi_vykreslovanie() -> void:
 	vp.positional_shadow_atlas_size = [2048, 4096, 8192, 8192][clampi(q, 0, 3)]
 	var m := clampf(float(nastavenia.get("mierka3d", 1.0)), 0.5, 1.0)
 	vp.scaling_3d_scale = m
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if m < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
-	vp.fsr_sharpness = 0.25
+	if q >= 3:
+		# Ultra: FSR 2 aj pri plnom rozlíšení – lepšie vyhladenie hrán než TAA a ostré textúry
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+		vp.fsr_sharpness = 0.35
+	else:
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if m < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		vp.fsr_sharpness = 0.25
 	if ui:
 		ui.ukaz_fps(bool(nastavenia.get("fps", false)))
 
