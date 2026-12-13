@@ -750,7 +750,7 @@ var hmla_zaklad := 0.018   # prach vo vzduchu v tme (po rozsvietení sa vzduch �
 var kam_atr: CameraAttributesPractical
 var odrazy: ReflectionProbe
 var mesiac_lucy: Array[SpotLight3D] = []
-var okna_obloha: Array[StandardMaterial3D] = []
+var okna_obloha: Array[Material] = []
 var zavesy: Array[Node3D] = []
 var okna_blesky: Array[MeshInstance3D] = []
 static var _blesk_tex: ImageTexture
@@ -944,6 +944,19 @@ func zablesk(drzat := false) -> void:
 		tw.parallel().tween_property(l, "light_energy", zaklad * 9.0, 0.05)
 	# obloha za oknami sa rozžiari a v jednom okne vidno blesk
 	for m in okna_obloha:
+		if m is ShaderMaterial:
+			# výhľad do hĺbky: rozžiari sa obloha za siluetami dediny
+			var sm: ShaderMaterial = m
+			var nastav := func(v: float): sm.set_shader_parameter("blesk", v)
+			if drzat:
+				nastav.call(1.0)
+				continue
+			var tb := create_tween()
+			tb.tween_method(nastav, 0.0, 1.0, 0.05)
+			tb.tween_method(nastav, 1.0, 0.35, 0.08)
+			tb.tween_method(nastav, 0.35, 0.85, 0.05)
+			tb.tween_method(nastav, 0.85, 0.0, 0.6)
+			continue
 		if not m.has_meta("zc"):
 			m.set_meta("zc", m.albedo_color)
 		var zc: Color = m.get_meta("zc")
@@ -1222,9 +1235,20 @@ func _okno(a: float, y: float, stena: String) -> void:
 	q.size = Vector2(1.0, 0.8)
 	TV.mi(g, q, vyhlad, Vector3(0, 0, 0.003 + zz)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not zahrada:
-		vyhlad = vyhlad.duplicate()
-		g.get_child(g.get_child_count() - 1).material_override = vyhlad
-		okna_obloha.append(vyhlad)
+		var vm: Material = vyhlad.duplicate()
+		if kvalita >= 1:
+			# výhľad do hĺbky: obloha, kopce, dedina, plot so stromom a dážď (posúvajú sa s pohľadom)
+			var sm := ShaderMaterial.new()
+			sm.shader = preload("res://shadery/vyhlad_okno.gdshader")
+			sm.set_shader_parameter("obloha", preload("res://textury/vyhlad_obloha.png"))
+			sm.set_shader_parameter("kopce", preload("res://textury/vyhlad_kopce.png"))
+			sm.set_shader_parameter("dedina", preload("res://textury/vyhlad_dedina.png"))
+			sm.set_shader_parameter("blizko", preload("res://textury/vyhlad_blizko.png"))
+			sm.set_shader_parameter("posun", a + float({"back": 0.0, "left": 137.0, "right": 291.0, "front": 53.0}.get(stena, 0.0)))
+			sm.set_shader_parameter("dazd", 1.0 if kap.get("storm", false) else 0.35)
+			vm = sm
+		g.get_child(g.get_child_count() - 1).material_override = vm
+		okna_obloha.append(vm)
 		if kap.get("storm", false):
 			var bm := StandardMaterial3D.new()
 			bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

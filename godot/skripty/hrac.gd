@@ -114,6 +114,26 @@ func _otacanie_pri_okraji(dt: float) -> void:
 	_otoc()
 
 
+var _cel_rot := Quaternion.IDENTITY
+var _cel_ok := false
+
+
+## Lúč čelovky mierne zaostáva za pohľadom (zotrvačnosť hlavy): pri rýchlom otočení
+## sa oneskorí o pár stupňov a hneď dobehne – svetlo pôsobí ako naozaj pripevnené na hlave.
+func _process(dt: float) -> void:
+	if celovka == null:
+		return
+	var ciel := kamera.global_transform.basis.get_rotation_quaternion()
+	if not _cel_ok:
+		_cel_rot = ciel
+		_cel_ok = true
+	_cel_rot = _cel_rot.slerp(ciel, 1.0 - exp(-dt * 16.0))
+	var uhol := _cel_rot.angle_to(ciel)
+	if uhol > 0.12:
+		_cel_rot = ciel.slerp(_cel_rot, 0.12 / uhol)   # nikdy nie viac ako asi 7°
+	celovka.global_basis = Basis(_cel_rot)
+
+
 func _physics_process(dt: float) -> void:
 	if not aktivny:
 		return

@@ -58,12 +58,15 @@ void fragment() {
 	vec3 a = vrstva(uv, t);
 	vec3 b = vrstva(uv * 1.35 + 7.54, t);
 	float s = drobne(uv * 0.5, t) * dazd;
-	vec2 posun = (a.xy + b.xy) * dazd;
+	// pri ráme lom slabne – inak by kvapky „vytiahli“ do skla biely rám a stenu
+	float pri_ram = smoothstep(0.0, 0.1, min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y)));
+	vec2 posun = (a.xy + b.xy) * dazd * pri_ram;
 	float mokro = clamp((a.z + b.z) * dazd + s * 2.0, 0.0, 1.0);
 	// zarosené sklo: mimo kvapiek rozmazaný obraz
-	float rozmaz = mix(2.5, 0.0, mokro) * dazd;
-	vec3 farba = textureLod(obraz, SCREEN_UV + posun * vec2(0.22, 0.4) + vec2(s) * 0.0015, rozmaz).rgb;
+	// (len jemne – za oknom je výhľad do hĺbky, nesmie sa celý rozmazať)
+	float rozmaz = mix(0.7, 0.0, mokro) * dazd;
+	vec3 farba = textureLod(obraz, SCREEN_UV + posun * vec2(0.12, 0.2) + vec2(s) * 0.0012 * pri_ram, rozmaz).rgb;
 	// kvapky zachytia trochu svetla
-	farba += vec3(0.05, 0.06, 0.08) * mokro;
-	ALBEDO = mix(farba, nadych.rgb, 0.18);
+	farba += vec3(0.018, 0.022, 0.03) * mokro;
+	ALBEDO = mix(farba, nadych.rgb, 0.1);
 }
