@@ -326,10 +326,9 @@ func _postava() -> Node3D:
 	g.name = "Kamarat"
 	# čelovka svieti tam, kam sa kamarát pozerá (hýbe sa s hlavou)
 	var celovka := SpotLight3D.new()
-	celovka.light_color = Color.hex(0xfff0d8ff)
-	celovka.light_energy = 2.5
-	celovka.spot_range = 9
-	celovka.spot_angle = 28
+	preload("res://skripty/hrac.gd").nastav_celovku(celovka, 0.45)
+	celovka.shadow_enabled = false   # tiene kamarátovej čelovky by stáli veľa výkonu
+	celovka.spot_range = 10.0
 	celovka.position = Vector3(0, 0.19, -0.17)
 	g.find_child("Hlava", true, false).add_child(celovka)
 	var l := Label3D.new()

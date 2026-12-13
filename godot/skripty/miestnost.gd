@@ -246,6 +246,8 @@ func _povrchy() -> void:
 	if fl_druh == "concrete":
 		np["spary"] = 1.0
 		np["skvrny"] = 0.0 if pivnica else op[0] * 0.9
+	# lak, glazúra a vyleštené podlahy odrážajú svetlo (zašpinené menej)
+	np["lesk"] = float(LESK_PODLAHY.get(fl_druh, 1.0)) * (1.0 + float(op[0]) * 0.35)
 	var podlaha := kvader(fw, 0.25, fh, Z.povrch_izby(fl_druh, 0, Color.WHITE, np), Vector3(0, -0.125, 0), null, false)
 	podlaha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ns := izba.duplicate()
@@ -736,10 +738,15 @@ func dvierka_rozvadzaca(otvorit: bool) -> void:
 	tw.tween_property(d, "rotation:y", -1.9 if otvorit else 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+## Násobok drsnosti podlahy podľa druhu (menej = lesklejšia, viac odráža).
+const LESK_PODLAHY := {"tile": 0.55, "parquet": 0.72, "wood": 0.82, "lino": 0.62, "concrete": 0.95}
+
+
 ## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
 static var kvalita := 2
 static var jas := 1.0  # nastavenie jasu (expozícia)
 var env: Environment
+var hmla_zaklad := 0.018   # prach vo vzduchu v tme (po rozsvietení sa vzduch „vyčistí“)
 var kam_atr: CameraAttributesPractical
 var odrazy: ReflectionProbe
 var mesiac_lucy: Array[SpotLight3D] = []
@@ -818,6 +825,13 @@ func _svetla() -> void:
 	env.sdfgi_cascades = 2
 	env.sdfgi_min_cell_size = 0.1
 	env.sdfgi_energy = 1.1
+	# Ultra: svetlo sa odráža viackrát (svetlejšie kúty ako v skutočnej izbe), jemnejšie bunky
+	# po výške (miestnosti sú nízke) a prach vo vzduchu osvetlený aj odrazeným svetlom
+	env.sdfgi_bounce_feedback = 0.45
+	env.sdfgi_y_scale = Environment.SDFGI_Y_SCALE_75_PERCENT
+	env.volumetric_fog_gi_inject = 0.6
+	# tiene v kútoch aj na priamo osvetlených miestach (kontakt predmetov so stenou a podlahou)
+	env.ssao_light_affect = 0.12
 	# žiara okolo svetiel
 	env.glow_enabled = true
 	env.glow_intensity = 0.55
@@ -826,6 +840,7 @@ func _svetla() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	# objemová hmla – lúče svetla z čelovky a mesiaca
 	env.volumetric_fog_density = 0.018 if not zahrada else 0.012
+	hmla_zaklad = env.volumetric_fog_density
 	env.volumetric_fog_albedo = Color(0.75, 0.8, 0.9)
 	env.volumetric_fog_anisotropy = 0.55
 	env.volumetric_fog_length = 24.0
@@ -861,9 +876,18 @@ func _svetla() -> void:
 	mesiac.look_at_from_position(Vector3(2, 5, 6), Vector3.ZERO)
 
 
+## Špina na šošovke: žiara okolo svetiel ňou prenikne ako vo filme (od Vysokej kvality).
+const SPINA_SOSOVKY := preload("res://textury/spina_sosovky.png")
+
+
 ## Efekty podľa kvality grafiky – dajú sa meniť aj počas hry (Nastavenia).
 func pouzi_kvalitu() -> void:
 	if env:
+		var spina := kvalita >= 2
+		env.glow_map = SPINA_SOSOVKY if spina else null
+		env.glow_map_strength = 1.0 if spina else 0.0
+		# mapa má pozadie 0,55 – žiaru treba zosilniť späť, aby svetlá svietili rovnako
+		env.glow_intensity = 0.55 / (0.58 if spina else 1.0)
 		env.ssao_enabled = kvalita >= 1
 		env.ssil_enabled = kvalita >= 2
 		env.ssr_enabled = kvalita >= 2
@@ -1570,8 +1594,9 @@ func _kontajner(cd: Dictionary) -> void:
 		rukovat.scale = Vector3(1, 1, 0.5)
 		veko.add_child(rukovat)
 	else:
-		var bm := foto("chipboard_004", Vector2(1, 1), Color(0.62, 0.78, 0.75))
-		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.7, 0.85, 0.82))
+		# korpus a čelá z dubovej dyhy (natretá drevotrieska vyzerala ako maskáč)
+		var bm := foto("oak_veneer_01", Vector2(1, 1), Color(0.74, 0.58, 0.42))
+		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.84, 0.68, 0.5))
 		var km := foto("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true)
 		# korpus: bočnice, vrch, sokel, chrbát a plná spodná časť; hore je otvor pre vysúvací šuflík
 		kvader(0.02, 0.9, 0.5, bm, Vector3(-0.39, 0.45, 0), g)
