@@ -368,6 +368,9 @@ func ukaz_menu(kapitoly: Array) -> void:
 		var ci := int(st["i"])
 		_mb(JZ.t("Pokračovať"), JZ.t("Kapitola %d · %s · rozohraná") % [ci + 1, JZ.t(kapitoly[ci]["short"])], func(): hra.spusti(ci, false, hra.nacitaj_stav()), true)
 		ma_pokracovat = true
+	elif posl >= 0 and posl < kapitoly.size() and odomk > 0:
+		_mb(JZ.t("Pokračovať"), JZ.t("Dedina Lipovec · vyber si zákazku"), func(): hra.spusti_dedinu(-1), true)
+		ma_pokracovat = true
 	elif posl >= 0 and posl < kapitoly.size():
 		_mb(JZ.t("Pokračovať"), JZ.t("Kapitola %d · %s") % [posl + 1, JZ.t(kapitoly[posl]["short"])], func(): hra.spusti(posl), true)
 		ma_pokracovat = true
@@ -389,6 +392,8 @@ func ukaz_kapitoly(kapitoly: Array) -> void:
 	_h2("Kapitoly")
 	var mx: int = hra.citaj_postup("odomknute", 0)
 	for i in kapitoly.size():
+		if hra.je_vedlajsia(i):
+			continue
 		if i <= mx:
 			var hv: Dictionary = hra.citaj_postup("hviezdy", {})
 			var n := int(hv.get(str(i), 0))
@@ -396,6 +401,16 @@ func ukaz_kapitoly(kapitoly: Array) -> void:
 			_mb("%d. %s" % [i + 1, JZ.t(kapitoly[i]["short"])], popis, func(): hra.spusti(i))
 		else:
 			_mb("%d. ???" % (i + 1), JZ.t("Zamknutá – dokonči predchádzajúcu kapitolu"), func(): pass, false, true)
+	var hv2: Dictionary = hra.citaj_postup("hviezdy", {})
+	for i in kapitoly.size():
+		if not hra.je_vedlajsia(i):
+			continue
+		var meno := JZ.t("Vedľajšia úloha: %s") % JZ.t(kapitoly[i]["short"])
+		if hra.odomknuta(i, mx):
+			var n2 := int(hv2.get(str(i), 0))
+			_mb(meno, (JZ.t("Hotová · ") + "★".repeat(n2) + "☆".repeat(3 - n2)) if hv2.has(str(i)) else JZ.t("Odomknutá"), func(): hra.spusti(i))
+		else:
+			_mb(meno, JZ.t("Odomkne sa po kapitole %d") % int(kapitoly[i].get("od", 0)), func(): pass, false, true)
 	_mb(JZ.t("Späť"), "", func(): ukaz_menu(kapitoly))
 
 
@@ -415,6 +430,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 		[JZ.t("Schodiskový vypínač:"), JZ.t("má spoločnú svorku L a prepínacie svorky 1 a 2. Prepínacie vodiče oboch vypínačov spoj v krabici: jednotku s jednotkou, dvojku s dvojkou.")],
 		[JZ.t("Svorky:"), JZ.t("otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne.")],
 		[JZ.t("Rada"), JZ.t("(%s alebo tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť.") % Klavesy.nazov("rada")],
+		[JZ.t("Dedina:"), JZ.t("po dokončení zákazky vyjdi dverami von do Lipovca. Domy so žltou značkou čakajú na elektrikára – podíď k dverám a stlač %s. Mapa dediny je na klávese %s, malá mapka v rohu ukazuje, kam sa pozeráš. Na mape klikni na dom a ocitneš sa pred jeho dverami.") % [Klavesy.nazov("pouzit"), Klavesy.nazov("mapa")]],
 	]
 	for o in odseky:
 		var r := RichTextLabel.new()
@@ -705,7 +721,8 @@ func ukaz_koniec_kapitoly() -> void:
 	hud.visible = false
 	_vycisti_menu()
 	menu.visible = true
-	var posledna: bool = hra.kap_i == hra.kapitoly.size() - 1
+	var vedlajsia: bool = hra.je_vedlajsia(hra.kap_i)
+	var posledna: bool = hra.kap_i == hra.hlavnych() - 1
 	var st: Dictionary = hra.stat
 	if posledna:
 		menu_stlpec.add_child(_label(JZ.t("Koniec príbehu"), 16, PE2))
@@ -715,7 +732,7 @@ func ukaz_koniec_kapitoly() -> void:
 		ptx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		menu_stlpec.add_child(ptx)
 	else:
-		_h2(JZ.t(str(hra.k.get("short", ""))), JZ.t("Kapitola %d z %d hotová") % [hra.kap_i + 1, hra.kapitoly.size()])
+		_h2(JZ.t(str(hra.k.get("short", ""))), JZ.t("Vedľajšia úloha hotová") if vedlajsia else JZ.t("Kapitola %d z %d hotová") % [hra.kap_i + 1, hra.hlavnych()])
 		if hra.siet and hra.siet.zapnute():
 			# ako v pôvodnej hre: hra s kamarátom sa počíta aj do vlastného postupu
 			menu_stlpec.add_child(_label(JZ.t("Kapitola sa započítala aj do tvojej hry – ďalšia je odomknutá."), 16, PE2))
@@ -759,14 +776,20 @@ func ukaz_koniec_kapitoly() -> void:
 	var med := Control.new()
 	med.custom_minimum_size.y = 6
 	menu_stlpec.add_child(med)
-	if not posledna:
-		if hra.siet and hra.siet.zapnute() and hra.siet.druhy >= 2 and not hra.siet.som_hostitel:
+	var spolu: bool = hra.siet and hra.siet.zapnute()
+	if not spolu:
+		# dvere von do dediny: hráč si sám vyberie, do ktorého domu pôjde ďalej
+		_mb(JZ.t("Vyjsť do dediny"), JZ.t("Lipovec · vyber si ďalšiu zákazku") if not posledna else JZ.t("Lipovec · celá dedina svieti"), func(): hra.ukaz_vychod(), true)
+	if vedlajsia:
+		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
+	elif not posledna:
+		if spolu and hra.siet.druhy >= 2 and not hra.siet.som_hostitel:
 			menu_stlpec.add_child(_label(JZ.t("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril – počkaj na neho."), 16, MUT))
 		else:
-			_mb(JZ.t("Ďalšia kapitola"), "", func(): hra.spusti_spolocne(hra.kap_i + 1), true)
+			_mb(JZ.t("Ďalšia kapitola"), "", func(): hra.spusti_spolocne(hra.kap_i + 1), spolu)
 		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 	else:
-		_mb(JZ.t("Do menu"), "", func(): ukaz_menu(hra.kapitoly), true)
+		_mb(JZ.t("Do menu"), "", func(): ukaz_menu(hra.kapitoly), spolu)
 
 
 ## Pauza počas hry.
@@ -779,12 +802,17 @@ func ukaz_pauzu() -> void:
 	hud.visible = false
 	_h2(JZ.t(str(hra.k.get("short", hra.k.get("name", "")))), "Pauza")
 	_mb(JZ.t("Pokračovať"), "", func(): pokracuj(), true)
+	if hra.v_dedine:
+		_mb(JZ.t("Mapa"), "", func():
+			pokracuj()
+			prepni_mapu())
 	_mb("Nastavenia", "", func(): ukaz_nastavenia(true))
 	_mb(JZ.t("Ako hrať"), "", func(): ukaz_pomoc(func(): ukaz_pauzu()))
-	_mb(JZ.t("Reštartovať kapitolu"), "", func():
-		menu.visible = false
-		if not await hra.spusti_spolocne(hra.kap_i, false):
-			pokracuj())
+	if not hra.v_dedine:
+		_mb(JZ.t("Reštartovať kapitolu"), "", func():
+			menu.visible = false
+			if not await hra.spusti_spolocne(hra.kap_i, false):
+				pokracuj())
 	_mb(JZ.t("Hlavné menu"), "", func():
 		if hra.siet.zapnute():
 			hra.siet.odpoj()
@@ -976,7 +1004,7 @@ func ukaz_online(kapitoly: Array) -> void:
 	var mriezka := GridContainer.new()
 	mriezka.columns = 2
 	menu_stlpec.add_child(mriezka)
-	for i in min(odomk + 1, kapitoly.size()):
+	for i in min(odomk + 1, hra.hlavnych()):
 		var b := Button.new()
 		b.text = JZ.t("%d · %s") % [i + 1, JZ.t(kapitoly[i]["short"])]
 		b.custom_minimum_size = Vector2(285, 38)
@@ -1323,7 +1351,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 
 
 func v_hre() -> bool:
-	return hud.visible and not menu.visible and not _dlg_bezi and not (obr and obr.visible) and not (batoh_okno and batoh_okno.visible)
+	return hud.visible and not menu.visible and not _dlg_bezi and not (obr and obr.visible) and not (batoh_okno and batoh_okno.visible) and not (_mapa_okno and _mapa_okno.visible)
 
 
 # --- horná lišta a inventár -----------------------------------------------------------
@@ -1548,7 +1576,7 @@ func _hud() -> void:
 
 
 ## Titulná karta kapitoly: čierna obrazovka s číslom a názvom, potom sa rozjasní scéna.
-func titulok_kapitoly(i: int, spolu: int, meno: String) -> void:
+func titulok_kapitoly(i: int, spolu: int, meno: String, vedlajsia := false) -> void:
 	var k := Control.new()
 	k.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1565,7 +1593,7 @@ func titulok_kapitoly(i: int, spolu: int, meno: String) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	k.add_child(v)
-	var kick := _label(JZ.t("Kapitola %d z %d") % [i + 1, spolu], 18, PE2)
+	var kick := _label(JZ.t("Vedľajšia úloha v dedine") if vedlajsia else JZ.t("Kapitola %d z %d") % [i + 1, spolu], 18, PE2)
 	kick.add_theme_font_override("font", TUCNE)
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kick)
@@ -1590,6 +1618,8 @@ func zacni_kapitolu(meno: String) -> void:
 	nazov.text = meno
 	menu.visible = false
 	hud.visible = true
+	hud_dediny(false)
+	rozjasni(0.3)
 	obnov_lampu()
 	obnov_zivoty()
 
@@ -1996,6 +2026,9 @@ func _tl_maly(text: String, f: Callable) -> Button:
 
 
 func _popis_vybraneho() -> void:
+	if hra.v_dedine:
+		sel_l.text = ""
+		return
 	var s = hra.sel
 	var t := ""
 	if s == null:
@@ -2018,6 +2051,8 @@ func _popis_vybraneho() -> void:
 
 
 func _ulohy() -> void:
+	if hra.v_dedine:
+		return   # v dedine nie sú úlohy kapitoly
 	var r: Dictionary = hra.potrebne()
 	var mam := 0
 	var treba := 0
@@ -2178,3 +2213,168 @@ func _input(e: InputEvent) -> void:
 	if stlacil:
 		get_viewport().set_input_as_handled()
 		dalej.emit()
+
+
+
+# --- dedina Lipovec: horný panel, mapa, malá mapka, zatmenie pri prechode ------------------
+var mapa_b: Button
+var _minimapa_ram: Control
+var _mapa_okno: PanelContainer
+var _mapa_velka: Control
+var _clona: ColorRect
+var _ulohy_pred := true
+var _hud_dedina := false
+
+
+## Panel v dedine: bez inventára, úloh a sŕdc; pribudne mapa (tlačidlo, malá mapka v rohu).
+func zacni_dedinu() -> void:
+	nazov.text = "Lipovec"
+	menu.visible = false
+	hud.visible = true
+	hud_dediny(true)
+	obnov_lampu()
+	vyzva("")
+
+
+func hud_dediny(zap: bool) -> void:
+	if zap and mapa_b == null:
+		_postav_mapy()
+	if mapa_b == null or zap == _hud_dedina:
+		return
+	_hud_dedina = zap
+	srdcia.get_parent().visible = not zap
+	ulohy_b.visible = not zap
+	rada_b.visible = not zap
+	sel_panel.get_parent().visible = not zap
+	if zap:
+		_ulohy_pred = ulohy.visible
+		ulohy.visible = false
+	else:
+		ulohy.visible = _ulohy_pred
+	mapa_b.visible = zap
+	_minimapa_ram.visible = zap
+	if not zap and _mapa_okno:
+		_mapa_okno.visible = false
+
+
+func _postav_mapy() -> void:
+	var MK := preload("res://skripty/mapa_kresba.gd")
+	mapa_b = _tlacidlo(JZ.t("Mapa"), Klavesy.nazov("mapa"), prepni_mapu)
+	var hore := lampa_b.get_parent()
+	hore.add_child(mapa_b)
+	hore.move_child(mapa_b, lampa_b.get_index())
+	# malá mapka vpravo hore (kruh, otáča sa podľa pohľadu)
+	_minimapa_ram = Panel.new()
+	var kr := StyleBoxFlat.new()
+	kr.bg_color = Color(1, 1, 1, 1)
+	kr.set_corner_radius_all(105)
+	_minimapa_ram.add_theme_stylebox_override("panel", kr)
+	_minimapa_ram.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	_minimapa_ram.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_minimapa_ram.offset_left = -224
+	_minimapa_ram.offset_right = -14
+	_minimapa_ram.offset_top = 64
+	_minimapa_ram.offset_bottom = 274
+	_minimapa_ram.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_minimapa_ram)
+	var mm := MK.new()
+	mm.mala = true
+	mm.hra = hra
+	mm.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimapa_ram.add_child(mm)
+	var okraj := Panel.new()
+	var ok := StyleBoxFlat.new()
+	ok.bg_color = Color(0, 0, 0, 0)
+	ok.border_color = Color(0.95, 0.93, 0.88, 0.85)
+	ok.set_border_width_all(3)
+	ok.set_corner_radius_all(105)
+	okraj.add_theme_stylebox_override("panel", ok)
+	okraj.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	okraj.offset_left = -224
+	okraj.offset_right = -14
+	okraj.offset_top = 64
+	okraj.offset_bottom = 274
+	okraj.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_minimapa_ram.visibility_changed.connect(func(): okraj.visible = _minimapa_ram.visible)
+	hud.add_child(okraj)
+	# veľká mapa (kláves Mapa)
+	_mapa_okno = PanelContainer.new()
+	_mapa_okno.add_theme_stylebox_override("panel", styl(Color(0.07, 0.08, 0.1, 0.97), 16, Color(1, 1, 1, 0.12)))
+	_mapa_okno.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_mapa_okno.offset_left = 40
+	_mapa_okno.offset_right = -40
+	_mapa_okno.offset_top = 40
+	_mapa_okno.offset_bottom = -40
+	_mapa_okno.visible = false
+	add_child(_mapa_okno)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	_mapa_okno.add_child(v)
+	var hl := HBoxContainer.new()
+	v.add_child(hl)
+	var t := _label("Lipovec", 30, INK)
+	t.add_theme_font_override("font", NADPIS)
+	hl.add_child(t)
+	var med := Control.new()
+	med.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hl.add_child(med)
+	hl.add_child(_tl_maly(JZ.t("Zavrieť"), prepni_mapu))
+	_mapa_velka = MK.new()
+	_mapa_velka.hra = hra
+	_mapa_velka.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_mapa_velka.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mapa_velka.presun.connect(func(kap: int):
+		prepni_mapu()
+		hra.presun_k_domu(kap))
+	v.add_child(_mapa_velka)
+	if _clona:
+		move_child(_clona, -1)
+
+
+func prepni_mapu() -> void:
+	if not hra.v_dedine:
+		return
+	if mapa_b == null:
+		_postav_mapy()
+	_mapa_okno.visible = not _mapa_okno.visible
+	if _mapa_okno.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if hra.hrac:
+			hra.hrac.aktivny = false
+	else:
+		if hra.hrac:
+			hra.hrac.aktivny = true
+		hra.zachyt_mys()
+
+
+## Čierna clona pri prechode (dvere → dedina → dom).
+func zatmi(cas: float) -> void:
+	_clona_pripravena()
+	_clona.visible = true
+	var tw := create_tween()
+	tw.tween_property(_clona, "color:a", 1.0, max(0.01, cas))
+	await tw.finished
+
+
+func rozjasni(cas: float) -> void:
+	if _clona == null:
+		return
+	if cas <= 0.0:
+		_clona.color.a = 0.0
+		_clona.visible = false
+		return
+	var tw := create_tween()
+	tw.tween_property(_clona, "color:a", 0.0, cas)
+	tw.tween_callback(func(): _clona.visible = false)
+
+
+func _clona_pripravena() -> void:
+	if _clona:
+		return
+	_clona = ColorRect.new()
+	_clona.color = Color(0, 0, 0, 0)
+	_clona.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_clona.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clona.visible = false
+	add_child(_clona)

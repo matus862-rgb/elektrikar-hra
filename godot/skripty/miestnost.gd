@@ -530,13 +530,9 @@ func _obloha() -> void:
 		var x := rng.randi() % w
 		var y := int(pow(rng.randf(), 1.4) * h * 0.55)
 		var j := pow(rng.randf(), 6.0)
-		var c := Color(0.7 + j, 0.72 + j, 0.85 + j * 0.8) * (0.45 + 0.75 * rng.randf())
+		# pod prahom žiary – inak by z hviezd boli veľké rozmazané fľaky
+		var c := Color(0.5 + j * 0.3, 0.52 + j * 0.3, 0.62 + j * 0.25) * (0.3 + 0.45 * rng.randf())
 		im.set_pixel(x, y, c)
-		if j > 0.5:
-			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var px: int = (x + o.x + w) % w
-				var py: int = clamp(y + o.y, 0, h - 1)
-				im.set_pixel(px, py, c * 0.45)
 	im.generate_mipmaps()
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1193,6 +1189,10 @@ func _nabytok(f: Array) -> void:
 				_zastupca(t, a)
 
 
+var vychod: Node3D        # prvé dvere miestnosti – po dokončení zákazky cez ne hráč vyjde do dediny
+var vychod_pant: Node3D
+
+
 func _dvere(stena: String, a: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
 	var g := na_stenu(stena, a, 0)
@@ -1202,18 +1202,26 @@ func _dvere(stena: String, a: float) -> void:
 		drevo.uv1_triplanar = true
 		drevo.uv1_scale = Vector3(1.4, 1.4, 1.4)
 	var ram = TV.plast(0xe9e6df, 0.4)
-	TV.rb(g, 0.9, 2.02, 0.045, 0.008, drevo, Vector3(0, 1.01, 0.022))
+	# krídlo dverí visí na pántoch vľavo – otvorí sa dovnútra izby
+	var pant := Node3D.new()
+	pant.name = "Pant"
+	pant.position = Vector3(-0.45, 0, 0)
+	g.add_child(pant)
+	var kr := Node3D.new()
+	kr.position = Vector3(0.45, 0, 0)
+	pant.add_child(kr)
+	TV.rb(kr, 0.9, 2.02, 0.045, 0.008, drevo, Vector3(0, 1.01, 0.022))
 	var tmavsie := foto("oak_veneer_01", Vector2(1, 2), Color(0.68, 0.55, 0.44))
 	for yh in [[1.48, 0.72], [0.5, 0.72]]:
 		for x in [-0.2, 0.2]:
 			# kazeta: zapustené pole, okolo neho profilová lišta
-			TV.rb(g, 0.3, yh[1] - 0.02, 0.008, 0.004, tmavsie, Vector3(x, yh[0], 0.047))
-			TV.rb(g, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] + yh[1] / 2, 0.05))
-			TV.rb(g, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] - yh[1] / 2, 0.05))
-			TV.rb(g, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x - 0.152, yh[0], 0.05))
-			TV.rb(g, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x + 0.152, yh[0], 0.05))
+			TV.rb(kr, 0.3, yh[1] - 0.02, 0.008, 0.004, tmavsie, Vector3(x, yh[0], 0.047))
+			TV.rb(kr, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] + yh[1] / 2, 0.05))
+			TV.rb(kr, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] - yh[1] / 2, 0.05))
+			TV.rb(kr, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x - 0.152, yh[0], 0.05))
+			TV.rb(kr, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x + 0.152, yh[0], 0.05))
 			# vypuklý stred kazety
-			TV.rb(g, 0.2, yh[1] - 0.14, 0.012, 0.012, drevo, Vector3(x, yh[0], 0.05))
+			TV.rb(kr, 0.2, yh[1] - 0.14, 0.012, 0.012, drevo, Vector3(x, yh[0], 0.05))
 	# prah na podlahe
 	TV.rb(g, 0.98, 0.014, 0.12, 0.005, tmavsie, Vector3(0, 0.007, 0.03))
 	# obložky na stene okolo zárubne (široké, ploché)
@@ -1224,15 +1232,45 @@ func _dvere(stena: String, a: float) -> void:
 	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(-0.48, 1.045, 0.035))
 	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(0.48, 1.045, 0.035))
 	var kov = TV.kov(0xc9ced3, 0.22)
-	TV.rb(g, 0.04, 0.2, 0.012, 0.006, kov, Vector3(0.36, 1.0, 0.052))
-	TV.rb(g, 0.13, 0.02, 0.022, 0.008, kov, Vector3(0.3, 1.04, 0.075))
-	TV.cy(g, 0.009, 0.009, 0.03, kov, Vector3(0.36, 1.04, 0.062), Vector3(PI / 2, 0, 0), 10)
+	TV.rb(kr, 0.04, 0.2, 0.012, 0.006, kov, Vector3(0.36, 1.0, 0.052))
+	TV.rb(kr, 0.13, 0.02, 0.022, 0.008, kov, Vector3(0.3, 1.04, 0.075))
+	TV.cy(kr, 0.009, 0.009, 0.03, kov, Vector3(0.36, 1.04, 0.062), Vector3(PI / 2, 0, 0), 10)
 	# kľúčová dierka
 	var cierna := TV.mat(0x0c0c0c, 0.8)
-	TV.cy(g, 0.006, 0.006, 0.004, cierna, Vector3(0.36, 0.95, 0.058), Vector3(PI / 2, 0, 0), 10)
-	TV.bx(g, Vector3(0.005, 0.014, 0.004), cierna, Vector3(0.36, 0.94, 0.058))
+	TV.cy(kr, 0.006, 0.006, 0.004, cierna, Vector3(0.36, 0.95, 0.058), Vector3(PI / 2, 0, 0), 10)
+	TV.bx(kr, Vector3(0.005, 0.014, 0.004), cierna, Vector3(0.36, 0.94, 0.058))
 	for y in [0.25, 1.75]:
 		TV.cy(g, 0.009, 0.009, 0.1, kov, Vector3(-0.445, y, 0.05), Vector3.ZERO, 10)
+	if vychod == null:
+		vychod = g
+		vychod_pant = pant
+		_za_dverami(g, stena, a)
+
+
+## Čo vidno, keď sa dvere otvoria: noc vonku s dedinou (ten istý pohľad ako za oknami).
+func _za_dverami(g: Node3D, stena: String, a: float) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(0.9, 2.02)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.position = Vector3(0, 1.01, 0.003)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if kvalita >= 1:
+		var sm := ShaderMaterial.new()
+		sm.shader = preload("res://shadery/vyhlad_okno.gdshader")
+		sm.set_shader_parameter("obloha", preload("res://textury/vyhlad_obloha.png"))
+		sm.set_shader_parameter("kopce", preload("res://textury/vyhlad_kopce.png"))
+		sm.set_shader_parameter("dedina", preload("res://textury/vyhlad_dedina.png"))
+		sm.set_shader_parameter("blizko", preload("res://textury/vyhlad_blizko.png"))
+		sm.set_shader_parameter("posun", a + float({"back": 0.0, "left": 137.0, "right": 291.0, "front": 53.0}.get(stena, 0.0)))
+		sm.set_shader_parameter("dazd", 0.0)
+		mi.material_override = sm
+	else:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color.hex(0x1a2030ff)
+		mi.material_override = m
+	g.add_child(mi)
 
 
 func _okno(a: float, y: float, stena: String) -> void:

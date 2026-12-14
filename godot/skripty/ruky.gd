@@ -665,6 +665,8 @@ func _prsty(a: Node3D, f: float, u: float, sila := 1.0) -> void:
 
 
 var _kyv := Vector2.ZERO
+var _nizsie := 0.0
+var _lnizsie := 1.0
 var _posl_yaw := 0.0
 var _posl_pitch := 0.0
 
@@ -693,10 +695,14 @@ func _process(dt: float) -> void:
 	_lstisk = lerp(_lstisk, 1.0 if _kab else 0.2, min(1.0, dt * 10))
 	var A := _ukon(dt, pohyb)
 	var f := _stisk
-	prava.position = Vector3(0.27 + ox, -0.3 + oy - _dip, -0.42) + A[0]
-	prava.rotation = Vector3(0.12 - 0.08 * f, -0.18, 0.05 - 0.12 * f) + A[1]
-	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8 - _dip, -0.36) + A[2]
-	lava.rotation = Vector3(0.25, 0.25, -0.1) + A[3]
+	# prázdne ruky sú uvoľnene nižšie (nedvíhajú sa pred seba ako pri držaní veci)
+	var prazdna: bool = drzane == null and not _vymena
+	_nizsie = lerp(_nizsie, 1.0 if prazdna else 0.0, min(1.0, dt * 6.0))
+	_lnizsie = lerp(_lnizsie, 0.0 if _kab else 1.0, min(1.0, dt * 6.0))
+	prava.position = Vector3(0.27 + ox, -0.3 + oy - _dip - 0.07 * _nizsie, -0.42 + 0.03 * _nizsie) + A[0]
+	prava.rotation = Vector3(0.12 - 0.08 * f - 0.2 * _nizsie, -0.18, 0.05 - 0.12 * f) + A[1]
+	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8 - _dip - 0.05 * _lnizsie, -0.36 + 0.03 * _lnizsie) + A[2]
+	lava.rotation = Vector3(0.25 - 0.22 * _lnizsie, 0.25, -0.1) + A[3]
 	slot.position = Vector3(-0.006 * f, 0.04 - 0.05 * f, -0.33 - 0.085 * f)
 	_prsty(prava, A[4], A[6])
 	_prsty(lava, A[5], A[7], 1.05)
