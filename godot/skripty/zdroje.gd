@@ -6,6 +6,8 @@ static var _koren := ""
 static var _tex := {}
 static var _mat := {}
 static var _mdl := {}
+static var _mdl_gen := {}      # model → „generácia“ scény, v ktorej sa naposledy použil
+static var _generacia := 0
 
 ## Fotografické povrchy miestností: druh -> [balík, veľkosť dlaždice v metroch, farbiť farbou steny]
 const FOTO := {
@@ -55,22 +57,73 @@ static func existuje(rel: String) -> bool:
 
 
 ## Textúra z balíka; srgb=false pre normálové a drsnostné mapy.
-static func textura(rel: String, srgb := true) -> Texture2D:
-	var k := rel + ("|s" if srgb else "|l")
+## Pripravená (zmenšená na mipmapy a skomprimovaná) textúra sa odloží na disk,
+## takže nabudúce sa už len načíta – bez dekódovania JPG a kompresie.
+static func textura(rel: String, srgb := true, max_rozmer := 0) -> Texture2D:
+	var k := rel + ("|s" if srgb else "|l") + ("|%d" % max_rozmer if max_rozmer > 0 else "")
 	if _tex.has(k):
 		return _tex[k]
 	var t: Texture2D = null
 	if existuje(rel):
-		var img := Image.load_from_file(cesta(rel))
-		if img:
-			if img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
-				# kompresia potrebuje rozmery deliteľné 4 (napr. 2048 × 1971 → 2048 × 1972)
-				img.resize(maxi(4, (img.get_width() + 3) / 4 * 4), maxi(4, (img.get_height() + 3) / 4 * 4), Image.INTERPOLATE_BILINEAR)
-			img.generate_mipmaps()
-			komprimuj(img, Image.COMPRESS_SOURCE_NORMAL if rel.contains("_nor") else (Image.COMPRESS_SOURCE_SRGB if srgb else Image.COMPRESS_SOURCE_GENERIC))
-			t = ImageTexture.create_from_image(img)
+		var odlozena := _cesta_odlozenej(rel, srgb, max_rozmer)
+		if odlozena != "" and FileAccess.file_exists(odlozena):
+			var r = ResourceLoader.load(odlozena, "", ResourceLoader.CACHE_MODE_IGNORE)
+			if r is Texture2D:
+				t = r
+		if t == null:
+			var img := Image.load_from_file(cesta(rel))
+			if img:
+				if max_rozmer > 0 and maxi(img.get_width(), img.get_height()) > max_rozmer:
+					# povrchy videné z diaľky (dedina): menšia textúra stačí a zaberie 4× menej pamäte
+					var f := float(max_rozmer) / maxi(img.get_width(), img.get_height())
+					img.resize(maxi(4, int(img.get_width() * f)), maxi(4, int(img.get_height() * f)), Image.INTERPOLATE_LANCZOS)
+				if img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
+					# kompresia potrebuje rozmery deliteľné 4 (napr. 2048 × 1971 → 2048 × 1972)
+					img.resize(maxi(4, (img.get_width() + 3) / 4 * 4), maxi(4, (img.get_height() + 3) / 4 * 4), Image.INTERPOLATE_BILINEAR)
+				img.generate_mipmaps()
+				komprimuj(img, Image.COMPRESS_SOURCE_NORMAL if rel.contains("_nor") else (Image.COMPRESS_SOURCE_SRGB if srgb else Image.COMPRESS_SOURCE_GENERIC))
+				t = ImageTexture.create_from_image(img)
+				if odlozena != "" and img.is_compressed():
+					DirAccess.make_dir_recursive_absolute(odlozena.get_base_dir())
+					ResourceSaver.save(t, odlozena, ResourceSaver.FLAG_COMPRESS)
 	_tex[k] = t
 	return t
+
+
+## Kam sa odloží pripravená textúra: meno podľa súboru, jeho veľkosti a času zmeny
+## (keď sa textúra v balíku zmení, pripraví sa nanovo).
+static func _cesta_odlozenej(rel: String, srgb: bool, max_rozmer := 0) -> String:
+	if DisplayServer.get_name() == "headless":
+		return ""   # skúšky bez grafickej karty si nič neodkladajú
+	var c := cesta(rel)
+	var kl := "%s|%s|%d|%d|%d|v1" % [rel, srgb, FileAccess.get_modified_time(c), FileAccess.get_size(c), max_rozmer]
+	return "user://textury_cache/%s.res" % kl.md5_text()
+
+
+## Uvoľní z pamäte textúry a materiály, ktoré už žiadna scéna nepoužíva (drží ich len
+## vyrovnávacia pamäť) – napr. textúry dediny, keď hráč vojde do domu. Vráti počet uvoľnených.
+static func uvolni_nepouzite() -> int:
+	var n := 0
+	for k in _mat.keys():
+		var m = _mat[k]
+		if m is RefCounted and m.get_reference_count() <= 2:
+			_mat.erase(k)
+			n += 1
+		m = null
+	for k in _tex.keys():
+		var t = _tex[k]
+		if t is RefCounted and t.get_reference_count() <= 2:
+			_tex.erase(k)
+			n += 1
+		t = null
+	# modely, ktoré nová scéna nepoužila (ani tá pred ňou), sa načítajú znova, až keď budú treba
+	for id in _mdl.keys():
+		if int(_mdl_gen.get(id, -1)) < _generacia - 1:
+			_mdl.erase(id)
+			_mdl_gen.erase(id)
+			n += 1
+	_generacia += 1
+	return n
 
 
 ## Kompresia pre grafickú kartu (BC/DXT ako v bežných hrách): 4- až 8-krát menej pamäte
@@ -91,18 +144,18 @@ static func ma_sadu(id: String) -> bool:
 
 
 ## Fyzikálny materiál z fotografickej sady (farba, normála, drsnosť v zelenom kanáli).
-static func material_sady(id: String, mierka: Vector2, farba := Color.WHITE, kov := false) -> StandardMaterial3D:
-	var k := "%s|%s|%s|%s" % [id, mierka, farba.to_html(), kov]
+static func material_sady(id: String, mierka: Vector2, farba := Color.WHITE, kov := false, max_rozmer := 0) -> StandardMaterial3D:
+	var k := "%s|%s|%s|%s|%d" % [id, mierka, farba.to_html(), kov, max_rozmer]
 	if _mat.has(k):
 		return _mat[k]
 	var m := StandardMaterial3D.new()
 	m.albedo_color = farba
 	if ma_sadu(id):
 		var b := "materialy/%s_" % id
-		m.albedo_texture = textura(b + "diff.jpg", true)
+		m.albedo_texture = textura(b + "diff.jpg", true, max_rozmer)
 		m.normal_enabled = true
-		m.normal_texture = textura(b + "nor.jpg", false)
-		m.roughness_texture = textura(b + "arm.jpg", false)
+		m.normal_texture = textura(b + "nor.jpg", false, max_rozmer)
+		m.roughness_texture = textura(b + "arm.jpg", false, max_rozmer)
 		m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		m.roughness = 1.0
 		if kov:
@@ -174,6 +227,7 @@ static func povrch_izby(typ: String, druh: int, farba: Color, nast := {}) -> Mat
 
 ## Model .glb z balik/modely – vráti novú kópiu alebo null.
 static func model(id: String) -> Node3D:
+	_mdl_gen[id] = _generacia
 	if not _mdl.has(id):
 		var rel := "modely/%s.glb" % id
 		var sc: PackedScene = null

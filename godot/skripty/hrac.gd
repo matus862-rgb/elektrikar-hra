@@ -184,7 +184,11 @@ func _physics_process(dt: float) -> void:
 	if int(_krok / PI) != pred and hor > 0.5:
 		var h = get_parent()
 		if h and h.get("zv"):
-			var pod: String = h.k.get("floor", "wood") if h.get("k") is Dictionary else "wood"
+			var pod := "wood"
+			if h.get("v_dedine") and h.miestnost and h.miestnost.has_method("povrch_pod"):
+				pod = h.miestnost.povrch_pod(global_position)   # v dedine podľa toho, kde práve stojí
+			elif h.get("k") is Dictionary:
+				pod = h.k.get("floor", "wood")
 			var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
 			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0) - 5.0 * cup)
 	# pohupovanie hlavy ako pri skutočnej chôdzi: pri každom došľapnutí hlava klesne,

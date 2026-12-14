@@ -22,7 +22,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false}
+var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false, "auto_mierka": true}
 
 var miestnost
 var zv  # zvuky
@@ -149,7 +149,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -371,6 +371,9 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 			pouzi_nastavenia()
 		elif argy.has("fps") or argy.has("snimka"):
 			_pouzi_vykreslovanie()   # snímky na skúšku: tiene a vyhladzovanie ako v hre
+	hrac.kamera.far = 120.0   # izba je malá – ďalej netreba nič kresliť
+	_atlas_tienov()
+	_uvolni_neskor()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
 	ui.zacni_kapitolu(JZ.t(k["name"]))
@@ -484,6 +487,9 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 			pouzi_nastavenia()
 		elif argy.has("fps") or argy.has("snimka"):
 			_pouzi_vykreslovanie()
+	hrac.kamera.far = 260.0   # za kopcami na obzore už nič nie je
+	_atlas_tienov()
+	_uvolni_neskor()
 	var kde: Array = d.pred_dverami(z_kapitoly) if z_kapitoly >= 0 else [Vector3(12.5, 0, -2.2), 0.0]
 	hrac.umiestni(kde[0], kde[1])
 	hrac.pitch = -0.05
@@ -555,6 +561,68 @@ func _vyjdi_von() -> void:
 	await get_tree().create_timer(0.75).timeout
 	zamok = false
 	await spusti_dedinu(kap_i)
+
+
+## Po prechode do inej scény (dom ↔ dedina) sa z pamäte uvoľnia textúry, ktoré nová scéna
+## nepoužíva – v pamäti nie je naraz dedina aj izba.
+func _uvolni_neskor() -> void:
+	for f in 3:
+		await get_tree().process_frame
+	var pred := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+	var n := Miestnost.Z.uvolni_nepouzite()
+	if argy.has("pamat_test"):
+		await get_tree().process_frame
+		await get_tree().process_frame
+		print("TEST PAMAT uvoľnené=%d textúry pred=%.1f MB po=%.1f MB" % [n, pred, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+
+
+## Automatické rozlíšenie: keď grafická karta nestíha 60 snímok za sekundu, hra plynulo
+## zníži rozlíšenie 3D obrazu (FSR ho doostrí); keď má rezervu, rozlíšenie vráti.
+var _dyn_mierka := 1.0
+var _dyn_cas := 0.0
+var _dyn_suma := 0.0
+var _dyn_n := 0
+var _dyn_dobre := 0
+
+
+func _dynamicke_rozlisenie(dt: float) -> void:
+	if not bool(nastavenia.get("auto_mierka", true)) or argy.has("snimka") or argy.has("film"):
+		return
+	var vp := get_viewport()
+	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+	if gpu <= 0.0:
+		return
+	_dyn_suma += gpu
+	_dyn_n += 1
+	_dyn_cas += dt
+	if _dyn_cas < 0.8:
+		return
+	var priemer: float = _dyn_suma / float(maxi(1, _dyn_n))
+	_dyn_suma = 0.0
+	_dyn_n = 0
+	_dyn_cas = 0.0
+	var najviac := clampf(float(nastavenia.get("mierka3d", 1.0)), 0.5, 1.0)
+	var ultra := Miestnost.kvalita >= 3
+	# Ultra chce najlepší obraz: rozlíšenie ide dole až pod ~40 snímok/s a nie pod 75 %
+	var hranica := 25.0 if ultra else 17.0
+	var najmenej := 0.75 if ultra else 0.55
+	var nova := _dyn_mierka
+	if priemer > hranica:
+		# nestíha: menšie rozlíšenie (pri veľkom sekaní väčší krok)
+		nova = maxf(najmenej, _dyn_mierka - (0.1 if priemer > hranica * 1.5 else 0.05))
+		_dyn_dobre = 0
+	elif priemer < hranica * 0.62 and _dyn_mierka < najviac - 0.001:
+		_dyn_dobre += 1
+		if _dyn_dobre >= 3:
+			nova = minf(najviac, _dyn_mierka + 0.05)
+			_dyn_dobre = 0
+	else:
+		_dyn_dobre = 0
+	if absf(nova - _dyn_mierka) > 0.001:
+		_dyn_mierka = nova
+		vp.scaling_3d_scale = nova
+		if Miestnost.kvalita < 3:
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if nova < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 
 
 ## Vstup do domu v dedine = spustenie jeho kapitoly.
@@ -845,6 +913,7 @@ func _skontroluj_pretek(n: Control, tx: String) -> void:
 
 
 func _process(_dt: float) -> void:
+	_dynamicke_rozlisenie(_dt)
 	if JZ.zber:
 		_texty_snimka += 1
 		if _texty_snimka % 20 == 0:
@@ -2973,6 +3042,25 @@ func _dedina_test() -> void:
 	print("TEST DED mapa=", mapa_ok)
 	if not mapa_ok:
 		zle.append("mapa sa neotvorila")
+	# zvuk krokov: cesta, chodník, námestie, chodníček k domu a príjazd k prístrešku tvrdo, tráva mäkko
+	d = miestnost   # dedina sa medzitým postavila znova
+	var body := {"cesta": [Vector3(40, 0, 0.5), "concrete"], "chodník": [Vector3(-60, 0, 4.0), "concrete"],
+		"námestie": [Vector3(20, 0, -14), "concrete"], "príjazd": [d.PRISTRESOK + Vector3(0, 0, -6), "concrete"],
+		"tráva": [Vector3(60, 0, -40), "grass"], "pod stromom": [Vector3(-31.5, 0, 23), "grass"]}
+	for dv in d.dvere:
+		for b in d.BUDOVY:
+			# chodníček k dverám má každý dom s predzáhradkou (rovnaká podmienka ako pri stavbe)
+			var k_plotu: float = absf(float(b["z"])) - float(b["d"]) * 0.5 - 4.9
+			if b.get("kap", -1) == dv["kap"] and b["typ"] != "kostol" and b["id"] != "fara" and k_plotu >= 1.0 and k_plotu <= 9.0:
+				body["chodníček %d" % (int(dv["kap"]) + 1)] = [dv["spawn"], "concrete"]
+	var zle_kroky := []
+	for n in body:
+		var povrch: String = d.povrch_pod(body[n][0])
+		if povrch != body[n][1]:
+			zle_kroky.append("%s=%s" % [n, povrch])
+	print("TEST DED kroky: ", body.size(), " bodov, zlé: ", zle_kroky)
+	if not zle_kroky.is_empty():
+		zle.append("zvuk krokov: " + ", ".join(zle_kroky))
 	print("TEST DED problémy=", zle.size(), " ", zle)
 
 
@@ -3088,7 +3176,108 @@ func _film(postup: String) -> void:
 	await get_tree().create_timer(0.3).timeout
 
 
+## Skúška: ktoré textúry v scéne zaberajú najviac pamäte grafiky.
+func _tex_diag() -> void:
+	for f in 5:
+		await get_tree().process_frame
+	var videne := {}
+	var zoznam := []
+	var pridaj := func(t, odkial: String):
+		if t == null or not (t is Texture2D) or videne.has(t):
+			return
+		videne[t] = true
+		var img: Image = t.get_image() if t is ImageTexture or t is CompressedTexture2D else null
+		var fmt := img.get_format() if img else -1
+		var mb: float = (img.get_data_size() / 1048576.0) if img else 0.0
+		zoznam.append([mb, "%dx%d f=%d %s %s" % [t.get_width(), t.get_height(), fmt, t.resource_path.get_file(), odkial]])
+	for mi in miestnost.find_children("*", "GeometryInstance3D", true, false):
+		var mats := []
+		if mi.material_override:
+			mats.append(mi.material_override)
+		if mi is MeshInstance3D and mi.mesh:
+			for i in mi.mesh.get_surface_count():
+				var sm = mi.get_active_material(i)
+				if sm:
+					mats.append(sm)
+		for m in mats:
+			if m is BaseMaterial3D:
+				for slot in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, BaseMaterial3D.TEXTURE_ORM, BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_METALLIC, BaseMaterial3D.TEXTURE_EMISSION]:
+					pridaj.call(m.get_texture(slot), mi.name)
+			elif m is ShaderMaterial:
+				for u in m.shader.get_shader_uniform_list():
+					var v = m.get_shader_parameter(u["name"])
+					if v is Texture2D:
+						pridaj.call(v, "shader:" + str(u["name"]))
+	zoznam.sort_custom(func(a, b): return a[0] > b[0])
+	var spolu := 0.0
+	for z in zoznam:
+		spolu += z[0]
+	print("TEX s3tc=%s bptc=%s textúr=%d spolu=%.1f MB monitor=%.1f MB" % [RenderingServer.has_os_feature("s3tc"), RenderingServer.has_os_feature("bptc"), zoznam.size(), spolu, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
+	for i in mini(18, zoznam.size()):
+		print("TEX %.1f MB %s" % [zoznam[i][0], zoznam[i][1]])
+	# modely v zásobníku (každý drží svoje textúry, kým ho zásobník nepustí)
+	var ZZ = Miestnost.Z
+	var mdl_spolu := 0.0
+	for id in ZZ._mdl:
+		var ps: PackedScene = ZZ._mdl[id]
+		if ps == null:
+			continue
+		var uzol := ps.instantiate()
+		var videne_m := {}
+		var mb := 0.0
+		for mi in uzol.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null:
+				continue
+			for i in mi.mesh.get_surface_count():
+				var mat = mi.mesh.surface_get_material(i)
+				if mat is BaseMaterial3D:
+					for slot in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, BaseMaterial3D.TEXTURE_ORM, BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_METALLIC, BaseMaterial3D.TEXTURE_EMISSION]:
+						var tx = mat.get_texture(slot)
+						if tx and not videne_m.has(tx):
+							videne_m[tx] = true
+							var im: Image = tx.get_image()
+							if im:
+								mb += im.get_data_size() / 1048576.0
+		uzol.free()
+		mdl_spolu += mb
+		print("TEXMDL %.1f MB %s" % [mb, id])
+	var tex_spolu := 0.0
+	for k in ZZ._tex:
+		var t = ZZ._tex[k]
+		if t is Texture2D:
+			var im2: Image = t.get_image()
+			if im2:
+				tex_spolu += im2.get_data_size() / 1048576.0
+	print("TEXMDL modely spolu %.1f MB (%d), textúry v zásobníku %.1f MB (%d), materiálov %d" % [mdl_spolu, ZZ._mdl.size(), tex_spolu, ZZ._tex.size(), ZZ._mat.size()])
+	# koľko pamäte berú pracovné textúry: postupne ich zmenšíme a meriame rozdiel
+	var tm := func() -> float: return Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+	var vp := get_viewport()
+	var kroky := [
+		["pozičné tiene → 1024", func(): vp.positional_shadow_atlas_size = 1024],
+		["tiene mesiaca → 1024", func(): RenderingServer.directional_shadow_atlas_set_size(1024, true)],
+		["objemová hmla vyp.", func(): miestnost.env.volumetric_fog_enabled = false],
+		["SSAO+SSIL+SSR vyp.", func():
+			miestnost.env.ssao_enabled = false
+			miestnost.env.ssil_enabled = false
+			miestnost.env.ssr_enabled = false],
+		["SDFGI vyp.", func(): miestnost.env.sdfgi_enabled = false],
+		["žiara vyp.", func(): miestnost.env.glow_enabled = false],
+		["obloha → farba", func(): miestnost.env.background_mode = Environment.BG_COLOR],
+		["miestnosť preč", func(): miestnost.visible = false],
+	]
+	for k in kroky:
+		var pred: float = tm.call()
+		k[1].call()
+		for f in 4:
+			await get_tree().process_frame
+		print("TEXDELTA %-26s -%.1f MB (ostáva %.1f MB)" % [k[0], pred - float(tm.call()), tm.call()])
+
+
 func _testovacie_kroky() -> void:
+	if argy.has("tex_diag"):
+		await _tex_diag()
+		get_tree().quit()
+		return
 	if argy.has("dedina_test"):
 		await _dedina_test()
 		get_tree().quit()
@@ -4648,6 +4837,18 @@ func _testovacie_kroky() -> void:
 					await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png("%s_%d.png" % [cesta2, pv])
 				print("POHLAD ", pv, " ", spec)
+				# výkon: koľko vecí a kresieb stojí tento pohľad, koľko pamäte grafiky zaberá scéna
+				var vrid := get_viewport().get_viewport_rid()
+				var ri := func(typ: int, co: int) -> int:
+					return RenderingServer.viewport_get_render_info(vrid, typ, co)
+				print("VYKON %d objekty=%d kreslenia=%d trojuholniky=%d | tiene: objekty=%d kreslenia=%d | pamat_MB=%.1f textury_MB=%.1f" % [pv,
+					ri.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+					ri.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+					ri.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+					ri.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_OBJECTS_IN_FRAME),
+					ri.call(RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+					Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0])
 				pv += 1
 		if argy.has("dvere_otvor") and miestnost and miestnost.vychod_pant:
 			miestnost.vychod_pant.rotation.y = -1.75
@@ -5474,6 +5675,8 @@ func _stlp_rady(p: Vector3) -> void:
 func pouzi_nastavenia() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(max(float(nastavenia["hlasitost"]) / 100.0, 0.0001)))
 	Miestnost.kvalita = int(nastavenia["kvalita"])
+	if argy.has("kvalita"):
+		Miestnost.kvalita = int(argy["kvalita"])   # skúšky: vynútená kvalita platí aj po načítaní nastavení
 	Miestnost.jas = float(nastavenia.get("jas", 1.0))
 	if miestnost and miestnost.env:
 		miestnost.env.tonemap_exposure = 1.35 * Miestnost.jas
@@ -5504,17 +5707,35 @@ func _pouzi_vykreslovanie() -> void:
 	var filtr: int = [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][clampi(q, 0, 3)]
 	RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
 	RenderingServer.directional_soft_shadow_filter_set_quality(filtr)
-	# objemová hmla a tiene v kútoch: na Strednej v menšom rozlíšení, od Vysokej ako doteraz
+	# objemová hmla a tiene v kútoch: na Strednej v menšom rozlíšení, od Vysokej ako doteraz,
+	# na Ultra všetko v plnom rozlíšení a najvyššej kvalite (nepriame svetlo, GI, hmla, odrazy)
 	if q <= 1:
 		RenderingServer.environment_set_volumetric_fog_volume_size(64, 64)
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
-	else:
+		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_LOW, true, 0.5, 4, 50.0, 300.0)
+	elif q == 2:
 		RenderingServer.environment_set_volumetric_fog_volume_size(96, 96)
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_HIGH, true, 0.5, 2, 50.0, 300.0)
+		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 4, 50.0, 300.0)
+	else:
+		RenderingServer.environment_set_volumetric_fog_volume_size(128, 128)
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, false, 0.5, 2, 50.0, 300.0)
+		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, false, 0.5, 4, 50.0, 300.0)
+	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_96 if q >= 3 else RenderingServer.ENV_SDFGI_RAY_COUNT_32)
+	RenderingServer.gi_set_use_half_resolution(q < 3)
+	RenderingServer.environment_set_ssr_roughness_quality(RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_HIGH if q >= 3 else RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_MEDIUM)
+	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH if q >= 3 else RenderingServer.DOF_BLUR_QUALITY_MEDIUM, q >= 2)
+	# tiene mesiaca: na Ultra ostrejšie (väčšia mapa tieňov), na slabších menšia
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][clampi(q, 0, 3)], true)
 	var vp := get_viewport()
-	vp.positional_shadow_atlas_size = [2048, 4096, 8192, 8192][clampi(q, 0, 3)]
+	_atlas_tienov()
+	# na Ultra bez zjednodušovania modelov a s ostrejšími textúrami (vyhladenie FSR 2 to unesie)
+	vp.mesh_lod_threshold = 0.0 if q >= 3 else 1.0
+	vp.texture_mipmap_bias = -0.5 if q >= 3 else 0.0
 	var m := clampf(float(nastavenia.get("mierka3d", 1.0)), 0.5, 1.0)
 	vp.scaling_3d_scale = m
+	_dyn_mierka = m
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 	if q >= 3:
 		# Ultra: FSR 2 aj pri plnom rozlíšení – lepšie vyhladenie hrán než TAA a ostré textúry
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
@@ -5524,6 +5745,16 @@ func _pouzi_vykreslovanie() -> void:
 		vp.fsr_sharpness = 0.25
 	if ui:
 		ui.ukaz_fps(bool(nastavenia.get("fps", false)))
+
+
+## Atlas tieňov od lámp a čelovky. V dedine tiene hádže okrem Ultra len čelovka –
+## stačí menší atlas (na Vysokej ušetrí 96 MB pamäte grafiky).
+func _atlas_tienov() -> void:
+	var q := clampi(Miestnost.kvalita, 0, 3)
+	var vel: int = [2048, 4096, 8192, 8192][q]
+	if v_dedine and q < 3:
+		vel = [1024, 2048, 4096][q]
+	get_viewport().positional_shadow_atlas_size = vel
 
 
 func uloz_nastavenia() -> void:
