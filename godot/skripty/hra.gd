@@ -148,7 +148,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -567,7 +567,7 @@ func _kabel_za_sebou() -> void:
 		_tah_kabel = null
 		return
 	var A: Vector3 = svorky[caka]["p"]
-	var B: Vector3 = hrac.kamera.to_global(Vector3(0.2, -0.26, -0.5))
+	var B: Vector3 = hrac.ruky.koniec_kabla() if hrac.ruky and is_instance_valid(hrac.ruky) else hrac.kamera.to_global(Vector3(0.2, -0.26, -0.5))
 	var M: Vector3 = (A + B) * 0.5
 	M.y -= min(0.7, A.distance_to(B) * 0.18)
 	if not is_instance_valid(_tah_kabel):
@@ -654,9 +654,22 @@ func _process(_dt: float) -> void:
 	_menu_pohyb(_dt)
 	for id in namontovane:
 		var dv = namontovane[id]
-		if is_instance_valid(dv) and dv.get_meta("toci", false):
-			for v in dv.find_children("Vrtula", "", true, false):
-				v.rotation.z += _dt * 25.0
+		if not is_instance_valid(dv):
+			continue
+		# ventilátor sa roztáča asi sekundu a po vypnutí ešte chvíľu dobieha
+		var toci: bool = dv.get_meta("toci", false)
+		var ot: float = dv.get_meta("otacky", 0.0)
+		if not toci and ot <= 0.0:
+			continue
+		ot = move_toward(ot, 25.0 if toci else 0.0, _dt * (22.0 if toci else 8.0))
+		dv.set_meta("otacky", ot)
+		for v in dv.find_children("Vrtula", "", true, false):
+			v.rotation.z += _dt * ot
+			var rozmaz: MeshInstance3D = v.get_node_or_null("Rozmaz")
+			if rozmaz and rozmaz.material_override is StandardMaterial3D:
+				# pri plných otáčkach lopatky splynú do priesvitného kotúča
+				rozmaz.visible = ot > 5.0
+				rozmaz.material_override.albedo_color.a = 0.5 * clampf((ot - 5.0) / 20.0, 0.0, 1.0)
 	_kabel_za_sebou()
 	if hrac and hrac.ruky:
 		hrac.ruky.drz(sel, IT)
@@ -986,21 +999,31 @@ func _text_vyzvy() -> String:
 	return ""
 
 
+## Úkon rúk hráča (v hre pre dvoch ho kamarát uvidí aj na postave).
+func _ukon(druh: String, kam = null, lavou = null) -> void:
+	if hrac and hrac.ruky:
+		hrac.ruky.akcia(druh, kam, lavou)
+	if siet and siet.zapnute():
+		siet.posli_ukon(druh)
+
+
 func pouzi() -> void:
 	if ciel == null or zamok:
 		return
 	if ciel.has("uzol") and not is_instance_valid(ciel["uzol"]):
 		ciel = null   # vec medzitým zmizla (napr. ju zobral kamarát)
 		return
-	if hrac.ruky:
-		hrac.ruky.siahni()
 	match ciel["druh"]:
 		"predmet":
 			_zober(ciel)
 		"navnada":
+			_ukon("siahni", ciel["uzol"].global_position)
 			ui.oznam(ciel["msg"])
 		"kont":
-			_otvor(miestnost.kontajnery[ciel["id"]])
+			var kc: Dictionary = miestnost.kontajnery[ciel["id"]]
+			if kc["otvoreny"] and is_instance_valid(kc.get("g")):
+				_ukon("siahni", kc["g"].global_position)
+			_otvor(kc)
 		"miesto":
 			_montuj(ciel["m"])
 		"svorka":
@@ -1039,9 +1062,15 @@ func _svorka(id: String) -> void:
 			ui.obr.otvor_panel()
 			return
 		if el.je_vypinac(id) and el.hotove(id) and svieti:
-			prepni_vypinac(id)
+			# prst stlačí vypínač – svetlo cvakne, keď sa ho dotkne
+			_ukon("vypinac", svorky[id]["p"])
+			var izba: Node3D = miestnost
+			get_tree().create_timer(0.13).timeout.connect(func():
+				if miestnost == izba and is_instance_valid(izba) and svieti and el.je_vypinac(id) and el.hotove(id):
+					prepni_vypinac(id))
 			return
 		if el.zily(id).is_empty():
+			_ukon("siahni", svorky[id]["p"])
 			ui.oznam(JZ.t("%s. Najprv sem natiahni kábel: vyber ho v inventári.") % nazov(id))
 			return
 		if el.pristroj(id) == "box" and not inv.has("wago"):
@@ -1053,6 +1082,7 @@ func _svorka(id: String) -> void:
 		return
 	if caka == null:
 		caka = id
+		_ukon("kabel_chyt", svorky[id]["p"])
 		caka_gula = MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.06
@@ -1097,8 +1127,9 @@ func _svorka(id: String) -> void:
 	metre[sel] -= dl
 	stat["kabel"] += dl
 	zv.hraj("kabel", -4.0)
+	_ukon("kabel", svorky[id]["p"])
 	if hrac and hrac.ruky:
-		hrac.ruky.siahni()
+		hrac.ruky.toc_kotuc(0.5 + dl * 0.1)
 	_poloz_kabel(kluc, body, sel, true)
 	ui.oznam(JZ.t("Natiahnuté: %s m kábla %s.") % [String.num(dl, 1).replace(".", "," if JZ.kod != "en" else "."), IT[sel]["s"]])
 	ui.obnov()
@@ -1156,6 +1187,8 @@ func zasah() -> void:
 	zv.hraj("zasah", -2.0)
 	if hrac and hrac.kamera:
 		iskry(hrac.kamera.to_global(Vector3(0.12, -0.18, -0.45)))
+		hrac.trhni(Vector2(0.075, randf_range(-0.035, 0.035)))
+	_ukon("zasah")
 	ui.zasah_efekt()
 	_tras_kamerou(0.45, 0.035)
 	stat["zasahy"] += 1
@@ -1839,13 +1872,34 @@ func _zober(c: Dictionary) -> void:
 	var o: Node3D = c["uzol"]
 	var izba: Node3D = miestnost
 	var info: Dictionary = o.get_meta("info")
-	var tw := create_tween()
-	var ciel_pos: Vector3 = hrac.kamera.to_global(Vector3(0.24, -0.3, -0.45))
-	tw.tween_property(o, "global_position", ciel_pos, 0.3).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(o, "scale", Vector3.ONE * 0.35, 0.3)
+	# do ruky ide vec, keď je pravá ruka prázdna; inak ju ľavá ruka vezme a odloží do batohu
+	var do_ruky: bool = sel == null
+	var lavou: bool = not do_ruky and not (sel == "tester")
+	_ukon("zober", o.global_position, lavou)
 	zv.hraj("zober")
-	if hrac.ruky:
-		hrac.ruky.siahni()
+	var start: Vector3 = o.global_position
+	var s0: Vector3 = o.scale
+	var ruky = hrac.ruky
+	var kam := func() -> Vector3:
+		if ruky and is_instance_valid(ruky):
+			return ruky.dlan(lavou)
+		return hrac.kamera.to_global(Vector3(0.24, -0.3, -0.45))
+	var tw := create_tween()
+	# vec vyskočí a priletí presne do dlane, ktorá sa k nej naťahuje
+	tw.tween_method(func(x: float):
+		if is_instance_valid(o):
+			var e := x * x * (3.0 - 2.0 * x)
+			o.global_position = start.lerp(kam.call(), e) + Vector3.UP * sin(x * PI) * 0.1
+			o.scale = s0 * lerp(1.0, 0.45, e)
+			o.rotation.y += 0.05
+		, 0.0, 1.0, 0.34)
+	if not do_ruky:
+		# ruka s vecou ide k telu a vec zmizne v batohu
+		tw.tween_method(func(x: float):
+			if is_instance_valid(o):
+				o.global_position = kam.call()
+				o.scale = s0 * lerp(0.45, 0.02, x * x)
+			, 0.0, 1.0, 0.22)
 	await tw.finished
 	if not is_instance_valid(o) or miestnost != izba:
 		return   # medzitým sa kapitola reštartovala alebo načítala – vec patrí starej miestnosti
@@ -1857,6 +1911,8 @@ func _zober(c: Dictionary) -> void:
 		# v hre s kamarátom si skúšačku berie každý svoju
 		zobrate.append(info["idx"])
 	dostan(info["t"], info.get("extra"))
+	if do_ruky and sel == info["t"] and hrac and hrac.ruky:
+		hrac.ruky.prevezmi(sel, IT)   # vec ostane v ruke, ktorá ju chytila
 
 
 func dostan(t: String, extra = null) -> void:
@@ -1888,9 +1944,8 @@ func _otvor(c: Dictionary) -> void:
 	c["otvoreny"] = true
 	uloz()
 	zv.hraj("otvor", -4.0)
-	# ako v pôvodnej hre: ruka siahne a z debny sa zvíri prach
-	if hrac and hrac.ruky:
-		hrac.ruky.siahni()
+	# ako v pôvodnej hre: ruky zdvihnú veko (zásuvku vytiahnu) a z debny sa zvíri prach
+	_ukon("otvor" if c["druh"] in ["crate", "tool"] else "suplik", c["g"].global_position if is_instance_valid(c.get("g")) else null)
 	if c.has("g") and is_instance_valid(c["g"]):
 		var pp: Vector3 = c["g"].global_position + Vector3(0, 0.55, 0)
 		get_tree().create_timer(0.22).timeout.connect(func(): _burst(pp, 26, Color.hex(0xbfa77fff), 0.6, -0.4, 1.1, 0.09, false, 0.15))
@@ -1916,6 +1971,7 @@ func _otvor(c: Dictionary) -> void:
 func _montuj(m: Dictionary) -> void:
 	var acc: String = m["acc"]
 	if sel != acc or inv.get(acc, 0) <= 0:
+		_ukon("siahni", Miestnost.wpos(m))
 		if sel != null and IT.has(sel) and IT[sel].get("cable", 0):
 			ui.oznam(JZ.t("Najprv sem namontuj: %s.") % IT[acc]["n"])
 			return
@@ -1933,8 +1989,7 @@ func _montuj(m: Dictionary) -> void:
 			klik.erase(c)
 			break
 	# ako v pôvodnej hre: najprv chvíľu skrutkuješ (štyri cvaknutia), potom je prístroj na stene
-	if hrac and hrac.ruky:
-		hrac.ruky.siahni()
+	_ukon("montuj", Miestnost.wpos(m))
 	ui.obnov()
 	var t0 := 0.0
 	for tt in [0.36, 0.5, 0.64, 0.78]:
@@ -2621,7 +2676,123 @@ func _vyries() -> void:
 	print("TEST hotovo=", hotovo)
 
 
+## Skúška: hráč sa postaví pred cieľ a pozerá naň (pre film úkonov).
+func _film_pohlad(p: Vector3, vzd: float, n := Vector3.ZERO) -> void:
+	var smer := Vector3(n.x, 0, n.z)
+	if smer.length() < 0.1:
+		smer = Vector3(-p.x, 0, -p.z)
+	smer = smer.normalized()
+	var stoj := p + smer * vzd
+	hrac.global_position = Vector3(stoj.x, 0, stoj.z)
+	var d: Vector3 = p - (hrac.global_position + Vector3(0, hrac.vyska_oci(), 0))
+	hrac.yaw = atan2(-d.x, -d.z)
+	hrac.pitch = atan2(d.y, Vector2(d.x, d.z).length())
+	hrac.velocity = Vector3.ZERO
+	hrac._otoc()
+
+
+## Skúška: krátky film úkonov rúk – natáča sa cez --write-movie s pevným počtom snímok za sekundu.
+func _film(postup: String) -> void:
+	if hrac and hrac.ruky:
+		hrac.ruky.necinnost = false
+	await get_tree().create_timer(0.5).timeout
+	for krok in postup.split(","):
+		print("FILM ", krok)
+		match krok:
+			"otvor":
+				for id in miestnost.kontajnery:
+					var c: Dictionary = miestnost.kontajnery[id]
+					if not c["otvoreny"] and is_instance_valid(c.get("g")):
+						_film_pohlad(c["g"].global_position + Vector3(0, 0.25, 0), 1.3)
+						await get_tree().create_timer(0.5).timeout
+						await _otvor(c)
+						await get_tree().create_timer(0.7).timeout
+						break
+			"zober", "zober_l":
+				if krok == "zober":
+					sel = null
+				for c in klik.duplicate():
+					if c["druh"] == "predmet" and is_instance_valid(c["uzol"]) and c["uzol"].is_visible_in_tree():
+						_film_pohlad(c["uzol"].global_position, 1.15)
+						await get_tree().create_timer(0.5).timeout
+						await _zober(c)
+						await get_tree().create_timer(0.9).timeout
+						break
+			"montuj":
+				for c in klik.duplicate():
+					if c["druh"] == "miesto":
+						var m: Dictionary = c["m"]
+						inv[m["acc"]] = max(1, inv.get(m["acc"], 0))
+						sel = m["acc"]
+						ui.obnov()
+						_film_pohlad(Miestnost.wpos(m), 1.25, K.normala(m["wall"]))
+						await get_tree().create_timer(0.8).timeout
+						await _montuj(m)
+						await get_tree().create_timer(0.9).timeout
+						break
+			"kabel":
+				for w in k.get("wires", []):
+					if svorky.has(w[0]) and svorky.has(w[1]) and not kable.has(w[0] + "|" + w[1]):
+						sel = w[2]
+						inv[sel] = max(1, inv.get(sel, 0))
+						metre[sel] = max(40.0, metre.get(sel, 0.0))
+						ui.obnov()
+						_film_pohlad(svorky[w[1]]["p"], 1.7)
+						await get_tree().create_timer(0.8).timeout
+						_svorka(w[0])
+						await get_tree().create_timer(1.0).timeout
+						_svorka(w[1])
+						await get_tree().create_timer(1.8).timeout
+						break
+			"vypinac":
+				sel = null
+				ui.obnov()
+				for id in svorky:
+					if el.je_vypinac(id) and el.hotove(id):
+						_film_pohlad(svorky[id]["p"], 1.0)
+						await get_tree().create_timer(0.6).timeout
+						for i in 2:
+							_svorka(id)
+							await get_tree().create_timer(1.0).timeout
+						break
+			"zasah":
+				await get_tree().create_timer(0.3).timeout
+				zasah()
+				await get_tree().create_timer(1.4).timeout
+			"lampa":
+				for i in 2:
+					hrac.prepni_lampu()
+					await get_tree().create_timer(1.0).timeout
+			"pozri":
+				if sel == null:
+					for t in inv:
+						if not IT[t].get("cable", 0):
+							sel = t
+							break
+				ui.obnov()
+				await get_tree().create_timer(0.6).timeout
+				hrac.ruky.akcia("pozri")
+				await get_tree().create_timer(3.0).timeout
+			"chodza":
+				hrac.aktivny = true
+				Input.action_press("vpred")
+				await get_tree().create_timer(1.8).timeout
+				Input.action_release("vpred")
+				Input.action_press("vpravo")
+				await get_tree().create_timer(0.9).timeout
+				Input.action_release("vpravo")
+				await get_tree().create_timer(0.6).timeout
+			_:
+				if krok.begins_with("cakaj"):
+					await get_tree().create_timer(float(krok.substr(5))).timeout
+	await get_tree().create_timer(0.3).timeout
+
+
 func _testovacie_kroky() -> void:
+	if argy.has("film"):
+		await _film(str(argy["film"]))
+		get_tree().quit()
+		return
 	if argy.has("flex"):
 		var ab: PackedStringArray = argy["flex"].split(",")
 		print("TEST flex ", ab, " -> ", _flex_kabel(ab[0], ab[1], true), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]))
@@ -3537,11 +3708,13 @@ func _testovacie_kroky() -> void:
 		siet.druhy = 2
 		siet.meno_druheho = "Test"
 		var n := int(argy["mp_fuzz"])
-		var druhy_spr := {"peers": 0, "hi": 0, "start": 0, "stav": 0, "p": 0, "bye": 0, "?": 0}
+		var druhy_spr := {"peers": 0, "hi": 0, "start": 0, "stav": 0, "p": 0, "bye": 0, "u": 0, "?": 0}
 		for i in n:
-			var t: String = ["p", "p", "p", "p", "stav", "stav", "stav", "hi", "hi", "peers", "start", "bye", "?"][r.randi() % 13]
+			var t: String = ["p", "p", "p", "p", "stav", "stav", "stav", "hi", "hi", "peers", "start", "bye", "u", "u", "?"][r.randi() % 15]
 			var m := {"t": t}
 			match t:
+				"u":
+					m["k"] = ["zober", "montuj", "vypinac", "otvor", "zasah", "lampa", "kabel", "nic"][r.randi() % 8]
 				"p":
 					m.merge({"x": r.randf_range(-3, 3), "z": r.randf_range(-3, 3), "y": r.randf() * 6.0, "pi": r.randf() - 0.5, "c": r.randi() % 2, "s": ["", "c15", "box", "tester"][r.randi() % 4]})
 				"stav":
@@ -4131,8 +4304,35 @@ func _testovacie_kroky() -> void:
 			get_viewport().get_texture().get_image().save_png("%s_%d.png" % [argy["obhliadka"], pi2])
 		print("OBHLIADKA hotova")
 	if argy.has("snimka"):
+		if argy.has("ruky_poza") and hrac and hrac.ruky:
+			# --ruky_poza=úkon:okamih[:L|P] – póza rúk zastavená v danom okamihu úkonu
+			for i in 12:
+				await get_tree().process_frame
+			var rp: PackedStringArray = str(argy["ruky_poza"]).split(":")
+			hrac.ruky.zmraz = float(rp[1]) if rp.size() > 1 else 0.4
+			hrac.ruky.akcia(rp[0], hrac.kamera.to_global(Vector3(0.05, -0.25, -1.2)), (rp[2] == "L") if rp.size() > 2 else null)
 		for i in 40:
 			await get_tree().process_frame
+		if argy.has("ruky_pozy") and hrac and hrac.ruky:
+			# viac póz rúk za sebou (jedno načítanie scény): súbor_0.png, súbor_1.png…
+			var cesta: String = str(argy["snimka"]).trim_suffix(".png")
+			var n := 0
+			for spec in str(argy["ruky_pozy"]).split(","):
+				var rp: PackedStringArray = spec.split(":")
+				if rp[0].begins_with("drz="):
+					sel = rp[0].substr(4) if rp[0].substr(4) != "nic" else null
+					ui.obnov()
+					hrac.ruky.zrus_ukon()
+					for i in 20:
+						await get_tree().process_frame
+					continue
+				hrac.ruky.zmraz = float(rp[1]) if rp.size() > 1 else 0.4
+				hrac.ruky.akcia(rp[0], hrac.kamera.to_global(Vector3(0.05, -0.25, -1.2)), (rp[2] == "L") if rp.size() > 2 else null)
+				for i in 10:
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png("%s_%d.png" % [cesta, n])
+				print("POZA ", n, " ", spec)
+				n += 1
 		if argy.has("zasah"):
 			ui.zasah_efekt()
 			await get_tree().process_frame

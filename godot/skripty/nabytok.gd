@@ -1039,16 +1039,22 @@ func _hodiny(x: float, y: float) -> void:
 		var d := 0.025 if i % 3 == 0 else 0.012
 		var t := TV.bx(g, Vector3(0.006, d, 0.002), TV.mat(0x1d1f22, 0.5), Vector3(sin(u) * 0.13, cos(u) * 0.13, 0.046))
 		t.rotation.z = -u
-	# 23:47 – noc pred búrkou
-	var hod := TV.bx(g, Vector3(0.01, 0.075, 0.003), TV.mat(0x1d1f22, 0.5), Vector3.ZERO)
-	var uh := TAU * (11.0 + 47.0 / 60.0) / 12.0
-	hod.position = Vector3(sin(uh) * 0.035, cos(uh) * 0.035, 0.048)
-	hod.rotation.z = -uh
-	var mn := TV.bx(g, Vector3(0.007, 0.11, 0.003), TV.mat(0x1d1f22, 0.5), Vector3.ZERO)
-	var um := TAU * 47.0 / 60.0
-	mn.position = Vector3(sin(um) * 0.055, cos(um) * 0.055, 0.05)
-	mn.rotation.z = -um
-	TV.cy(g, 0.008, 0.008, 0.008, TV.kov(0xc9a64a, 0.3), Vector3(0, 0, 0.052), Vector3(PI / 2, 0, 0), 12)
+	# 23:47 – noc pred búrkou; ručičky idú (sekundovka tiká), čas beží od začiatku kapitoly
+	var tmava := TV.mat(0x1d1f22, 0.5)
+	var rucicky := {}
+	for r in [["Hodinova", Vector3(0.01, 0.075, 0.003), 0.048, -0.008, tmava], ["Minutova", Vector3(0.007, 0.112, 0.003), 0.05, -0.01, tmava], ["Sekundova", Vector3(0.0028, 0.15, 0.002), 0.0525, -0.03, TV.mat(0xc8372d, 0.45)]]:
+		var os := Node3D.new()
+		os.name = r[0]
+		os.position = Vector3(0, 0, r[2])
+		g.add_child(os)
+		var dl: float = r[1].y
+		TV.bx(os, r[1], r[4], Vector3(0, dl * 0.5 + r[3], 0))
+		rucicky[r[0]] = os
+	TV.cy(rucicky["Sekundova"], 0.006, 0.006, 0.003, TV.mat(0xc8372d, 0.45), Vector3(0, 0, 0.001), Vector3(PI / 2, 0, 0), 14)
+	TV.cy(g, 0.008, 0.008, 0.008, TV.kov(0xc9a64a, 0.3), Vector3(0, 0, 0.0565), Vector3(PI / 2, 0, 0), 12)
+	g.set_meta("rucicky", rucicky)
+	m.hodiny.append(g)
+	m.nastav_hodiny(g, 0.0)
 
 
 func _hasiaci_pristroj(x: float) -> void:

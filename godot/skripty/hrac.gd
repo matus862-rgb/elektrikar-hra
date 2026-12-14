@@ -73,16 +73,30 @@ func _unhandled_input(e: InputEvent) -> void:
 func prepni_lampu() -> void:
 	celovka.visible = not celovka.visible
 	var h = get_parent()
+	if h and h.has_method("_ukon"):
+		h._ukon("lampa")   # ľavá ruka siahne na prilbu
 	if h and h.get("ui"):
 		h.ui.obnov_lampu()
 		if h.get("zv"):
 			h.zv.hraj("cvak", -10.0, 1.3)
 
 
+## Trhnutie hlavou (zásah prúdom): x = hore, y = nabok; doznie ako pružina.
+var _trh := Vector2.ZERO
+var _trh_v := Vector2.ZERO
+var _naklon := 0.0
+var _naklon_ciel := 0.0
+var _bok := 0.0
+
+
+func trhni(sila: Vector2) -> void:
+	_trh_v += sila * 22.0
+
+
 func _otoc() -> void:
 	rotation.y = yaw
 	if kamera:
-		kamera.rotation.x = pitch
+		kamera.rotation.x = pitch + _trh.x
 
 
 var mys_pohlad := true
@@ -123,6 +137,19 @@ var _cel_ok := false
 func _process(dt: float) -> void:
 	if celovka == null:
 		return
+	# trhnutie hlavou (pružina) a jemný náklon pri chôdzi nabok
+	if _trh_v.length_squared() > 1e-8 or _trh.length_squared() > 1e-8:
+		var zrych := -_trh * 170.0 - _trh_v * 15.0
+		_trh_v += zrych * dt
+		_trh += _trh_v * dt
+		if _trh.length() < 0.0004 and _trh_v.length() < 0.004:
+			_trh = Vector2.ZERO
+			_trh_v = Vector2.ZERO
+		kamera.rotation.x = pitch + _trh.x
+	_naklon = lerp(_naklon, _naklon_ciel, min(1.0, dt * 6.0))
+	var rz := _naklon + _trh.y
+	if absf(kamera.rotation.z - rz) > 0.00001:
+		kamera.rotation.z = rz
 	var ciel := kamera.global_transform.basis.get_rotation_quaternion()
 	if not _cel_ok:
 		_cel_rot = ciel
@@ -160,7 +187,14 @@ func _physics_process(dt: float) -> void:
 			var pod: String = h.k.get("floor", "wood") if h.get("k") is Dictionary else "wood"
 			var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
 			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0) - 5.0 * cup)
-	kamera.position.y = vyska_oci() + (sin(_krok) * 0.018 * (1.0 - 0.5 * cup) * min(1.0, hor / RYCHLOST) if pohupovanie else 0.0)
+	# pohupovanie hlavy ako pri skutočnej chôdzi: pri každom došľapnutí hlava klesne,
+	# raz za dva kroky sa prenesie nabok (nad nohu, na ktorej stojí) a mierne sa nakloní
+	var a: float = min(1.4, hor / RYCHLOST) * (1.0 - 0.5 * cup) if pohupovanie else 0.0
+	_bok = lerp(_bok, sin(_krok) * 0.011 * a, min(1.0, dt * 20.0))
+	kamera.position.y = vyska_oci() - cos(2.0 * _krok) * 0.012 * a
+	kamera.position.x = _bok
+	var lok: Vector3 = transform.basis.inverse() * velocity
+	_naklon_ciel = (-lok.x / BEH * 0.012 + sin(_krok) * 0.0035 * a) if pohupovanie else 0.0
 
 
 ## Výška očí nad podlahou podľa toho, nakoľko hráč čupí.

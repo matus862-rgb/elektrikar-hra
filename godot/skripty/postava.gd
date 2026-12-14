@@ -259,6 +259,17 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 	TV.cy(h, 0.012, 0.012, 0.006, sk, Vector3(0, 0.19, -0.164), Vector3(PI / 2, 0, 0))
 
 
+## Úkony postavy kamaráta: ako dlho trvajú (s).
+const UKONY_POSTAVY := {"siahni": 0.45, "zober": 0.8, "montuj": 1.12, "vypinac": 0.44, "otvor": 0.95, "suplik": 0.85, "kabel_chyt": 0.55, "kabel": 0.95, "zasah": 0.85, "lampa": 0.6}
+
+
+## Kamarát začal úkon – postava ho zahrá rukami (a pri zdvíhaní sa zohne).
+static func ukon(g: Node3D, druh: String) -> void:
+	if UKONY_POSTAVY.has(druh):
+		g.set_meta("ukon", druh)
+		g.set_meta("ukon_t", 0.0)
+
+
 ## Pohyb postavy: chôdza podľa rýchlosti (m/s), ruka s predmetom vpredu, hlava podľa sklonu pohľadu.
 static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0.0, cup := 0.0) -> void:
 	var u = g.get_meta("uzly") if g.has_meta("uzly") else null
@@ -292,12 +303,63 @@ static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0
 	var cr: float = 0.7 if drzi else lerp(s * 0.45 * amp, 0.75, c)
 	u["RukaP"].rotation.x = lerp_angle(u["RukaP"].rotation.x, cr, min(1.0, dt * 10.0))
 	u["LaketP"].rotation.x = 0.55 if drzi else lerp(0.12 + 0.25 * amp, 0.45, c)
+	_ukon_postavy(g, u, dt, sklon)
 	var y0: float = float(u["Panva"].get_meta("y0"))
 	u["Panva"].position.y = y0 + absf(cos(f)) * 0.022 * ka - 0.36 * (y0 / 0.95) * c
 	# dýchanie v stoji, mierny náklon dopredu pri chôdzi a hlava podľa pohľadu (kladný sklon = hore)
-	u["Trup"].rotation.x = sin(t * 1.7) * 0.012 * (1.0 - amp) - 0.04 * amp - 0.45 * c
+	u["Trup"].rotation.x = sin(t * 1.7) * 0.012 * (1.0 - amp) - 0.04 * amp - 0.45 * c + float(g.get_meta("ukon_trup", 0.0))
 	u["Hlava"].rotation.x = lerp_angle(u["Hlava"].rotation.x, clamp(sklon * 0.7, -0.55, 0.55) + 0.4 * c, min(1.0, dt * 8.0))
 	if g.has_meta("menovka"):
 		var m: Node3D = g.get_meta("menovka")
 		if is_instance_valid(m):
 			m.position.y = 2.02 - 0.42 * c
+
+
+## Ruky (a trup) počas úkonu: rýchlo k cieľu, chvíľu tam, plynulo späť.
+static func _ukon_postavy(g: Node3D, u: Dictionary, dt: float, sklon: float) -> void:
+	var druh: String = g.get_meta("ukon", "")
+	if druh == "":
+		g.set_meta("ukon_trup", 0.0)
+		return
+	var t: float = float(g.get_meta("ukon_t", 0.0)) + dt
+	var dl: float = UKONY_POSTAVY.get(druh, 0.6)
+	if t >= dl:
+		g.set_meta("ukon", "")
+		g.set_meta("ukon_trup", 0.0)
+		return
+	g.set_meta("ukon_t", t)
+	var x := t / dl
+	var e := smoothstep(0.0, 0.28, x) * (1.0 - smoothstep(0.7, 1.0, x))
+	# ruka mieri tam, kam sa kamarát pozerá (sklon pohľadu)
+	var ruka_vpred: float = 1.35 + clampf(sklon, -0.8, 0.6) * 0.8
+	match druh:
+		"zober":
+			u["RukaP"].rotation.x = lerp(float(u["RukaP"].rotation.x), 0.75, e)
+			u["LaketP"].rotation.x = lerp(float(u["LaketP"].rotation.x), 0.15, e)
+			g.set_meta("ukon_trup", -0.42 * e)
+		"montuj":
+			u["RukaP"].rotation.x = lerp(float(u["RukaP"].rotation.x), ruka_vpred, e)
+			u["LaketP"].rotation.x = lerp(float(u["LaketP"].rotation.x), 0.35, e)
+			u["RukaP"].rotation.z = sin(t * TAU / 0.14) * 0.25 * e if t > 0.29 and t < 0.85 else 0.0
+			u["RukaL"].rotation.x = lerp(float(u["RukaL"].rotation.x), ruka_vpred + 0.1, e)
+			u["LaketL"].rotation.x = lerp(float(u["LaketL"].rotation.x), 0.1, e)
+		"vypinac", "siahni", "kabel_chyt", "kabel":
+			var r: Node3D = u["RukaL"] if druh.begins_with("kabel") else u["RukaP"]
+			var l: Node3D = u["LaketL"] if druh.begins_with("kabel") else u["LaketP"]
+			r.rotation.x = lerp(float(r.rotation.x), ruka_vpred, e)
+			l.rotation.x = lerp(float(l.rotation.x), 0.12, e)
+		"otvor", "suplik":
+			var hore := 1.0 + 0.7 * smoothstep(0.35, 0.7, x) if druh == "otvor" else 1.0
+			for n in ["RukaP", "RukaL"]:
+				u[n].rotation.x = lerp(float(u[n].rotation.x), hore, e)
+			for n in ["LaketP", "LaketL"]:
+				u[n].rotation.x = lerp(float(u[n].rotation.x), 0.3, e)
+			g.set_meta("ukon_trup", -0.25 * e)
+		"zasah":
+			var tr := sin(t * 70.0) * 0.12 * (1.0 - x)
+			for n in ["RukaP", "RukaL"]:
+				u[n].rotation.x = lerp(float(u[n].rotation.x), -0.35 + tr, e)
+			g.set_meta("ukon_trup", 0.12 * e + tr * 0.3)
+		"lampa":
+			u["RukaL"].rotation.x = lerp(float(u["RukaL"].rotation.x), 2.7, e)
+			u["LaketL"].rotation.x = lerp(float(u["LaketL"].rotation.x), 1.7, e)

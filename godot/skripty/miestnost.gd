@@ -752,6 +752,23 @@ var odrazy: ReflectionProbe
 var mesiac_lucy: Array[SpotLight3D] = []
 var okna_obloha: Array[Material] = []
 var zavesy: Array[Node3D] = []
+var hodiny: Array[Node3D] = []
+var _cas_hodin := 0.0
+
+
+## Nástenné hodiny: od 23:47:00 plynie čas kapitoly; sekundovka každú sekundu skočí
+## a jemne sa zakmitá ako pri ozajstných quartzových hodinách.
+func nastav_hodiny(g: Node3D, cas: float) -> void:
+	var r: Dictionary = g.get_meta("rucicky", {})
+	if r.is_empty():
+		return
+	var sek := floorf(cas)
+	var x := clampf((cas - sek) / 0.13, 0.0, 1.0)
+	var tik := 1.0 + 2.70158 * pow(x - 1.0, 3.0) + 1.70158 * pow(x - 1.0, 2.0)
+	var minuty := 47.0 + cas / 60.0
+	r["Sekundova"].rotation.z = -TAU * (sek - 1.0 + tik) / 60.0
+	r["Minutova"].rotation.z = -TAU * minuty / 60.0
+	r["Hodinova"].rotation.z = -TAU * (11.0 + minuty / 60.0) / 12.0
 var okna_blesky: Array[MeshInstance3D] = []
 static var _blesk_tex: ImageTexture
 
@@ -913,6 +930,11 @@ func obnov_odrazy() -> void:
 
 
 func _process(dt: float) -> void:
+	if not hodiny.is_empty():
+		_cas_hodin += dt
+		for h in hodiny:
+			if is_instance_valid(h):
+				nastav_hodiny(h, _cas_hodin)
 	if not zavesy.is_empty():
 		var t := Time.get_ticks_msec() / 1000.0
 		var sila := 0.028 if kap.get("storm", false) else 0.01

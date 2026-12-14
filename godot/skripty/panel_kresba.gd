@@ -38,6 +38,7 @@ const TX := 180.0
 const TY := 470.0
 
 var _tex: Texture2D
+var _paky := {}   # id prístroja → poloha páčky počas prepnutia (0 vypnutá, 1 zapnutá)
 var _texty: Array = []
 ## Časti kresby, ktoré musia byť nad žilami (podklad štítkov líšt) – pridajú sa až na koniec.
 var _navrch := ""
@@ -213,7 +214,9 @@ func _modul(m: Dictionary, x: float, y: float) -> String:
 	var lw: float = w - 18 if main else min(14.0, w - 8)
 	var lx := x + 1 + (w - lw) / 2
 	o += _rect(lx, y + 20 if main else y + 24, lw, 30 if main else 24, 3, "#2b2d31")
-	var py := (y + 22 if on else y + 36) if main else (y + 26 if on else y + 36)
+	# páčka: pri prepnutí plynulo preskočí (s malým dokmitom), inak podľa stavu
+	var fr: float = _paky.get(m["id"], 1.0 if on else 0.0)
+	var py: float = lerp(y + 36.0, y + 22.0, fr) if main else lerp(y + 36.0, y + 26.0, fr)
 	o += _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "#c8372d" if main else "#111111")
 	_t(x + 1 + w / 2, y + 64 if main else y + 62, E.MT[m["t"]]["lab"], 8 if w < 30 else 10.5, "#15171a", F7)
 	if main:
@@ -535,7 +538,10 @@ func _gui_input(e: InputEvent) -> void:
 				return
 	var mm = _modul_pod(p)
 	if mm != null:
+		var bolo := _zap(mm)
 		h.prepni_istic(mm["id"])
+		if _zap(mm) != bolo:
+			_animuj_paku(mm["id"], 1.0 if _zap(mm) else 0.0)
 		queue_redraw()
 		zmena.emit()
 		return
@@ -600,3 +606,15 @@ func _vstup_merania(e: InputEvent) -> void:
 		_tah["pos"] = e.position / S - Vector2(0, 26)
 		queue_redraw()
 		accept_event()
+
+
+## Páčka ističa preskočí do novej polohy (rýchlo, s jemným dokmitom ako ozajstná páčka).
+func _animuj_paku(id: String, ciel: float) -> void:
+	var od: float = _paky.get(id, 1.0 - ciel)
+	var tw := create_tween()
+	tw.tween_method(func(x: float):
+		_paky[id] = x
+		queue_redraw(), od, ciel, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		_paky.erase(id)
+		queue_redraw())
