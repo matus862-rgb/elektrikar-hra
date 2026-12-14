@@ -172,7 +172,7 @@ func _process(dt: float) -> void:
 	if _cas_p <= 0 and druhy >= 2 and hra.hrac and hra.ui.hud.visible:
 		_cas_p = 0.1
 		var p: Vector3 = hra.hrac.global_position
-		_posli({"t": "p", "x": p.x, "z": p.z, "y": hra.hrac.yaw, "pi": hra.hrac.pitch, "c": 1 if hra.hrac.cupi else 0, "s": hra.sel if hra.sel != null else ""})
+		_posli({"t": "p", "x": p.x, "z": p.z, "h": snappedf(p.y, 0.01), "y": hra.hrac.yaw, "pi": hra.hrac.pitch, "c": 1 if hra.hrac.cupi else 0, "s": hra.sel if hra.sel != null else ""})
 
 
 func _sprava(d: Dictionary) -> void:
@@ -314,7 +314,8 @@ func _poloha(d: Dictionary) -> void:
 		hra.miestnost.add_child(avatar)
 		avatar.position = Vector3(px, 0, pz)
 	avatar.visible = true
-	avatar.set_meta("ciel", Vector3(px, 0, pz))
+	# výška nad zemou (skok); staršia verzia kamaráta ju neposiela
+	avatar.set_meta("ciel", Vector3(px, clampf(cis.call(d.get("h"), 0.0), -1.0, 3.0), pz))
 	avatar.set_meta("yaw", cis.call(d.get("y"), float(avatar.get_meta("yaw", 0.0))))
 	avatar.set_meta("sklon", clampf(cis.call(d.get("pi"), 0.0), -1.5, 1.5))
 	avatar.set_meta("cup", clampf(cis.call(d.get("c"), 0.0), 0.0, 1.0))   # staršia verzia kamaráta „c“ neposiela

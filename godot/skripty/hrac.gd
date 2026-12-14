@@ -6,6 +6,7 @@ const BEH := 4.2
 const VYSKA_OCI := 1.62
 const VYSKA_CUP := 1.1      # oči pri čupnutí (zhruba ako postava v podrepe, ktorú vidí kamarát)
 const CUP_RYCHLOST := 1.25  # chôdza v podrepe
+const SKOK := 3.3           # m/s pri odraze – výskok asi pol metra (ako skutočný človek v pracovných topánkach)
 
 var kamera: Camera3D
 var ruky
@@ -19,6 +20,9 @@ var aktivny := false
 var _krok := 0.0
 var cup := 0.0          # 0 = stojí, 1 = čupí (plynulý prechod)
 var cupi := false       # hráč drží kláves Čupnúť
+var _vo_vzduchu := false
+var _dopad := 0.0       # kamera pri dopade klesne a odpruží späť
+var _dopad_v := 0.0
 
 
 func _ready() -> void:
@@ -176,32 +180,61 @@ func _physics_process(dt: float) -> void:
 	velocity.x = lerp(velocity.x, v.x, min(1.0, dt * 12))
 	velocity.z = lerp(velocity.z, v.z, min(1.0, dt * 12))
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * dt
+	# skok (medzerník): len zo zeme a nie v podrepe
+	if is_on_floor() and not cupi and cup < 0.35 and Input.is_action_just_pressed("skok") and _v_hre():
+		velocity.y = SKOK
+		_vo_vzduchu = true
+		_zvuk_kroku(-15.0)
+	var pad := velocity.y
 	move_and_slide()
-	# jemné pohupovanie hlavy pri chôdzi
-	var hor := Vector2(velocity.x, velocity.z).length()
+	if is_on_floor():
+		if _vo_vzduchu:
+			# dopad: krok je počuť hlasnejšie a kamera mierne klesne (pri vyššom páde viac)
+			_vo_vzduchu = false
+			var sila := clampf(-pad / 4.5, 0.25, 1.0)
+			_dopad_v -= 0.55 * sila
+			_zvuk_kroku(-11.0 + sila * 3.0)
+	elif absf(velocity.y) > 0.6:
+		_vo_vzduchu = true
+	_dopad_v += (-_dopad * 160.0 - _dopad_v * 15.0) * dt
+	_dopad += _dopad_v * dt
+	# jemné pohupovanie hlavy pri chôdzi (vo vzduchu nie)
+	var hor := Vector2(velocity.x, velocity.z).length() if is_on_floor() else 0.0
 	var pred := int(_krok / PI)
 	_krok += dt * hor * 3.2
 	if int(_krok / PI) != pred and hor > 0.5:
-		var h = get_parent()
-		if h and h.get("zv"):
-			var pod := "wood"
-			if h.get("v_dedine") and h.miestnost and h.miestnost.has_method("povrch_pod"):
-				pod = h.miestnost.povrch_pod(global_position)   # v dedine podľa toho, kde práve stojí
-			elif h.get("k") is Dictionary:
-				pod = h.k.get("floor", "wood")
-			var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
-			h.zv.hraj(druh + str(randi() % 4), (-14.0 if hor < 3.0 else -10.0) + (2.0 if druh == "krok_tr" else 0.0) - 5.0 * cup)
+		_zvuk_kroku((-14.0 if hor < 3.0 else -10.0) - 5.0 * cup)
 	# pohupovanie hlavy ako pri skutočnej chôdzi: pri každom došľapnutí hlava klesne,
 	# raz za dva kroky sa prenesie nabok (nad nohu, na ktorej stojí) a mierne sa nakloní
 	var a: float = min(1.4, hor / RYCHLOST) * (1.0 - 0.5 * cup) if pohupovanie else 0.0
 	_bok = lerp(_bok, sin(_krok) * 0.011 * a, min(1.0, dt * 20.0))
-	kamera.position.y = vyska_oci() - cos(2.0 * _krok) * 0.012 * a
+	kamera.position.y = vyska_oci() - cos(2.0 * _krok) * 0.012 * a + _dopad
 	kamera.position.x = _bok
 	var lok: Vector3 = transform.basis.inverse() * velocity
 	_naklon_ciel = (-lok.x / BEH * 0.012 + sin(_krok) * 0.0035 * a) if pohupovanie else 0.0
 
 
 ## Výška očí nad podlahou podľa toho, nakoľko hráč čupí.
+## Hráč je v hre (nie v dialógu či okne) – medzerník, ktorý posunul dialóg, nesmie aj vyskočiť.
+func _v_hre() -> bool:
+	var h = get_parent()
+	return h == null or h.get("ui") == null or h.ui.v_hre()
+
+
+## Krok podľa povrchu pod nohami (drevo, dlažba/betón, tráva/slama).
+func _zvuk_kroku(db: float) -> void:
+	var h = get_parent()
+	if h == null or not h.get("zv"):
+		return
+	var pod := "wood"
+	if h.get("v_dedine") and h.miestnost and h.miestnost.has_method("povrch_pod"):
+		pod = h.miestnost.povrch_pod(global_position)   # v dedine podľa toho, kde práve stojí
+	elif h.get("k") is Dictionary:
+		pod = h.k.get("floor", "wood")
+	var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
+	h.zv.hraj(druh + str(randi() % 4), db + (2.0 if druh == "krok_tr" else 0.0))
+
+
 func vyska_oci() -> float:
 	return lerp(VYSKA_OCI, VYSKA_CUP, smoothstep(0.0, 1.0, cup))
 

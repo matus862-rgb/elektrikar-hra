@@ -359,7 +359,8 @@ static func trubica(pts: PackedVector3Array, farba: Color, r := 0.0085) -> MeshI
 	for i in range(1, kruhy.size()):
 		for s in seg:
 			var q := [kruhy[i - 1][s], kruhy[i - 1][s + 1], kruhy[i][s + 1], kruhy[i][s]]
-			for idx in [0, 1, 2, 0, 2, 3]:
+			# predná strana trojuholníkov smeruje von (inak sa plášť svietil zvnútra a bol čierny)
+			for idx in [0, 2, 1, 0, 3, 2]:
 				st.set_normal(q[idx][1])
 				st.set_uv(q[idx][2])
 				st.add_vertex(q[idx][0])
@@ -374,12 +375,188 @@ static func trubica(pts: PackedVector3Array, farba: Color, r := 0.0085) -> MeshI
 	return mi
 
 
+# --- vedenie káblov ako v praxi: drážka v omietke, lišta na obklade, trubka inde -----------
+
+## Ako sa kábel vedie po stene. V omietke sa vysekáva drážka a po zapojení sa zasádruje;
+## na obklade ide do plastovej lišty; na kameni, tehle, dreve, pod trámami a vonku do
+## elektroinštalačnej trubky s príchytkami (tam sa do steny nesekáva).
+static func styl(kap: Dictionary) -> String:
+	if kap.get("env", "") == "garden":
+		return "trubka"
+	var w := str(kap.get("wtex", "plaster"))
+	if w == "wtile":
+		return "lista"
+	if w in ["stone", "brick", "planks"]:
+		return "trubka"
+	if kap.get("furn", []).any(func(f): return f[0] == "beams"):
+		return "trubka"
+	return "drazka"
+
+
+## Roviny izby: [os, hodnota, normála smerom do izby].
+static func _roviny(kap: Dictionary) -> Array:
+	var strop: float = float(kap.get("ceilY", H - 0.025)) + 0.025
+	return [[0, -W, Vector3(1, 0, 0)], [0, W, Vector3(-1, 0, 0)], [2, -D, Vector3(0, 0, 1)], [2, 3.0, Vector3(0, 0, -1)], [1, strop, Vector3(0, -1, 0)]]
+
+
+## Body trasy zapustené do drážky: os kábla 2 mm pod povrchom omietky, vytŕča len jeho vrch.
+static func do_steny(pts: PackedVector3Array, kap: Dictionary) -> PackedVector3Array:
+	var rv := _roviny(kap)
+	var o := PackedVector3Array()
+	for p in pts:
+		var q := p
+		for r in rv:
+			if absf(p[r[0]] - r[1]) < 0.06:
+				q[r[0]] = r[1] - (r[2] as Vector3)[r[0]] * 0.002
+		o.append(q)
+	return o
+
+
+## Rovné úseky trasy ležiace na stene alebo strope: [začiatok, koniec, normála, vzdialenosť od začiatku trasy].
+static func _useky(pts: PackedVector3Array, kap: Dictionary) -> Array:
+	var rv := _roviny(kap)
+	var o := []
+	var kum := 0.0
+	for i in range(1, pts.size()):
+		var a := pts[i - 1]
+		var b := pts[i]
+		var dl := a.distance_to(b)
+		var zac := kum
+		kum += dl
+		if dl < 0.02:
+			continue
+		var t := (b - a) / dl
+		for r in rv:
+			var n: Vector3 = r[2]
+			if absf(a[r[0]] - r[1]) < 0.06 and absf(b[r[0]] - r[1]) < 0.06 and absf(n.dot(t)) < 0.1:
+				var pa := a
+				var pb := b
+				pa[r[0]] = r[1]
+				pb[r[0]] = r[1]
+				o.append([pa, pb, n, zac])
+				break
+	return o
+
+
+## Pás na stene (plochý obdĺžnik) od a po b, normála n – navíjanie ako v BoxMesh (predná strana k izbe).
+static func _pas(a: Vector3, b: Vector3, n: Vector3, sirka: float) -> ArrayMesh:
+	var t := (b - a).normalized()
+	var s := n.cross(t).normalized() * sirka * 0.5
+	var dl := a.distance_to(b)
+	var v := [a - s, a + s, b + s, b - s]
+	var uv := [Vector2(0, 0), Vector2(0, 1), Vector2(dl / 0.25, 1), Vector2(dl / 0.25, 0)]
+	var poradie := [0, 1, 2, 0, 2, 3]
+	if ((v[1] - v[0]) as Vector3).cross(v[2] - v[0]).dot(n) > 0.0:
+		poradie = [0, 2, 1, 0, 3, 2]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for idx in poradie:
+		st.set_normal(n)
+		st.set_uv(uv[idx])
+		st.add_vertex(v[idx])
+	return st.commit()
+
+
+static var _mat_drazka: StandardMaterial3D
+static var _mat_sadra: StandardMaterial3D
+static var _mat_lista: StandardMaterial3D
+static var _biela: ImageTexture
+
+
+static func _mat_pasu(cesta: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(cesta) if ResourceLoader.exists(cesta) else null
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.95
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+
+static func drazka_mat() -> StandardMaterial3D:
+	if _mat_drazka == null:
+		_mat_drazka = _mat_pasu("res://textury/drazka.png")
+	return _mat_drazka
+
+
+static func sadra_mat() -> StandardMaterial3D:
+	if _mat_sadra == null:
+		_mat_sadra = _mat_pasu("res://textury/sadra.png")
+	return _mat_sadra
+
+
+## Drážka vysekaná v omietke pozdĺž trasy (pás pre každý rovný úsek; na rohoch sa prekrývajú).
+static func drazky(pts: PackedVector3Array, kap: Dictionary) -> Node3D:
+	var g := Node3D.new()
+	g.name = "Drazka"
+	for u in _useky(pts, kap):
+		var n: Vector3 = u[2]
+		var a: Vector3 = u[0] + n * 0.0015
+		var b: Vector3 = u[1] + n * 0.0015
+		var t := (b - a).normalized()
+		var mi := MeshInstance3D.new()
+		mi.mesh = _pas(a - t * 0.035, b + t * 0.035, n, 0.075)
+		mi.material_override = drazka_mat()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("d", u[3])
+		g.add_child(mi)
+	return g
+
+
+## Plastová lišta na obklade: kábel je vnútri, vidno len bielu lištu s vekom.
+static func listy(pts: PackedVector3Array, kap: Dictionary) -> Node3D:
+	var g := Node3D.new()
+	g.name = "Lista"
+	var TV = load("res://skripty/tvary.gd")
+	if _mat_lista == null:
+		_mat_lista = StandardMaterial3D.new()
+		_mat_lista.albedo_color = Color(0.94, 0.935, 0.91)
+		_mat_lista.roughness = 0.42
+	for u in _useky(pts, kap):
+		var n: Vector3 = u[2]
+		var a: Vector3 = u[0]
+		var b: Vector3 = u[1]
+		var t := (b - a).normalized()
+		var dl := a.distance_to(b)
+		var mi := MeshInstance3D.new()
+		mi.mesh = TV.skoseny_kvader(Vector3(dl + 0.025, 0.017, 0.026), 0.0025)
+		mi.material_override = _mat_lista
+		mi.transform = Transform3D(Basis(t, n, t.cross(n)), (a + b) * 0.5 + n * 0.0085)
+		mi.set_meta("d", u[3])
+		g.add_child(mi)
+		# drážka medzi telom lišty a vekom
+		var ry := MeshInstance3D.new()
+		ry.mesh = TV.skoseny_kvader(Vector3(dl + 0.02, 0.002, 0.028), 0.0)
+		ry.material_override = TV.mat(0xc9c6bf, 0.5)
+		ry.transform = Transform3D(Basis(t, n, t.cross(n)), (a + b) * 0.5 + n * 0.0115)
+		ry.set_meta("d", u[3])
+		g.add_child(ry)
+	return g
+
+
+## Elektroinštalačná trubka (sivá, Ø 23 mm) s príchytkami – kábel je vnútri.
+static func trubky(pts: PackedVector3Array) -> Node3D:
+	var g := Node3D.new()
+	g.name = "Trubka"
+	var r := trubica(pts, Color(0.6, 0.61, 0.63), 0.0115)
+	if _biela == null:
+		var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		img.fill(Color.WHITE)
+		_biela = ImageTexture.create_from_image(img)
+	(r.material_override as ShaderMaterial).set_shader_parameter("napis", _biela)
+	r.name = "Rura"
+	g.add_child(r)
+	var pr := prichytky(pts, Color(0.52, 0.53, 0.55), 1.45)
+	g.add_child(pr)
+	return g
+
+
 ## Príchytky kábla po stene a strope (každých ~30 cm, nie v ohyboch).
-static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89)) -> Node3D:
+static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89), velkost := 1.0) -> Node3D:
 	var g := Node3D.new()
 	g.name = "Prichytky"
 	var TV = load("res://skripty/tvary.gd")
-	var mesh: ArrayMesh = TV.rb_mesh(0.018, 0.026, 0.012, 0.004)
+	var mesh: ArrayMesh = TV.rb_mesh(0.018 * velkost, 0.026 * velkost, 0.012 * velkost, 0.004 * velkost)
 	var mt := StandardMaterial3D.new()
 	mt.albedo_color = farba
 	mt.roughness = 0.45
@@ -420,7 +597,7 @@ static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89))
 			mi.material_override = mt
 			# mostík cez kábel: dlhá strana naprieč káblom
 			mi.basis = Basis(x, -z, n)
-			mi.position = p + n * 0.004
+			mi.position = p + n * 0.004 * velkost
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("d", kum - dl + s - 0.3)
 			g.add_child(mi)
@@ -428,7 +605,7 @@ static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89))
 			k.mesh = klinec
 			k.material_override = km
 			k.basis = Basis(x, n, z)
-			k.position = p + n * 0.0105
+			k.position = p + n * 0.0105 * velkost
 			k.set_meta("d", kum - dl + s - 0.3)
 			g.add_child(k)
 	return g
