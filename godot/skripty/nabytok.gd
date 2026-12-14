@@ -49,6 +49,8 @@ func postav(t: String, a: Array) -> bool:
 		"trees": trees()
 		"hedge": hedge()
 		"gazebo": gazebo(n[0], n[1])
+		"carport": pristresok(n[0] if n.size() > 0 else 2.0)
+		"car": auto(n[0], n[1], n[2] if n.size() > 2 else 0.0)
 		"gbench", "sbench": lavicka(n[0], n[1], n[2] if n.size() > 2 else 0.0)
 		"stage": stage(n[0], n[1])
 		"curtain": curtain(n[0], n[1])
@@ -430,6 +432,144 @@ func hedge() -> void:
 		_hrca(rng.randf_range(0.4, 0.5), lis if rng.randf() < 0.5 else tm, Vector3(W + 0.45 + rng.randf_range(-0.1, 0.1), rng.randf_range(1.0, 1.15), z + 0.2), g)
 		z += 0.45
 	m.kvader(0.8, 0.9, 6.0, tm, Vector3(W + 0.45, 0.45, 0))
+
+
+## Prístrešok na auto pri dome: drevené stĺpy vpredu, trámy od steny domu, strecha
+## z priesvitného polykarbonátu so žľabom (svetlo z reflektora pod ňou pekne preniká).
+func pristresok(hlbka: float) -> void:
+	var g = m.skupina(Vector3(0, 0, -D))
+	var drevo = f("planks_037a", Vector2(1, 2), Color(0.72, 0.56, 0.42))
+	var tmave = f("planks_037a", Vector2(1, 2), Color(0.5, 0.38, 0.28))
+	var x0 := -3.4
+	var x1 := 3.4
+	var zv := D + hlbka     # predná hrana od zadnej steny
+	var vys_stena := 2.72
+	var vys_vpredu := 2.42
+	for x in [x0 + 0.1, 0.0, x1 - 0.1]:
+		m.kvader(0.14, vys_vpredu, 0.14, drevo, Vector3(x, vys_vpredu * 0.5, zv), g)
+		m.kvader(0.26, 0.06, 0.26, c(0x8d8c88, 0.9), Vector3(x, 0.03, zv), g)
+		var vz = m.kvader(0.07, 0.6, 0.07, drevo, Vector3(x, vys_vpredu - 0.25, zv - 0.2), g)
+		vz.rotation.x = 0.75
+	# väznica vpredu a pri stene
+	m.kvader(x1 - x0 + 0.3, 0.18, 0.14, tmave, Vector3(0, vys_vpredu + 0.09, zv), g)
+	m.kvader(x1 - x0 + 0.3, 0.14, 0.12, tmave, Vector3(0, vys_stena + 0.07, 0.08), g)
+	# krokvy so sklonom od steny dopredu
+	var sklon := atan2(vys_stena - vys_vpredu, zv)
+	var dl := sqrt(zv * zv + pow(vys_stena - vys_vpredu, 2.0)) + 0.35
+	var x := x0
+	while x <= x1 + 0.01:
+		var k = m.kvader(0.07, 0.14, dl, drevo, Vector3(x, (vys_stena + vys_vpredu) * 0.5 + 0.2, zv * 0.5 + 0.1), g)
+		k.rotation.x = sklon
+		x += 0.85
+	# strecha: priesvitný polykarbonát s rebrami
+	var pk := StandardMaterial3D.new()
+	pk.albedo_color = Color(0.82, 0.88, 0.92, 0.42)
+	pk.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pk.roughness = 0.25
+	pk.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st = m.kvader(x1 - x0 + 0.5, 0.02, dl + 0.1, pk, Vector3(0, (vys_stena + vys_vpredu) * 0.5 + 0.29, zv * 0.5 + 0.1), g, false)
+	st.rotation.x = sklon
+	var hlinik := c(0xb8bcc0, 0.35, 0.7)
+	x = x0
+	while x <= x1 + 0.01:
+		var r = m.kvader(0.03, 0.03, dl + 0.1, hlinik, Vector3(x + 0.42, (vys_stena + vys_vpredu) * 0.5 + 0.31, zv * 0.5 + 0.1), g, false)
+		r.rotation.x = sklon
+		x += 0.85
+	# žľab a zvod
+	var zlab: MeshInstance3D = m.valec(0.06, x1 - x0 + 0.5, c(0x7c7f82, 0.35, 0.6), Vector3(0, vys_vpredu + 0.12, zv + 0.18), g)
+	zlab.rotation.z = PI / 2
+	m.valec(0.04, vys_vpredu, c(0x7c7f82, 0.35, 0.6), Vector3(x1 + 0.2, vys_vpredu * 0.5, zv + 0.18), g)
+	for xx in [x0 + 0.1, 0.0, x1 - 0.1]:
+		m.pevne.append(AABB(Vector3(xx - 0.12, 0, zv - 0.12) + Vector3(0, 0, -D), Vector3(0.24, 2.4, 0.24)))
+
+
+## Osobné auto (červené kombi) zaparkované pod prístreškom: karoséria a kabína sú
+## vytiahnuté z bočného profilu (kapota, šikmé čelné sklo, strecha, zadné dvere).
+func auto(x: float, z: float, ry: float) -> void:
+	var TV = preload("res://skripty/tvary.gd")
+	var g = m.skupina(Vector3(x, 0, z), ry)
+	var lak := StandardMaterial3D.new()
+	lak.albedo_color = Color.hex(0x8e1b1bff)
+	lak.metallic = 0.55
+	lak.roughness = 0.22
+	lak.clearcoat_enabled = true
+	lak.clearcoat = 0.8
+	lak.clearcoat_roughness = 0.1
+	var sklo := StandardMaterial3D.new()
+	sklo.albedo_color = Color(0.07, 0.09, 0.11, 0.92)
+	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sklo.metallic = 0.5
+	sklo.roughness = 0.04
+	sklo.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var guma := c(0x151516, 0.85)
+	var plast := c(0x1d1e20, 0.6)
+	var chrom := c(0xcfd3d6, 0.15, 1.0)
+	# profil karosérie (z dopredu = predok k domu, y hore)
+	var spodok := PackedVector2Array([Vector2(-2.12, 0.3), Vector2(-2.2, 0.52), Vector2(-2.14, 0.74), Vector2(-1.85, 0.82), Vector2(-1.0, 0.9), Vector2(1.9, 0.95), Vector2(2.14, 0.88), Vector2(2.2, 0.5), Vector2(2.12, 0.3)])
+	var kabina := PackedVector2Array([Vector2(-0.98, 0.89), Vector2(-0.3, 1.33), Vector2(1.62, 1.37), Vector2(2.02, 0.96), Vector2(1.9, 0.94)])
+	var strecha := PackedVector2Array([Vector2(-0.34, 1.33), Vector2(1.64, 1.37), Vector2(1.6, 1.41), Vector2(-0.3, 1.37)])
+	_profil(g, spodok, 1.78, lak)
+	_profil(g, kabina, 1.6, sklo)
+	_profil(g, strecha, 1.62, lak)
+	# stĺpiky medzi oknami
+	for sx in [-0.79, 0.79]:
+		var st = m.kvader(0.04, 0.46, 0.09, lak, Vector3(sx, 1.12, 0.55), g)
+		st.rotation.x = 0.0
+	# nárazníky, maska, svetlá, ŠPZ
+	TV.rb(g, 1.82, 0.22, 0.16, 0.06, plast, Vector3(0, 0.4, -2.14))
+	TV.rb(g, 1.82, 0.22, 0.16, 0.06, plast, Vector3(0, 0.4, 2.14))
+	TV.rb(g, 0.8, 0.14, 0.04, 0.03, plast, Vector3(0, 0.64, -2.2))
+	for sx in [-0.62, 0.62]:
+		TV.rb(g, 0.34, 0.12, 0.05, 0.03, c(0xe8eef2, 0.1), Vector3(sx, 0.7, -2.18))
+		var zl = TV.rb(g, 0.3, 0.14, 0.05, 0.03, c(0x7a0d0d, 0.2), Vector3(sx, 0.78, 2.19))
+		zl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	TV.rb(g, 0.52, 0.12, 0.02, 0.01, c(0xf2f2ee, 0.4), Vector3(0, 0.5, 2.235))
+	TV.napis(g, "LP 284 ZK", 0.5, 0.1, Color(0, 0, 0, 0), Color(0.08, 0.08, 0.1), Vector3(0, 0.5, 2.247), 26)
+	# kolesá s diskami (v podbehoch)
+	for sx in [-0.84, 0.84]:
+		for sz in [-1.38, 1.36]:
+			TV.cy(g, 0.33, 0.33, 0.23, guma, Vector3(sx, 0.33, sz), Vector3(0, 0, PI / 2), 22)
+			TV.cy(g, 0.2, 0.2, 0.24, chrom, Vector3(sx, 0.33, sz), Vector3(0, 0, PI / 2), 16)
+	# spätné zrkadlá a kľučky
+	for sx in [-0.93, 0.93]:
+		TV.rb(g, 0.07, 0.1, 0.16, 0.03, lak, Vector3(sx, 0.98, -0.72))
+		for sz in [-0.1, 0.95]:
+			TV.rb(g, 0.02, 0.03, 0.16, 0.01, chrom, Vector3(sx * 0.99, 0.84, sz))
+	m.pevny(g)
+
+
+## Teleso vytiahnuté z bočného profilu (body v rovine z–y) do šírky v osi x.
+func _profil(g: Node3D, body: PackedVector2Array, sirka: float, mt: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hx := sirka * 0.5
+	var tri := Geometry2D.triangulate_polygon(body)
+	for sx in [-1.0, 1.0]:
+		for i in range(0, tri.size(), 3):
+			var a: Vector2 = body[tri[i]]
+			var b: Vector2 = body[tri[i + 1]]
+			var c2: Vector2 = body[tri[i + 2]]
+			var v := [Vector3(sx * hx, a.y, a.x), Vector3(sx * hx, b.y, b.x), Vector3(sx * hx, c2.y, c2.x)]
+			var n: Vector3 = (v[1] - v[0]).cross(v[2] - v[0])
+			if n.x * sx < 0.0:
+				v = [v[0], v[2], v[1]]
+			for q in v:
+				st.add_vertex(q)
+	for i in body.size():
+		var a: Vector2 = body[i]
+		var b: Vector2 = body[(i + 1) % body.size()]
+		var p := [Vector3(-hx, a.y, a.x), Vector3(hx, a.y, a.x), Vector3(hx, b.y, b.x), Vector3(-hx, b.y, b.x)]
+		# normála von (od stredu profilu)
+		var stred := Vector3(0, 0.9, 0)
+		var n: Vector3 = (p[1] - p[0]).cross(p[3] - p[0])
+		var poradie := [0, 1, 2, 0, 2, 3] if n.dot((p[0] + p[2]) * 0.5 - stred) > 0.0 else [0, 2, 1, 0, 3, 2]
+		for j in poradie:
+			st.add_vertex(p[j])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	g.add_child(mi)
 
 
 func gazebo(x: float, z: float) -> void:

@@ -3,6 +3,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 ## Hlavný uzol hry: menu, kapitola, hráč, inventár, dialógy, zbieranie a montáž.
 
 const Miestnost := preload("res://skripty/miestnost.gd")
+const Dedina := preload("res://skripty/dedina.gd")
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
@@ -148,7 +149,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -177,6 +178,10 @@ func _ready() -> void:
 		await get_tree().create_timer(float(argy["mpguest"])).timeout
 		argy["kapitola"] = "1"
 		print("TEST HOST->HOSŤ inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " svieti=", svieti, " hotovo=", hotovo)
+		await _testovacie_kroky()
+	elif argy.has("dedina"):
+		# test: rovno do dediny (--dedina=N: pred dverami domu kapitoly N, 0 = námestie)
+		await spusti_dedinu(int(argy["dedina"]) - 1)
 		await _testovacie_kroky()
 	elif argy.has("kapitola"):
 		var st = null
@@ -243,6 +248,7 @@ func G(t: String) -> String:
 var _spustam := false
 ## Hráč je v rozohranej kapitole (aj v pauze či na obrazovke konca), nie v hlavnom menu.
 var v_kapitole := false
+var v_dedine := false   # hráč je v dedine Lipovec (medzi kapitolami)
 
 
 ## Krátky záznam do denníka (user://logs/godot.log) – pomáha nájsť, prečo „nejde brať veci“.
@@ -275,6 +281,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if menu_kamera:
 		menu_kamera.queue_free()
 		menu_kamera = null
+	v_dedine = false
 	if miestnost:
 		miestnost.queue_free()
 		await get_tree().process_frame
@@ -374,7 +381,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	zapis_postup("posledna", i)
 	_spustam = false   # miestnosť je postavená, ďalšie spustenie už nič nepokazí
 	if not argy.has("snimka") and not argy.has("kapitola") and not argy.has("mphost") and not argy.has("mpguest"):
-		await ui.titulok_kapitoly(i, kapitoly.size(), JZ.t(str(k.get("short", k.get("name", "")))))
+		await ui.titulok_kapitoly(i, hlavnych(), JZ.t(str(k.get("short", k.get("name", "")))), je_vedlajsia(i))
 	if s_dialogom:
 		hrac.aktivny = false
 		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
@@ -391,6 +398,197 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		ui.oznam(JZ.t("Pokračuješ tam, kde si skončil{a|}."), 3.6)
 	if not argy.has("snimka"):
 		zachyt_mys()
+
+
+## Vedľajšia úloha v dedine (napr. prístrešok na auto) – nie je súčasťou príbehu.
+func je_vedlajsia(i: int) -> bool:
+	return i >= 0 and i < kapitoly.size() and bool(kapitoly[i].get("vedlajsia", false))
+
+
+## Počet kapitol príbehu (bez vedľajších úloh).
+func hlavnych() -> int:
+	var n := 0
+	for c in kapitoly:
+		if not c.get("vedlajsia", false):
+			n += 1
+	return n
+
+
+## Je kapitola/úloha odomknutá? Vedľajšia úloha sa odomkne po hlavnej kapitole („od“).
+func odomknuta(i: int, odomk: int) -> bool:
+	if je_vedlajsia(i):
+		return odomk >= int(kapitoly[i].get("od", 0))
+	return i <= odomk
+
+
+## Dedina Lipovec medzi kapitolami: hráč sa objaví pred dverami domu, z ktorého vyšiel
+## (alebo na námestí), a sám si vyberie, do ktorého domu pôjde ďalej.
+func spusti_dedinu(z_kapitoly := -1) -> void:
+	if _spustam:
+		return
+	_spustam = true
+	if hrac:
+		hrac.aktivny = false
+	await ui.zatmi(0.35)
+	if menu_kamera:
+		menu_kamera.queue_free()
+		menu_kamera = null
+	if miestnost:
+		miestnost.queue_free()
+		miestnost = null
+		await get_tree().process_frame
+	v_kapitole = false
+	v_dedine = true
+	hotovo = false
+	k = {"name": "Lipovec", "short": "Lipovec"}
+	klik = []
+	svorky = {}
+	kable = {}
+	_kabel_uzly = {}
+	caka = null
+	ciel = null
+	ciel_kabel = null
+	sel = null
+	inv = {}
+	metre = {}
+	namontovane = {}
+	svetla = {}
+	_obrysy.clear()
+	var hv: Dictionary = citaj_postup("hviezdy", {})
+	var odomk: int = citaj_postup("odomknute", 0)
+	if argy.has("dedina_stav"):
+		# test: postup bez zápisu (N odomknutých, hotové s rôznym počtom hviezdičiek)
+		odomk = int(argy["dedina_stav"])
+		hv = {}
+		for j in odomk:
+			hv[str(j)] = [3, 2, 3, 1][j % 4]
+	var d := Dedina.new()
+	d.name = "Dedina"
+	d.set_meta("hra", self)
+	d.set_meta("hviezdy", hv)
+	miestnost = d
+	add_child(d)
+	var vedl := []
+	for j in kapitoly.size():
+		if je_vedlajsia(j):
+			vedl.append({"kap": j, "od": int(kapitoly[j].get("od", 0)), "dedina": str(kapitoly[j].get("dedina", ""))})
+	d.postav({"odomknute": odomk, "hviezdy": hv, "vedlajsie": vedl})
+	for dv in d.dvere:
+		klik.append({"uzol": dv["uzol"], "druh": "dom", "kap": dv["kap"]})
+	zv.dazd_vypni()
+	zv.vietor_zapni(-24.0)
+	if not hrac:
+		hrac = Hrac.new()
+		add_child(hrac)
+		if not argy.has("kapitola") and not argy.has("dedina"):
+			pouzi_nastavenia()
+		elif argy.has("fps") or argy.has("snimka"):
+			_pouzi_vykreslovanie()
+	var kde: Array = d.pred_dverami(z_kapitoly) if z_kapitoly >= 0 else [Vector3(12.5, 0, -2.2), 0.0]
+	hrac.umiestni(kde[0], kde[1])
+	hrac.pitch = -0.05
+	hrac._otoc()
+	if hrac.ruky:
+		hrac.ruky.drz(null, IT)
+	ui.zacni_dedinu()
+	ui.obnov()
+	ui.rozjasni(0.7)
+	_spustam = false
+	hrac.aktivny = true
+	if not argy.has("snimka"):
+		zachyt_mys()
+	if not bool(citaj_postup("dedina_videna", false)):
+		zapis_postup("dedina_videna", true)
+		ui.oznam(JZ.t("Vitaj v Lipovci! Domy so žltou značkou čakajú na elektrikára. Mapa je na klávese %s.") % Klavesy.nazov("mapa"), 6.5)
+	else:
+		ui.oznam(JZ.t("Lipovec. Vyber si dom so žltou značkou – alebo sa pozri na mapu (%s).") % Klavesy.nazov("mapa"), 4.0)
+
+
+## Po dokončení zákazky: koniec kapitoly sa zavrie a hráč môže vyjsť dverami von do dediny.
+func ukaz_vychod() -> void:
+	ui.menu.visible = false
+	ui.hud.visible = true
+	if miestnost == null or miestnost.vychod == null:
+		spusti_dedinu(kap_i)
+		return
+	var uz := false
+	for c in klik:
+		if c["druh"] == "vychod":
+			uz = true
+	if not uz:
+		klik.append({"uzol": miestnost.vychod, "druh": "vychod"})
+		# zelená značka nad dverami (ako na domoch v dedine)
+		var zn := MeshInstance3D.new()
+		zn.name = "ZnackaVychodu"
+		var pm := SphereMesh.new()
+		pm.radius = 0.1
+		pm.height = 0.3
+		pm.radial_segments = 4
+		pm.rings = 2
+		zn.mesh = pm
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = Color(0.23, 0.83, 0.35)
+		mt.emission_enabled = true
+		mt.emission = Color(0.23, 0.83, 0.35)
+		mt.emission_energy_multiplier = 2.5
+		zn.material_override = mt
+		zn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		miestnost.vychod.add_child(zn)
+		zn.position = Vector3(0, 2.45, 0.25)
+		var tw := zn.create_tween().set_loops()
+		tw.tween_property(zn, "position:y", 2.55, 0.8).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(zn, "position:y", 2.45, 0.8).set_trans(Tween.TRANS_SINE)
+	hrac.aktivny = true
+	zachyt_mys()
+	ui.oznam(JZ.t("Hotovo! Dvere sú otvorené – vyjdi von do dediny a vyber si ďalší dom."), 4.5)
+
+
+## Hráč otvorí dvere izby a vyjde do dediny (pred dvere domu, kde práve robil).
+func _vyjdi_von() -> void:
+	if zamok or miestnost == null or miestnost.vychod_pant == null:
+		return
+	zamok = true
+	hrac.aktivny = false
+	zv.hraj("otvor", -6.0, 0.85)
+	var tw := create_tween()
+	tw.tween_property(miestnost.vychod_pant, "rotation:y", -1.75, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.75).timeout
+	zamok = false
+	await spusti_dedinu(kap_i)
+
+
+## Vstup do domu v dedine = spustenie jeho kapitoly.
+func _vojdi(i: int) -> void:
+	if not v_dedine or miestnost == null or zamok:
+		return
+	if miestnost.stav_kapitol.get(i, "zamknute") == "zamknute":
+		ui.oznam(JZ.t("Tu je zatiaľ zamknuté. Najprv dokonči predchádzajúce zákazky."), 3.2)
+		return
+	zamok = true
+	hrac.aktivny = false
+	miestnost.otvor_dvere(i)
+	zv.hraj("otvor", -6.0, 0.9)
+	await get_tree().create_timer(0.5).timeout
+	await ui.zatmi(0.4)
+	zamok = false
+	spusti(i)
+
+
+## Rýchly presun z mapy: hráč sa ocitne pred dverami vybraného domu.
+func presun_k_domu(i: int) -> void:
+	if not v_dedine or miestnost == null:
+		return
+	hrac.aktivny = false
+	await ui.zatmi(0.25)
+	var kde: Array = miestnost.pred_dverami(i)
+	# postaví sa kúsok od dverí a pozerá na ne
+	hrac.umiestni(kde[0], float(kde[1]) + PI)
+	hrac.pitch = 0.0
+	hrac._otoc()
+	await get_tree().process_frame
+	ui.rozjasni(0.35)
+	hrac.aktivny = true
+	zachyt_mys()
 
 
 ## Predmet v nádobe leží spodkom na dne: v debne na drevitej vlne, v šuflíku na dne,
@@ -903,6 +1101,10 @@ func _luc(od: Vector3, smer: Vector3, naj: float):
 ## Meno veci do hlásenia „Podíď bližšie“ (ako label() v pôvodnej hre).
 func _meno_ciela(c: Dictionary) -> String:
 	match c["druh"]:
+		"vychod":
+			return JZ.t("Dvere")
+		"dom":
+			return JZ.t(str(kapitoly[int(c["kap"])]["short"]))
 		"predmet":
 			return IT[c["t"]]["s"]
 		"navnada":
@@ -961,6 +1163,24 @@ func _text_vyzvy() -> String:
 			return JZ.t("Ťaháš kábel %s z: %s – zameraj prístroj, kam ho dotiahneš.") % [IT[sel]["s"], nazov(caka)]
 		return popis_kabla(ciel_kabel) if ciel_kabel != null else ""
 	match ciel["druh"]:
+		"vychod":
+			return _kl() + JZ.t(" – vyjsť von do dediny")
+		"dom":
+			var ki: int = ciel["kap"]
+			var meno_k := "%d · %s" % [ki + 1, JZ.t(str(kapitoly[ki]["short"]))]
+			if je_vedlajsia(ki):
+				match miestnost.stav_kapitol.get(ki, "zamknute"):
+					"zamknute":
+						return JZ.t("Vedľajšia úloha – odomkne sa po kapitole %d") % int(kapitoly[ki].get("od", 0))
+					"hotovo":
+						return _kl() + JZ.t(" – urobiť znova: ") + JZ.t(str(kapitoly[ki]["short"]))
+				return _kl() + JZ.t(" – pustiť sa do práce: ") + JZ.t(str(kapitoly[ki]["short"]))
+			match miestnost.stav_kapitol.get(ki, "zamknute"):
+				"zamknute":
+					return JZ.t("Zamknuté – najprv dokonči predchádzajúce zákazky")
+				"hotovo":
+					return _kl() + JZ.t(" – vojsť znova: ") + meno_k
+			return _kl() + JZ.t(" – vojsť: ") + meno_k
 		"predmet":
 			return _kl() + JZ.t(" – zobrať: ") + IT[ciel["t"]]["n"]
 		"navnada":
@@ -1014,6 +1234,10 @@ func pouzi() -> void:
 		ciel = null   # vec medzitým zmizla (napr. ju zobral kamarát)
 		return
 	match ciel["druh"]:
+		"vychod":
+			_vyjdi_von()
+		"dom":
+			_vojdi(int(ciel["kap"]))
 		"predmet":
 			_zober(ciel)
 		"navnada":
@@ -1729,11 +1953,13 @@ func _skontroluj_koniec() -> void:
 		print("TEST KAPITOLA DOKONČENÁ")
 		return
 	var odomk: int = citaj_postup("odomknute", 0)
-	zapis_postup("odomknute", max(odomk, kap_i + 1))
 	var hv: Dictionary = citaj_postup("hviezdy", {})
 	hv[str(kap_i)] = max(int(hv.get(str(kap_i), 0)), hviezdy())
 	zapis_postup("hviezdy", hv)
-	zapis_postup("posledna", min(kap_i + 1, kapitoly.size() - 1))
+	if not je_vedlajsia(kap_i):
+		# vedľajšia úloha v dedine neposúva príbeh – odomyká sa len hlavnými kapitolami
+		zapis_postup("odomknute", max(odomk, kap_i + 1))
+		zapis_postup("posledna", min(kap_i + 1, hlavnych() - 1))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
 	hrac.aktivny = false
 	await ui.dialog(k.get("outro", []))
@@ -2127,6 +2353,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_ESCAPE:
 			ui.ukaz_pauzu()
+		elif Klavesy.je(e, "mapa"):
+			if v_dedine:
+				ui.prepni_mapu()
+			else:
+				ui.oznam(JZ.t("Mapa dediny je vonku – po dokončení zákazky vyjdi dverami von."), 3.0)
+		elif v_dedine:
+			pass   # v dedine nie je inventár ani úlohy
 		elif Klavesy.je(e, "ulohy"):
 			ui.prepni_ulohy()
 		elif Klavesy.je(e, "vyhodit"):
@@ -2137,7 +2370,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			ui.ukaz_batoh()
 		elif Klavesy.policko(e) >= 0:
 			vyber(Klavesy.policko(e))
-	elif e is InputEventMouseButton and e.pressed:
+	elif e is InputEventMouseButton and e.pressed and not v_dedine:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP or e.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			sync_hot()
 			var zoznam: Array = [null] + hot.filter(func(x): return x != null)
@@ -2676,6 +2909,73 @@ func _vyries() -> void:
 	print("TEST hotovo=", hotovo)
 
 
+## Skúška dediny: všetky dvere sa dajú zamerať, výzvy sedia, zamknutý dom nepustí,
+## odomknutý spustí svoju kapitolu a po návrate je hráč pred jeho dverami.
+func _dedina_test() -> void:
+	var zle := []
+	var d = miestnost
+	print("TEST DED dvere=", d.dvere.size(), " budovy=", d.BUDOVY.size(), " stav=", d.stav_kapitol)
+	if d.dvere.size() != kapitoly.size():
+		zle.append("počet dverí/miest %d != kapitol %d" % [d.dvere.size(), kapitoly.size()])
+	for dv in d.dvere:
+		var i: int = dv["kap"]
+		presun_k_domu(i)
+		await get_tree().create_timer(0.7).timeout
+		# postav sa pred dvere a pozri sa na ne
+		hrac.umiestni(dv["spawn"], float(dv["yaw"]) + PI)
+		var ciel_b: Vector3 = obrys(dv["uzol"]).get_center()
+		var smer: Vector3 = ciel_b - hrac.kamera.global_position
+		hrac.pitch = atan2(smer.y, Vector2(smer.x, smer.z).length())
+		hrac._otoc()
+		for f in 4:
+			await get_tree().process_frame
+		var vz := _text_vyzvy()
+		var ok: bool = ciel != null and ciel["druh"] == "dom" and int(ciel["kap"]) == i
+		print("TEST DED %d %s ciel=%s výzva=„%s“" % [i + 1, d.stav_kapitol.get(i, "?"), ok, vz])
+		if not ok:
+			zle.append("dvere %d sa nedajú zamerať" % (i + 1))
+		# hráč nesmie stáť v stene ani v plote
+		var p0: Vector3 = hrac.global_position
+		hrac.aktivny = true
+		Input.action_press("vzad")
+		await get_tree().create_timer(0.5).timeout
+		Input.action_release("vzad")
+		if hrac.global_position.distance_to(p0) < 0.3:
+			zle.append("pred dverami %d sa nedá pohnúť" % (i + 1))
+	# zamknutý dom nepustí, odomknutý spustí kapitolu
+	var zamk := -1
+	var otv := -1
+	for i in d.stav_kapitol:
+		if d.stav_kapitol[i] == "zamknute" and zamk < 0:
+			zamk = i
+		if d.stav_kapitol[i] != "zamknute" and otv < 0:
+			otv = i
+	if zamk >= 0:
+		await _vojdi(zamk)
+		if not v_dedine:
+			zle.append("zamknutý dom %d pustil dnu" % (zamk + 1))
+	if otv >= 0:
+		_vojdi(otv)
+		await get_tree().create_timer(2.5).timeout
+		if v_dedine or kap_i != otv:
+			zle.append("dom %d nespustil kapitolu (v_dedine=%s kap=%d)" % [otv + 1, v_dedine, kap_i + 1])
+		await spusti_dedinu(otv)
+		var p: Vector3 = hrac.global_position
+		var ocak: Vector3 = miestnost.pred_dverami(otv)[0]
+		print("TEST DED návrat pred dvere %d: vzdialenosť %.2f m" % [otv + 1, p.distance_to(ocak)])
+		if p.distance_to(ocak) > 0.5:
+			zle.append("po návrate nie je pred dverami")
+	# mapa: otvoriť a zavrieť
+	ui.prepni_mapu()
+	await get_tree().process_frame
+	var mapa_ok: bool = ui._mapa_okno != null and ui._mapa_okno.visible
+	ui.prepni_mapu()
+	print("TEST DED mapa=", mapa_ok)
+	if not mapa_ok:
+		zle.append("mapa sa neotvorila")
+	print("TEST DED problémy=", zle.size(), " ", zle)
+
+
 ## Skúška: hráč sa postaví pred cieľ a pozerá naň (pre film úkonov).
 func _film_pohlad(p: Vector3, vzd: float, n := Vector3.ZERO) -> void:
 	var smer := Vector3(n.x, 0, n.z)
@@ -2789,6 +3089,10 @@ func _film(postup: String) -> void:
 
 
 func _testovacie_kroky() -> void:
+	if argy.has("dedina_test"):
+		await _dedina_test()
+		get_tree().quit()
+		return
 	if argy.has("film"):
 		await _film(str(argy["film"]))
 		get_tree().quit()
@@ -2814,6 +3118,24 @@ func _testovacie_kroky() -> void:
 		print("TEST inv=", inv, " namontovane=", namontovane.keys(), " potrebne=", potrebne(), " ziskane=", ziskane)
 	if argy.has("vyries"):
 		await _vyries()
+	if argy.has("vychod_test"):
+		# po dokončení: dvere sa dajú zamerať a otvoriť, hráč sa ocitne v dedine pred správnym domom
+		ukaz_vychod()
+		var g: Node3D = miestnost.vychod
+		var pred: Vector3 = g.global_position + g.global_transform.basis.z * 1.3
+		hrac.umiestni(Vector3(pred.x, 0, pred.z), 0.0)
+		var sm: Vector3 = (obrys(g).get_center() - hrac.kamera.global_position)
+		hrac.yaw = atan2(-sm.x, -sm.z)
+		hrac.pitch = atan2(sm.y, Vector2(sm.x, sm.z).length())
+		hrac._otoc()
+		for f in 4:
+			await get_tree().process_frame
+		var vz := _text_vyzvy()
+		print("TEST VYCHOD ciel=", ciel != null and ciel["druh"] == "vychod", " výzva=„", vz, "“")
+		pouzi()
+		await get_tree().create_timer(3.0).timeout
+		var ocak: Vector3 = miestnost.pred_dverami(kap_i)[0] if v_dedine else Vector3.INF
+		print("TEST VYCHOD v_dedine=", v_dedine, " vzdialenosť od dverí domu=%.2f" % hrac.global_position.distance_to(ocak))
 	if argy.has("ulozenie"):
 		for w in k.get("wires", []):
 			sel = w[2]
@@ -4313,6 +4635,28 @@ func _testovacie_kroky() -> void:
 			hrac.ruky.akcia(rp[0], hrac.kamera.to_global(Vector3(0.05, -0.25, -1.2)), (rp[2] == "L") if rp.size() > 2 else null)
 		for i in 40:
 			await get_tree().process_frame
+		if argy.has("pohlady") and hrac:
+			# viac pohľadov za sebou: x,z,yaw,pitch;x,z,yaw,pitch… → súbor_0.png, súbor_1.png…
+			var cesta2: String = str(argy["snimka"]).trim_suffix(".png")
+			var pv := 0
+			for spec in str(argy["pohlady"]).split(";"):
+				var c: Array = Array(spec.split(",")).map(func(x): return float(x))
+				hrac.umiestni(Vector3(c[0], 0, c[1]), c[2])
+				hrac.pitch = c[3]
+				hrac._otoc()
+				for i in 14:
+					await get_tree().process_frame
+				get_viewport().get_texture().get_image().save_png("%s_%d.png" % [cesta2, pv])
+				print("POHLAD ", pv, " ", spec)
+				pv += 1
+		if argy.has("dvere_otvor") and miestnost and miestnost.vychod_pant:
+			miestnost.vychod_pant.rotation.y = -1.75
+			for i in 6:
+				await get_tree().process_frame
+		if argy.has("mapa") and v_dedine:
+			ui.prepni_mapu()
+			for i in 6:
+				await get_tree().process_frame
 		if argy.has("ruky_pozy") and hrac and hrac.ruky:
 			# viac póz rúk za sebou (jedno načítanie scény): súbor_0.png, súbor_1.png…
 			var cesta: String = str(argy["snimka"]).trim_suffix(".png")
@@ -4411,7 +4755,7 @@ func stav_slovnik() -> Dictionary:
 
 func _zapis_stav() -> void:
 	_ulozit = false
-	if miestnost == null or k.is_empty() or (hotovo and not siet.zapnute()):
+	if miestnost == null or k.is_empty() or v_dedine or (hotovo and not siet.zapnute()):
 		return
 	var st := stav_slovnik()
 	if siet and siet.zapnute():
@@ -4960,6 +5304,10 @@ func _notification(what: int) -> void:
 ## Pozadie hlavného menu: posledná kapitola v tme, kamera pomaly obchádza miestnosť.
 func pozadie_menu() -> void:
 	v_kapitole = false
+	if v_dedine and miestnost:
+		miestnost.queue_free()
+		miestnost = null
+	v_dedine = false
 	if hrac:
 		hrac.aktivny = false
 	if menu_kamera:

@@ -4629,5 +4629,359 @@
     "Lipovec svieti. Od fary až po maštaľ."
    ]
   ]
+ },
+ {
+  "name": "Vedľajšia úloha · Prístrešok na auto",
+  "short": "Prístrešok na auto",
+  "env": "garden",
+  "floor": "concrete",
+  "wall": 16053231,
+  "storm": false,
+  "amb": 0.12,
+  "moon": 0.55,
+  "fillI": 0.22,
+  "runW": {
+   "back": 2.62,
+   "left": 1.85
+  },
+  "panel": {
+   "wall": "back",
+   "a": -2.9,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Reflektor",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "flood"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvka v prístrešku",
+    "need": "rcbo",
+    "devs": [
+     "pz"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "pre": "s"
+   },
+   {
+    "t": "b16",
+    "slot": 5,
+    "in": [
+     3
+    ],
+    "lbl": "Dom",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "Ls",
+    "n": "L",
+    "d": "B10 svetlo",
+    "acc": [
+     "L@s"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "Lz",
+    "n": "L",
+    "d": "B16 zásuvka",
+    "acc": [
+     "L@z"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "z"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "mounts": [
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -1.2,
+    "y": 2.3,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "back",
+    "a": 0.3,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "flood",
+    "acc": "flood",
+    "wall": "back",
+    "a": 2.4,
+    "y": 2.35,
+    "n": "Reflektor",
+    "sn": "Reflektor"
+   },
+   {
+    "id": "pz",
+    "acc": "ip44",
+    "wall": "left",
+    "a": 0.8,
+    "y": 0.5,
+    "n": "Zásuvka v prístrešku",
+    "sn": "Zásuvka"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "flood",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "pz",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "sky"
+   ],
+   [
+    "trees"
+   ],
+   [
+    "hedge"
+   ],
+   [
+    "door",
+    "back",
+    1.1
+   ],
+   [
+    "window",
+    -0.95,
+    1.6
+   ],
+   [
+    "carport",
+    2.2
+   ],
+   [
+    "car",
+    0.15,
+    -0.55,
+    0.0
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -2.6,
+    "z": 1.8,
+    "r": 0.3
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": -1.6,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 2.7,
+    "z": 2.4,
+    "r": 0.4
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -1.8,
+    "z": -2.45,
+    "r": 0,
+    "msg": "Zimné pneumatiky a reťaze na sneh."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd",
+    "in": "c1"
+   },
+   {
+    "t": "wago",
+    "in": "t1"
+   },
+   {
+    "t": "c15o",
+    "in": "k1"
+   },
+   {
+    "t": "switch",
+    "at": [
+     -2.6,
+     0,
+     1.1
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -1.7,
+     0,
+     2.7
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     2.9,
+     0,
+     -1.0
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     -2.9,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "flood",
+    "at": [
+     -0.9,
+     0,
+     3.3
+    ]
+   },
+   {
+    "t": "ip44",
+    "at": [
+     3.4,
+     0.049,
+     -1.6
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     2.1,
+     0,
+     3.0
+    ],
+    "msg": "Starý predlžovací kábel, prehryzený od kuny. Na stenu ho nedáš."
+   }
+  ],
+  "intro": [
+   [
+    "l",
+    "Ešte sa sťahujeme, ale auto už parkuje pod novým prístreškom. Večer tu nevidno ani na kľučku."
+   ],
+   [
+    "l",
+    "A chceli by sme tu aj zásuvku – na vysávač, keď budeme upratovať auto."
+   ],
+   [
+    "o",
+    "Vonku platí to isté čo na dvore pred jarmokom: zásuvka IP44 cez chránič a reflektor cez vypínač pri dverách a krabicu."
+   ],
+   [
+    "e",
+    "Pod strechou prístrešku to pôjde rýchlo. Čelovku nechám zapnutú."
+   ]
+  ],
+  "outro": [
+   [
+    "l",
+    "Krása! Konečne vidno, kam parkujem – a vysávač ide."
+   ],
+   [
+    "o",
+    "Pekne, {N}. Aj takéto drobné zákazky robia elektrikárovi v dedine dobré meno."
+   ]
+  ],
+  "vedlajsia": true,
+  "od": 5,
+  "dedina": "pristresok"
  }
 ]
