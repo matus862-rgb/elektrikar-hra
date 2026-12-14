@@ -485,11 +485,11 @@ func pristresok(hlbka: float) -> void:
 
 ## Osobné auto (červené kombi) zaparkované pod prístreškom: karoséria a kabína sú
 ## vytiahnuté z bočného profilu (kapota, šikmé čelné sklo, strecha, zadné dvere).
-func auto(x: float, z: float, ry: float) -> void:
+func auto(x: float, z: float, ry: float, farba := 0x8e1b1b) -> void:
 	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), ry)
 	var lak := StandardMaterial3D.new()
-	lak.albedo_color = Color.hex(0x8e1b1bff)
+	lak.albedo_color = Color.hex((farba << 8) | 0xff)
 	lak.metallic = 0.55
 	lak.roughness = 0.22
 	lak.clearcoat_enabled = true
