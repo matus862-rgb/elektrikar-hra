@@ -149,7 +149,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -1097,6 +1097,8 @@ func _postav_ducha(m: Dictionary) -> Node3D:
 	_duch_material()
 	var g: Node3D = P.namontuj(m["acc"], IT)
 	g.name = "Duch"
+	if _na_povrchu(m):
+		_na_povrch(g, m["acc"])
 	for l in g.find_children("*", "Light3D", true, false):
 		l.queue_free()
 	for c in g.find_children("*", "CollisionObject3D", true, false):
@@ -2044,6 +2046,7 @@ func _skontroluj_koniec() -> void:
 	ui.obnov()
 	for kk in 4:
 		get_tree().create_timer(kk * 0.12).timeout.connect(func(): zv.hraj("pip", -9.0, [1.0, 1.26, 1.5, 2.0][kk]))
+	_zasadruj()
 	await get_tree().create_timer(1.0).timeout
 	if argy.has("kapitola"):
 		print("TEST KAPITOLA DOKONČENÁ")
@@ -2147,40 +2150,89 @@ func _flex_najdi(a: String, b: String):
 
 func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := false) -> void:
 	kable[kluc] = body
-	var t := K.trubica(body, Z_farba(IT[druh].get("col", 0xd9d8d0)))
+	# ako v praxi: v omietke kábel leží v drážke, na obklade v lište, inde v trubke s príchytkami
+	var styl := K.styl(k)
+	var farba_k := Z_farba(IT[druh].get("col", 0xd9d8d0))
+	# v drážke leží kábel na dne (skutočná hrúbka okolo 11 mm), vytŕča z nej len jeho vrch
+	var t := K.trubica(K.do_steny(body, k), farba_k, 0.0055) if styl == "drazka" else K.trubica(body, farba_k)
 	miestnost.add_child(t)
 	_kabel_uzly[kluc] = t
-	var pr := K.prichytky(body)
+	var pr: Node3D
+	match styl:
+		"drazka":
+			pr = K.drazky(body, k)
+		"lista":
+			pr = K.listy(body, k)
+		_:
+			pr = K.trubky(body)
 	t.add_child(pr)
+	var skryty := styl != "drazka"   # kábel v lište či trubke nevidno
+	var mat: ShaderMaterial = t.material_override
+	if skryty:
+		mat.set_shader_parameter("odkryte", -1.0)
 	uloz()
 	if not anim:
 		return
 	# ako v pôvodnej hre: kábel sa postupne odvíja po stene a príchytky pribúdajú s cvaknutím
 	var dl: float = t.get_meta("dlzka", K.dlzka(body))
 	var trvanie := 0.5 + dl * 0.1
-	var mat: ShaderMaterial = t.material_override
-	mat.set_shader_parameter("odkryte", 0.0)
-	var spony: Array = pr.get_children()
+	var rura: MeshInstance3D = pr.get_node_or_null("Rura")
+	var mat_r: ShaderMaterial = rura.material_override if rura else null
+	if not skryty:
+		mat.set_shader_parameter("odkryte", 0.0)
+	if mat_r:
+		mat_r.set_shader_parameter("odkryte", 0.0)
+	var spony: Array = pr.find_children("*", "MeshInstance3D", true, false).filter(func(c): return c.has_meta("d"))
 	for c in spony:
 		c.visible = false
 	var n := [0]
 	# animácia patrí káblu: keď kábel zanikne (reštart, načítanie), zanikne aj ona
 	var tw := t.create_tween()
 	tw.tween_method(func(x: float):
-		mat.set_shader_parameter("odkryte", x)
+		if not skryty:
+			mat.set_shader_parameter("odkryte", x)
+		if mat_r:
+			mat_r.set_shader_parameter("odkryte", x)
 		for c in spony:
 			if is_instance_valid(c) and not c.visible and x >= float(c.get_meta("d", 0.0)):
 				c.visible = true
-				if c.mesh is ArrayMesh:
+				if c.mesh is ArrayMesh and c.get_parent().name == "Prichytky":
 					n[0] += 1
 					if n[0] % 2 == 1:
 						zv.hraj("cvak", -16.0, 2.4)
 		, 0.0, dl + 0.05, trvanie)
 	tw.tween_callback(func():
-		mat.set_shader_parameter("odkryte", 100000.0)
+		if not skryty:
+			mat.set_shader_parameter("odkryte", 100000.0)
+		if mat_r:
+			mat_r.set_shader_parameter("odkryte", 100000.0)
 		for c in spony:
 			if is_instance_valid(c):
 				c.visible = true)
+
+
+## Hotová práca: drážky v omietke sa zasádrujú – káble zmiznú pod čerstvou sadrou, na stene
+## ostanú svetlejšie pásy (ako po skutočnej elektroinštalácii pred maľovaním).
+func _zasadruj() -> void:
+	if K.styl(k) != "drazka":
+		return
+	var izba = miestnost
+	var i := 0
+	for kl in _kabel_uzly:
+		var t = _kabel_uzly[kl]
+		if not is_instance_valid(t):
+			continue
+		var dr: Node = t.get_node_or_null("Drazka")
+		if dr == null:
+			continue
+		get_tree().create_timer(0.5 + i * 0.35).timeout.connect(func():
+			if miestnost != izba or not is_instance_valid(t) or not is_instance_valid(dr):
+				return
+			for mi in dr.get_children():
+				mi.material_override = K.sadra_mat()
+			(t.material_override as ShaderMaterial).set_shader_parameter("odkryte", -1.0)
+			zv.hraj("kryt", -20.0, 0.6))
+		i += 1
 
 
 static func Z_farba(c: int) -> Color:
@@ -2360,9 +2412,29 @@ func _iskricka(p: Vector3) -> void:
 	tw.tween_callback(sp.queue_free)
 
 
+## Na obklade, kameni, tehle, dreve a vonku sa do steny nesekáva: vypínač, zásuvka aj
+## krabica sedia na krabici na povrch.
+func _na_povrchu(m: Dictionary) -> bool:
+	return K.styl(k) != "drazka" and m.get("wall", "") != "ceil" and m.get("acc", "") in ["switch", "sw6", "socket", "box"]
+
+
+func _na_povrch(d: Node3D, acc: String) -> void:
+	var hlbka := 0.034
+	for c in d.get_children():
+		if c is Node3D:
+			(c as Node3D).position.z += hlbka
+	var TVR = preload("res://skripty/tvary.gd")
+	if acc == "box":
+		TVR.cy(d, 0.05, 0.051, hlbka, TVR.plast(0xbdc0c4, 0.55, 0.1), Vector3(0, 0, hlbka * 0.5), Vector3(PI / 2, 0, 0), 32)
+	else:
+		TVR.rb(d, 0.086, 0.086, hlbka, 0.008, TVR.plast(0xf1efe8), Vector3(0, 0, hlbka * 0.5))
+
+
 func _osad(m: Dictionary, zn: Node3D) -> Node3D:
 	var acc: String = m["acc"]
 	var d := P.namontuj(acc, IT)
+	if _na_povrchu(m):
+		_na_povrch(d, acc)
 	miestnost.add_child(d)
 	d.global_transform = zn.global_transform
 	zn.queue_free()
@@ -3301,6 +3373,34 @@ func _tex_diag() -> void:
 
 
 func _testovacie_kroky() -> void:
+	if argy.has("skok_test"):
+		# skok: výška výskoku, dopad späť na zem, v podrepe sa neskáče, kláves Medzera
+		hrac.aktivny = true
+		await get_tree().create_timer(0.6).timeout
+		var y0: float = hrac.global_position.y
+		var naj := y0
+		Input.action_press("skok")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_release("skok")
+		for f in 90:
+			await get_tree().physics_frame
+			naj = maxf(naj, hrac.global_position.y)
+		var dole: float = hrac.global_position.y - y0
+		Input.action_press("cupnut")
+		await get_tree().create_timer(0.5).timeout
+		var naj_c: float = hrac.global_position.y
+		Input.action_press("skok")
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		Input.action_release("skok")
+		for f in 40:
+			await get_tree().physics_frame
+			naj_c = maxf(naj_c, hrac.global_position.y)
+		Input.action_release("cupnut")
+		print("TEST SKOK výška=%.2f m dopad=%.3f podrep=%.3f kláves=%s ok=%s" % [naj - y0, dole, naj_c - y0, Klavesy.nazov("skok"), naj - y0 > 0.4 and naj - y0 < 0.75 and absf(dole) < 0.02 and naj_c - y0 < 0.02])
+		get_tree().quit()
+		return
 	if argy.has("tex_diag"):
 		await _tex_diag()
 		get_tree().quit()
@@ -3352,6 +3452,19 @@ func _testovacie_kroky() -> void:
 		await get_tree().create_timer(3.0).timeout
 		var ocak: Vector3 = miestnost.pred_dverami(kap_i)[0] if v_dedine else Vector3.INF
 		print("TEST VYCHOD v_dedine=", v_dedine, " vzdialenosť od dverí domu=%.2f" % hrac.global_position.distance_to(ocak))
+	if argy.has("kable_test"):
+		# natiahne všetky káble (bez zapojenia) – na snímky vedenia v drážkach, lištách a trubkách
+		for w in k.get("wires", []):
+			sel = w[2]
+			inv[w[2]] = maxi(1, int(inv.get(w[2], 0)))
+			metre[w[2]] = 99.0
+			_svorka(w[0])
+			_svorka(w[1])
+		await get_tree().create_timer(4.0).timeout
+		print("TEST KABLE natiahnuté=", kable.keys(), " štýl=", K.styl(k))
+		if str(argy["kable_test"]) == "sadra":
+			_zasadruj()
+			await get_tree().create_timer(3.0).timeout
 	if argy.has("ulozenie"):
 		for w in k.get("wires", []):
 			sel = w[2]

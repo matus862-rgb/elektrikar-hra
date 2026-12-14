@@ -5,6 +5,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 
 const Z := preload("res://skripty/zdroje.gd")
 const TVARY := preload("res://skripty/tvary.gd")
+const VEDENIE := preload("res://skripty/kable.gd")
 const W := 4.0
 const D := 3.0
 const H := 3.0
@@ -1168,6 +1169,23 @@ func _znacka(m: Dictionary) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, 0, 0.012)
 	g.add_child(mi)
+	# v omietke je pre prístroj vyvŕtaný otvor s osadenou krabicou KU 68 (okolo čerstvá sadra);
+	# prístroj ho po namontovaní zakryje
+	if m.get("acc", "") in ["switch", "sw6", "socket", "box"] and m.get("wall") != "ceil" and VEDENIE.styl(kap) == "drazka":
+		for e in [[0.047, 0.0006, 0xd9d5cc, 0.95], [0.0355, 0.0009, 0x8e9093, 0.6], [0.031, 0.0012, 0x1b1c1e, 0.9]]:
+			var o := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = e[0]
+			cm.bottom_radius = e[0]
+			cm.height = 0.0006
+			cm.radial_segments = 32
+			cm.rings = 1
+			o.mesh = cm
+			o.material_override = mat(e[2], e[3])
+			o.rotation.x = PI / 2
+			o.position = Vector3(0, 0, e[1])
+			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			g.add_child(o)
 	g.set_meta("montaz", m)
 	znacky.append(g)
 
