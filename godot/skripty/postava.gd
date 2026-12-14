@@ -1,28 +1,45 @@
 extends RefCounted
 ## 3D postava elektrikára podľa zvoleného vzhľadu: kamarát v hre s kamarátom
-## a otáčajúci sa náhľad pri úprave postavy. Montérky s reflexnými pásmi,
-## rukavice, opasok s náradím, prilba s čelovkou; pri chôdzi hýbe rukami aj nohami.
+## a otáčajúci sa náhľad pri úprave postavy. Tvarovaná hlava (sánka, brada, líca),
+## oči s viečkami, ktoré žmurkajú, tri druhy pracovného odevu, prilba, šiltovka
+## alebo zimná čiapka; pri chôdzi hýbe rukami aj nohami, v stoji dýcha a rozhliada sa.
 
 const TV := preload("res://skripty/tvary.gd")
 const R := preload("res://skripty/ruky.gd")
 const Z := preload("res://skripty/zdroje.gd")
 
-const PLET := [0xf3d3bf, 0xe2b598, 0xc98f6b, 0x9b6646, 0x65412c]
-const VLASY := [0x2a1d16, 0x5b3b22, 0x8c5c33, 0xcfa75c, 0xb4532c, 0x9b9b9b, 0x141414]
-const BUNDY := [0x2e5aa8, 0xe2691f, 0x3e6e3a, 0x4b5058, 0xb02b2b, 0x6b40a3]
-const PRILBY := [0xf1d220, 0xf0f0ec, 0xe8711a, 0x2f6fd6, 0xc8372d, 0x3a9a4a]
-const UCESY := ["Krátke", "Ježko", "Mikádo", "Dlhé", "Vrkoč", "Chvost", "Bez vlasov"]
-const BRADY := ["Bez brady", "Strnisko", "Fúzy", "Brada"]
+# Poradie farieb a možností sa nemení – uložené postavy a kamaráti so staršou hrou
+# používajú indexy. Nové možnosti sa pridávajú len na koniec.
+const PLET := [0xf3d3bf, 0xe2b598, 0xc98f6b, 0x9b6646, 0x65412c, 0xf8e3d6, 0xd9a77e]
+const VLASY := [0x2a1d16, 0x5b3b22, 0x8c5c33, 0xcfa75c, 0xb4532c, 0x9b9b9b, 0x141414, 0xe6dcc4]
+const BUNDY := [0x2e5aa8, 0xe2691f, 0x3e6e3a, 0x4b5058, 0xb02b2b, 0x6b40a3, 0x233350, 0xc79a2e]
+const PRILBY := [0xf1d220, 0xf0f0ec, 0xe8711a, 0x2f6fd6, 0xc8372d, 0x3a9a4a, 0x26272b]
+const TRICKA := [0xe9e7e2, 0x2d3038, 0x8c2330, 0x3b6290, 0x5d6d3b, 0xd8902f, 0x9aa3ad]
+const OCI := [0x5a3a1e, 0x3f74b5, 0x4e8a3e, 0x7d8a96, 0x24170e]
+const UCESY := ["Krátke", "Ježko", "Mikádo", "Dlhé", "Vrkoč", "Chvost", "Bez vlasov", "Kučery", "Drdol", "Na stranu"]
+const BRADY := ["Bez brady", "Strnisko", "Fúzy", "Brada", "Bradka"]
+const ODEVY := ["Montérková bunda", "Laclové nohavice", "Reflexná vesta"]
+const POKRYVKY := ["Prilba", "Šiltovka", "Zimná čiapka", "Bez pokrývky"]
+const VYSKY := ["Nižšia", "Stredná", "Vyššia"]
+const STAVBY := ["Štíhla", "Stredná", "Mohutná"]
+const TVARE := ["Oválna", "Okrúhla", "Hranatá"]
+const OKULIARE := ["Bez okuliarov", "Okrúhle", "Hranaté", "Ochranné"]
+const PEHY := ["Bez pieh", "S pehami"]
+const REFLEX_VESTA := 0xcfe83c
+
+## Stred hlavy (lebky) v uzle „Hlava“ a jej polomery.
+const HLAVA_STRED := Vector3(0, 0.11, 0)
 
 
 ## Vzhľad z uloženej postavy; čo chýba (staršia hra), sa doplní podľa pohlavia.
 static func vzhlad(hrdina: Dictionary) -> Dictionary:
 	var zena: bool = bool(hrdina.get("zena", true))
-	var v: Dictionary = {"plet": 1, "ucs": 4 if zena else 0, "fv": 1, "brada": 0, "okuliare": false, "bunda": 0, "prilba": 0}
+	var v: Dictionary = {"plet": 1, "ucs": 4 if zena else 0, "fv": 1, "brada": 0, "okuliare": false, "okul": 0, "bunda": 0, "prilba": 0,
+		"odev": 0, "tricko": 1, "pokryvka": 0, "vyska": 1, "stavba": 1, "tvar": 0, "oci": 0, "pehy": false}
 	var u = hrdina.get("vzhlad", {})
 	if u is Dictionary:
 		for kl in v:
-			if u.has(kl) and typeof(u[kl]) == typeof(v[kl]) or (u.has(kl) and v[kl] is int and u[kl] is float):
+			if u.has(kl) and (typeof(u[kl]) == typeof(v[kl]) or (v[kl] is int and u[kl] is float)):
 				v[kl] = u[kl]
 	v["plet"] = clampi(int(v["plet"]), 0, PLET.size() - 1)
 	v["ucs"] = clampi(int(v["ucs"]), 0, UCESY.size() - 1)
@@ -31,14 +48,27 @@ static func vzhlad(hrdina: Dictionary) -> Dictionary:
 	v["bunda"] = clampi(int(v["bunda"]), 0, BUNDY.size() - 1)
 	v["prilba"] = clampi(int(v["prilba"]), 0, PRILBY.size() - 1)
 	v["okuliare"] = bool(v["okuliare"])
+	v["okul"] = clampi(int(v["okul"]), 0, OKULIARE.size() - 2)
+	v["odev"] = clampi(int(v["odev"]), 0, ODEVY.size() - 1)
+	v["tricko"] = clampi(int(v["tricko"]), 0, TRICKA.size() - 1)
+	v["pokryvka"] = clampi(int(v["pokryvka"]), 0, POKRYVKY.size() - 1)
+	v["vyska"] = clampi(int(v["vyska"]), 0, VYSKY.size() - 1)
+	v["stavba"] = clampi(int(v["stavba"]), 0, STAVBY.size() - 1)
+	v["tvar"] = clampi(int(v["tvar"]), 0, TVARE.size() - 1)
+	v["oci"] = clampi(int(v["oci"]), 0, OCI.size() - 1)
+	v["pehy"] = bool(v["pehy"])
 	v["zena"] = zena
 	return v
 
 
 static func nahodny(zena: bool) -> Dictionary:
-	return {"plet": randi() % PLET.size(), "ucs": (([2, 3, 4, 5, 0][randi() % 5]) if zena else ([0, 1, 0, 2, 6][randi() % 5])),
-		"fv": randi() % VLASY.size(), "brada": 0 if zena else randi() % BRADY.size(), "okuliare": randf() < 0.25,
-		"bunda": randi() % BUNDY.size(), "prilba": randi() % PRILBY.size()}
+	var ucs_z := [2, 3, 4, 5, 0, 7, 8, 9]
+	var ucs_m := [0, 1, 0, 2, 6, 7, 9]
+	return {"plet": randi() % PLET.size(), "ucs": ucs_z[randi() % ucs_z.size()] if zena else ucs_m[randi() % ucs_m.size()],
+		"fv": randi() % VLASY.size(), "brada": 0 if zena else randi() % BRADY.size(), "okuliare": randf() < 0.3, "okul": randi() % 3,
+		"bunda": randi() % BUNDY.size(), "prilba": randi() % PRILBY.size(), "odev": randi() % ODEVY.size(), "tricko": randi() % TRICKA.size(),
+		"pokryvka": [0, 0, 1, 2, 3][randi() % 5], "vyska": randi() % VYSKY.size(), "stavba": randi() % STAVBY.size(),
+		"tvar": randi() % TVARE.size(), "oci": randi() % OCI.size(), "pehy": randf() < 0.2}
 
 
 static func _int(c: Color) -> int:
@@ -54,13 +84,13 @@ static func _caps(r: Node3D, rad: float, vys: float, m: Material, p: Vector3, ro
 	return TV.mi(r, cm, m, p, rot)
 
 
-static func _gula(r: Node3D, rad: float, m: Material, p: Vector3, mierka := Vector3.ONE, pologula := false, rot := Vector3.ZERO) -> MeshInstance3D:
+static func _gula(r: Node3D, rad: float, m: Material, p: Vector3, mierka := Vector3.ONE, pologula := false, rot := Vector3.ZERO, seg := 24) -> MeshInstance3D:
 	var sm := SphereMesh.new()
 	sm.radius = rad
 	sm.height = rad * (1.0 if pologula else 2.0)
 	sm.is_hemisphere = pologula
-	sm.radial_segments = 24
-	sm.rings = 12
+	sm.radial_segments = seg
+	sm.rings = maxi(6, seg / 2)
 	var mi := TV.mi(r, sm, m, p, rot)
 	mi.scale = mierka
 	return mi
@@ -87,11 +117,30 @@ static func _latka(c: int, drs := 0.88) -> StandardMaterial3D:
 	return m
 
 
+## Koža: jemný rozptyl svetla pod povrchom – tvár nepôsobí ako plast.
+static func _koza(c: int) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.hex((c << 8) | 0xff)
+	m.roughness = 0.58
+	m.subsurf_scatter_enabled = true
+	m.subsurf_scatter_strength = 0.18
+	m.subsurf_scatter_skin_mode = true
+	return m
+
+
 ## Profil trupu (polomer, výška) – v páse užší, v hrudi širší, k ramenám a golieru zaoblený.
-static func _profil_trupu(zena: bool) -> Array:
+static func _profil_trupu(zena: bool, k := 1.0) -> Array:
+	var p: Array
 	if zena:
-		return [[0.0, 0.0], [0.135, 0.0], [0.128, 0.08], [0.138, 0.2], [0.155, 0.3], [0.158, 0.36], [0.145, 0.42], [0.1, 0.46], [0.062, 0.48], [0.0, 0.48]]
-	return [[0.0, 0.0], [0.148, 0.0], [0.152, 0.08], [0.165, 0.2], [0.178, 0.31], [0.178, 0.37], [0.16, 0.425], [0.11, 0.465], [0.066, 0.485], [0.0, 0.485]]
+		p = [[0.0, 0.0], [0.135, 0.0], [0.128, 0.08], [0.138, 0.2], [0.155, 0.3], [0.158, 0.36], [0.145, 0.42], [0.1, 0.46], [0.062, 0.48], [0.0, 0.48]]
+	else:
+		p = [[0.0, 0.0], [0.148, 0.0], [0.152, 0.08], [0.165, 0.2], [0.178, 0.31], [0.178, 0.37], [0.16, 0.425], [0.11, 0.465], [0.066, 0.485], [0.0, 0.485]]
+	if k != 1.0:
+		var q: Array = []
+		for b in p:
+			q.append([float(b[0]) * k, b[1]])
+		return q
+	return p
 
 
 static func _polomer(pr: Array, y: float) -> float:
@@ -102,61 +151,216 @@ static func _polomer(pr: Array, y: float) -> float:
 	return 0.0
 
 
+## Časť sústruženého tvaru len v uhloch [od, do] (0 = +X, −PI/2 = vpred −Z): náprsenka,
+## vesta. Profil [polomer, výška] zdola nahor.
+static func _obluk(r: Node3D, body: Array, od: float, do_: float, m: Material, mierka: Vector3, seg := 18) -> MeshInstance3D:
+	var k := "obluk|%s|%.3f|%.3f|%d" % [str(body), od, do_, seg]
+	var mesh: ArrayMesh = TV._geo.get(k)
+	if mesh == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(1, body.size()):
+			var p0: Array = body[i - 1]
+			var p1: Array = body[i]
+			for s in seg:
+				var u0 := lerpf(od, do_, float(s) / seg)
+				var u1 := lerpf(od, do_, float(s + 1) / seg)
+				var a := Vector3(cos(u0) * p0[0], p0[1], sin(u0) * p0[0])
+				var b := Vector3(cos(u1) * p0[0], p0[1], sin(u1) * p0[0])
+				var c := Vector3(cos(u0) * p1[0], p1[1], sin(u0) * p1[0])
+				var d := Vector3(cos(u1) * p1[0], p1[1], sin(u1) * p1[0])
+				for v in [a, b, c, b, d, c]:
+					st.set_uv(Vector2(atan2(v.z, v.x) / TAU * 3.0, v.y * 4))
+					st.add_vertex(v)
+		st.generate_normals()
+		st.generate_tangents()
+		mesh = st.commit()
+		TV._geo[k] = mesh
+	var mi := TV.mi(r, mesh, m, Vector3.ZERO)
+	mi.scale = mierka
+	return mi
+
+
+# --- hlava ---------------------------------------------------------------------------
+
+static var _hlavy := {}
+
+
+## Bod na povrchu hlavy v smere d (jednotkový vektor od stredu lebky, tvár hľadí −Z).
+static func bod_hlavy(d: Vector3, tvar: int, zena: bool) -> Vector3:
+	var rx := 0.1
+	var ry := 0.107 if zena else 0.11
+	var rz := 0.106
+	var zuz: float = [0.16, 0.08, 0.05][tvar] + (0.03 if zena else 0.0)   # zúženie k brade
+	var licka: float = [0.0, 0.01, 0.003][tvar]                           # plnšie líca
+	var p := Vector3(d.x * rx, d.y * ry, d.z * rz)
+	var dole := clampf(-d.y, 0.0, 1.0)
+	var vpredu := clampf(-d.z, 0.0, 1.0)
+	var vzadu := clampf(d.z, 0.0, 1.0)
+	# sánka: dolná časť tváre je užšia (hranatá tvár drží šírku dlhšie)
+	var od := 0.3 if tvar == 2 else 0.05
+	p.x *= 1.0 - zuz * smoothstep(od, 0.95, dole) * (0.55 + 0.45 * vpredu)
+	# brada vystupuje dopredu, záhlavie dozadu
+	p.z -= 0.012 * vpredu * smoothstep(0.45, 0.92, dole)
+	p.y -= 0.006 * vpredu * smoothstep(0.55, 0.95, dole)
+	p.z += 0.01 * vzadu * smoothstep(-0.3, 0.45, d.y)
+	# tvár je plochšia než zátylok
+	p.z *= 1.0 - 0.07 * vpredu * (1.0 - 0.6 * dole)
+	for s in [-1.0, 1.0]:
+		# lícne kosti a líca
+		p += d * (0.0035 + licka) * _hrb(d, Vector3(s * 0.62, -0.08, -0.78), 0.26)
+		# jamky očí pod obočím
+		p -= d * 0.0065 * _hrb(d, Vector3(s * 0.35, 0.17, -0.92), 0.13)
+	# obočnicové oblúky a čelo
+	p += d * 0.003 * _hrb(d, Vector3(0, 0.42, -0.9), 0.3)
+	# sploštené spánky
+	p -= d * 0.004 * (_hrb(d, Vector3(1, 0.35, -0.2), 0.3) + _hrb(d, Vector3(-1, 0.35, -0.2), 0.3))
+	return p
+
+
+static func _hrb(d: Vector3, c: Vector3, sirka: float) -> float:
+	return exp(-d.distance_squared_to(c.normalized()) / (2.0 * sirka * sirka))
+
+
+## Hlava ako jedna hladká sieť (lebka, sánka, brada, líca, jamky očí).
+static func _hlava_siet(tvar: int, zena: bool) -> ArrayMesh:
+	var kl := "%d|%s" % [tvar, zena]
+	if _hlavy.has(kl):
+		return _hlavy[kl]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var kruhy := 30
+	var dielov := 40
+	for i in kruhy + 1:
+		var phi := PI * i / kruhy
+		for j in dielov + 1:
+			var th := TAU * j / dielov
+			var d := Vector3(sin(phi) * sin(th), cos(phi), sin(phi) * cos(th))
+			st.set_uv(Vector2(float(j) / dielov, float(i) / kruhy))
+			st.add_vertex(bod_hlavy(d, tvar, zena))
+	for i in kruhy:
+		for j in dielov:
+			var a := i * (dielov + 1) + j
+			var b := a + dielov + 1
+			for x in [a, a + 1, b, a + 1, b + 1, b]:
+				st.add_index(x)
+	st.generate_normals()
+	var m := st.commit()
+	_hlavy[kl] = m
+	return m
+
+
 ## Postaví celú postavu (nohy na zemi, tvár smerom -Z).
 static func postav(v: Dictionary) -> Node3D:
 	var zena: bool = bool(v.get("zena", true))
-	var vy := 0.96 if zena else 1.0          # výška
-	var ram := 0.172 if zena else 0.198       # ramenný kĺb od stredu
-	var hlbka := 0.64                          # trup je vpredu a vzadu plochší ako do strán
-	var fb: int = BUNDY[int(v["bunda"])]
+	var odev := clampi(int(v.get("odev", 0)), 0, ODEVY.size() - 1)
+	var sk: float = [0.91, 1.0, 1.11][clampi(int(v.get("stavba", 1)), 0, 2)]   # stavba tela
+	var kk := lerpf(1.0, sk, 0.7)                                                # hrúbka končatín
+	var vy := 0.96 if zena else 1.0
+	var ram := (0.172 if zena else 0.198) * lerpf(1.0, sk, 0.75)
+	var hlbka := 0.64 * lerpf(1.0, sk, 0.4)
+	var fb: int = BUNDY[clampi(int(v["bunda"]), 0, BUNDY.size() - 1)]
+	var ft: int = TRICKA[clampi(int(v.get("tricko", 1)), 0, TRICKA.size() - 1)]
 	var bunda := _latka(fb)
-	var nohavice := _latka(_int(Color.hex((fb << 8) | 0xff).darkened(0.4)))
+	var tricko := _latka(ft, 0.93)
+	var horny: StandardMaterial3D = bunda if odev == 0 else tricko         # trup a rukávy
+	var nohavice := _latka(_int(Color.hex((fb << 8) | 0xff).darkened(0.4))) if odev == 0 else _latka(fb)
 	var reflex := StandardMaterial3D.new()   # strieborná reflexná páska (bez žiary – tá by ju rozmazala)
 	reflex.albedo_color = Color.hex(0xdfe2e4ff)
 	reflex.roughness = 0.38
 	var rukavica := _latka(0x2a2b2e, 0.8)
 	var topanka := TV.mat(0x1d1b1a, 0.55)
 	var podrazka := TV.mat(0x3a3330, 0.8)
-	var koza := TV.mat(PLET[int(v["plet"])], 0.55)
-	var vlasy := TV.mat(VLASY[int(v["fv"])], 0.78)
+	var koza := _koza(PLET[clampi(int(v["plet"]), 0, PLET.size() - 1)])
+	var vlasy := TV.mat(VLASY[clampi(int(v["fv"]), 0, VLASY.size() - 1)], 0.78)
 	var tmava := TV.mat(0x1a1a1c, 0.5)
 	var opasok := TV.mat(0x26211d, 0.6)
 	var koza_puzdro := TV.mat(0x6b4426, 0.7)
+	var chranic := TV.mat(0x2b2d31, 0.7)
 
 	var g := Node3D.new()
 	g.name = "Postava"
-	var panva := _uzol(g, "Panva", Vector3(0, 0.95 * vy, 0))
+	var telo := _uzol(g, "Telo", Vector3.ZERO)
+	telo.scale = Vector3.ONE * [0.95, 1.0, 1.05][clampi(int(v.get("vyska", 1)), 0, 2)]
+	var panva := _uzol(telo, "Panva", Vector3(0, 0.95 * vy, 0))
 	panva.set_meta("y0", panva.position.y)
 	# boky, opasok a puzdro s náradím
-	var sb := 0.148 if zena else 0.142
+	var sb := (0.148 if zena else 0.142) * lerpf(1.0, sk, 0.8)
 	TV.lathe(panva, [[0.0, -0.13], [sb * 0.82, -0.13], [sb, -0.06], [sb, 0.03], [sb * 0.97, 0.09], [0.0, 0.09]], nohavice, Vector3.ZERO).scale = Vector3(1, 1, 0.72)
 	TV.cy(panva, sb + 0.004, sb + 0.004, 0.045, opasok, Vector3(0, 0.065, 0)).scale = Vector3(1, 1, 0.74)
 	TV.bx(panva, Vector3(0.045, 0.034, 0.01), TV.kov(0xbfc3c7, 0.3), Vector3(0, 0.065, -sb * 0.74 - 0.006))
 	TV.rb(panva, 0.07, 0.12, 0.09, 0.02, koza_puzdro, Vector3(sb + 0.02, -0.0, 0.01))
 	TV.cy(panva, 0.01, 0.01, 0.07, TV.plast(0xf1d220, 0.4), Vector3(sb + 0.01, 0.08, 0.0))
 	TV.cy(panva, 0.008, 0.008, 0.06, TV.plast(0xc8372d, 0.4), Vector3(sb + 0.035, 0.075, 0.02))
-	# nohy: stehno, koleno, lýtko s reflexným pásom, pracovná topánka
+	# nohy: stehno, koleno, lýtko, pracovná topánka (pri montérkach chrániče kolien a reflexné pásy)
 	for s in [-1, 1]:
-		var noha := _uzol(panva, "NohaL" if s < 0 else "NohaP", Vector3(s * 0.082, -0.08, 0))
-		_caps(noha, 0.066, 0.46, nohavice, Vector3(0, -0.2, 0))
+		var noha := _uzol(panva, "NohaL" if s < 0 else "NohaP", Vector3(s * 0.082 * lerpf(1.0, sk, 0.6), -0.08, 0))
+		_caps(noha, 0.066 * kk, 0.46, nohavice, Vector3(0, -0.2, 0))
+		if odev != 2:
+			TV.rb(noha, 0.1 * kk, 0.06, 0.03, 0.012, nohavice, Vector3(0, -0.15, -0.058 * kk)).rotation.x = 0.05   # vrecko na stehne
 		var kol := _uzol(noha, "Koleno", Vector3(0, -0.42 * vy, 0))
-		_caps(kol, 0.056, 0.44, nohavice, Vector3(0, -0.2, 0))
-		TV.cy(kol, 0.059, 0.059, 0.035, reflex, Vector3(0, -0.24, 0))
+		_caps(kol, 0.056 * kk, 0.44, nohavice, Vector3(0, -0.2, 0))
+		if odev != 2:
+			TV.rb(kol, 0.092 * kk, 0.1, 0.035, 0.014, chranic, Vector3(0, -0.01, -0.05 * kk))
+			TV.cy(kol, 0.059 * kk, 0.059 * kk, 0.035, reflex, Vector3(0, -0.24, 0))
+		# topánka: špička s podrážkou, zvršok okolo členku, šnúrky
 		TV.rb(kol, 0.1, 0.1, 0.25, 0.035, topanka, Vector3(0, -0.42 * vy + 0.04, -0.035))
+		TV.cy(kol, 0.058, 0.062, 0.09, topanka, Vector3(0, -0.42 * vy + 0.1, 0.0))
 		TV.bx(kol, Vector3(0.102, 0.022, 0.255), podrazka, Vector3(0, -0.42 * vy - 0.005, -0.035))
-	# trup: zaoblená bunda s reflexnými pásmi, zips, náprsné vrecko, nášivka
+		for j in 3:
+			TV.bx(kol, Vector3(0.05, 0.004, 0.006), TV.mat(0x8a7a62, 0.8), Vector3(0, -0.42 * vy + 0.075 + j * 0.016, -0.091 + j * 0.012))
+	# trup podľa odevu
 	var trup := _uzol(panva, "Trup", Vector3(0, 0.07, 0))
-	var pr := _profil_trupu(zena)
-	TV.lathe(trup, pr, bunda, Vector3.ZERO).scale = Vector3(1, 1, hlbka)
-	for yy in [0.12, 0.25]:
-		var rr := _polomer(pr, yy) + 0.003
-		TV.cy(trup, rr, rr, 0.03, reflex, Vector3(0, yy, 0), Vector3.ZERO, 28).scale = Vector3(1, 1, hlbka + 0.008)
+	var pr := _profil_trupu(zena, lerpf(1.0, sk, 0.85))
+	TV.lathe(trup, pr, horny, Vector3.ZERO).scale = Vector3(1, 1, hlbka)
 	var predok := func(y: float) -> float: return -_polomer(pr, y) * hlbka
-	TV.bx(trup, Vector3(0.011, 0.4, 0.008), tmava, Vector3(0, 0.25, predok.call(0.3) - 0.002))
-	TV.bx(trup, Vector3(0.075, 0.07, 0.01), bunda, Vector3(-0.075, 0.34, predok.call(0.34) - 0.003))
-	TV.bx(trup, Vector3(0.045, 0.045, 0.006), TV.plast(0xf1d220, 0.4), Vector3(0.075, 0.35, predok.call(0.35) - 0.002))
-	TV.cy(trup, 0.064, 0.056, 0.05, bunda, Vector3(0, 0.475, 0)).scale = Vector3(1, 1, 0.9)
-	TV.cy(trup, 0.044, 0.044, 0.08, koza, Vector3(0, 0.5, 0))
+	match odev:
+		0:
+			# montérková bunda: reflexné pásy, zips, náprsné vrecko, nášivka
+			for yy in [0.12, 0.25]:
+				var rr := _polomer(pr, yy) + 0.003
+				TV.cy(trup, rr, rr, 0.03, reflex, Vector3(0, yy, 0), Vector3.ZERO, 28).scale = Vector3(1, 1, hlbka + 0.008)
+			TV.bx(trup, Vector3(0.011, 0.4, 0.008), tmava, Vector3(0, 0.25, predok.call(0.3) - 0.002))
+			TV.bx(trup, Vector3(0.075, 0.07, 0.01), bunda, Vector3(-0.075, 0.34, predok.call(0.34) - 0.003))
+			TV.bx(trup, Vector3(0.045, 0.045, 0.006), TV.plast(0xf1d220, 0.4), Vector3(0.075, 0.35, predok.call(0.35) - 0.002))
+		1:
+			# laclové nohavice: náprsenka s vreckom, traky cez plecia, pracky
+			var lac: Array = []
+			for b in pr:
+				if float(b[1]) <= 0.36 and float(b[0]) > 0.01:
+					lac.append([float(b[0]) + 0.006, b[1]])
+			lac.append([_polomer(pr, 0.36) + 0.006, 0.36])
+			_obluk(trup, lac, -PI / 2 - 0.62, -PI / 2 + 0.62, nohavice, Vector3(1, 1, hlbka + 0.01))
+			_obluk(trup, [[_polomer(pr, 0.0) + 0.008, 0.0], [_polomer(pr, 0.1) + 0.008, 0.1]], 0.0, TAU, nohavice, Vector3(1, 1, hlbka + 0.012), 28)
+			TV.rb(trup, 0.1, 0.075, 0.012, 0.01, nohavice, Vector3(0, 0.25, predok.call(0.25) - 0.01))
+			TV.bx(trup, Vector3(0.07, 0.004, 0.004), TV.mat(0xd9c27a, 0.6), Vector3(0, 0.288, predok.call(0.29) - 0.016))
+			for s in [-1, 1]:
+				var x0: float = s * 0.085
+				var spred: float = predok.call(0.36)
+				var strap := TV.bx(trup, Vector3(0.034, 0.13, 0.008), nohavice, Vector3(x0 * 1.05, 0.415, spred * 0.62 - 0.012))
+				strap.rotation.x = -0.75
+				TV.bx(trup, Vector3(0.034, 0.24, 0.008), nohavice, Vector3(x0 * 0.7, 0.33, _polomer(pr, 0.3) * hlbka + 0.008)).rotation.z = s * 0.28
+				TV.bx(trup, Vector3(0.03, 0.022, 0.01), TV.kov(0xd4d7da, 0.3), Vector3(x0 * 1.04, 0.36, spred - 0.014))
+		2:
+			# reflexná vesta cez mikinu: rozopnutá vpredu, dva strieborné pásy, kapucňa na chrbte
+			var vesta: Array = [[_polomer(pr, 0.03) + 0.007, 0.03]]
+			for b in pr:
+				if float(b[1]) > 0.03 and float(b[1]) < 0.43:
+					vesta.append([float(b[0]) + 0.007, b[1]])
+			vesta.append([_polomer(pr, 0.43) + 0.007, 0.43])
+			var vm := _latka(REFLEX_VESTA, 0.7)
+			vm.emission_enabled = true          # fluorescenčná farba – svieti aj v šere
+			vm.emission = Color.hex((REFLEX_VESTA << 8) | 0xff) * 0.12
+			_obluk(trup, vesta, -PI / 2 + 0.1, 3.0 * PI / 2 - 0.1, vm, Vector3(1, 1, hlbka + 0.012), 30)
+			for yy in [0.13, 0.26]:
+				var rr := _polomer(pr, yy) + 0.009
+				_obluk(trup, [[rr, yy - 0.016], [rr, yy + 0.016]], -PI / 2 + 0.1, 3.0 * PI / 2 - 0.1, reflex, Vector3(1, 1, hlbka + 0.013), 30)
+			TV.bx(trup, Vector3(0.008, 0.36, 0.006), tmava, Vector3(0, 0.22, predok.call(0.3) - 0.001))
+			_gula(trup, 0.085, tricko, Vector3(0, 0.43, _polomer(pr, 0.43) * hlbka + 0.01), Vector3(1.15, 0.55, 0.55))
+	# golier a krk
+	TV.cy(trup, 0.064, 0.056, 0.05, horny, Vector3(0, 0.475, 0)).scale = Vector3(1, 1, 0.9)
+	TV.cy(trup, 0.049, 0.052, 0.08, koza, Vector3(0, 0.5, 0))
 	# hlava (oči asi 1,65 m nad zemou – ako kamera hráča)
 	var hlava := _uzol(trup, "Hlava", Vector3(0, 0.52, 0))
 	_hlava(hlava, v, koza, vlasy, tmava, zena)
@@ -164,92 +368,343 @@ static func postav(v: Dictionary) -> Node3D:
 	for s in [-1, 1]:
 		var ruka := _uzol(trup, "RukaL" if s < 0 else "RukaP", Vector3(s * ram, 0.42, 0))
 		ruka.rotation.z = s * 0.06
-		_gula(ruka, 0.056, bunda, Vector3(0, 0.0, 0))
-		_caps(ruka, 0.047, 0.31, bunda, Vector3(0, -0.15, 0))
-		TV.cy(ruka, 0.05, 0.05, 0.03, reflex, Vector3(0, -0.19, 0))
+		_gula(ruka, 0.056 * kk, horny, Vector3(0, 0.0, 0))
+		_caps(ruka, 0.047 * kk, 0.31, horny, Vector3(0, -0.15, 0))
+		if odev == 0:
+			TV.cy(ruka, 0.05 * kk, 0.05 * kk, 0.03, reflex, Vector3(0, -0.19, 0))
 		var laket := _uzol(ruka, "Laket", Vector3(0, -0.29, 0))
 		laket.rotation.x = 0.12
-		_caps(laket, 0.042, 0.27, bunda, Vector3(0, -0.12, 0))
-		TV.cy(laket, 0.04, 0.043, 0.045, tmava, Vector3(0, -0.245, 0))
-		TV.rb(laket, 0.062, 0.095, 0.04, 0.018, rukavica, Vector3(0, -0.305, 0))
-		TV.rb(laket, 0.022, 0.048, 0.022, 0.01, rukavica, Vector3(-s * 0.036, -0.285, -0.012))
+		_caps(laket, 0.042 * kk, 0.27, horny, Vector3(0, -0.12, 0))
+		TV.cy(laket, 0.04 * kk, 0.043 * kk, 0.045, tmava if odev == 0 else _latka(_int(Color.hex((ft << 8) | 0xff).darkened(0.18)), 0.95), Vector3(0, -0.245, 0))
+		# rukavica: dlaň, štyri prsty spolu, palec
+		TV.rb(laket, 0.062, 0.075, 0.04, 0.018, rukavica, Vector3(0, -0.295, 0))
+		TV.rb(laket, 0.058, 0.05, 0.034, 0.016, rukavica, Vector3(0, -0.345, -0.008)).rotation.x = 0.35
+		TV.rb(laket, 0.022, 0.048, 0.022, 0.01, rukavica, Vector3(-s * 0.036, -0.285, -0.012)).rotation.z = s * 0.35
 		if s > 0:
 			_uzol(laket, "Ruka", Vector3(0, -0.33, -0.03))
+	_zluc_uzol(g)
 	return g
+
+
+## Zlúči siete s rovnakým materiálom pod každým kĺbom postavy do jednej (namiesto ~150
+## kreslení ich je zhruba tretina). Viečka ostávajú samostatné – žmurkajú.
+static func _zluc_uzol(uzol: Node) -> void:
+	for c in uzol.get_children():
+		if c is Node3D and not (c is MeshInstance3D):
+			_zluc_uzol(c)
+	var skup := {}
+	for c in uzol.get_children():
+		if c is MeshInstance3D and c.name != "Viecko" and c.mesh != null and c.material_override != null and c.mesh.get_surface_count() == 1:
+			var k: int = c.material_override.get_instance_id()
+			if not skup.has(k):
+				skup[k] = []
+			skup[k].append(c)
+	for k in skup:
+		var z: Array = skup[k]
+		if z.size() < 2:
+			continue
+		var polia_z: Array = []
+		var s_uv := true
+		var s_tang := true
+		for mi in z:
+			var a: Array = (mi as MeshInstance3D).mesh.surface_get_arrays(0)
+			polia_z.append(a)
+			if a[Mesh.ARRAY_TEX_UV] == null:
+				s_uv = false
+			if a[Mesh.ARRAY_TANGENT] == null:
+				s_tang = false
+		var vv := PackedVector3Array()
+		var nn := PackedVector3Array()
+		var uu := PackedVector2Array()
+		var tt := PackedFloat32Array()
+		var ii := PackedInt32Array()
+		for zi in z.size():
+			var mi: MeshInstance3D = z[zi]
+			var a: Array = polia_z[zi]
+			var t: Transform3D = mi.transform
+			var nb := t.basis.inverse().transposed()
+			var zaklad := vv.size()
+			var pv: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var pn = a[Mesh.ARRAY_NORMAL]
+			var pu = a[Mesh.ARRAY_TEX_UV]
+			var pt = a[Mesh.ARRAY_TANGENT]
+			for i in pv.size():
+				vv.append(t * pv[i])
+				nn.append((nb * (pn[i] if pn != null and i < pn.size() else Vector3.UP)).normalized())
+				if s_uv:
+					uu.append(pu[i])
+				if s_tang:
+					var tg := (t.basis * Vector3(pt[i * 4], pt[i * 4 + 1], pt[i * 4 + 2])).normalized()
+					tt.append(tg.x)
+					tt.append(tg.y)
+					tt.append(tg.z)
+					tt.append(pt[i * 4 + 3])
+			var pi = a[Mesh.ARRAY_INDEX]
+			if pi == null or (pi as PackedInt32Array).is_empty():
+				for i in pv.size():
+					ii.append(zaklad + i)
+			else:
+				for i in (pi as PackedInt32Array):
+					ii.append(zaklad + i)
+		var polia := []
+		polia.resize(Mesh.ARRAY_MAX)
+		polia[Mesh.ARRAY_VERTEX] = vv
+		polia[Mesh.ARRAY_NORMAL] = nn
+		if s_uv:
+			polia[Mesh.ARRAY_TEX_UV] = uu
+		if s_tang:
+			polia[Mesh.ARRAY_TANGENT] = tt
+		polia[Mesh.ARRAY_INDEX] = ii
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, polia)
+		var novy := MeshInstance3D.new()
+		novy.mesh = am
+		novy.material_override = (z[0] as MeshInstance3D).material_override
+		uzol.add_child(novy)
+		for mi in z:
+			uzol.remove_child(mi)
+			mi.free()
 
 
 static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tmava: Material, zena: bool) -> void:
 	var ucs := int(v["ucs"])
 	var brada := int(v["brada"])
-	_gula(h, 0.1, koza, Vector3(0, 0.11, 0), Vector3(1.0, 1.1 if not zena else 1.07, 1.06))
+	var tvar := clampi(int(v.get("tvar", 0)), 0, TVARE.size() - 1)
+	var pokr := clampi(int(v.get("pokryvka", 0)), 0, POKRYVKY.size() - 1)
+	var c_koza: int = PLET[clampi(int(v["plet"]), 0, PLET.size() - 1)]
+	var hs := HLAVA_STRED
+	var na_hlave := func(d: Vector3, von := 0.0) -> Vector3:
+		var dn := d.normalized()
+		return hs + bod_hlavy(dn, tvar, zena) + dn * von
+	TV.mi(h, _hlava_siet(tvar, zena), koza, hs)
+	# uši
 	for s in [-1, 1]:
-		_gula(h, 0.025, koza, Vector3(s * 0.102, 0.105, 0.005), Vector3(0.45, 1.0, 0.75))
-		_gula(h, 0.0175, TV.mat(0xf6f4ef, 0.3), Vector3(s * 0.036, 0.126, -0.094))
-		_gula(h, 0.0105, TV.mat(0x2b2118, 0.25), Vector3(s * 0.036, 0.126, -0.105))
-		TV.bx(h, Vector3(0.04, 0.0085, 0.012), vlasy, Vector3(s * 0.037, 0.153, -0.094)).rotation.z = s * -0.08
-	_gula(h, 0.019, koza, Vector3(0, 0.1, -0.104), Vector3(0.75, 1.15, 1.0))
-	if zena:
-		for s in [-1, 1]:
-			TV.bx(h, Vector3(0.036, 0.005, 0.008), tmava, Vector3(s * 0.036, 0.139, -0.104)).rotation.z = s * -0.12
-	TV.bx(h, Vector3(0.042, 0.009 if zena else 0.0075, 0.01), TV.mat(0xb2565a if zena else 0x8a4a42, 0.45), Vector3(0, 0.058, -0.097 if brada < 3 else -0.112))
-	# účes (vlasy vidno spod prilby vzadu a po bokoch)
-	if ucs != 6:
-		var hrubka := 0.108 if ucs == 1 else 0.112
-		var dole := 0.85
-		if ucs == 2:
-			dole = 1.18
-		elif ucs == 3:
-			dole = 1.05
-		_gula(h, hrubka, vlasy, Vector3(0, 0.12 if ucs != 2 else 0.1, 0.006), Vector3(1.03, 1.0, dole), true, Vector3(PI / 2, 0, 0))
-		_gula(h, hrubka, vlasy, Vector3(0, 0.13, 0.0), Vector3(1.03, 0.9, 1.05), true)
-		if ucs == 2:
+		_gula(h, 0.025, koza, na_hlave.call(Vector3(s, -0.05, 0.08), -0.004), Vector3(0.42, 1.0, 0.72))
+		_gula(h, 0.012, TV.mat(_int(Color.hex((c_koza << 8) | 0xff).darkened(0.25)), 0.7), na_hlave.call(Vector3(s, -0.05, 0.06), 0.004), Vector3(0.3, 0.8, 0.6))
+	# oči: bielko, dúhovka, zrenička, lesk, horné viečko (žmurká) a obočie
+	var duh := TV.mat(OCI[clampi(int(v.get("oci", 0)), 0, OCI.size() - 1)], 0.25)
+	var biela := TV.mat(0xf1eee8, 0.22)
+	var zren := TV.mat(0x0c0a09, 0.15)
+	var lesk := StandardMaterial3D.new()
+	lesk.albedo_color = Color.WHITE
+	lesk.emission_enabled = true
+	lesk.emission = Color(1, 1, 1)
+	lesk.emission_energy_multiplier = 0.6
+	var viecka: Array = []
+	for s in [-1, 1]:
+		var stred_oka: Vector3 = na_hlave.call(Vector3(s * 0.35, 0.15, -0.93), -0.0112)
+		var oko := _uzol(h, "Oko", stred_oka)
+		_gula(oko, 0.0166, biela, Vector3.ZERO, Vector3.ONE, false, Vector3.ZERO, 20)
+		# dúhovka vystupuje nad bielko presne o hrúbku rohovky – inak by ju bielko zakrylo
+		_gula(oko, 0.0094, duh, Vector3(0, 0, -0.0136), Vector3(1, 1, 0.45), false, Vector3.ZERO, 16)
+		_gula(oko, 0.0045, zren, Vector3(0, 0, -0.0169), Vector3(1, 1, 0.35), false, Vector3.ZERO, 12)
+		_gula(oko, 0.0018, lesk, Vector3(0.003, 0.0034, -0.0184), Vector3.ONE, false, Vector3.ZERO, 8)
+		var vk := _gula(oko, 0.018, koza, Vector3.ZERO, Vector3.ONE, true, Vector3(0.42, 0, 0), 20)
+		vk.name = "Viecko"
+		viecka.append(vk)
+		# spodné viečko – jemný oblúk pod okom
+		_gula(oko, 0.0176, koza, Vector3(0, -0.0006, 0.0008), Vector3(1.0, 1.0, 1.0), true, Vector3(PI - 0.95, 0, 0), 20)
+		# obočie
+		var ob_hr := 0.0036 if zena else 0.0048
+		for j in 2:
+			var t := float(j)
+			var p: Vector3 = na_hlave.call(Vector3(s * (0.24 + t * 0.2), 0.36 - t * 0.04, -0.93), 0.002)
+			var ob := _caps(h, ob_hr * (1.0 - t * 0.25), 0.026, vlasy, p, Vector3(0, 0, PI / 2 - s * (0.18 - t * 0.38)))
+			ob.scale = Vector3(1, 1, 0.6)
+	h.set_meta("viecka", viecka)
+	# nos: koreň, chrbát, špička a nosné krídla
+	var nk: Vector3 = na_hlave.call(Vector3(0, 0.06, -1.0), -0.002)
+	_caps(h, 0.009, 0.042, koza, nk + Vector3(0, 0.0, -0.006), Vector3(0.28, 0, 0))
+	_gula(h, 0.0125, koza, nk + Vector3(0, -0.018, -0.014), Vector3(0.95, 0.9, 1.0))
+	for s in [-1, 1]:
+		_gula(h, 0.0085, koza, nk + Vector3(s * 0.011, -0.022, -0.006), Vector3(1.0, 0.8, 1.0))
+	# ústa: pery a kútiky
+	var pery := TV.mat(_int(Color.hex((c_koza << 8) | 0xff).darkened(0.18).lerp(Color(0.72, 0.3, 0.32), 0.38 if zena else 0.16)), 0.45)
+	var us: Vector3 = na_hlave.call(Vector3(0, -0.45, -0.89), 0.001)
+	_caps(h, 0.0044, 0.04 if zena else 0.042, pery, us + Vector3(0, 0.0035, 0.002), Vector3(0, 0, PI / 2)).scale = Vector3(1, 1, 0.6)
+	_caps(h, 0.0052 if zena else 0.0046, 0.034, pery, us + Vector3(0, -0.0042, 0.0025), Vector3(0, 0, PI / 2)).scale = Vector3(1, 1, 0.6)
+	# pehy
+	if bool(v.get("pehy", false)):
+		var pm := TV.mat(_int(Color.hex((c_koza << 8) | 0xff).darkened(0.3)), 0.7)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 11
+		for i in 26:
+			var s := -1.0 if i % 2 == 0 else 1.0
+			var d := Vector3(s * rng.randf_range(0.12, 0.6), rng.randf_range(-0.15, 0.1), -1.0)
+			_gula(h, rng.randf_range(0.0016, 0.0024), pm, na_hlave.call(d, 0.0002), Vector3(1, 1, 0.35), false, Vector3.ZERO, 6)
+	# účes
+	_ucesy(h, ucs, vlasy, na_hlave, pokr)
+	# brada a fúzy
+	match brada:
+		1:
+			# strnisko: tenká polopriehľadná vrstva len na brade, lícach a pod nosom
+			var bs := TV.mi(h, _hlava_siet(tvar, zena), _strnisko_mat(VLASY[int(v["fv"])]), hs + Vector3(0, -0.001, -0.001))
+			bs.scale = Vector3(1.02, 1.0, 1.025)
+		2:
+			_fuzy(h, us, vlasy)
+		3:
+			_gula(h, 0.108, vlasy, hs + Vector3(0, -0.004, -0.004), Vector3(0.98, 1.0, 1.04), true, Vector3(PI, 0, 0))
+			_fuzy(h, us, vlasy)
+		4:
+			var bk := TV.rb(h, 0.022, 0.026, 0.008, 0.007, vlasy, na_hlave.call(Vector3(0, -0.72, -0.69), 0.0015))
+			bk.rotation.x = 0.6
+			_fuzy(h, us, vlasy)
+	# okuliare
+	if bool(v.get("okuliare", false)):
+		_okuliare(h, int(v.get("okul", 0)), na_hlave)
+	# pokrývka hlavy
+	match pokr:
+		0:
+			_prilba(h, v)
+		1:
+			var cm := _latka(PRILBY[int(v["prilba"])], 0.85)
+			_gula(h, 0.119, cm, Vector3(0, 0.144, 0.004), Vector3(1.0, 0.86, 1.06), true, Vector3.ZERO, 28)
+			var siltok := TV.cy(h, 0.086, 0.086, 0.008, cm, Vector3(0, 0.152, -0.122), Vector3(-0.14, 0, 0), 28)
+			siltok.scale = Vector3(1.0, 1.0, 0.62)
+			_gula(h, 0.009, cm, Vector3(0, 0.247, 0.004), Vector3(1, 0.6, 1))
+			TV.cy(h, 0.12, 0.12, 0.014, _latka(_int(Color.hex((PRILBY[int(v["prilba"])] << 8) | 0xff).darkened(0.25)), 0.9), Vector3(0, 0.15, 0.004)).scale = Vector3(1, 1, 1.06)
+		2:
+			var km := _latka(PRILBY[int(v["prilba"])], 0.97)
+			_gula(h, 0.122, km, Vector3(0, 0.152, 0.003), Vector3(1.0, 1.0, 1.07), true, Vector3.ZERO, 28)
+			TV.cy(h, 0.1255, 0.1235, 0.046, km, Vector3(0, 0.178, 0.003), Vector3.ZERO, 28).scale = Vector3(1, 1, 1.07)
+			_gula(h, 0.036, TV.mat(0xf2efe8, 0.97), Vector3(0, 0.282, 0.01), Vector3(1, 0.92, 1), false, Vector3.ZERO, 14)
+
+
+static var _strnisko_tex: ImageTexture
+
+
+## Maska strniska na UV hlavy (u = 0,5 je tvár, v rastie smerom nadol).
+static func _strnisko_mat(c: int) -> StandardMaterial3D:
+	if _strnisko_tex == null:
+		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var u := (x + 0.5) / 64.0
+				var vv := (y + 0.5) / 64.0
+				var a := smoothstep(0.585, 0.64, vv) * (1.0 - smoothstep(0.9, 0.97, vv))
+				a *= 1.0 - smoothstep(0.23, 0.3, absf(u - 0.5))
+				img.set_pixel(x, y, Color(1, 1, 1, a))
+		_strnisko_tex = ImageTexture.create_from_image(img)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.hex((c << 8) | 0x70)
+	m.albedo_texture = _strnisko_tex
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.95
+	return m
+
+
+static func _fuzy(h: Node3D, us: Vector3, vlasy: Material) -> void:
+	_caps(h, 0.0046, 0.046, vlasy, us + Vector3(0, 0.0112, 0.0008), Vector3(0, 0, PI / 2)).scale = Vector3(1, 1, 0.55)
+	for s in [-1, 1]:
+		_caps(h, 0.0036, 0.018, vlasy, us + Vector3(s * 0.022, 0.005, 0.0025), Vector3(0, 0, s * 0.85)).scale = Vector3(1, 1, 0.55)
+
+
+static func _okuliare(h: Node3D, typ: int, na_hlave: Callable) -> void:
+	var ram := TV.mat(0x1c1c1e, 0.35)
+	var oko_l: Vector3 = na_hlave.call(Vector3(-0.35, 0.15, -0.93), 0.0)
+	var oko_p: Vector3 = na_hlave.call(Vector3(0.35, 0.15, -0.93), 0.0)
+	var z := minf(oko_l.z, oko_p.z) - 0.012
+	match typ:
+		0:
+			for o in [oko_l, oko_p]:
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.016
+				tm.outer_radius = 0.0205
+				tm.rings = 20
+				tm.ring_segments = 6
+				TV.mi(h, tm, ram, Vector3(o.x, o.y, z), Vector3(PI / 2, 0, 0))
+			TV.bx(h, Vector3(0.016, 0.004, 0.004), ram, Vector3(0, oko_l.y + 0.004, z))
+		1:
+			for o in [oko_l, oko_p]:
+				for b in [[Vector3(0.042, 0.0045, 0.005), Vector3(0, 0.0135, 0)], [Vector3(0.042, 0.0045, 0.005), Vector3(0, -0.0125, 0)],
+						[Vector3(0.0045, 0.03, 0.005), Vector3(-0.019, 0, 0)], [Vector3(0.0045, 0.03, 0.005), Vector3(0.019, 0, 0)]]:
+					TV.bx(h, b[0], ram, Vector3(o.x, o.y, z) + b[1])
+			TV.bx(h, Vector3(0.014, 0.004, 0.004), ram, Vector3(0, oko_l.y + 0.008, z))
+		2:
+			# ochranné okuliare: jeden zahnutý zorník s gumičkou okolo hlavy
+			var sklo := StandardMaterial3D.new()
+			sklo.albedo_color = Color(0.8, 0.92, 1.0, 0.14)
+			sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sklo.roughness = 0.05
+			sklo.metallic_specular = 0.9
+			var y := oko_l.y
+			_obluk(h, [[0.114, y - 0.024], [0.116, y + 0.022]], -PI / 2 - 0.85, -PI / 2 + 0.85, sklo, Vector3.ONE)
+			_obluk(h, [[0.116, y + 0.021], [0.117, y + 0.026]], -PI / 2 - 0.88, -PI / 2 + 0.88, ram, Vector3.ONE)
+			_obluk(h, [[0.114, y - 0.029], [0.115, y - 0.024]], -PI / 2 - 0.88, -PI / 2 + 0.88, ram, Vector3.ONE)
+			_obluk(h, [[0.123, y - 0.005], [0.123, y + 0.009]], -PI / 2 + 0.85, 3.0 * PI / 2 - 0.85, TV.mat(0x2d3a4a, 0.8), Vector3(1, 1, 1.04))
+	for s in [-1, 1]:
+		if typ != 2:
+			TV.bx(h, Vector3(0.004, 0.004, 0.11), ram, Vector3(s * 0.105, oko_l.y + 0.004, z + 0.055))
+
+
+static func _ucesy(h: Node3D, ucs: int, vlasy: Material, na_hlave: Callable, pokr: int) -> void:
+	if ucs == 6:
+		return
+	var hrubka := 0.108 if ucs == 1 else 0.112
+	var dole := 0.85
+	if ucs == 2:
+		dole = 1.18
+	elif ucs == 3:
+		dole = 1.05
+	# zadná a bočná časť (vidno ju spod prilby) a temeno
+	_gula(h, hrubka, vlasy, Vector3(0, 0.12 if ucs != 2 else 0.1, 0.006), Vector3(1.03, 1.0, dole), true, Vector3(PI / 2, 0, 0))
+	_gula(h, hrubka, vlasy, Vector3(0, 0.13, 0.0), Vector3(1.03, 0.9, 1.05), true)
+	if pokr == 3 and ucs != 1:
+		# bez pokrývky: ofina nad čelom a objem na temene
+		_gula(h, 0.06, vlasy, na_hlave.call(Vector3(0.08, 0.72, -0.62), -0.012), Vector3(1.55, 0.55, 0.9))
+	match ucs:
+		2:
 			for s in [-1, 1]:
 				TV.rb(h, 0.03, 0.12, 0.1, 0.014, vlasy, Vector3(s * 0.1, 0.07, 0.0))
-		elif ucs == 3:
+		3:
 			TV.rb(h, 0.19, 0.3, 0.055, 0.025, vlasy, Vector3(0, -0.04, 0.12))
-		elif ucs == 4:
+		4:
 			# vrkoč spoza pravého ucha cez rameno dopredu na hruď
 			var body := [Vector3(0.075, 0.06, 0.06), Vector3(0.1, -0.03, 0.03), Vector3(0.11, -0.1, -0.03), Vector3(0.108, -0.15, -0.1), Vector3(0.1, -0.22, -0.125), Vector3(0.095, -0.3, -0.128)]
 			for i in range(body.size() - 1):
 				for j in 3:
 					var q: Vector3 = body[i].lerp(body[i + 1], j / 3.0)
-					_gula(h, 0.027 - (i * 3 + j) * 0.0008, vlasy, q, Vector3(1.0, 0.85, 1.0))
+					_gula(h, 0.027 - (i * 3 + j) * 0.0008, vlasy, q, Vector3(1.0, 0.85, 1.0), false, Vector3.ZERO, 12)
 			TV.cy(h, 0.015, 0.015, 0.02, TV.plast(0xc8372d, 0.5), body[5] + Vector3(0, -0.012, 0))
-			_gula(h, 0.016, vlasy, body[5] + Vector3(0, -0.035, 0), Vector3(1.0, 1.4, 1.0))
-		elif ucs == 5:
+			_gula(h, 0.016, vlasy, body[5] + Vector3(0, -0.035, 0), Vector3(1.0, 1.4, 1.0), false, Vector3.ZERO, 12)
+		5:
 			_caps(h, 0.036, 0.22, vlasy, Vector3(0, 0.0, 0.15), Vector3(-0.45, 0, 0))
 			TV.cy(h, 0.03, 0.03, 0.02, TV.plast(0x2f6fd6, 0.5), Vector3(0, 0.095, 0.105), Vector3(-0.45, 0, 0))
-	# brada a fúzy
-	if brada == 1:
-		var st := StandardMaterial3D.new()
-		st.albedo_color = Color.hex((VLASY[int(v["fv"])] << 8) | 0x60)
-		st.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		st.roughness = 0.9
-		_gula(h, 0.108, st, Vector3(0, 0.1, -0.002), Vector3(1.01, 1.0, 1.02), true, Vector3(PI, 0, 0))
-	elif brada == 2:
-		TV.rb(h, 0.06, 0.016, 0.022, 0.007, vlasy, Vector3(0, 0.074, -0.104))
-	elif brada == 3:
-		_gula(h, 0.111, vlasy, Vector3(0, 0.105, -0.002), Vector3(1.0, 1.05, 1.04), true, Vector3(PI, 0, 0))
-		TV.rb(h, 0.07, 0.018, 0.024, 0.008, vlasy, Vector3(0, 0.074, -0.108))
-	# okuliare
-	if bool(v.get("okuliare", false)):
-		var ram := TV.mat(0x1c1c1e, 0.35)
-		for s in [-1, 1]:
-			var tm := TorusMesh.new()
-			tm.inner_radius = 0.016
-			tm.outer_radius = 0.0205
-			tm.rings = 18
-			tm.ring_segments = 6
-			TV.mi(h, tm, ram, Vector3(s * 0.037, 0.126, -0.112), Vector3(PI / 2, 0, 0))
-			TV.bx(h, Vector3(0.004, 0.004, 0.11), ram, Vector3(s * 0.1, 0.13, -0.06))
-		TV.bx(h, Vector3(0.016, 0.004, 0.004), ram, Vector3(0, 0.13, -0.112))
-	# prilba s čelovkou
+		7:
+			# kučery: drobné chumáče po temene a zátylku (pod pokrývkou hlavy len okolo nej)
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 5
+			var n := 90
+			for i in n:
+				var y := 1.0 - (i + 0.5) / n * 1.3
+				var r := sqrt(maxf(0.0, 1.0 - y * y))
+				var u := i * 2.39996
+				var d := Vector3(cos(u) * r, y, sin(u) * r)
+				if d.z < -0.42 and d.y < 0.5:
+					continue
+				if d.y < -0.38 or (pokr != 3 and d.y > 0.22):
+					continue
+				var vel := rng.randf_range(0.016, 0.023)
+				_gula(h, vel, vlasy, na_hlave.call(d, 0.006 + rng.randf_range(0.0, 0.008)), Vector3(1.0, rng.randf_range(0.8, 1.1), 1.0), false, Vector3(rng.randf(), rng.randf(), 0), 10)
+		8:
+			# drdol nízko na zátylku (zmestí sa aj pod prilbu)
+			_gula(h, 0.045, vlasy, Vector3(0, 0.1, 0.118), Vector3(1.0, 0.9, 0.85), false, Vector3.ZERO, 18)
+			TV.cy(h, 0.03, 0.03, 0.012, TV.plast(0x2b2b2e, 0.5), Vector3(0, 0.1, 0.098), Vector3(PI / 2, 0, 0))
+		9:
+			# na stranu: prameň cez čelo (pod prilbou či čiapkou ho nevidno)
+			if pokr == 3:
+				var pr := TV.rb(h, 0.16, 0.032, 0.085, 0.015, vlasy, na_hlave.call(Vector3(-0.05, 0.62, -0.75), -0.012))
+				pr.rotation = Vector3(-0.55, 0, 0.16)
+
+
+static func _prilba(h: Node3D, v: Dictionary) -> void:
+	var tmava := TV.mat(0x1a1a1c, 0.5)
 	var pm := TV.plast(PRILBY[int(v["prilba"])], 0.35)
-	_gula(h, 0.13, pm, Vector3(0, 0.15, 0.0), Vector3(1.0, 0.92, 1.1), true)
-	var strecha := TV.cy(h, 0.142, 0.142, 0.012, pm, Vector3(0, 0.152, -0.018))
+	_gula(h, 0.13, pm, Vector3(0, 0.15, 0.0), Vector3(1.0, 0.92, 1.1), true, Vector3.ZERO, 32)
+	var strecha := TV.cy(h, 0.142, 0.142, 0.012, pm, Vector3(0, 0.152, -0.018), Vector3.ZERO, 32)
 	strecha.scale = Vector3(1.0, 1.0, 1.18)
 	TV.rb(h, 0.03, 0.028, 0.25, 0.012, pm, Vector3(0, 0.265, 0.0))
-	TV.cy(h, 0.1315, 0.1315, 0.022, tmava, Vector3(0, 0.168, 0.0)).scale = Vector3(1.0, 1.0, 1.1)
+	TV.cy(h, 0.1315, 0.1315, 0.022, tmava, Vector3(0, 0.168, 0.0), Vector3.ZERO, 28).scale = Vector3(1.0, 1.0, 1.1)
 	TV.rb(h, 0.05, 0.034, 0.03, 0.01, tmava, Vector3(0, 0.19, -0.148))
 	var sk := StandardMaterial3D.new()
 	sk.albedo_color = Color.hex(0xfff3d6ff)
@@ -260,7 +715,7 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 
 
 ## Úkony postavy kamaráta: ako dlho trvajú (s).
-const UKONY_POSTAVY := {"siahni": 0.45, "zober": 0.8, "montuj": 1.12, "vypinac": 0.44, "otvor": 0.95, "suplik": 0.85, "kabel_chyt": 0.55, "kabel": 0.95, "zasah": 0.85, "lampa": 0.6}
+const UKONY_POSTAVY := {"siahni": 0.45, "zober": 0.8, "montuj": 1.12, "vypinac": 0.44, "otvor": 0.95, "suplik": 0.85, "kabel_chyt": 0.55, "kabel": 0.95, "zasah": 0.85, "lampa": 0.6, "zamavaj": 1.6}
 
 
 ## Kamarát začal úkon – postava ho zahrá rukami (a pri zdvíhaní sa zohne).
@@ -281,6 +736,7 @@ static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0
 		u["KolenoP"] = u["NohaP"].get_node("Koleno")
 		u["LaketL"] = u["RukaL"].get_node("Laket")
 		u["LaketP"] = u["RukaP"].get_node("Laket")
+		u["viecka"] = u["Hlava"].get_meta("viecka", [])
 		g.set_meta("uzly", u)
 	var amp: float = g.get_meta("amp", 0.0)
 	amp = lerp(amp, clamp(rychlost / 2.6, 0.0, 1.0), min(1.0, dt * 8.0))
@@ -294,25 +750,60 @@ static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0
 	var c: float = lerp(float(g.get_meta("cup_s", 0.0)), clamp(cup, 0.0, 1.0), min(1.0, dt * 6.0))
 	g.set_meta("cup_s", c)
 	var ka := amp * (1.0 - 0.7 * c)   # v podrepe drobné kroky
+	var stoj := (1.0 - amp) * (1.0 - c)
+	# v stoji sa váha pomaly prenáša z nohy na nohu
+	var vaha := sin(t * 0.55) * stoj
 	u["NohaL"].rotation.x = lerp(s * 0.55 * amp, 1.5 + s * 0.2 * ka, c)
 	u["NohaP"].rotation.x = lerp(-s * 0.55 * amp, 1.5 - s * 0.2 * ka, c)
-	u["KolenoL"].rotation.x = lerp(-max(0.0, -cos(f)) * 0.85 * amp, -1.85, c)
-	u["KolenoP"].rotation.x = lerp(-max(0.0, cos(f)) * 0.85 * amp, -1.85, c)
-	u["RukaL"].rotation.x = lerp(-s * 0.45 * amp, 0.75, c)
-	u["LaketL"].rotation.x = lerp(0.12 + 0.25 * amp, 0.45, c)
-	var cr: float = 0.7 if drzi else lerp(s * 0.45 * amp, 0.75, c)
+	u["NohaL"].rotation.z = -0.025 * vaha
+	u["NohaP"].rotation.z = -0.025 * vaha
+	u["KolenoL"].rotation.x = lerp(-max(0.0, -cos(f)) * 0.85 * amp - max(0.0, vaha) * 0.08, -1.85, c)
+	u["KolenoP"].rotation.x = lerp(-max(0.0, cos(f)) * 0.85 * amp - max(0.0, -vaha) * 0.08, -1.85, c)
+	u["RukaL"].rotation.x = lerp(-s * 0.45 * amp + sin(t * 1.1) * 0.02 * stoj, 0.75, c)
+	u["LaketL"].rotation.x = lerp(0.12 + 0.25 * amp + 0.1 * max(0.0, -s) * amp, 0.45, c)
+	var cr: float = 0.7 if drzi else lerp(s * 0.45 * amp + sin(t * 1.1 + 1.3) * 0.02 * stoj, 0.75, c)
 	u["RukaP"].rotation.x = lerp_angle(u["RukaP"].rotation.x, cr, min(1.0, dt * 10.0))
-	u["LaketP"].rotation.x = 0.55 if drzi else lerp(0.12 + 0.25 * amp, 0.45, c)
+	u["LaketP"].rotation.x = 0.55 if drzi else lerp(0.12 + 0.25 * amp + 0.1 * max(0.0, s) * amp, 0.45, c)
 	_ukon_postavy(g, u, dt, sklon)
 	var y0: float = float(u["Panva"].get_meta("y0"))
 	u["Panva"].position.y = y0 + absf(cos(f)) * 0.022 * ka - 0.36 * (y0 / 0.95) * c
+	u["Panva"].position.x = 0.012 * vaha
+	# pri chôdzi sa boky a plecia jemne protiotáčajú
+	u["Panva"].rotation.y = s * 0.07 * amp
+	u["Panva"].rotation.z = 0.02 * vaha
 	# dýchanie v stoji, mierny náklon dopredu pri chôdzi a hlava podľa pohľadu (kladný sklon = hore)
 	u["Trup"].rotation.x = sin(t * 1.7) * 0.012 * (1.0 - amp) - 0.04 * amp - 0.45 * c + float(g.get_meta("ukon_trup", 0.0))
+	u["Trup"].rotation.y = -s * 0.1 * amp
+	u["Trup"].rotation.z = -0.02 * vaha
 	u["Hlava"].rotation.x = lerp_angle(u["Hlava"].rotation.x, clamp(sklon * 0.7, -0.55, 0.55) + 0.4 * c, min(1.0, dt * 8.0))
+	# v stoji sa občas rozhliadne
+	var rozhlad := (sin(t * 0.37) * 0.22 + sin(t * 0.91 + 1.7) * 0.08) * stoj
+	u["Hlava"].rotation.y = lerp_angle(u["Hlava"].rotation.y, rozhlad + s * 0.08 * amp, min(1.0, dt * 4.0))
+	_zmurkni(g, u, t)
 	if g.has_meta("menovka"):
 		var m: Node3D = g.get_meta("menovka")
 		if is_instance_valid(m):
 			m.position.y = 2.02 - 0.42 * c
+
+
+## Žmurkanie: viečka sa každé 2 – 6 s na chvíľu zatvoria.
+static func _zmurkni(g: Node3D, u: Dictionary, t: float) -> void:
+	var viecka: Array = u.get("viecka", [])
+	if viecka.is_empty():
+		return
+	var dalsie: float = g.get_meta("zmurk", 0.0)
+	if dalsie == 0.0:
+		dalsie = t + randf_range(1.0, 4.0)
+		g.set_meta("zmurk", dalsie)
+	var x := (t - dalsie) / 0.16
+	var zavrete := 0.0
+	if x >= 0.0 and x <= 1.0:
+		zavrete = sin(x * PI)
+	elif x > 1.0:
+		g.set_meta("zmurk", t + randf_range(2.0, 6.0))
+	for vk in viecka:
+		if is_instance_valid(vk):
+			(vk as Node3D).rotation.x = lerpf(0.42, -1.25, zavrete)
 
 
 ## Ruky (a trup) počas úkonu: rýchlo k cieľu, chvíľu tam, plynulo späť.
@@ -326,6 +817,7 @@ static func _ukon_postavy(g: Node3D, u: Dictionary, dt: float, sklon: float) -> 
 	if t >= dl:
 		g.set_meta("ukon", "")
 		g.set_meta("ukon_trup", 0.0)
+		u["RukaP"].rotation.z = 0.06
 		return
 	g.set_meta("ukon_t", t)
 	var x := t / dl
@@ -363,3 +855,8 @@ static func _ukon_postavy(g: Node3D, u: Dictionary, dt: float, sklon: float) -> 
 		"lampa":
 			u["RukaL"].rotation.x = lerp(float(u["RukaL"].rotation.x), 2.7, e)
 			u["LaketL"].rotation.x = lerp(float(u["LaketL"].rotation.x), 1.7, e)
+		"zamavaj":
+			# zamáva pravou rukou (náhľad postavy po zmene vzhľadu)
+			u["RukaP"].rotation.x = lerp(float(u["RukaP"].rotation.x), 2.65, e)
+			u["RukaP"].rotation.z = lerp(0.06, 0.35, e)
+			u["LaketP"].rotation.x = lerp(float(u["LaketP"].rotation.x), 0.25 + sin(t * 11.0) * 0.35, e)

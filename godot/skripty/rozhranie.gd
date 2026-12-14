@@ -1100,6 +1100,14 @@ var _tvorba: Control = null
 var _tv_tocna: Node3D = null
 var _tv_postava: Node3D = null
 var _tv_tahanie := false
+var _tv_kam: Camera3D = null
+var _tv_detail := false        # záložky Tvár a Vlasy: kamera pri hlave, postava sa netočí
+var _tv_ciel_y := NAN          # natočenie, ku ktorému sa postava plynulo otočí
+var _tv_zalozka := 0
+var _tv_v: Dictionary = {}       # upravovaný vzhľad (pre testy a záložky)
+var _tv_hd: Dictionary = {}
+var _tv_prestav := Callable()
+var _tv_kamera := Callable()
 
 
 func _zavri_tvorbu() -> void:
@@ -1108,6 +1116,9 @@ func _zavri_tvorbu() -> void:
 	_tvorba = null
 	_tv_tocna = null
 	_tv_postava = null
+	_tv_kam = null
+	_tv_detail = false
+	_tv_ciel_y = NAN
 	var sc = menu.find_child("Posun", true, false) if menu else null
 	if sc:
 		sc.visible = true
@@ -1161,7 +1172,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.66, 0.74)
-	env.ambient_light_energy = 0.55
+	env.ambient_light_energy = 0.42
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	we.environment = env
 	svet.add_child(we)
@@ -1170,9 +1181,10 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	kam.position = Vector3(0, 1.0, 3.7)
 	kam.rotation.x = -0.012
 	svet.add_child(kam)
+	_tv_kam = kam
 	var slnko := DirectionalLight3D.new()
 	slnko.rotation = Vector3(-0.75, 0.55, 0)
-	slnko.light_energy = 1.25
+	slnko.light_energy = 1.05
 	slnko.shadow_enabled = true
 	svet.add_child(slnko)
 	var dopln := OmniLight3D.new()
@@ -1205,6 +1217,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	svc.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_tv_tahanie = e.pressed
+			_tv_ciel_y = NAN
 		elif e is InputEventMouseMotion and _tv_tahanie and _tv_tocna:
 			_tv_tocna.rotation.y += e.relative.x * 0.012)
 	var tip := _label(JZ.t("Ťahaj myšou – otočíš postavu"), 14, MUT)
@@ -1300,6 +1313,24 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		hra.zapis_postup("hrdina", hra.hrdina)
 		if hra.hrac and hra.hrac.has_method("prestav_ruky"):
 			hra.hrac.prestav_ruky()
+	# kamera náhľadu: celá postava, alebo detail hlavy (záložky Tvár a Vlasy)
+	var kamera_k := func(detail: bool, hned := false):
+		if _tv_kam == null or not is_instance_valid(_tv_kam):
+			return
+		var vy: float = [0.95, 1.0, 1.05][int(v.get("vyska", 1))]
+		var hy: float = ((0.912 if hd["zena"] else 0.95) + 0.7) * vy
+		var pos := Vector3(0, hy + 0.01, 1.2) if detail else Vector3(0, 1.0, 3.7)
+		var fov := 24.0 if detail else 30.0
+		if detail and not _tv_detail:
+			_tv_ciel_y = PI + 0.3
+		_tv_detail = detail
+		if hned:
+			_tv_kam.position = pos
+			_tv_kam.fov = fov
+			return
+		var tw := _tv_kam.create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_tv_kam, "position", pos, 0.55)
+		tw.tween_property(_tv_kam, "fov", fov, 0.55)
 	prestav[0] = func():
 		for c in pravy.get_children():
 			if c != meno:
@@ -1315,24 +1346,65 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		var h := _label(JZ.t("Úprava postavy") if uprava else JZ.t("Kto pôjde do Lipovca?"), 34)
 		h.add_theme_font_override("font", NADPIS)
 		pravy.add_child(h)
-		text_volby.call(riadok.call("Postava"), [JZ.t("Žena"), JZ.t("Muž")], 0 if hd["zena"] else 1, func(i):
-			hd["zena"] = i == 0
-			if str(hd["meno"]).strip_edges() in ["Ela", "Erik", ""]:
-				hd["meno"] = "Ela" if hd["zena"] else "Erik"
-				meno.text = hd["meno"]
-			if hd["zena"]:
-				v["brada"] = 0)
-		farby.call(riadok.call("Pleť"), PST.PLET, int(v["plet"]), func(i): v["plet"] = i)
-		text_volby.call(riadok.call("Účes"), PST.UCESY, int(v["ucs"]), func(i): v["ucs"] = i)
-		if int(v["ucs"]) != 6 or not hd["zena"]:
-			farby.call(riadok.call("Farba vlasov"), PST.VLASY, int(v["fv"]), func(i): v["fv"] = i)
-		if not hd["zena"]:
-			text_volby.call(riadok.call("Brada"), PST.BRADY, int(v["brada"]), func(i): v["brada"] = i)
-		text_volby.call(riadok.call("Okuliare"), [JZ.t("Bez okuliarov"), JZ.t("S okuliarmi")], 1 if v["okuliare"] else 0, func(i): v["okuliare"] = i == 1)
-		farby.call(riadok.call("Montérky"), PST.BUNDY, int(v["bunda"]), func(i): v["bunda"] = i)
-		farby.call(riadok.call("Prilba"), PST.PRILBY, int(v["prilba"]), func(i): v["prilba"] = i)
 		pravy.add_child(_label(JZ.t("Meno postavy"), 15, MUT))
 		pravy.add_child(meno)
+		# záložky: Telo, Tvár, Vlasy, Oblečenie
+		var zal := HBoxContainer.new()
+		zal.add_theme_constant_override("separation", 6)
+		pravy.add_child(zal)
+		for zi in 4:
+			var zb := Button.new()
+			zb.text = ["Telo", "Tvár", "Vlasy", "Oblečenie"][zi]
+			zb.focus_mode = Control.FOCUS_NONE
+			zb.custom_minimum_size.y = 44
+			zb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			zb.add_theme_font_size_override("font_size", 18)
+			styl.call(zb, zi == _tv_zalozka, null)
+			zb.pressed.connect(func():
+				if _tv_zalozka == zi:
+					return
+				_tv_zalozka = zi
+				if hra.zv:
+					hra.zv.hraj("cvak", -16.0, 1.1)
+				kamera_k.call(zi == 1 or zi == 2)
+				prestav[0].call())
+			zal.add_child(zb)
+		var oddel := HSeparator.new()
+		oddel.add_theme_constant_override("separation", 6)
+		pravy.add_child(oddel)
+		match _tv_zalozka:
+			0:
+				text_volby.call(riadok.call("Pohlavie"), [JZ.t("Žena"), JZ.t("Muž")], 0 if hd["zena"] else 1, func(i):
+					hd["zena"] = i == 0
+					if str(hd["meno"]).strip_edges() in ["Ela", "Erik", ""]:
+						hd["meno"] = "Ela" if hd["zena"] else "Erik"
+						meno.text = hd["meno"]
+					if hd["zena"]:
+						v["brada"] = 0)
+				text_volby.call(riadok.call("Výška"), PST.VYSKY, int(v["vyska"]), func(i): v["vyska"] = i)
+				text_volby.call(riadok.call("Stavba tela"), PST.STAVBY, int(v["stavba"]), func(i): v["stavba"] = i)
+				farby.call(riadok.call("Pleť"), PST.PLET, int(v["plet"]), func(i): v["plet"] = i)
+			1:
+				text_volby.call(riadok.call("Tvar tváre"), PST.TVARE, int(v["tvar"]), func(i): v["tvar"] = i)
+				farby.call(riadok.call("Oči"), PST.OCI, int(v["oci"]), func(i): v["oci"] = i)
+				text_volby.call(riadok.call("Pehy"), PST.PEHY, 1 if v["pehy"] else 0, func(i): v["pehy"] = i == 1)
+				text_volby.call(riadok.call("Okuliare"), PST.OKULIARE, (int(v["okul"]) + 1) if v["okuliare"] else 0, func(i):
+					v["okuliare"] = i > 0
+					v["okul"] = maxi(0, i - 1))
+				if not hd["zena"]:
+					text_volby.call(riadok.call("Brada"), PST.BRADY, int(v["brada"]), func(i): v["brada"] = i)
+			2:
+				text_volby.call(riadok.call("Účes"), PST.UCESY, int(v["ucs"]), func(i): v["ucs"] = i)
+				if int(v["ucs"]) != 6 or not hd["zena"]:
+					farby.call(riadok.call("Farba vlasov"), PST.VLASY, int(v["fv"]), func(i): v["fv"] = i)
+			3:
+				text_volby.call(riadok.call("Odev"), PST.ODEVY, int(v["odev"]), func(i): v["odev"] = i)
+				farby.call(riadok.call("Farba nohavíc" if int(v["odev"]) == 2 else "Farba montérok"), PST.BUNDY, int(v["bunda"]), func(i): v["bunda"] = i)
+				if int(v["odev"]) > 0:
+					farby.call(riadok.call("Farba trička" if int(v["odev"]) == 1 else "Farba mikiny"), PST.TRICKA, int(v["tricko"]), func(i): v["tricko"] = i)
+				text_volby.call(riadok.call("Pokrývka hlavy"), PST.POKRYVKY, int(v["pokryvka"]), func(i): v["pokryvka"] = i)
+				if int(v["pokryvka"]) < 3:
+					farby.call(riadok.call(["Farba prilby", "Farba šiltovky", "Farba čiapky"][int(v["pokryvka"])]), PST.PRILBY, int(v["prilba"]), func(i): v["prilba"] = i)
 		var pozn := _label(JZ.t("Podľa postavy sa ti budú ľudia v príbehu prihovárať. Kamarát ťa v hre uvidí presne takto."), 14, MUT)
 		pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pravy.add_child(pozn)
@@ -1341,7 +1413,8 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		var n := PST.nahodny(hd["zena"])
 		for kl in n:
 			v[kl] = n[kl]
-		prestav[0].call())
+		prestav[0].call()
+		PST.ukon(_tv_postava, "zamavaj"))
 	var hlavne := _mb(JZ.t("Uložiť") if uprava else JZ.t("Začať hru"), "", func():
 		uloz.call()
 		_zavri_tvorbu()
@@ -1355,7 +1428,28 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		b.get_parent().remove_child(b)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		dole.add_child(b)
+	_tv_zalozka = 0
+	_tv_v = v
+	_tv_hd = hd
+	_tv_prestav = prestav[0]
+	_tv_kamera = kamera_k
+	kamera_k.call(false, true)
 	prestav[0].call()
+	PST.ukon(_tv_postava, "zamavaj")
+
+
+## Prepne záložku úpravy postavy (Telo, Tvár, Vlasy, Oblečenie) – aj pre testy.
+func zalozka_hrdinu(i: int, zmeny := {}) -> void:
+	for kl in zmeny:
+		if kl == "zena":
+			_tv_hd["zena"] = zmeny[kl]
+		else:
+			_tv_v[kl] = zmeny[kl]
+	_tv_zalozka = clampi(i, 0, 3)
+	if _tv_kamera.is_valid():
+		_tv_kamera.call(_tv_zalozka == 1 or _tv_zalozka == 2, true)
+	if _tv_prestav.is_valid():
+		_tv_prestav.call()
 
 
 func v_hre() -> bool:
@@ -1694,7 +1788,12 @@ func ukaz_fps(zap: bool) -> void:
 func _process(dt: float) -> void:
 	if _tv_tocna and is_instance_valid(_tv_tocna):
 		if not _tv_tahanie:
-			_tv_tocna.rotation.y += dt * 0.35
+			if not is_nan(_tv_ciel_y):
+				_tv_tocna.rotation.y = lerp_angle(_tv_tocna.rotation.y, _tv_ciel_y, minf(1.0, dt * 3.5))
+				if absf(angle_difference(_tv_tocna.rotation.y, _tv_ciel_y)) < 0.01:
+					_tv_ciel_y = NAN
+			elif not _tv_detail:
+				_tv_tocna.rotation.y += dt * 0.35
 		if _tv_postava and is_instance_valid(_tv_postava):
 			PST.animuj(_tv_postava, dt, 0.0, false, 0.0)
 	if fps_l and fps_l.visible:
