@@ -13,6 +13,10 @@ var hra
 var mala := false          # malá mapka: stred na hráčovi, otáča sa podľa pohľadu
 var mierka := 2.2          # pixely na meter (malá mapka)
 var _pod_mysou := -1
+var _podpis := ""          # čo bolo naposledy nakreslené (hráč, pohľad, myš) – kreslí sa len pri zmene
+var _od_kreslenia := 0.0
+var _popisy := []          # mená domov na veľkej mape – kreslia sa nakoniec, aby sa neprekrývali
+var _prekazky := []        # obdĺžniky, cez ktoré mená nesmú ísť (značky domov, už položené mená)
 
 const FARBY := {"nova": Color(1.0, 0.82, 0.12), "hotovo": Color(0.23, 0.83, 0.35), "zamknute": Color(0.5, 0.52, 0.56)}
 
@@ -22,8 +26,21 @@ func _ready() -> void:
 	clip_contents = true
 
 
-func _process(_dt: float) -> void:
-	if is_visible_in_tree():
+func _process(dt: float) -> void:
+	if not is_visible_in_tree():
+		_podpis = ""
+		return
+	# mapa sa prekreslí, len keď sa hráč pohne alebo otočí (alebo sa pohne myš nad veľkou mapou);
+	# inak raz za pol sekundy (zmena stavu zákaziek) – netreba ju kresliť 60× za sekundu
+	_od_kreslenia += dt
+	var hp := _hrac_xz()
+	var yaw: float = hra.hrac.yaw if hra and hra.hrac else 0.0
+	var podpis := "%d|%d|%d" % [roundi(hp.x * 10.0), roundi(hp.y * 10.0), roundi(yaw * 150.0)]
+	if not mala:
+		podpis += "|%v|%v" % [get_local_mouse_position().round(), size]
+	if podpis != _podpis or _od_kreslenia > 0.5:
+		_podpis = podpis
+		_od_kreslenia = 0.0
 		queue_redraw()
 
 
@@ -77,6 +94,8 @@ func _draw() -> void:
 			draw_colored_polygon(_obdlznik(r.position + r.size * 0.5, r.size.x, r.size.y, 0.0), f)
 	# budovy
 	_pod_mysou = -1
+	_popisy.clear()
+	_prekazky.clear()
 	var mys := get_local_mouse_position()
 	for e in d.budovy_mapa:
 		if e["druh"] != "budova":
@@ -112,7 +131,8 @@ func _draw() -> void:
 				var tw := PISMO_T.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, vel).x
 				draw_string(PISMO_T, stred + Vector2(-tw * 0.5, vel * 0.36), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, vel, Color(0.08, 0.08, 0.09))
 			if not mala:
-				_popis(stred, rr, JZ.t(str(hra.kapitoly[kap_i]["short"])), float(e["z"]) < 0.0, m)
+				_prekazky.append(Rect2(stred - Vector2(rr, rr), Vector2(rr, rr) * 2.0))
+				_popisy.append([stred, rr, JZ.t(str(hra.kapitoly[kap_i]["short"])), float(e["z"]) < 0.0])
 	# stromy a vianočný stromček
 	for t in d.STROMY:
 		var sp := _na_mapu(Vector2(t[0], t[1]))
@@ -137,6 +157,8 @@ func _draw() -> void:
 	sip2.append(sip2[0])
 	draw_polyline(sip2, Color(1, 1, 1), 2.0, true)
 	if not mala:
+		for p in _popisy:
+			_popis(p[0], p[1], p[2], p[3], m)
 		_legenda()
 
 
@@ -174,14 +196,39 @@ func _popis(stred: Vector2, rr: float, meno: String, sever: bool, m: float) -> v
 		var pol := int(ceil(slova.size() / 2.0))
 		riadky = [" ".join(slova.slice(0, pol)), " ".join(slova.slice(pol))]
 	var vyska := riadky.size() * (vm + 1.0)
-	var y0 := stred.y - rr - 6.0 - vyska if sever else stred.y + rr + 4.0
 	var sirka := 0.0
 	for r in riadky:
 		sirka = max(sirka, PISMO.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, vm).x)
-	draw_rect(Rect2(stred.x - sirka * 0.5 - 5.0, y0 - 1.0, sirka + 10.0, vyska + 5.0), Color(0, 0, 0, 0.55))
+	# miesto pre meno: najprv nad/pod značkou (podľa strany ulice), potom opačne, potom vedľa;
+	# ak je všade plno, posúva sa ďalej od značky, kým sa nič neprekrýva
+	var w2 := sirka + 10.0
+	var h2 := vyska + 5.0
+	var nad := Vector2(stred.x - w2 * 0.5, stred.y - rr - 7.0 - vyska)
+	var pod := Vector2(stred.x - w2 * 0.5, stred.y + rr + 3.0)
+	var kandidati := [nad, pod] if sever else [pod, nad]
+	kandidati.append(Vector2(stred.x + rr + 5.0, stred.y - h2 * 0.5))
+	kandidati.append(Vector2(stred.x - rr - 5.0 - w2, stred.y - h2 * 0.5))
+	for k in range(1, 5):
+		var o := k * (h2 * 0.55)
+		kandidati.append((nad - Vector2(0, o)) if sever else (pod + Vector2(0, o)))
+		kandidati.append((pod + Vector2(0, o)) if sever else (nad - Vector2(0, o)))
+	var obd := Rect2(kandidati[0], Vector2(w2, h2))
+	for kp in kandidati:
+		var r := Rect2(kp, Vector2(w2, h2))
+		var volne := Rect2(Vector2(4, 4), size - Vector2(8, 40)).encloses(r)
+		if volne:
+			for pr in _prekazky:
+				if (pr as Rect2).grow(1.0).intersects(r):
+					volne = false
+					break
+		if volne:
+			obd = r
+			break
+	_prekazky.append(obd)
+	draw_rect(obd, Color(0, 0, 0, 0.55))
 	for i in riadky.size():
 		var w := PISMO.get_string_size(riadky[i], HORIZONTAL_ALIGNMENT_LEFT, -1, vm).x
-		draw_string(PISMO, Vector2(stred.x - w * 0.5, y0 + (i + 1) * (vm + 1.0) - 3.0), riadky[i], HORIZONTAL_ALIGNMENT_LEFT, -1, vm, Color(0.95, 0.94, 0.9))
+		draw_string(PISMO, Vector2(obd.position.x + (w2 - w) * 0.5, obd.position.y + 1.0 + (i + 1) * (vm + 1.0) - 3.0), riadky[i], HORIZONTAL_ALIGNMENT_LEFT, -1, vm, Color(0.95, 0.94, 0.9))
 
 
 func _hviezda(c: Vector2, r: float, f: Color) -> void:

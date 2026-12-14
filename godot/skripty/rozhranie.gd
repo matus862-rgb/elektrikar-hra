@@ -959,6 +959,14 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 			ukaz_nastavenia(z_pauzy))
 		ro.add_child(qb)
 	menu_stlpec.add_child(ro)
+	var au := CheckButton.new()
+	au.text = JZ.t("Automaticky znížiť rozlíšenie, keď hra nestíha")
+	au.button_pressed = bool(N.get("auto_mierka", true))
+	au.add_theme_font_size_override("font_size", 18)
+	au.toggled.connect(func(v):
+		N["auto_mierka"] = v
+		hra.pouzi_nastavenia())
+	menu_stlpec.add_child(au)
 	var pozn_g := _label(JZ.t("Keď hra seká, zníž najprv rozlíšenie (obraz sa doostrí), potom grafiku. Zmena platí hneď; dážď na oknách a prach vo vzduchu sa pridajú alebo uberú až v ďalšej kapitole."), 14, Color(1, 1, 1, 0.5))
 	pozn_g.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pozn_g.custom_minimum_size.x = 500
@@ -1690,7 +1698,10 @@ func _process(dt: float) -> void:
 		if _tv_postava and is_instance_valid(_tv_postava):
 			PST.animuj(_tv_postava, dt, 0.0, false, 0.0)
 	if fps_l and fps_l.visible:
-		fps_l.text = JZ.t("%d snímok/s") % Engine.get_frames_per_second()
+		var sk: float = get_viewport().scaling_3d_scale
+		fps_l.text = JZ.t("%d snímok/s") % Engine.get_frames_per_second() + ("  ·  %d %%" % roundi(sk * 100.0) if sk < 0.995 else "")
+		fps_l.offset_top = 282 if hra.v_dedine else 62
+		fps_l.offset_bottom = fps_l.offset_top + 24
 	if online_l and hra and hra.siet:
 		online_l.text = (JZ.t("● Hráš s %s %s · kód %s") % [JZ.t("hráčkou") if hra.siet.zena_druheho else JZ.t("hráčom"), hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else (JZ.t("○ Hra s kamarátom · kód %s · čakám na kamaráta") % hra.siet.kod if hra.siet.kod != "" else "")
 		online_l.position.y = 62 + (ulohy.size.y + 8 if ulohy.visible else 0)
