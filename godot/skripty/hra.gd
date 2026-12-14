@@ -149,7 +149,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui"]:
+		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -219,6 +219,15 @@ func _ready() -> void:
 				"kapitoly": ui.ukaz_kapitoly(kapitoly)
 				"pomoc": ui.ukaz_pomoc(func(): pass)
 				"hrdina": ui.ukaz_hrdinu(kapitoly)
+				"hrdina_telo", "hrdina_tvar", "hrdina_vlasy", "hrdina_odev":
+					ui.ukaz_hrdinu(kapitoly)
+					var zm := {}
+					if argy.has("tv_nahodne"):
+						seed(int(argy["tv_nahodne"]))
+						var muz := int(argy["tv_nahodne"]) % 2 == 1
+						zm = preload("res://skripty/postava.gd").nahodny(not muz)
+						zm["zena"] = not muz
+					ui.zalozka_hrdinu(["hrdina_telo", "hrdina_tvar", "hrdina_vlasy", "hrdina_odev"].find(argy["obrazovka_menu"]), zm)
 				"jazyk": ui.ukaz_vyber_jazyka()
 				"online": ui.ukaz_online(kapitoly)
 				"titulok": ui.titulok_kapitoly(2, 12, JZ.t("Zbrojnica pred polnocou"))
@@ -4896,37 +4905,82 @@ func _testovacie_kroky() -> void:
 		if ui.dlg:
 			ui.dlg.visible = false
 		var PST := preload("res://skripty/postava.gd")
-		var vz: Array = [
+		var sady: Array = [[
 			{"zena": true, "plet": 1, "ucs": 4, "fv": 4, "bunda": 0, "prilba": 0, "brada": 0, "okuliare": false},
 			{"zena": false, "plet": 2, "ucs": 0, "fv": 0, "bunda": 1, "prilba": 1, "brada": 3, "okuliare": false},
 			{"zena": true, "plet": 3, "ucs": 5, "fv": 6, "bunda": 2, "prilba": 2, "brada": 0, "okuliare": true},
 			{"zena": false, "plet": 0, "ucs": 6, "fv": 5, "bunda": 3, "prilba": 3, "brada": 2, "okuliare": true},
-		]
+		], [
+			{"zena": true, "plet": 5, "ucs": 7, "fv": 4, "bunda": 6, "prilba": 0, "odev": 1, "tricko": 0, "pokryvka": 3, "tvar": 1, "oci": 1, "pehy": true},
+			{"zena": false, "plet": 2, "ucs": 9, "fv": 1, "bunda": 3, "prilba": 6, "odev": 2, "tricko": 3, "pokryvka": 1, "tvar": 2, "oci": 2, "brada": 4, "okuliare": true, "okul": 1, "stavba": 2, "vyska": 2},
+			{"zena": true, "plet": 3, "ucs": 8, "fv": 0, "bunda": 1, "prilba": 4, "odev": 0, "pokryvka": 2, "tvar": 0, "oci": 0, "okuliare": true, "okul": 2, "stavba": 0, "vyska": 0},
+			{"zena": false, "plet": 0, "ucs": 1, "fv": 7, "bunda": 7, "prilba": 2, "odev": 1, "tricko": 2, "pokryvka": 0, "tvar": 1, "oci": 3, "brada": 1},
+		]]
 		var pc := str(argy["postavy_test"]).split(",")
+		var vz: Array = sady[clampi(int(pc[3]) if pc.size() >= 4 else 0, 0, sady.size() - 1)]
+		var detail := pc.size() >= 5 and pc[4] == "detail"
 		var stred := Vector3(float(pc[0]), 0, float(pc[1])) if pc.size() >= 2 else Vector3.ZERO
 		var smer_yaw := float(pc[2]) if pc.size() >= 3 else 0.0
 		hrac.yaw = smer_yaw
-		hrac.pitch = -0.08
+		hrac.pitch = -0.02 if detail else -0.08
 		hrac.set_physics_process(false)
 		hrac._otoc()
 		var fw := Vector3(-sin(smer_yaw), 0, -cos(smer_yaw))
 		var rt := fw.cross(Vector3.UP)
-		hrac.global_position = stred - fw * 2.3
+		hrac.global_position = stred - fw * (1.75 if detail else 2.3)
 		for i in 4:
 			var q: Node3D = PST.postav(PST.vzhlad({"zena": vz[i]["zena"], "vzhlad": vz[i]}))
 			miestnost.add_child(q)
-			q.global_position = stred + rt * (i - 1.5) * 0.72
-			q.rotation.y = smer_yaw + PI + (0.0 if i != 3 else -1.1)
+			q.global_position = stred + rt * (i - 1.5) * (0.46 if detail else 0.72)
+			q.rotation.y = smer_yaw + PI + (0.0 if i != 3 or detail else -1.1)
 			if i == 1:
 				var o := P.vytvor("tester", IT)
 				o.scale = Vector3.ONE * 0.8
 				q.find_child("Ruka", true, false).add_child(o)
 			for j in 40:
 				# prvá sa pozerá hore, štvrtá čupí (kontrola hlavy a podrepu)
-				PST.animuj(q, 0.016, 2.6 if i == 2 else 0.0, i == 1, 0.5 if i == 0 else 0.0, 1.0 if i == 3 else 0.0)
+				if detail:
+					PST.animuj(q, 0.016, 0.0, false, 0.0, 0.0)
+				else:
+					PST.animuj(q, 0.016, 2.6 if i == 2 else 0.0, i == 1, 0.5 if i == 0 else 0.0, 1.0 if i == 3 else 0.0)
 		for j in 20:
 			await get_tree().process_frame
 		print("TEST postavy_test hotovo")
+	if argy.has("postavy_vsetky"):
+		# všetky kombinácie odevu, pokrývky hlavy a účesu (aj s bradou, okuliarmi, stavbou) – bez chýb
+		var PSTv := preload("res://skripty/postava.gd")
+		var n := 0
+		var siete_max := 0
+		var zle := 0
+		for zena in [true, false]:
+			for odev in PSTv.ODEVY.size():
+				for pokr in PSTv.POKRYVKY.size():
+					for ucs in PSTv.UCESY.size():
+						var vz: Dictionary = PSTv.vzhlad({"zena": zena, "vzhlad": {"odev": odev, "pokryvka": pokr, "ucs": ucs, "brada": ucs % PSTv.BRADY.size(),
+							"okuliare": ucs % 2 == 0, "okul": ucs % 3, "tvar": ucs % 3, "stavba": odev, "vyska": pokr % 3, "pehy": ucs % 3 == 0,
+							"oci": ucs % PSTv.OCI.size(), "plet": ucs % PSTv.PLET.size(), "fv": ucs % PSTv.VLASY.size(), "tricko": ucs % PSTv.TRICKA.size(),
+							"bunda": ucs % PSTv.BUNDY.size(), "prilba": ucs % PSTv.PRILBY.size()}})
+						var q := PSTv.postav(vz)
+						add_child(q)
+						for j in 24:
+							PSTv.animuj(q, 0.05, 1.5 if j % 2 == 0 else 0.0, j % 3 == 0, 0.2, 1.0 if j > 18 else 0.0)
+						var siete := q.find_children("*", "MeshInstance3D", true, false)
+						siete_max = maxi(siete_max, siete.size())
+						# nohy na zemi a hlava v rozumnej výške
+						for j in 40:
+							PSTv.animuj(q, 0.05, 0.0, false, 0.0, 0.0)
+						var spodok := 99.0
+						var vrch := -99.0
+						for mi in siete:
+							var bb: AABB = mi.global_transform * mi.get_aabb()
+							spodok = minf(spodok, bb.position.y)
+							vrch = maxf(vrch, bb.end.y)
+						if absf(spodok) > 0.04 or vrch < 1.5 or vrch > 2.15:
+							zle += 1
+							print("TEST POSTAVA zlá: ", vz, " spodok=%.3f vrch=%.3f" % [spodok, vrch])
+						q.free()
+						n += 1
+		print("TEST POSTAVY_VSETKY postáv=%d najviac sietí=%d zlé=%d" % [n, siete_max, zle])
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame
