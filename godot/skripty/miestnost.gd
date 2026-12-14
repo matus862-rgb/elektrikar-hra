@@ -4,6 +4,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 ## Rozmery a súradnice sú rovnaké ako v pôvodnej hre: miestnosť 8 × 6 m, výška 3 m.
 
 const Z := preload("res://skripty/zdroje.gd")
+const TVARY := preload("res://skripty/tvary.gd")
 const W := 4.0
 const D := 3.0
 const H := 3.0
@@ -60,9 +61,14 @@ func na_stenu(stena: String, a: float, y: float) -> Node3D:
 
 func kvader(sx: float, sy: float, sz: float, mat: Material, pos: Vector3, rodic: Node3D = null, tien := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(sx, sy, sz)
-	mi.mesh = bm
+	var najmensi := minf(sx, minf(sy, sz))
+	if najmensi >= 0.012 and kvalita >= 1:
+		# zrazené hrany: aj nábytok, rámy a steny chytajú na hranách svetlo ako naozajstné
+		mi.mesh = TVARY.skoseny_kvader(Vector3(sx, sy, sz), clampf(najmensi * 0.12, 0.0015, 0.012))
+	else:
+		var bm := BoxMesh.new()
+		bm.size = Vector3(sx, sy, sz)
+		mi.mesh = bm
 	mi.material_override = mat
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tien else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

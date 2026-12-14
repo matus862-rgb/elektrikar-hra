@@ -50,7 +50,7 @@ func _stream(meno: String) -> AudioStream:
 	return _cache[meno]
 
 
-func hraj(meno: String, db := 0.0, vyska := 1.0) -> void:
+func hraj(meno: String, db := 0.0, vyska := 1.0, nahodne := true) -> void:
 	var s := _stream(meno)
 	if s == null:
 		return
@@ -58,9 +58,14 @@ func hraj(meno: String, db := 0.0, vyska := 1.0) -> void:
 		if not p.playing:
 			p.stream = s
 			p.volume_db = db
-			p.pitch_scale = vyska * randf_range(0.96, 1.04)
+			p.pitch_scale = vyska * (randf_range(0.96, 1.04) if nahodne else 1.0)
 			p.play()
 			return
+
+
+## Zvon na kostole v dedine – hlasitosť podľa vzdialenosti a nastavenia zvukov prostredia.
+func zvon(vzdialenost: float) -> void:
+	hraj("zvon", -8.0 - vzdialenost * 0.11 + linear_to_db(max(_prostredie, 0.0001)), 1.0, false)
 
 
 func dazd_zapni(vonku: bool) -> void:

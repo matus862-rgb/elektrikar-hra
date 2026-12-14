@@ -8,6 +8,142 @@ static var _geo := {}
 static var _mat := {}
 
 
+## Kváder so zrazenými hranami (skosenie b): hrany zachytia svetlo ako pri skutočných
+## predmetoch – ostré hrany kvádrov pôsobia počítačovo. Steny majú rovnaké UV ako BoxMesh
+## (textúry sedia ako doteraz); skosenie pokračuje textúrou susednej steny a normály sa na
+## ňom plynulo prelievajú, takže hrana pôsobí zaoblene.
+static func skoseny_kvader(v: Vector3, b: float) -> Mesh:
+	var k := "sk|%.4f|%.4f|%.4f|%.4f" % [v.x, v.y, v.z, b]
+	if _geo.has(k):
+		return _geo[k]
+	var bm := BoxMesh.new()
+	bm.size = v
+	var arr := bm.get_mesh_arrays()
+	var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var pn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var pt: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
+	var pu: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var pi: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	# smer navíjania trojuholníkov rovnaký ako v BoxMesh
+	var n0: Vector3 = pn[pi[0]]
+	var vinutie := signf((pv[pi[1]] - pv[pi[0]]).cross(pv[pi[2]] - pv[pi[0]]).dot(n0))
+	# pre každú stenu: afinné zobrazenie poloha → UV (z rohov BoxMesh) a tangenta
+	var steny := {}
+	for i in pv.size():
+		var n: Vector3 = pn[i]
+		var kl := Vector3i(roundi(n.x), roundi(n.y), roundi(n.z))
+		if not steny.has(kl):
+			steny[kl] = []
+		steny[kl].append(i)
+	var mapa := {}
+	for kl in steny:
+		var ix: Array = steny[kl]
+		var os_n := 0 if kl.x != 0 else (1 if kl.y != 0 else 2)
+		var a1 := (os_n + 1) % 3
+		var a2 := (os_n + 2) % 3
+		var i0: int = ix[0]
+		var c1 := Vector2.ZERO
+		var c2 := Vector2.ZERO
+		for j in ix:
+			var d: Vector3 = pv[j] - pv[i0]
+			if absf(d[a1]) > 1e-6 and absf(d[a2]) < 1e-6:
+				c1 = (pu[j] - pu[i0]) / d[a1]
+			if absf(d[a2]) > 1e-6 and absf(d[a1]) < 1e-6:
+				c2 = (pu[j] - pu[i0]) / d[a2]
+		mapa[kl] = {"p0": pv[i0], "uv0": pu[i0], "c1": c1, "c2": c2, "a1": a1, "a2": a2,
+			"t": Plane(pt[i0 * 4], pt[i0 * 4 + 1], pt[i0 * 4 + 2], pt[i0 * 4 + 3])}
+	var h := v * 0.5
+	# obyčajné polia (lambdy ich zdieľajú; „packed“ polia by si každá skopírovala)
+	var vv := []
+	var nn := []
+	var tt := []
+	var uu := []
+	var ii := []
+	var pridaj := func(p: Vector3, n: Vector3, kl_uv: Vector3i) -> int:
+		var m: Dictionary = mapa[kl_uv]
+		var d: Vector3 = p - m["p0"]
+		uu.append(m["uv0"] + m["c1"] * d[m["a1"]] + m["c2"] * d[m["a2"]])
+		vv.append(p)
+		nn.append(n)
+		var tg: Plane = m["t"]
+		tt.append_array([tg.normal.x, tg.normal.y, tg.normal.z, tg.d])
+		return vv.size() - 1
+	var trojuholnik := func(a: int, b2: int, c: int) -> void:
+		var pa: Vector3 = vv[a]
+		var pb: Vector3 = vv[b2]
+		var pc: Vector3 = vv[c]
+		var s := signf((pb - pa).cross(pc - pa).dot(nn[a] + nn[b2] + nn[c]))
+		if s == vinutie or s == 0.0:
+			ii.append_array([a, b2, c])
+		else:
+			ii.append_array([a, c, b2])
+	var stena := func(n: Vector3i) -> Vector3:
+		return Vector3(n.x, n.y, n.z)
+	# 1) steny zmenšené o skosenie
+	for kl in mapa:
+		var m: Dictionary = mapa[kl]
+		var n: Vector3 = stena.call(kl)
+		var os_n := 0 if kl.x != 0 else (1 if kl.y != 0 else 2)
+		var a1: int = m["a1"]
+		var a2: int = m["a2"]
+		var rohy := []
+		for s1 in [-1.0, 1.0]:
+			for s2 in [-1.0, 1.0]:
+				var p := Vector3.ZERO
+				p[os_n] = n[os_n] * h[os_n]
+				p[a1] = s1 * (h[a1] - b)
+				p[a2] = s2 * (h[a2] - b)
+				rohy.append(pridaj.call(p, n, kl))
+		trojuholnik.call(rohy[0], rohy[1], rohy[3])
+		trojuholnik.call(rohy[0], rohy[3], rohy[2])
+	# 2) skosené pásy na 12 hranách (UV a tangenta zo steny A)
+	for ai in 3:
+		for bi in range(ai + 1, 3):
+			var ei := 3 - ai - bi
+			for sa in [-1, 1]:
+				for sb in [-1, 1]:
+					var kla := Vector3i.ZERO
+					kla[ai] = sa
+					var klb := Vector3i.ZERO
+					klb[bi] = sb
+					var na: Vector3 = stena.call(kla)
+					var nb: Vector3 = stena.call(klb)
+					var q := []
+					for se in [-1.0, 1.0]:
+						var pa := Vector3.ZERO
+						pa[ai] = sa * h[ai]
+						pa[bi] = sb * (h[bi] - b)
+						pa[ei] = se * (h[ei] - b)
+						var pb := Vector3.ZERO
+						pb[ai] = sa * (h[ai] - b)
+						pb[bi] = sb * h[bi]
+						pb[ei] = se * (h[ei] - b)
+						q.append(pridaj.call(pa, na, kla))
+						q.append(pridaj.call(pb, nb, kla))
+					trojuholnik.call(q[0], q[1], q[3])
+					trojuholnik.call(q[0], q[3], q[2])
+	# 3) trojuholníky v 8 rohoch
+	for sx in [-1, 1]:
+		for sy in [-1, 1]:
+			for sz in [-1, 1]:
+				var kx := Vector3i(sx, 0, 0)
+				var px := Vector3(sx * h.x, sy * (h.y - b), sz * (h.z - b))
+				var py := Vector3(sx * (h.x - b), sy * h.y, sz * (h.z - b))
+				var pz := Vector3(sx * (h.x - b), sy * (h.y - b), sz * h.z)
+				trojuholnik.call(pridaj.call(px, Vector3(sx, 0, 0), kx), pridaj.call(py, Vector3(0, sy, 0), kx), pridaj.call(pz, Vector3(0, 0, sz), kx))
+	var polia := []
+	polia.resize(Mesh.ARRAY_MAX)
+	polia[Mesh.ARRAY_VERTEX] = PackedVector3Array(vv)
+	polia[Mesh.ARRAY_NORMAL] = PackedVector3Array(nn)
+	polia[Mesh.ARRAY_TANGENT] = PackedFloat32Array(tt)
+	polia[Mesh.ARRAY_TEX_UV] = PackedVector2Array(uu)
+	polia[Mesh.ARRAY_INDEX] = PackedInt32Array(ii)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, polia)
+	_geo[k] = am
+	return am
+
+
 ## Zaoblený kváder (šírka, výška, hĺbka, polomer rohov) – stred v strede.
 static func rb_mesh(w: float, h: float, d: float, r: float) -> ArrayMesh:
 	var k := "%s|%s|%s|%s" % [w, h, d, r]

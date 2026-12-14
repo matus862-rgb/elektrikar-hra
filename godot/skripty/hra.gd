@@ -489,6 +489,8 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 			_pouzi_vykreslovanie()
 	hrac.kamera.far = 260.0   # za kopcami na obzore už nič nie je
 	_atlas_tienov()
+	_zvon_cakaj = 3
+	_zvon_dalsi = _zvon_cas + 2.5
 	_uvolni_neskor()
 	var kde: Array = d.pred_dverami(z_kapitoly) if z_kapitoly >= 0 else [Vector3(12.5, 0, -2.2), 0.0]
 	hrac.umiestni(kde[0], kde[1])
@@ -623,6 +625,30 @@ func _dynamicke_rozlisenie(dt: float) -> void:
 		vp.scaling_3d_scale = nova
 		if Miestnost.kvalita < 3:
 			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if nova < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+
+
+## Kostolné hodiny v dedine odbíjajú štvrťhodiny (1 až 4 údery); po príchode do dediny
+## zvon trikrát udrie – na privítanie.
+var _zvon_cas := 0.0
+var _zvon_uder := 0
+var _zvon_cakaj := 0
+var _zvon_dalsi := 0.0
+const ZVONICA := Vector3(19.5, 12.0, -27.0)
+
+
+func _zvon_dediny(dt: float) -> void:
+	if not v_dedine or zv == null or hrac == null:
+		return
+	_zvon_cas += dt
+	if _zvon_cakaj > 0:
+		if _zvon_cas >= _zvon_dalsi:
+			_zvon_cakaj -= 1
+			_zvon_dalsi = _zvon_cas + 2.7
+			zv.zvon(hrac.global_position.distance_to(ZVONICA))
+	elif _zvon_cas >= _zvon_dalsi + 95.0:
+		_zvon_uder += 1
+		_zvon_cakaj = 1 + _zvon_uder % 4
+		_zvon_dalsi = _zvon_cas
 
 
 ## Vstup do domu v dedine = spustenie jeho kapitoly.
@@ -914,6 +940,7 @@ func _skontroluj_pretek(n: Control, tx: String) -> void:
 
 func _process(_dt: float) -> void:
 	_dynamicke_rozlisenie(_dt)
+	_zvon_dediny(_dt)
 	if JZ.zber:
 		_texty_snimka += 1
 		if _texty_snimka % 20 == 0:
@@ -5723,7 +5750,6 @@ func _pouzi_vykreslovanie() -> void:
 		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, false, 0.5, 4, 50.0, 300.0)
 	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_96 if q >= 3 else RenderingServer.ENV_SDFGI_RAY_COUNT_32)
 	RenderingServer.gi_set_use_half_resolution(q < 3)
-	RenderingServer.environment_set_ssr_roughness_quality(RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_HIGH if q >= 3 else RenderingServer.ENV_SSR_ROUGHNESS_QUALITY_MEDIUM)
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH if q >= 3 else RenderingServer.DOF_BLUR_QUALITY_MEDIUM, q >= 2)
 	# tiene mesiaca: na Ultra ostrejšie (väčšia mapa tieňov), na slabších menšia
 	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][clampi(q, 0, 3)], true)
