@@ -265,6 +265,10 @@ func _sprava(d: Dictionary) -> void:
 				aplikujem = false
 		"p":
 			_poloha(d)
+		"u":
+			# kamarát niečo robí rukami (zdvíha, montuje, stláča vypínač…)
+			if avatar and is_instance_valid(avatar) and d.get("k") is String:
+				preload("res://skripty/postava.gd").ukon(avatar, d["k"])
 		"bye":
 			druhy = 1
 			zmena.emit()
@@ -275,6 +279,12 @@ static func _otlacok(st: Dictionary) -> String:
 	c.erase("poz")
 	c.erase("sel")
 	return JSON.stringify(c)
+
+
+## Úkon rúk hráča – kamarát ho uvidí na postave (staršia verzia hry správu ignoruje).
+func posli_ukon(druh: String) -> void:
+	if druhy >= 2 and not aplikujem:
+		_posli({"t": "u", "k": druh})
 
 
 func posli_stav(st: Dictionary) -> void:

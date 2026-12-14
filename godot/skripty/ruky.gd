@@ -20,7 +20,6 @@ var hrac
 var _cas := 0.0
 var _stisk := 0.0
 var _cielovy_stisk := 0.0
-var _siahnutie := 0.0
 static var _mats := {}
 
 
@@ -70,6 +69,9 @@ static func prevod(n: Node) -> void:
 
 
 func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--snimka") or a.begins_with("--kapitola") or a.begins_with("--film") or a.begins_with("--mp"):
+			necinnost = false
 	prava = _ruka(1)
 	lava = _ruka(-1)
 	slot = Node3D.new()
@@ -144,7 +146,8 @@ func _ruka(s: int) -> Node3D:
 	var prsty: Array = []
 	for k in 4:
 		var dl: float = [0.05, 0.058, 0.055, 0.045][k]
-		prsty.append(_prst(a, Vector3(-0.03 + k * 0.02, -0.002, -0.345), dl, 0.55 + k * 0.05, (k - 1.5) * 0.03, 0.0098 - (0.0012 if k == 3 else 0.0), rukavica))
+		# ukazovák je vždy pri palci (ľavá ruka je zrkadlová)
+		prsty.append(_prst(a, Vector3(s * (-0.03 + k * 0.02), -0.002, -0.345), dl, 0.55 + k * 0.05, s * (k - 1.5) * 0.03, 0.0098 - (0.0012 if k == 3 else 0.0), rukavica))
 	var palec := _prst(a, Vector3(-s * 0.046, -0.004, -0.29), 0.05, 0.35, s * 0.9, 0.011, rukavica)
 	a.set_meta("prsty", prsty)
 	a.set_meta("palec", palec)
@@ -189,7 +192,9 @@ func _nastav(t, it: Dictionary) -> void:
 	if _kab and is_instance_valid(_kab[2]):
 		_kab[2].queue_free()
 	_kab = null
-	_cielovy_stisk = 0.0
+	_kotuc = null
+	_kotuc_cas = 0.0
+	_cielovy_stisk = 0.22   # prázdna ruka: prsty uvoľnene pokrčené
 	if t == null:
 		return
 	var o := P.vytvor(t, it)
@@ -201,6 +206,16 @@ func _nastav(t, it: Dictionary) -> void:
 		o.scale = Vector3.ONE * 0.6
 		o.position = Vector3(0, 0.02, -0.02)
 		_cielovy_stisk = 0.6
+		# os kotúča (stred vo výške 0,15 m, os Z): pri ťahaní kábla sa kotúč odvíja
+		var os := Node3D.new()
+		os.name = "OsKotuca"
+		os.position = Vector3(0, 0.15, 0)
+		for c in o.get_children():
+			o.remove_child(c)
+			os.add_child(c)
+			c.position.y -= 0.15
+		o.add_child(os)
+		_kotuc = os
 	elif t == "tester":
 		o.scale = Vector3.ONE * 1.25
 		o.rotation = Vector3(0.62, -0.3, 0.18)
@@ -302,8 +317,351 @@ static func _kablik(a: Vector3, b: Vector3) -> ArrayMesh:
 	return m
 
 
+## Krátke siahnutie (napr. na vec, ktorá sa nedá zobrať).
 func siahni() -> void:
-	_siahnutie = 1.0
+	akcia("siahni")
+
+
+# --- úkony rúk -------------------------------------------------------------------
+## Každý úkon má vlastný pohyb rúk. Kľúčové pózy: t = podiel dĺžky úkonu (0 – 1).
+## p, r – posun a natočenie ruky, ktorá úkon robí (napísané pre pravú ruku, ľavej sa zrkadlia),
+## d – koľko z dosahu k cieľu pridať k p, g – zovretie prstov (0 otvorená dlaň, 1 päsť,
+## záporné = roztiahnuté prsty; bez g = ako zvyčajne), u – vystretý ukazovák,
+## q, s, h – posun, natočenie a zovretie druhej ruky (napísané pre ľavú ruku).
+## obe – úkon robia obe ruky naraz (druhá zrkadlí p, r, g).
+const UKONY := {
+	"siahni": {"dl": 0.45, "k": [
+		{"t": 0.0},
+		{"t": 0.4, "d": 0.8, "r": Vector3(0.3, 0.05, 0.0), "g": 0.35},
+		{"t": 0.58, "d": 0.75, "r": Vector3(0.28, 0.05, 0.0), "g": 0.85},
+		{"t": 1.0}]},
+	"zober": {"dl": 0.8, "k": [
+		{"t": 0.0},
+		{"t": 0.38, "d": 1.0, "r": Vector3(0.2, 0.0, 0.0), "g": 0.0},
+		{"t": 0.5, "d": 0.95, "r": Vector3(0.26, 0.0, 0.0), "g": 1.0},
+		{"t": 0.76, "p": Vector3(0.0, -0.035, 0.05), "r": Vector3(-0.06, 0.0, 0.0), "g": 1.0},
+		{"t": 1.0}]},
+	"montuj": {"dl": 1.12, "k": [
+		{"t": 0.0},
+		{"t": 0.2, "p": Vector3(-0.1, 0.09, -0.15), "r": Vector3(0.3, 0.1, 0.0), "g": 1.0,
+			"q": Vector3(0.05, 0.06, -0.05), "s": Vector3(0.3, 0.0, 0.0), "h": 0.1},
+		{"t": 0.28, "p": Vector3(-0.105, 0.095, -0.175), "r": Vector3(0.32, 0.1, 0.0), "g": 1.0,
+			"q": Vector3(0.055, 0.065, -0.06), "s": Vector3(0.32, 0.0, 0.0), "h": 0.1},
+		{"t": 0.76, "p": Vector3(-0.105, 0.095, -0.175), "r": Vector3(0.32, 0.1, 0.0), "g": 1.0,
+			"q": Vector3(0.055, 0.065, -0.06), "s": Vector3(0.32, 0.0, 0.0), "h": 0.1},
+		{"t": 0.88, "p": Vector3(-0.07, 0.06, -0.12), "r": Vector3(0.2, 0.05, 0.0), "g": 1.0,
+			"q": Vector3(0.03, 0.03, -0.03), "s": Vector3(0.15, 0.0, 0.0)},
+		{"t": 1.0}]},
+	"vypinac": {"dl": 0.44, "k": [
+		{"t": 0.0},
+		{"t": 0.14, "d": 0.35, "r": Vector3(0.15, 0.05, 0.0), "u": 1.0, "g": 1.0},
+		{"t": 0.32, "d": 1.0, "p": Vector3(0.0, 0.02, -0.02), "r": Vector3(0.3, 0.08, 0.0), "u": 1.0, "g": 1.0},
+		{"t": 0.44, "d": 1.0, "p": Vector3(0.0, 0.018, -0.01), "r": Vector3(0.3, 0.08, 0.0), "u": 1.0, "g": 1.0},
+		{"t": 1.0}]},
+	"otvor": {"dl": 0.95, "obe": true, "k": [
+		{"t": 0.0},
+		{"t": 0.27, "p": Vector3(-0.07, 0.0, -0.17), "r": Vector3(0.3, 0.0, 0.0), "g": 0.35},
+		{"t": 0.36, "p": Vector3(-0.07, -0.005, -0.17), "r": Vector3(0.3, 0.0, 0.0), "g": 1.0},
+		{"t": 0.66, "p": Vector3(-0.07, 0.1, -0.17), "r": Vector3(0.75, 0.0, 0.0), "g": 1.0},
+		{"t": 0.76, "p": Vector3(-0.07, 0.105, -0.17), "r": Vector3(0.8, 0.0, 0.0), "g": 0.2},
+		{"t": 1.0}]},
+	"suplik": {"dl": 0.85, "k": [
+		{"t": 0.0},
+		{"t": 0.3, "p": Vector3(-0.06, 0.02, -0.17), "r": Vector3(0.3, 0.0, 0.0), "g": 0.4},
+		{"t": 0.4, "p": Vector3(-0.06, 0.018, -0.17), "r": Vector3(0.3, 0.0, 0.0), "g": 1.0},
+		{"t": 0.72, "p": Vector3(-0.04, 0.01, -0.02), "r": Vector3(0.15, 0.0, 0.0), "g": 1.0},
+		{"t": 0.82, "p": Vector3(-0.04, 0.01, -0.02), "g": 0.3},
+		{"t": 1.0}]},
+	"kabel_chyt": {"dl": 0.55, "k": [
+		{"t": 0.0},
+		{"t": 0.36, "d": 1.0, "r": Vector3(0.3, 0.05, 0.0), "g": 0.3},
+		{"t": 0.5, "d": 0.97, "r": Vector3(0.3, 0.05, 0.0), "g": 1.0},
+		{"t": 1.0}]},
+	"kabel": {"dl": 0.95, "k": [
+		{"t": 0.0},
+		{"t": 0.3, "d": 1.0, "r": Vector3(0.3, 0.05, 0.0), "g": 1.0, "q": Vector3(-0.02, 0.025, -0.04), "s": Vector3(0.12, 0.0, 0.0)},
+		{"t": 0.42, "d": 0.97, "r": Vector3(0.3, 0.05, 0.0), "g": 0.25, "q": Vector3(-0.02, 0.025, -0.04), "s": Vector3(0.12, 0.0, 0.0)},
+		{"t": 0.72, "p": Vector3(0.01, -0.02, 0.03), "r": Vector3(0.05, 0.0, 0.0), "g": 0.4, "q": Vector3(0.0, 0.01, -0.01)},
+		{"t": 1.0}]},
+	"zasah": {"dl": 0.85, "obe": true, "k": [
+		{"t": 0.0},
+		{"t": 0.07, "p": Vector3(-0.02, 0.06, 0.05), "r": Vector3(0.55, 0.0, 0.18), "g": -0.3},
+		{"t": 0.4, "p": Vector3(-0.015, 0.05, 0.045), "r": Vector3(0.45, 0.0, 0.14), "g": -0.2},
+		{"t": 1.0}]},
+	"lampa": {"dl": 0.6, "k": [
+		{"t": 0.0},
+		{"t": 0.34, "p": Vector3(-0.06, 0.55, 0.06), "r": Vector3(0.9, 0.15, 0.0), "g": 0.55},
+		{"t": 0.48, "p": Vector3(-0.06, 0.56, 0.06), "r": Vector3(0.9, 0.15, 0.0), "g": 0.75},
+		{"t": 1.0}]},
+	"pozri": {"dl": 2.8, "k": [
+		{"t": 0.0},
+		{"t": 0.22, "p": Vector3(-0.13, 0.08, 0.03), "r": Vector3(0.12, 0.6, -0.45)},
+		{"t": 0.55, "p": Vector3(-0.13, 0.085, 0.03), "r": Vector3(0.28, -0.3, 0.55)},
+		{"t": 0.68, "p": Vector3(-0.12, 0.08, 0.03), "r": Vector3(0.2, -0.25, 0.45)},
+		{"t": 1.0}]},
+}
+
+var _ak := ""             # práve prebiehajúci úkon
+var _ak_t := 0.0          # čas od začiatku úkonu (s)
+var _ak_lava := false     # úkon robí ľavá ruka (pravá drží vec)
+var _ak_jedna := false    # úkon pre obe ruky robí len jedna (druhá drží vec)
+var _ak_dosah := Vector3(-0.08, 0.05, -0.15)
+var _stare: Array = []    # póza prerušeného úkonu – z nej sa plynulo prejde do novej
+var _prechod := 0.0
+var _posledna: Array = []
+var _necinnost := 0.0
+## Po chvíli státia si hráč pozrie vec v ruke (pri skúškach a snímkach vypnuté).
+var necinnost := true
+## Len skúška: úkon zastane v danom okamihu (podiel 0 – 1), aby sa dal odfotiť.
+var zmraz := -1.0
+var _skr: Node3D          # skrutkovač počas montáže
+var _kotuc: Node3D        # os kotúča kábla v ruke
+var _kotuc_cas := 0.0
+var _kotuc_cas0 := 1.0
+
+
+## Začne úkon rúk. kam = bod vo svete, ku ktorému ruka siaha; lavou = vynútiť ruku.
+func akcia(druh: String, kam = null, lavou = null) -> void:
+	if not UKONY.has(druh):
+		return
+	if _ak != "" and not _posledna.is_empty():
+		_stare = _posledna.duplicate()
+		_prechod = 1.0
+	_ukonci_montaz()
+	_ak = druh
+	_ak_t = 0.0
+	_necinnost = 0.0
+	var plna_prava: bool = drzane != null and drzane != "-"
+	var volna_lava: bool = _kab == null
+	match druh:
+		"zasah", "montuj", "pozri":
+			_ak_lava = false
+		"lampa", "kabel", "kabel_chyt":
+			_ak_lava = true
+		_:
+			_ak_lava = plna_prava and volna_lava
+	_ak_jedna = UKONY[druh].get("obe", false) and plna_prava and druh != "zasah"
+	if _ak_jedna:
+		_ak_lava = volna_lava
+	if lavou is bool:
+		_ak_lava = lavou
+	# dosah k cieľu: dlaň sa natiahne smerom, kde cieľ vidno, a ostane na obrazovke
+	var dlan0 := Vector3(-0.31, -0.37, -0.67) if _ak_lava else Vector3(0.27, -0.3, -0.73)
+	var smer := Vector3(0, -0.1, -1).normalized()
+	if kam is Vector3 and is_inside_tree():
+		smer = (global_transform.affine_inverse() * kam).normalized()
+	smer.z = min(smer.z, -0.35)
+	var ciel_dlane := smer * (0.85 / -smer.z)
+	ciel_dlane.x = clampf(ciel_dlane.x, -0.22, 0.24)
+	ciel_dlane.y = clampf(ciel_dlane.y, -0.3, 0.12)
+	var chce := (ciel_dlane - dlan0) * 0.6
+	chce.z = clampf(chce.z, -0.16, -0.05)
+	_ak_dosah = _zrk(chce) if _ak_lava else chce
+	if druh == "montuj":
+		_skrutkovac_uzol().visible = true
+		slot.visible = false
+
+
+## Zruší úkon (hráč sa pohol, zmenil vec…) – ruky sa plynulo vrátia.
+func zrus_ukon() -> void:
+	if _ak == "":
+		return
+	if not _posledna.is_empty():
+		_stare = _posledna.duplicate()
+		_prechod = 1.0
+	_ak = ""
+	_ukonci_montaz()
+
+
+func _ukonci_montaz() -> void:
+	if is_instance_valid(_skr):
+		_skr.visible = false
+	if slot:
+		slot.visible = true
+
+
+## Kde je dlaň ruky vo svete (sem priletí zdvihnutá vec).
+func dlan(lavou: bool) -> Vector3:
+	return (lava if lavou else prava).to_global(Vector3(0, -0.012, -0.37))
+
+
+## Vec zo zeme rovno do pravej ruky (bez klesnutia rúk pri výmene).
+func prevezmi(t, it: Dictionary) -> void:
+	_chce = t
+	_chce_it = it
+	_nastav(t, it)
+	if slot.get_child_count() > 0:
+		var o: Node3D = slot.get_child(slot.get_child_count() - 1)
+		var s0 := o.scale
+		o.scale = s0 * 0.55
+		create_tween().tween_property(o, "scale", s0, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Kotúč kábla v ruke sa na chvíľu roztočí (kábel sa z neho odvíja).
+func toc_kotuc(cas: float) -> void:
+	_kotuc_cas = cas
+	_kotuc_cas0 = max(0.1, cas)
+
+
+## Odkiaľ vychádza ťahaný kábel: zo spodku kotúča v ruke (bez kotúča z miesta pri pravej ruke).
+func koniec_kabla() -> Vector3:
+	if is_instance_valid(_kotuc) and _kotuc.is_inside_tree():
+		return _kotuc.get_parent().to_global(Vector3(0, 0.06, 0.0))
+	return get_parent().to_global(Vector3(0.2, -0.26, -0.5)) if get_parent() is Node3D else global_position
+
+
+## Skrutkovač, ktorým sa skrutkuje pri montáži (hrot dopredu).
+func _skrutkovac_uzol() -> Node3D:
+	if is_instance_valid(_skr):
+		return _skr
+	_skr = Node3D.new()
+	_skr.name = "Skrutkovac"
+	_skr.position = Vector3(0.0, -0.014, -0.3)
+	_skr.scale = Vector3.ONE * 1.5   # ruky sú väčšie ako skutočné, skrutkovač k nim
+	prava.add_child(_skr)
+	var zlta := TV.plast(0xf1c21f, 0.42, 0.3)
+	var guma := TV.mat(0x1b1c1f, 0.85)
+	var ocel := TV.kov(0xc9ced3, 0.22)
+	var dopredu := Vector3(-PI / 2, 0, 0)
+	TV.lathe(_skr, [[0, 0.0], [0.012, 0.0], [0.0155, 0.006], [0.0165, 0.02], [0.016, 0.062], [0.0135, 0.086], [0.009, 0.096], [0.0062, 0.1], [0, 0.1]], zlta, Vector3.ZERO, dopredu, 20)
+	TV.lathe(_skr, [[0, 0.016], [0.0169, 0.016], [0.0174, 0.024], [0.0174, 0.054], [0.0167, 0.062], [0, 0.062]], guma, Vector3.ZERO, dopredu, 20)
+	TV.cy(_skr, 0.0032, 0.0032, 0.12, ocel, Vector3(0, 0, -0.16), Vector3(PI / 2, 0, 0), 10)
+	TV.cy(_skr, 0.0032, 0.0009, 0.012, ocel, Vector3(0, 0, -0.226), dopredu, 10)
+	prevod(_skr)
+	_skr.visible = false
+	return _skr
+
+
+func _hodnota(k: Array, i: int, kl: String, zaklad: Variant) -> Variant:
+	var j := clampi(i, 0, k.size() - 1)
+	var x = k[j].get(kl)
+	if kl == "p" and k[j].has("d"):
+		x = (x if x != null else Vector3.ZERO) + _ak_dosah * float(k[j]["d"])
+	return zaklad if x == null else x
+
+
+## Plynulá krivka cez kľúčové pózy (Catmull–Rom s nerovnomernými časmi).
+func _krivka(k: Array, i: int, w: float, kl: String, zaklad: Variant) -> Variant:
+	var a = _hodnota(k, i, kl, zaklad)
+	var b = _hodnota(k, i + 1, kl, zaklad)
+	var pa = _hodnota(k, i - 1, kl, zaklad) if i > 0 else a
+	var pb = _hodnota(k, i + 2, kl, zaklad) if i + 2 < k.size() else b
+	var ta: float = k[i]["t"]
+	var tb: float = k[i + 1]["t"]
+	var tpa: float = (float(k[i - 1]["t"]) if i > 0 else ta - (tb - ta)) - ta
+	var tpb: float = (float(k[i + 2]["t"]) if i + 2 < k.size() else tb + (tb - ta)) - ta
+	if a is Vector3:
+		return (a as Vector3).cubic_interpolate_in_time(b, pa, pb, w, tb - ta, tpa, tpb)
+	return cubic_interpolate_in_time(float(a), float(b), float(pa), float(pb), w, tb - ta, tpa, tpb)
+
+
+static func _zrk(v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z)
+
+
+static func _zrk_r(v: Vector3) -> Vector3:
+	return Vector3(v.x, -v.y, -v.z)
+
+
+## Póza úkonu v tomto okamihu: [posun pravej, natočenie pravej, posun ľavej, natočenie ľavej,
+## zovretie pravej, zovretie ľavej, ukazovák pravej, ukazovák ľavej].
+func _ukon(dt: float, pohyb: float) -> Array:
+	var V := Vector3.ZERO
+	var out: Array = [V, V, V, V, _stisk, _lstisk, 0.0, 0.0]
+	# po chvíli státia si pozrie vec v ruke
+	if necinnost and _ak == "" and drzane != null and drzane != "-" and not _vymena and pohyb < 0.05 and _kyv.length() < 0.003 and hrac and hrac.aktivny:
+		_necinnost += dt
+		if _necinnost > 18.0:
+			akcia("pozri")
+			_necinnost = -12.0
+	elif _ak == "":
+		_necinnost = min(_necinnost, 0.0) if _necinnost < 0.0 else 0.0
+	if _ak == "pozri" and (pohyb > 0.1 or _kyv.length() > 0.01 or _vymena):
+		zrus_ukon()
+	if _ak != "":
+		var U: Dictionary = UKONY[_ak]
+		var dl: float = U["dl"]
+		if zmraz < 0.0:
+			_ak_t += dt
+		else:
+			_ak_t = zmraz * dl
+		var tau: float = _ak_t / dl
+		if tau >= 1.0:
+			_ak = ""
+			_ukonci_montaz()
+		else:
+			var k: Array = U["k"]
+			var i := 0
+			while i < k.size() - 2 and tau > float(k[i + 1]["t"]):
+				i += 1
+			var t0: float = k[i]["t"]
+			var w: float = clampf((tau - t0) / maxf(0.0001, float(k[i + 1]["t"]) - t0), 0.0, 1.0)
+			var zg: float = _lstisk if _ak_lava else _stisk
+			var zh: float = _stisk if _ak_lava else _lstisk
+			var p: Vector3 = _krivka(k, i, w, "p", V)
+			var r: Vector3 = _krivka(k, i, w, "r", V)
+			var g: float = _krivka(k, i, w, "g", zg)
+			var u: float = clampf(_krivka(k, i, w, "u", 0.0), 0.0, 1.0)
+			var obe: bool = U.get("obe", false) and not _ak_jedna
+			var q: Vector3 = _zrk(p) if obe else _krivka(k, i, w, "q", V)
+			var s: Vector3 = _zrk_r(r) if obe else _krivka(k, i, w, "s", V)
+			var h: float = g if obe else _krivka(k, i, w, "h", zh)
+			if _ak == "montuj":
+				# štyri otočenia skrutkovačom presne v rytme cvaknutí (0,36 – 0,78 s)
+				var cs: float = _ak_t
+				if cs > 0.29 and cs < 0.85:
+					var tw := (1.0 - cos(TAU * (cs - 0.29) / 0.14)) * 0.5
+					r.z += 0.45 * tw
+					p.z -= 0.012 * tw
+				if is_instance_valid(_skr):
+					_skr.visible = tau > 0.03 and tau < 0.97
+					slot.visible = not _skr.visible
+			if _ak_lava:
+				out = [_zrk(q), _zrk_r(s), _zrk(p), _zrk_r(r), h, g, 0.0, u]
+			else:
+				out = [p, r, q, s, g, h, u, 0.0]
+			if _ak == "zasah":
+				# trasenie od prúdu doznieva
+				var j: float = 0.014 * pow(1.0 - tau, 2.0)
+				out[0] += Vector3(randf_range(-j, j), randf_range(-j, j), randf_range(-j, j))
+				out[2] += Vector3(randf_range(-j, j), randf_range(-j, j), randf_range(-j, j))
+				out[1] += Vector3(randf_range(-j, j), randf_range(-j, j), randf_range(-j, j)) * 6.0
+				out[3] += Vector3(randf_range(-j, j), randf_range(-j, j), randf_range(-j, j)) * 6.0
+	# plynulý prechod z prerušeného úkonu
+	if _prechod > 0.0 and _stare.size() == out.size():
+		var e := _prechod * _prechod * (3.0 - 2.0 * _prechod)
+		for n in out.size():
+			out[n] = lerp(out[n], _stare[n], e)
+		_prechod = max(0.0, _prechod - dt / 0.16)
+	_posledna = out
+	return out
+
+
+## Prsty ruky: f = zovretie (0 – 1, záporné = roztiahnuté), u = vystretý ukazovák.
+func _prsty(a: Node3D, f: float, u: float, sila := 1.0) -> void:
+	f = clampf(f, -0.4, 1.15)
+	var s: int = a.get_meta("s")
+	var prsty: Array = a.get_meta("prsty")
+	for k in prsty.size():
+		var fk: float = f if k == 0 else lerp(f, 1.08, u)
+		var J: Array = prsty[k].get_meta("klby")
+		J[0].rotation.x = -(1.0 * sila * fk) - k * 0.04 * fk
+		J[1].rotation.x = -(1.3 * sila * fk)
+		J[2].rotation.x = -(0.9 * sila * fk)
+		if k == 0 and u > 0.0:
+			# vystretý ukazovák mieri dopredu (v rovine dlane), nie hore
+			J[0].rotation.x = lerp(J[0].rotation.x, -0.5, u)
+			J[1].rotation.x = lerp(J[1].rotation.x, -0.06, u)
+			J[2].rotation.x = lerp(J[2].rotation.x, -0.04, u)
+		if f < 0.0:
+			# roztiahnuté prsty (zásah prúdom)
+			prsty[k].rotation.y = s * (k - 1.5) * (0.03 - f * 0.35)
+		else:
+			prsty[k].rotation.y = s * (k - 1.5) * 0.03
+	var pal: Node3D = a.get_meta("palec")
+	var fp: float = lerp(f, 0.95, u)
+	pal.rotation.y = s * (0.9 - 0.75 * fp)
+	pal.rotation.x = 0.35 - 0.25 * fp
 
 
 var _kyv := Vector2.ZERO
@@ -314,7 +672,6 @@ var _posl_pitch := 0.0
 func _process(dt: float) -> void:
 	_cas += dt
 	_stisk = lerp(_stisk, _cielovy_stisk, min(1.0, dt * 10))
-	_siahnutie = max(0.0, _siahnutie - dt * 2.4)
 	var pohyb := 0.0
 	if hrac:
 		pohyb = clamp(Vector2(hrac.velocity.x, hrac.velocity.z).length() / 2.6, 0, 1)
@@ -326,31 +683,28 @@ func _process(dt: float) -> void:
 		_posl_pitch = hrac.pitch
 		var ciel := Vector2(clamp(dy * 0.9, -0.05, 0.05), clamp(-dp * 0.9, -0.05, 0.05))
 		_kyv = _kyv.lerp(ciel, min(1.0, dt * 9.0))
-	var t := _cas * 6.2
+	# chôdza: ruky sa hojdajú v rytme krokov (rovnaká fáza ako pohupovanie hlavy)
+	var krok: float = float(hrac._krok) if hrac and "_krok" in hrac else _cas * 4.0
 	var dych := sin(_cas * 1.7) * 0.004
-	var ox: float = cos(t) * 0.01 * pohyb
-	var oy: float = -abs(sin(t)) * 0.014 * pohyb + dych
-	var siah := sin(_siahnutie * PI)
-	var f := _stisk
+	var ox: float = -sin(krok) * 0.011 * pohyb
+	var oy: float = -(0.5 - 0.5 * cos(2.0 * krok)) * 0.014 * pohyb + dych
 	ox += _kyv.x
 	oy += _kyv.y
-	prava.position = Vector3(0.27 + ox, -0.3 + oy + 0.04 * siah - _dip, -0.42 - 0.12 * siah)
-	prava.rotation = Vector3(0.12 - 0.08 * f + 0.25 * siah, -0.18, 0.05 - 0.12 * f)
-	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8 - _dip, -0.36)
-	lava.rotation = Vector3(0.25, 0.25, -0.1)
+	_lstisk = lerp(_lstisk, 1.0 if _kab else 0.2, min(1.0, dt * 10))
+	var A := _ukon(dt, pohyb)
+	var f := _stisk
+	prava.position = Vector3(0.27 + ox, -0.3 + oy - _dip, -0.42) + A[0]
+	prava.rotation = Vector3(0.12 - 0.08 * f, -0.18, 0.05 - 0.12 * f) + A[1]
+	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8 - _dip, -0.36) + A[2]
+	lava.rotation = Vector3(0.25, 0.25, -0.1) + A[3]
 	slot.position = Vector3(-0.006 * f, 0.04 - 0.05 * f, -0.33 - 0.085 * f)
-	var prsty: Array = prava.get_meta("prsty")
-	for k in prsty.size():
-		var J: Array = prsty[k].get_meta("klby")
-		J[0].rotation.x = -(1.0 * f) - k * 0.04 * f
-		J[1].rotation.x = -(1.3 * f)
-		J[2].rotation.x = -(0.9 * f)
-	_lstisk = lerp(_lstisk, 1.0 if _kab else 0.0, min(1.0, dt * 10))
-	for k in lava.get_meta("prsty").size():
-		var J: Array = lava.get_meta("prsty")[k].get_meta("klby")
-		J[0].rotation.x = -1.05 * _lstisk - k * 0.04 * _lstisk
-		J[1].rotation.x = -1.4 * _lstisk
-		J[2].rotation.x = -1.0 * _lstisk
+	_prsty(prava, A[4], A[6])
+	_prsty(lava, A[5], A[7], 1.05)
+	if is_instance_valid(_kotuc) and _kotuc_cas > 0.0:
+		# kotúč sa odvíja: rýchlo na začiatku, potom dobehne
+		var e: float = _kotuc_cas / _kotuc_cas0
+		_kotuc.rotation.z += dt * 13.0 * e * e
+		_kotuc_cas -= dt
 	if _kab:
 		var inv := global_transform.affine_inverse()
 		var a: Vector3 = inv * (_kab[0] as Node3D).to_global(Vector3(0, 0.02, 0.085))
@@ -360,6 +714,3 @@ func _process(dt: float) -> void:
 			_kab[3] = a
 			_kab[4] = b
 			(_kab[2] as MeshInstance3D).mesh = _kablik(a, b)
-	var pal: Node3D = prava.get_meta("palec")
-	pal.rotation.y = 0.9 - 0.75 * f
-	pal.rotation.x = 0.35 - 0.25 * f

@@ -169,6 +169,35 @@ static func zariadenie(t: String) -> Node3D:
 				var u := kk * TAU / 5
 				var bl := TV.bx(rot, Vector3(0.05, 0.016, 0.002), TV.plast(0xbfc4c8), Vector3(0.03 * cos(u), 0.03 * sin(u), 0))
 				bl.rotation = Vector3(0.4, 0, u)
+			# rozmazaný kotúč lopatiek pri plných otáčkach (pri státí neviditeľný)
+			var rz := MeshInstance3D.new()
+			rz.name = "Rozmaz"
+			var dm := CylinderMesh.new()
+			dm.top_radius = 0.057
+			dm.bottom_radius = 0.057
+			dm.height = 0.004
+			dm.radial_segments = 36
+			dm.rings = 1
+			rz.mesh = dm
+			rz.rotation.x = PI / 2
+			var gt := GradientTexture2D.new()
+			gt.fill = GradientTexture2D.FILL_RADIAL
+			gt.fill_from = Vector2(0.5, 0.5)
+			gt.fill_to = Vector2(1.0, 0.5)
+			var gg := Gradient.new()
+			gg.offsets = PackedFloat32Array([0.0, 0.22, 0.3, 0.75, 0.95, 1.0])
+			gg.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.0)])
+			gt.gradient = gg
+			var rm := StandardMaterial3D.new()
+			rm.albedo_texture = gt
+			rm.albedo_color = Color(0.78, 0.8, 0.82, 0.0)
+			rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			rm.roughness = 0.45
+			rm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			rz.material_override = rm
+			rz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rz.visible = false
+			rot.add_child(rz)
 			_kontrolka(g, Vector3(0.006, 0.006, 0.003), Vector3(0.06, -0.06, 0.021))
 		"boiler":
 			TV.lathe(g, [[0, -0.43], [0.12, -0.43], [0.19, -0.41], [0.215, -0.36], [0.22, -0.3], [0.22, 0.3], [0.215, 0.36], [0.19, 0.41], [0.12, 0.43], [0, 0.43]], TV.plast(0xf4f2ec, 0.28), Vector3(0, 0, 0.225), Vector3.ZERO, 40)

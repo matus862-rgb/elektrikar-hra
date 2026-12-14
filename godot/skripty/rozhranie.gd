@@ -1769,7 +1769,52 @@ func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 	vonk.add_child(b)
 	if prazdne:
 		vonk.modulate.a = 0.55
+	elif t is String and i >= 0 and _pribudlo.has(t):
+		_poskoc(vn, int(_pribudlo[t]))
 	return vonk
+
+
+var _pocty_pred := {}
+var _pocty_kap := -1
+var _pribudlo := {}   # vec → kedy pribudla (ms)
+const POSKOK_MS := 600.0
+
+
+## Čoho pribudlo od posledného prekreslenia (políčko s tým potom krátko poskočí).
+func _co_pribudlo() -> void:
+	var teraz := {}
+	for t in hra.inv:
+		teraz[t] = float(hra.inv[t]) * 1000.0 + float(hra.metre.get(t, 0.0))
+	var ted := Time.get_ticks_msec()
+	if _pocty_kap != hra.kap_i:
+		_pribudlo = {}
+	else:
+		for t in teraz:
+			if teraz[t] > _pocty_pred.get(t, 0.0) + 0.001:
+				_pribudlo[t] = ted
+	for t in _pribudlo.keys():
+		if ted - int(_pribudlo[t]) > POSKOK_MS:
+			_pribudlo.erase(t)
+	_pocty_pred = teraz
+	_pocty_kap = hra.kap_i
+
+
+## Políčko poskočí a zablysne sa (vec práve pribudla do inventára). Keď sa rad medzitým
+## prekreslí, animácia pokračuje tam, kde bola.
+func _poskoc(c: Control, od_ms: int) -> void:
+	var p: float = (Time.get_ticks_msec() - od_ms) / POSKOK_MS
+	if p >= 1.0:
+		return
+	var zost := 1.0 - p
+	c.resized.connect(func(): c.pivot_offset = c.size * 0.5)
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2.ONE * (1.0 + 0.3 * zost * zost)
+	c.modulate = Color.WHITE.lerp(Color(1.9, 1.7, 0.9), zost)
+	var tw := c.create_tween().set_parallel()
+	var sk := tw.tween_property(c, "scale", Vector2.ONE, 0.42 * zost)
+	if p < 0.05:
+		sk.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate", Color.WHITE, 0.6 * zost)
 
 
 func obnov() -> void:
@@ -1777,6 +1822,7 @@ func obnov() -> void:
 	for c in lista.get_children():
 		c.queue_free()
 	hra.sync_hot()
+	_co_pribudlo()
 	lista.add_child(_policko(null, 0, hra.sel == null))
 	for i in hra.HOT_N:
 		var t = hra.hot[i]
@@ -1828,6 +1874,10 @@ func _batoh_tlacidlo() -> Control:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.pressed.connect(ukaz_batoh)
 	vonk.add_child(b)
+	for t in _pribudlo:
+		if not (t in hra.hot):
+			_poskoc(vn, int(_pribudlo[t]))
+			break
 	return vonk
 
 
