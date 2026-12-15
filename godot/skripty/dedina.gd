@@ -80,6 +80,7 @@ func postav(k: Dictionary) -> void:
 	_optimalizuj()
 	if "--dedina_test" in OS.get_cmdline_user_args():
 		print("TEST DED stavba %d ms" % (Time.get_ticks_msec() - t0))
+		print("TEST AUTO ", auto_sim())
 
 
 # --- materiály -----------------------------------------------------------------
@@ -461,6 +462,18 @@ func _strecha(g: Node3D, w: float, d: float, h: float, sklon: float, stit: bool,
 	if stit:
 		ms.rotation.y = PI / 2
 	g.add_child(ms)
+	if stit:
+		# vetracie okienko v štíte: drevený rám s lamelami
+		var drevo_ok := _svet("planks_037a", 1.0, Color(0.42, 0.33, 0.26))
+		var tma := _jednofarebny(0x121212, 0.95)
+		for zs in [1.0, -1.0]:
+			var oz: float = zs * (pol + 0.03)
+			var y0 := h + vyska * 0.34
+			kvader(0.72, 0.52, 0.06, drevo_ok, Vector3(0, y0, oz), g)
+			kvader(0.6, 0.4, 0.02, tma, Vector3(0, y0, oz + zs * 0.025), g, false)
+			for i in 4:
+				var l := kvader(0.6, 0.07, 0.025, drevo_ok, Vector3(0, y0 - 0.15 + i * 0.1, oz + zs * 0.04), g, false)
+				l.rotation.x = -0.6 * zs
 	# hrebenáč a odkvapy
 	var hreben := MeshInstance3D.new()
 	var hc := CylinderMesh.new()
@@ -863,15 +876,21 @@ func _kostol(g: Node3D, b: Dictionary) -> void:
 		c.position = Vector3(0, 15.6, vz) + s * 2.22
 		c.rotation = Vector3(PI / 2, 0, 0) if s.z != 0.0 else Vector3(0, 0, PI / 2)
 		g.add_child(c)
+		# ručičky ukazujú skutočný čas (otáčajú sa okolo osi kolmej na ciferník)
 		var ruc := _jednofarebny(0x1a1a1a, 0.5)
-		var ra := kvader(0.06, 0.6, 0.02, ruc, Vector3(0, 15.85, vz) + s * 2.26, g, false)
-		if s.z == 0.0:
-			ra.rotation.y = PI / 2
-		var rb := kvader(0.06, 0.45, 0.02, ruc, Vector3(0.18, 15.5, vz) + s * 2.26, g, false)
-		rb.rotation.z = 0.9
-		if s.z == 0.0:
-			rb.rotation = Vector3(0.9 * s.x, PI / 2, 0)
-			rb.position = Vector3(0, 15.5, vz + 0.18) + s * 2.26
+		var os := Node3D.new()
+		os.name = "Hodiny"
+		g.add_child(os)
+		os.position = Vector3(0, 15.6, vz) + s * 2.255
+		os.basis = Basis(Vector3.UP.cross(s), Vector3.UP, s)
+		var hod := Node3D.new()
+		os.add_child(hod)
+		var mn := Node3D.new()
+		os.add_child(mn)
+		kvader(0.075, 0.46, 0.02, ruc, Vector3(0, 0.17, 0.0), hod, false)
+		kvader(0.05, 0.68, 0.02, ruc, Vector3(0, 0.27, 0.014), mn, false)
+		kvader(0.11, 0.11, 0.03, ruc, Vector3(0, 0, 0.01), os, false)
+		_hodiny.append([hod, mn])
 	var ihlan := MeshInstance3D.new()
 	var im := CylinderMesh.new()
 	im.top_radius = 0.0
@@ -1114,14 +1133,7 @@ func _namestie() -> void:
 		mm.set_instance_color(i, [Color(1.0, 0.75, 0.3), Color(1.0, 0.3, 0.2), Color(0.4, 0.7, 1.0), Color(1.0, 0.9, 0.6)][rng.randi() % 4])
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	var sv := StandardMaterial3D.new()
-	sv.vertex_color_use_as_albedo = true
-	sv.emission_enabled = true
-	sv.emission = Color(1, 1, 1)
-	sv.emission_energy_multiplier = 1.6
-	sv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sv.albedo_color = Color(1.4, 1.4, 1.4)
-	mmi.material_override = sv
+	mmi.material_override = _svetielka_shader_mat(1.4, 1.0)   # blikajú a s konármi sa kývu vo vetre
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
 	var hv := MeshInstance3D.new()
@@ -1154,6 +1166,7 @@ func _lampy_a_vedenie() -> void:
 	var vrchy := []
 	for x in LAMPY:
 		var p := Vector3(x, 0, -4.4)
+		_lampa_blika = x == LAMPY[1]
 		var s := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.1
@@ -1192,7 +1205,7 @@ func _lampa_na_stlpe(p: Vector3, y: float) -> void:
 	var rameno := kvader(0.08, 0.08, 1.7, kov, p + Vector3(0, y, 0.85), null, true)
 	rameno.rotation.x = -0.12
 	kvader(0.5, 0.16, 0.7, _jednofarebny(0x3d4045, 0.45, 0.5), p + Vector3(0, y + 0.05, 1.75), null, true)
-	kvader(0.4, 0.03, 0.55, _ziari(Color(1.0, 0.86, 0.62), 9.0), p + Vector3(0, y - 0.04, 1.75), null, false)
+	var panel := kvader(0.4, 0.03, 0.55, _ziari(Color(1.0, 0.86, 0.62), 9.0), p + Vector3(0, y - 0.04, 1.75), null, false)
 	var l := SpotLight3D.new()
 	l.light_color = Color.hex(0xffd8a0ff)
 	l.light_energy = 11.0
@@ -1205,6 +1218,21 @@ func _lampa_na_stlpe(p: Vector3, y: float) -> void:
 	add_child(l)
 	l.position = p + Vector3(0, y - 0.1, 1.75)
 	l.rotation.x = -PI / 2
+	if _lampa_blika:
+		# po búrke blikajúca lampa: vlastný materiál (nezlepí sa s ostatnými) a bzučanie
+		var bm := (panel.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		panel.material_override = bm
+		panel.name = "Blik"
+		_blik_lampa = l
+		_blik_mat = bm
+		var bz := AudioStreamPlayer3D.new()
+		bz.stream = load("res://zvuky/bzucanie.wav")
+		bz.volume_db = -14.0
+		bz.unit_size = 3.0
+		bz.max_distance = 22.0
+		add_child(bz)
+		bz.position = l.position
+		_blik_zvuk = bz
 
 
 ## Kandeláber na námestí (nižší, s guľou).
@@ -1347,19 +1375,81 @@ func _vetva_karta(st: SurfaceTool, zaklad: Vector3, az: float, ovis: float, dlzk
 
 ## Materiál ihličia: textúra vetvy s vlastnými mipmapami (aby koruna v diaľke neprerieďovala),
 ## mäkké svetlo cez ihličie a obe strany kariet.
+## Vietor v korunách: vrcholky stromov sa pomaly kývu, konce konárov sa jemne chvejú.
+## Rovnaký posun majú aj svetielka na vianočnom stromčeku, aby ostali na konároch.
+const VIETOR_GLSL := """
+vec3 vietor_posun(vec3 w, float t) {
+	float k = clamp((w.y - 0.6) / 7.0, 0.0, 1.0);
+	k *= k;
+	float faza = w.x * 0.11 + w.z * 0.07;
+	vec2 s = vec2(sin(t * 0.83 + faza), sin(t * 0.61 + faza * 1.3)) * 0.07;
+	s += vec2(sin(t * 2.9 + w.x * 1.9 + w.y * 1.1), sin(t * 3.3 + w.z * 1.7 + w.y * 0.9)) * 0.016;
+	return vec3(s.x, 0.0, s.y) * k;
+}
+"""
+
+
 func _ihlicie_mat() -> Material:
 	return _m("ihlicie", func():
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = _textura_listia("res://textury/smrek_vetva.png")
-		m.vertex_color_use_as_albedo = true
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		m.alpha_scissor_threshold = 0.4
-		m.roughness = 0.9
-		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
-		m.backlight_enabled = true
-		m.backlight = Color(0.04, 0.07, 0.03)
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode cull_back, diffuse_lambert_wrap, depth_draw_opaque;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float prah = 0.4;
+uniform vec3 podsvit : source_color = vec3(0.04, 0.07, 0.03);
+uniform float sila_vetra = 1.0;
+""" + VIETOR_GLSL + """
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX += transpose(mat3(MODEL_MATRIX)) * vietor_posun(w, TIME) * sila_vetra;
+}
+void fragment() {
+	vec4 c = texture(tex, UV);
+	ALBEDO = c.rgb * COLOR.rgb;
+	ALPHA = c.a;
+	ALPHA_SCISSOR_THRESHOLD = prah;
+	ROUGHNESS = 0.9;
+	BACKLIGHT = podsvit;
+}
+"""
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("tex", _textura_listia("res://textury/smrek_vetva.png"))
 		return m)
+
+
+## Svetielka (stromček, odkvapy): každá žiarovka pomaly pulzuje vlastným tempom.
+func _svetielka_shader_mat(jas: float, vietor: float) -> ShaderMaterial:
+	var sh: Shader = _m("svetielka_shader", func():
+		var x := ShaderMaterial.new()
+		var q := Shader.new()
+		q.code = """
+shader_type spatial;
+render_mode unshaded, cull_back;
+uniform float jas = 1.5;
+uniform float sila_vetra = 0.0;
+varying float v_jas;
+""" + VIETOR_GLSL + """
+void vertex() {
+	float id = float(INSTANCE_ID);
+	float r = fract(sin(id * 12.9898 + 78.233) * 43758.5453);
+	float f = sin(TIME * (0.8 + r * 1.5) + r * 40.0);
+	v_jas = 0.45 + 0.55 * smoothstep(-0.4, 0.7, f);
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX += transpose(mat3(MODEL_MATRIX)) * vietor_posun(w, TIME) * sila_vetra;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb * jas * v_jas;
+}
+"""
+		x.shader = q
+		return x).shader
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("jas", jas)
+	m.set_shader_parameter("sila_vetra", vietor)
+	return m
 
 
 static var _listie_tex: Texture2D
@@ -1470,10 +1560,13 @@ func _okolie() -> void:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold = 0.5
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(0.5, 0.55, 0.62)
+		m.albedo_color = Color(0.42, 0.47, 0.56)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.uv1_scale = Vector3(3, 1, 1)
-		m.disable_fog = false
+		# plášť valca má v UV len hornú polovicu textúry (v = 0 … 0,5) – kopce sú v dolnej časti,
+		# preto mierka 2 (inak by kopce nebolo vôbec vidieť)
+		m.uv1_scale = Vector3(3, 2, 1)
+		# tmavé kopce sa odrážajú od svetlejšej oblohy pri obzore (s hmlou by v nej zanikli)
+		m.disable_fog = true
 		var c := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 190.0
@@ -1542,6 +1635,9 @@ func _kolizie_dediny() -> void:
 func _process(dt: float) -> void:
 	super._process(dt)
 	_cas += dt
+	_auto_tik(dt)
+	_hodiny_tik()
+	_lampa_tik()
 	for i in _znacky_dveri.size():
 		var z: Node3D = _znacky_dveri[i]
 		if not is_instance_valid(z):
@@ -1550,6 +1646,249 @@ func _process(dt: float) -> void:
 		var zakl: float = z.get_meta("y0", z.position.y)
 		z.set_meta("y0", zakl)
 		z.position.y = zakl + sin(_cas * 2.2 + i) * 0.08
+
+
+# --- auto, hodiny na kostole, blikajúca lampa --------------------------------------------
+
+## Zaparkované autá pri krajnici: x, z, farba.
+const PARKUJUCE := [[31.0, 2.2, 0x1d3557], [-14.0, -2.2, 0xd9dad5]]
+const AUTO_KONIEC := 168.0
+var _auto: Node3D = null
+var _auto_x := 0.0
+var _auto_smer := 1.0
+var _auto_v := 0.0
+var _auto_pauza := 7.0
+var _auto_stoji := 0.0
+var _auto_trubil := false
+var _auto_kolesa: Array = []
+var _auto_motor: AudioStreamPlayer3D = null
+var _auto_trubka: AudioStreamPlayer3D = null
+var _auto_test := false
+var _auto_hrac_test := Vector3.INF   # test: poloha „hráča“ bez skutočného hráča
+var _hodiny: Array = []
+var _lampa_blika := false
+var _blik_lampa: SpotLight3D = null
+var _blik_mat: StandardMaterial3D = null
+var _blik_zvuk: AudioStreamPlayer3D = null
+var _blik_do := 0.0
+var _blik_dalsia := 4.0
+var _blik_zmena := 0.0
+var _blik_stav := 1.0
+
+
+## Auto, ktoré občas prejde dedinou: svieti, pri prechode pre chodcov spomalí,
+## zaparkované autá obchádza a pred hráčom na ceste zastaví (a po chvíli zatrúbi).
+func _auto_vytvor() -> void:
+	var A := preload("res://skripty/nabytok.gd").new(self)
+	_auto = Node3D.new()
+	_auto.name = "Auto"
+	add_child(_auto)
+	var g: Node3D = A.auto(0.0, 0.0, 0.0, 0x8a1c1c, false)
+	g.get_parent().remove_child(g)
+	_auto.add_child(g)
+	g.transform = Transform3D.IDENTITY
+	_auto_kolesa = g.find_children("Koleso", "", true, false)
+	var predne := StandardMaterial3D.new()
+	predne.albedo_color = Color(1.0, 0.97, 0.9)
+	predne.emission_enabled = true
+	predne.emission = Color(1.0, 0.95, 0.82)
+	predne.emission_energy_multiplier = 6.0
+	var zadne := StandardMaterial3D.new()
+	zadne.albedo_color = Color(0.6, 0.02, 0.02)
+	zadne.emission_enabled = true
+	zadne.emission = Color(1.0, 0.08, 0.05)
+	zadne.emission_energy_multiplier = 3.0
+	for sx in [-0.62, 0.62]:
+		kvader(0.3, 0.09, 0.02, predne, Vector3(sx, 0.7, -2.207), g, false)
+		kvader(0.26, 0.1, 0.02, zadne, Vector3(sx, 0.78, 2.217), g, false)
+		if kvalita >= 1:
+			var l := SpotLight3D.new()
+			l.light_color = Color(1.0, 0.94, 0.82)
+			l.light_energy = 7.0
+			l.spot_range = 30.0
+			l.spot_angle = 26.0
+			l.spot_angle_attenuation = 1.2
+			l.shadow_enabled = false
+			l.position = Vector3(sx, 0.72, -2.3)
+			l.rotation.x = -0.09
+			g.add_child(l)
+	if kvalita >= 1:
+		var zl := OmniLight3D.new()
+		zl.light_color = Color(1.0, 0.1, 0.06)
+		zl.light_energy = 0.6
+		zl.omni_range = 2.5
+		zl.position = Vector3(0, 0.8, 2.6)
+		g.add_child(zl)
+	_auto_motor = AudioStreamPlayer3D.new()
+	_auto_motor.stream = load("res://zvuky/auto_motor.wav")
+	_auto_motor.volume_db = -4.0
+	_auto_motor.unit_size = 7.0
+	_auto_motor.max_distance = 75.0
+	_auto.add_child(_auto_motor)
+	_auto_trubka = AudioStreamPlayer3D.new()
+	_auto_trubka.stream = load("res://zvuky/auto_trubi.wav")
+	_auto_trubka.volume_db = -6.0
+	_auto_trubka.unit_size = 8.0
+	_auto.add_child(_auto_trubka)
+	_auto.visible = false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--auto_test="):
+			# test: auto stojí na danom mieste (x, smer) – na snímky
+			var c := a.split("=")[1].split(",")
+			_auto_smer = float(c[1]) if c.size() > 1 else 1.0
+			_auto_x = float(c[0])
+			_auto_pauza = 0.0
+			_auto_test = true
+			_auto.visible = true
+
+
+## Priečna poloha auta (z) v jazdnom pruhu; pri zaparkovanom aute v pruhu ho obíde.
+func _auto_pruh(x: float) -> float:
+	var zaklad := 1.45 * _auto_smer
+	var z := zaklad
+	for pa in PARKUJUCE:
+		if signf(pa[1]) != signf(zaklad):
+			continue
+		var od: float = (x - float(pa[0])) * _auto_smer
+		var w := smoothstep(-15.0, -6.5, od) * (1.0 - smoothstep(4.5, 12.0, od))
+		z = lerpf(zaklad, 0.05 * _auto_smer, w)
+	return z
+
+
+func _auto_tik(dt: float) -> void:
+	if _auto == null or not is_instance_valid(_auto):
+		return
+	if _auto_test:
+		_auto.position = Vector3(_auto_x, 0.0, _auto_pruh(_auto_x))
+		_auto.rotation.y = atan2(-_auto_smer, -(_auto_pruh(_auto_x + 0.5) - _auto_pruh(_auto_x - 0.5)) * _auto_smer)
+		return
+	if _auto_pauza > 0.0:
+		_auto_pauza -= dt
+		if _auto_pauza <= 0.0:
+			_auto_x = -AUTO_KONIEC * _auto_smer
+			_auto_v = 9.0
+			_auto.visible = true
+			if _auto_motor and _auto_motor.stream:
+				_auto_motor.play()
+		return
+	var ciel := 9.5
+	if absf(_auto_x - 44.0) < 14.0:
+		ciel = 5.0   # prechod pre chodcov pri škole
+	var z := _auto_pruh(_auto_x)
+	var hra_n = get_meta("hra", null)
+	var hp := _auto_hrac_test
+	if hp == Vector3.INF and hra_n and hra_n.hrac:
+		hp = hra_n.hrac.global_position
+	if hp != Vector3.INF:
+		var pred: float = (hp.x - _auto_x) * _auto_smer
+		if pred > -1.5 and pred < 12.0 and absf(hp.z - z) < 1.9:
+			ciel = 0.0
+	_auto_v = move_toward(_auto_v, ciel, dt * (8.0 if ciel < _auto_v else 2.4))
+	if _auto_v < 0.05 and ciel == 0.0:
+		_auto_stoji += dt
+		if _auto_stoji > 2.5 and not _auto_trubil:
+			_auto_trubil = true
+			if _auto_trubka and _auto_trubka.stream:
+				_auto_trubka.play()
+	else:
+		_auto_stoji = 0.0
+		if _auto_v > 3.0:
+			_auto_trubil = false
+	_auto_x += _auto_v * dt * _auto_smer
+	z = _auto_pruh(_auto_x)
+	var dzdx := (_auto_pruh(_auto_x + 0.5) - _auto_pruh(_auto_x - 0.5))
+	_auto.position = Vector3(_auto_x, 0.0, z)
+	_auto.rotation.y = atan2(-_auto_smer, -dzdx * _auto_smer)
+	for k in _auto_kolesa:
+		(k as Node3D).rotation.x -= _auto_v * dt / 0.33
+	if _auto_motor:
+		_auto_motor.pitch_scale = 0.62 + _auto_v / 9.5 * 0.5
+	if (_auto_x - AUTO_KONIEC * _auto_smer) * _auto_smer > 0.0:
+		# za dedinou zmizne a o chvíľu príde z druhej strany
+		_auto.visible = false
+		if _auto_motor:
+			_auto_motor.stop()
+		_auto_smer = -_auto_smer
+		_auto_pauza = randf_range(25.0, 70.0)
+
+
+## Test jazdy auta: prejde dedinu tam aj späť bez nárazu do zaparkovaných áut a pred
+## „hráčom“ na ceste zastaví a zatrúbi.
+func auto_sim() -> String:
+	var dt := 1.0 / 30.0
+	var najmenej := 99.0
+	var prejazdy := 0
+	_auto_hrac_test = Vector3(0, 0, 60)
+	for smer in [1.0, -1.0]:
+		_auto_smer = smer
+		_auto_pauza = dt
+		_auto_test = false
+		var krokov := 0
+		while krokov < 4000:
+			_auto_tik(dt)
+			krokov += 1
+			if _auto_pauza > 0.0 and krokov > 5:
+				prejazdy += 1
+				break
+			if not _auto.visible:
+				continue
+			for pa in PARKUJUCE:
+				if absf(_auto_x - float(pa[0])) < 4.5:
+					var medzera := absf(_auto.position.z - float(pa[1])) - 1.78 - 0.04
+					najmenej = minf(najmenej, medzera)
+	# hráč stojí v pruhu: auto zastaví pred ním
+	_auto_smer = 1.0
+	_auto_pauza = dt
+	_auto_trubil = false
+	_auto_hrac_test = Vector3(20.0, 0, 1.45)
+	var zastavilo := false
+	var odstup := 0.0
+	for i in 3000:
+		_auto_tik(dt)
+		if _auto.visible and _auto_v < 0.05 and _auto_x > 0.0:
+			zastavilo = true
+		if zastavilo and _auto_trubil:
+			break
+	odstup = 20.0 - (_auto_x + 2.25)
+	_auto_hrac_test = Vector3.INF
+	return "prejazdy=%d medzera_pri_zaparkovanych=%.2f zastavilo=%s odstup=%.2f trubil=%s" % [prejazdy, najmenej, zastavilo, odstup, _auto_trubil]
+
+
+## Ručičky na kostolných hodinách ukazujú skutočný čas.
+func _hodiny_tik() -> void:
+	if _hodiny.is_empty():
+		return
+	var t := Time.get_time_dict_from_system()
+	var m := float(t["minute"]) + float(t["second"]) / 60.0
+	var h := float(int(t["hour"]) % 12) + m / 60.0
+	for par in _hodiny:
+		if is_instance_valid(par[0]):
+			(par[0] as Node3D).rotation.z = -h / 12.0 * TAU
+			(par[1] as Node3D).rotation.z = -m / 60.0 * TAU
+
+
+## Lampa poškodená búrkou: občas sériu bliknutí, pri tom bzučí.
+func _lampa_tik() -> void:
+	if _blik_lampa == null or not is_instance_valid(_blik_lampa):
+		return
+	var t := _cas
+	if t >= _blik_dalsia:
+		_blik_do = t + randf_range(0.5, 1.6)
+		_blik_dalsia = t + randf_range(6.0, 16.0)
+		if _blik_zvuk and _blik_zvuk.stream and not _blik_zvuk.playing:
+			_blik_zvuk.play()
+	var stav := 1.0
+	if t < _blik_do:
+		if t >= _blik_zmena:
+			_blik_stav = 0.06 if _blik_stav > 0.5 else 1.0
+			_blik_zmena = t + randf_range(0.03, 0.15)
+		stav = _blik_stav
+	else:
+		_blik_stav = 1.0
+		if _blik_zvuk and _blik_zvuk.playing and t > _blik_do + 0.3:
+			_blik_zvuk.stop()
+	_blik_lampa.light_energy = 11.0 * stav
+	_blik_mat.emission_energy_multiplier = 9.0 * stav
 
 
 ## Otvorí dvere budovy (keď hráč vchádza).
@@ -1579,7 +1918,7 @@ func _zlep() -> void:
 		var n: Node = mi.get_parent()
 		var pohyblive := false
 		while n != null and n != self:
-			if n.name in ["Pant", "Znacka", "Dvere"]:
+			if n.name in ["Pant", "Znacka", "Dvere", "Auto", "Hodiny", "Blik"]:
 				pohyblive = true
 				break
 			n = n.get_parent()
@@ -1628,7 +1967,11 @@ func _zlep() -> void:
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			for e in zoznam:
 				var mi: MeshInstance3D = e[0]
-				st.append_from(mi.mesh, e[1], inv * mi.global_transform)
+				# Siete bez indexov (štíty, strechy, karosérie áut zo SurfaceTool) treba pred
+				# zlepením oindexovať: SurfaceTool by ich vrcholy pridal, ale žiadne trojuholníky
+				# – zmizli by a cez štít či auto by bolo vidieť oblohu.
+				var zdroj: Array = _s_indexom(mi.mesh, e[1])
+				st.append_from(zdroj[0], zdroj[1], inv * mi.global_transform)
 				zmazat[mi] = true
 			novy.mesh = st.commit()
 			novy.material_override = zoznam[0][0].material_override
@@ -1642,6 +1985,23 @@ func _zlep() -> void:
 	if "--dedina_test" in OS.get_cmdline_user_args():
 		print("TEST DED zlepené: %d sietí → %d skupín" % [zmazat.size(), skupiny.size()])
 
+
+
+## Povrch siete s indexmi: ak ich nemá, vráti kópiu s indexmi 0, 1, 2… ([sieť, povrch]).
+static func _s_indexom(mesh: Mesh, si: int) -> Array:
+	var a: Array = mesh.surface_get_arrays(si)
+	var ii = a[Mesh.ARRAY_INDEX]
+	if ii != null and (ii as PackedInt32Array).size() > 0:
+		return [mesh, si]
+	var n: int = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var idx := PackedInt32Array()
+	idx.resize(n)
+	for i in n:
+		idx[i] = i
+	a[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return [am, 0]
 
 
 ## Zlepí jednofarebné siete do jednej – farba každej ide do farby jej vrcholov.
@@ -1748,12 +2108,7 @@ func _dym(g: Node3D, kde: Vector3) -> void:
 
 ## Materiál malých žiaroviek (vianočné svetielka) – svietia samé, bez zdroja svetla.
 func _svetielka_mat() -> Material:
-	return _m("svetielka", func():
-		var sv := StandardMaterial3D.new()
-		sv.vertex_color_use_as_albedo = true
-		sv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sv.albedo_color = Color(1.5, 1.5, 1.5)
-		return sv)
+	return _m("svetielka", func(): return _svetielka_shader_mat(1.5, 1.0))
 
 
 ## Reťaz vianočných svetielok pod odkvapom: medzi úchytmi sa jemne prevesí.
@@ -1782,12 +2137,7 @@ func _svetielka_odkvap(g: Node3D, w: float, y: float, z: float, farebne: bool, s
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	# menší jas než na stromčeku – malé žiarovky by inak splynuli do bielej a farby by sa stratili
-	mmi.material_override = _m("svetielka_odkvap", func():
-		var sv := StandardMaterial3D.new()
-		sv.vertex_color_use_as_albedo = true
-		sv.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		sv.albedo_color = Color(1.05, 1.05, 1.05)
-		return sv)
+	mmi.material_override = _m("svetielka_odkvap", func(): return _svetielka_shader_mat(1.05, 0.0))
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(mmi)
 
@@ -1917,10 +2267,10 @@ func _zivot_ulice() -> void:
 	_tvrde.append(Rect2(42.0, -3.0, 4.0, 6.0))
 	# zaparkované autá pri krajnici
 	var A := preload("res://skripty/nabytok.gd").new(self)
-	A.auto(31.0, 2.05, PI / 2, 0x1d3557)
-	A.auto(-14.0, -2.05, -PI / 2, 0xd9dad5)
-	pevne.append(AABB(Vector3(31.0 - 2.3, 0, 2.05 - 0.95), Vector3(4.6, 1.5, 1.9)))
-	pevne.append(AABB(Vector3(-14.0 - 2.3, 0, -2.05 - 0.95), Vector3(4.6, 1.5, 1.9)))
+	for pa in PARKUJUCE:
+		A.auto(pa[0], pa[1], PI / 2 if pa[1] > 0.0 else -PI / 2, pa[2])
+		pevne.append(AABB(Vector3(pa[0] - 2.3, 0, pa[1] - 0.95), Vector3(4.6, 1.5, 1.9)))
+	_auto_vytvor()
 
 
 ## Tabuľa začiatku obce (biela s čiernym okrajom) – zozadu koniec obce s červeným pruhom.
