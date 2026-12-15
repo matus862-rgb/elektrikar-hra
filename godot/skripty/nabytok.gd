@@ -485,7 +485,7 @@ func pristresok(hlbka: float) -> void:
 
 ## Osobné auto (červené kombi) zaparkované pod prístreškom: karoséria a kabína sú
 ## vytiahnuté z bočného profilu (kapota, šikmé čelné sklo, strecha, zadné dvere).
-func auto(x: float, z: float, ry: float, farba := 0x8e1b1b) -> void:
+func auto(x: float, z: float, ry: float, farba := 0x8e1b1b, staticke := true) -> Node3D:
 	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), ry)
 	var lak := StandardMaterial3D.new()
@@ -504,6 +504,7 @@ func auto(x: float, z: float, ry: float, farba := 0x8e1b1b) -> void:
 	var guma := c(0x151516, 0.85)
 	var plast := c(0x1d1e20, 0.6)
 	var chrom := c(0xcfd3d6, 0.15, 1.0)
+	var spara := c(0x0b0b0c, 0.9)
 	# profil karosérie (z dopredu = predok k domu, y hore)
 	var spodok := PackedVector2Array([Vector2(-2.12, 0.3), Vector2(-2.2, 0.52), Vector2(-2.14, 0.74), Vector2(-1.85, 0.82), Vector2(-1.0, 0.9), Vector2(1.9, 0.95), Vector2(2.14, 0.88), Vector2(2.2, 0.5), Vector2(2.12, 0.3)])
 	var kabina := PackedVector2Array([Vector2(-0.98, 0.89), Vector2(-0.3, 1.33), Vector2(1.62, 1.37), Vector2(2.02, 0.96), Vector2(1.9, 0.94)])
@@ -511,31 +512,74 @@ func auto(x: float, z: float, ry: float, farba := 0x8e1b1b) -> void:
 	_profil(g, spodok, 1.78, lak)
 	_profil(g, kabina, 1.6, sklo)
 	_profil(g, strecha, 1.62, lak)
-	# stĺpiky medzi oknami
+	# stĺpiky medzi oknami a rám okien
 	for sx in [-0.79, 0.79]:
-		var st = m.kvader(0.04, 0.46, 0.09, lak, Vector3(sx, 1.12, 0.55), g)
-		st.rotation.x = 0.0
-	# nárazníky, maska, svetlá, ŠPZ
+		m.kvader(0.04, 0.46, 0.09, lak, Vector3(sx, 1.12, 0.55), g)
+		TV.rb(g, 0.025, 0.02, 2.7, 0.008, chrom, Vector3(sx * 1.003, 0.905, 0.5))
+	# škáry dverí a línia pod oknami (tenké tmavé čiary na boku)
+	for sx in [-0.892, 0.892]:
+		for zz in [-0.98, 0.18, 1.32]:
+			m.kvader(0.006, 0.44, 0.012, spara, Vector3(sx, 0.66, zz), g, false)
+		m.kvader(0.006, 0.012, 2.3, spara, Vector3(sx, 0.86, 0.17), g, false)
+		m.kvader(0.006, 0.012, 2.3, spara, Vector3(sx, 0.45, 0.17), g, false)
+	# nárazníky, maska so znakom, svetlá, ŠPZ, výfuk
 	TV.rb(g, 1.82, 0.22, 0.16, 0.06, plast, Vector3(0, 0.4, -2.14))
 	TV.rb(g, 1.82, 0.22, 0.16, 0.06, plast, Vector3(0, 0.4, 2.14))
 	TV.rb(g, 0.8, 0.14, 0.04, 0.03, plast, Vector3(0, 0.64, -2.2))
+	for i in 3:
+		m.kvader(0.74, 0.012, 0.01, chrom, Vector3(0, 0.6 + i * 0.035, -2.222), g, false)
+	TV.cy(g, 0.045, 0.045, 0.012, chrom, Vector3(0, 0.64, -2.226), Vector3(PI / 2, 0, 0), 16)
 	for sx in [-0.62, 0.62]:
 		TV.rb(g, 0.34, 0.12, 0.05, 0.03, c(0xe8eef2, 0.1), Vector3(sx, 0.7, -2.18))
 		var zl = TV.rb(g, 0.3, 0.14, 0.05, 0.03, c(0x7a0d0d, 0.2), Vector3(sx, 0.78, 2.19))
 		zl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	TV.rb(g, 0.52, 0.12, 0.02, 0.01, c(0xf2f2ee, 0.4), Vector3(0, 0.5, 2.235))
 	TV.napis(g, "LP 284 ZK", 0.5, 0.1, Color(0, 0, 0, 0), Color(0.08, 0.08, 0.1), Vector3(0, 0.5, 2.247), 26)
-	# kolesá s diskami (v podbehoch)
-	for sx in [-0.84, 0.84]:
+	TV.cy(g, 0.035, 0.035, 0.16, chrom, Vector3(0.55, 0.25, 2.12), Vector3(PI / 2, 0, 0), 12)
+	# kolesá s diskami – zarovno s bokom karosérie, nad nimi tmavé lemy podbehov
+	for sx in [-0.78, 0.78]:
 		for sz in [-1.38, 1.36]:
-			TV.cy(g, 0.33, 0.33, 0.23, guma, Vector3(sx, 0.33, sz), Vector3(0, 0, PI / 2), 22)
-			TV.cy(g, 0.2, 0.2, 0.24, chrom, Vector3(sx, 0.33, sz), Vector3(0, 0, PI / 2), 16)
+			var k := Node3D.new()
+			k.name = "Koleso"
+			g.add_child(k)
+			k.position = Vector3(sx, 0.33, sz)
+			TV.cy(k, 0.33, 0.33, 0.21, guma, Vector3.ZERO, Vector3(0, 0, PI / 2), 22)
+			TV.cy(k, 0.2, 0.2, 0.22, chrom, Vector3.ZERO, Vector3(0, 0, PI / 2), 16)
+			for j in 5:
+				var lu := TV.rb(k, 0.035, 0.16, 0.02, 0.008, c(0x8d9297, 0.3, 0.8), Vector3(signf(sx) * 0.112, 0, 0))
+				lu.rotation.x = j * TAU / 5.0
+				lu.position = Vector3(signf(sx) * 0.112, 0, 0)
+			_lem_podbehu(g, Vector3(signf(sx) * 0.893, 0.33, sz), signf(sx), spara)
 	# spätné zrkadlá a kľučky
 	for sx in [-0.93, 0.93]:
 		TV.rb(g, 0.07, 0.1, 0.16, 0.03, lak, Vector3(sx, 0.98, -0.72))
 		for sz in [-0.1, 0.95]:
 			TV.rb(g, 0.02, 0.03, 0.16, 0.01, chrom, Vector3(sx * 0.99, 0.84, sz))
-	m.pevny(g)
+	if staticke:
+		m.pevny(g)
+	return g
+
+
+## Lem podbehu: tmavý polkruh nad kolesom na boku karosérie.
+func _lem_podbehu(g: Node3D, stred: Vector3, strana: float, mt: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r0 := 0.345
+	var r1 := 0.41
+	var n := 14
+	for i in n:
+		var a0 := PI * i / n
+		var a1 := PI * (i + 1) / n
+		var p := [Vector3(0, sin(a0) * r0, cos(a0) * r0), Vector3(0, sin(a0) * r1, cos(a0) * r1), Vector3(0, sin(a1) * r1, cos(a1) * r1), Vector3(0, sin(a1) * r0, cos(a1) * r0)]
+		var poradie := [0, 1, 2, 0, 2, 3] if strana > 0.0 else [0, 2, 1, 0, 3, 2]
+		for j in poradie:
+			st.set_normal(Vector3(strana, 0, 0))
+			st.add_vertex(stred + p[j])
+	st.index()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	g.add_child(mi)
 
 
 ## Teleso vytiahnuté z bočného profilu (body v rovine z–y) do šírky v osi x.
