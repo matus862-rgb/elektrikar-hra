@@ -159,7 +159,7 @@ func _ready() -> void:
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
 		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
-				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t"]:
+				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -3398,7 +3398,9 @@ func _dedina_test() -> void:
 		var p: Vector3 = hrac.global_position
 		var ocak: Vector3 = miestnost.pred_dverami(otv)[0]
 		print("TEST DED návrat pred dvere %d: vzdialenosť %.2f m" % [otv + 1, p.distance_to(ocak)])
-		if p.distance_to(ocak) > 0.5:
+		# pri rozlúčke so zákazníkom stojí elektrikár o meter ďalej od dverí (aby sa netlačili)
+		var tol := 1.1 if klient and is_instance_valid(klient) else 0.5
+		if p.distance_to(ocak) > tol:
 			zle.append("po návrate nie je pred dverami")
 	# mapa: otvoriť a zavrieť
 	ui.prepni_mapu()
@@ -5397,6 +5399,18 @@ func _testovacie_kroky() -> void:
 				hrac.ruky.visible = false
 			for zn in get_tree().root.find_children("Znacka", "", true, false):
 				zn.visible = false
+		if argy.has("osvetli") and miestnost:
+			# prieskumné snímky: izba osvetlená dvoma stropnými svetlami (bez riešenia kapitoly)
+			for sx in [-1.8, 1.8]:
+				var ol := OmniLight3D.new()
+				ol.omni_range = 9.0
+				ol.light_energy = 1.3
+				ol.light_color = Color(1.0, 0.93, 0.82)
+				ol.shadow_enabled = sx < 0
+				miestnost.add_child(ol)
+				ol.global_position = Vector3(sx, 2.6, 0.0)
+			for i in 4:
+				await get_tree().process_frame
 		if argy.has("pohlady") and hrac:
 			# viac pohľadov za sebou: x,z,yaw,pitch;x,z,yaw,pitch… → súbor_0.png, súbor_1.png…
 			var cesta2: String = str(argy["snimka"]).trim_suffix(".png")
