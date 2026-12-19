@@ -328,6 +328,8 @@ func _povrchy() -> void:
 			for mi in gs.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = dyha
 			pevny(gs)
+			# na šatníku staré kufre
+			preload("res://skripty/dekor.gd").new(self)._model_do("vintage_suitcase", gs, Vector3(0, 2.0, 0.02), 0.0, 0.7)
 		var gl := skupina(Vector3(1.68, 0.9, -2.74), 0.3)
 		model_do("stolova_lampa", gl, Vector3(0.22, 0.43, 0.22))
 		_koberec(Vector3(0.3, 0, 0.2), Vector2(2.2, 1.5), Color(0.45, 0.09, 0.08), Color(0.12, 0.14, 0.26), Color(0.82, 0.68, 0.42))
