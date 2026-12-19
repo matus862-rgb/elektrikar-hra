@@ -17,22 +17,25 @@ const START := Vector2(0, 1.8)
 
 ## Čo pribudne do ktorej kapitoly: [druh, …] – poradie je zároveň priorita.
 const PLANY := {
-	"Tma u pani Hrušovej": ["kachle", "kredenc", "kreslo", "stolik_radio", "kos_drevo", "stolicka", "kvetina",
-		"kriz", "fotky", "taniere", "vesiak", "kalendar", "muskaty"],
-	"Zásuvky u Kováčovcov": ["obrus", "stolicky_stol", "sporak", "kos_odpadky", "vesiak", "kalendar", "taniere", "misa_ovocie",
+	"Tma u pani Hrušovej": ["kachle", "kredenc", "stolik_radio", "hojdacie_kreslo", "televizor", "kreslo", "skrina_modra",
+		"kos_drevo", "stolicka", "kvetina", "kriz", "oval_foto", "fotky", "taniere", "vesiak", "kalendar", "muskaty"],
+	"Zásuvky u Kováčovcov": ["obrus", "stolicky_stol", "sporak", "propan", "dzban", "kuchynska_skrinka", "metla", "kos_odpadky", "vesiak", "kalendar", "taniere", "misa_ovocie",
 		"hrnce", "nastenka", "polica_korenie", "muskaty", "kvetina"],
-	"Kuchyňa pre novomanželov": ["obrus", "stolicky_stol", "kvetina", "kytica", "darceky", "kos_odpadky", "svadba_foto", "nastenka",
+	"Kuchyňa pre novomanželov": ["obrus", "stolicky_stol", "kvetina", "kytica", "dzban", "darceky", "kos_odpadky", "svadba_foto", "nastenka",
 		"polica_korenie", "hrnce", "kalendar"],
-	"Voda v pivnici": ["zavaraniny", "zemiaky", "vrecia", "demizon", "vedro"],
-	"Maštaľ u gazdu Jana": ["konvy", "furik", "vrecia", "vedro", "lano_lampas", "vidly_stena"],
-	"Zbrojnica pred polnocou": ["cizmy", "kuzele", "pohare", "vesiak_bundy", "kalendar"],
-	"Kompresor v dielni": ["kanistre", "bateria", "stolicka", "kalendar", "kos_odpadky"],
+	"Voda v pivnici": ["zavaraniny", "zemiaky", "vrecia", "demizon", "debna_stara", "kade", "kos_prutie", "vedro"],
+	"Maštaľ u gazdu Jana": ["konvy", "furik", "vidly_stena", "lano_lampas", "vedro_dreveny", "dojacia_stolicka", "vrecia",
+		"gumaky", "lopata", "metla"],
+	"Zbrojnica pred polnocou": ["cizmy", "kuzele", "pohare", "vesiak_bundy", "pec_sud", "kanister_zeleny", "kalendar"],
+	"Kompresor v dielni": ["skrina_naradie", "vozik_naradie", "vrtacka_stojan", "kanistre", "bateria", "pec_sud", "disk",
+		"pila", "metla", "stolicka", "kalendar", "kos_odpadky"],
 	"Nová škôlka": ["hracky", "kocky", "lopta", "macko", "vesiak_detsky", "kvetina"],
 	"Chodba v škole": ["aktovky", "kvetina", "pohare", "kos_odpadky"],
 	"Katarínska zábava": ["stol_vino", "girlandy", "transparent", "vesiak_stojan", "kvetina", "debna_flase"],
-	"Bojler na fare": ["kos_pradlo", "stolicka_kup", "polica_kozmetika", "kriz_maly"],
-	"Dvor pred jarmokom": ["kvetinace", "konva", "trpaslik", "furik", "bicykel_zastupca"],
-	"Prístrešok na auto": ["pneu_kopa", "kanistre", "kvetinace", "konva", "bicykel_zastupca"],
+	"Bojler na fare": ["kos_pradlo", "stolicka_kup", "polica_kozmetika", "kriz_maly", "oval_foto"],
+	"Dvor pred jarmokom": ["kvetinace", "konva", "trpaslik", "furik", "hadica", "stolicky_zahradne", "gumaky", "lopata",
+		"bicykel_zastupca"],
+	"Prístrešok na auto": ["pneu_kopa", "kanistre", "hadica", "kvetinace", "konva", "stolicky_zahradne", "bicykel_zastupca"],
 }
 
 var m
@@ -698,6 +701,10 @@ func _p_kredenc() -> void:
 			if i % 2 == 0:
 				TV.lathe(g, [[0.0, 0.0], [0.025, 0.0], [0.034, 0.05], [0.036, 0.062], [0.0, 0.062]], _glazura(0xf2efe6), Vector3(x + 0.13, police + 0.004, hd * 0.6))
 	_hotovo(g)
+	# na doske kredenca petrolejová lampa a džbán, navrchu hodiny
+	_model_do("vintage_oil_lamp", g, Vector3(-0.33, 0.94, hd + (d - hd) * 0.5), 0.3, 0.8)
+	_model_do("jug_01", g, Vector3(0.3, 0.94, hd + (d - hd) * 0.5), -0.5, 0.85)
+	_model_do("mantel_clock_01", g, Vector3(0, y0 + vh + 0.09, hd * 0.5), 0.0, 0.9)
 
 
 ## Kreslo: čalúnené sedadlo a operadlo, oblé opierky, drevené nožičky, háčkovaná dečka a pléd.
@@ -1255,7 +1262,9 @@ func _p_stolicky_stol() -> void:
 			podlaha.append(mimo)
 			var p: Vector2 = k[0]
 			var g: Node3D = m.skupina(Vector3(p.x, 0, p.y), float(k[1]) + _rng.randf_range(-0.12, 0.12))
-			_stolicka(g, Color(0.55, 0.36, 0.22))
+			# model sedí smerom +Z, vlastná stolička smerom −Z
+			if _model_do("painted_wooden_chair_02", g, Vector3.ZERO, PI, 0.8) == null:
+				_stolicka(g, Color(0.55, 0.36, 0.22))
 			_hotovo(g)
 			pridane.append(["stol", p])
 			n += 1
@@ -1300,7 +1309,10 @@ func _p_sporak() -> void:
 	# šuflík
 	TV.rb(s, 0.52, 0.13, 0.02, 0.01, smalt, Vector3(0, 0.13, 0.295))
 	TV.rb(s, 0.14, 0.018, 0.02, 0.008, chrom, Vector3(0, 0.155, 0.31))
-	# hrniec na zadnej platni
+	# hrniec na zadnej platni (model smaltovaného hrnca, inak vlastný)
+	if _model_do("pot_enamel_01", s, Vector3(-0.14, 0.899, -0.12), 0.4) != null:
+		_hotovo(g)
+		return
 	var hr := _smalt(0xc0281f)
 	TV.lathe(s, [[0.0, 0.0], [0.095, 0.0], [0.1, 0.01], [0.1, 0.13], [0.104, 0.135], [0.0, 0.135]], hr, Vector3(-0.14, 0.899, -0.12), Vector3.ZERO, 28)
 	TV.lathe(s, [[0.0, 0.0], [0.104, 0.0], [0.09, 0.02], [0.03, 0.035], [0.0, 0.036]], hr, Vector3(-0.14, 1.034, -0.12), Vector3.ZERO, 28)
@@ -1338,9 +1350,13 @@ func _p_misa_ovocie() -> void:
 	TV.cy(g, 0.146, 0.146, 0.006, _glazura(0x2a4f9a), Vector3(0, 0.074, 0), Vector3.ZERO, 36)
 	var farby := [0xb3261e, 0xa32a1a, 0x9db83c, 0xc8a12a, 0xb3261e]
 	var stopka := TV.mat(0x4a3220, 0.8)
+	var jablko := Z.existuje("modely/food_apple_01.glb")
 	for i in 5:
 		var u := TAU * i / 5.0
 		var p := Vector3(cos(u) * 0.065, 0.06 + (i % 2) * 0.01, sin(u) * 0.065)
+		if jablko and i != 2 and i != 3:
+			_model_do("food_apple_01", g, p - Vector3(0, 0.035, 0), _rng.randf() * TAU, 0.78)
+			continue
 		PST._gula(g, 0.04, TV.plast(farby[i], 0.42, 0.3), p, Vector3(1, 0.9, 1), false, Vector3.ZERO, 16)
 		_rurka(g, p + Vector3(0, 0.033, 0), p + Vector3(0.006, 0.052, 0.003), 0.003, stopka, 5)
 	# hruška navrchu
@@ -1620,6 +1636,14 @@ func _p_vedro() -> void:
 
 ## Hliníkové kanvy na mlieko.
 func _p_konvy() -> void:
+	if Z.existuje("modely/metal_jug.glb"):
+		var gm := _pri_stene(0.86, 0.42, 0.6, ["back", "right", "left", "front"], true)
+		if gm == null:
+			return
+		_model_do("metal_jug", gm, Vector3(-0.21, 0, 0.21), 0.4, 1.9)
+		_model_do("metal_jug", gm, Vector3(0.22, 0, 0.21), 2.1, 1.75)
+		m.pevny(gm)
+		return
 	var g := _pri_stene(0.85, 0.42, 0.75, ["back", "right", "left", "front"], true)
 	if g == null:
 		return
@@ -1699,7 +1723,11 @@ func _p_lano_lampas() -> void:
 		var dalsi := bod + Vector3(0.015 * sin(i * 1.3), -0.07, 0.004)
 		_rurka(g, bod, dalsi, 0.01, lano, 6)
 		bod = dalsi
-	# petrolejka
+	# petrolejka (model lampáša visí na klinci, inak vlastná)
+	TV.cy(g, 0.005, 0.005, 0.05, TV.kov(0x555555, 0.5), Vector3(0.22, 0.32, 0.025), Vector3(PI / 2, 0, 0), 6)
+	if _model_do("Lantern_01", g, Vector3(0.22, 0.02, 0.0), 0.0, 1.05, true) != null:
+		_hotovo(g, false)
+		return
 	var l := Vector3(0.22, 0.12, 0.0)
 	var plech := TV.kov(0x4a5a3a, 0.5)
 	var mosadz := TV.kov(0xb08a40, 0.35)
@@ -1850,6 +1878,14 @@ func _p_vesiak_bundy() -> void:
 
 ## Kanistre na benzín a naftu.
 func _p_kanistre() -> void:
+	if Z.existuje("modely/metal_jerrycan.glb") and Z.existuje("modely/metal_jerrycan_green.glb"):
+		var gm := _pri_stene(0.82, 0.24, 0.52, ["back", "left", "right", "front"], true)
+		if gm == null:
+			return
+		_model_do("metal_jerrycan", gm, Vector3(-0.2, 0, 0.02), 0.0, 1.0, true)
+		_model_do("metal_jerrycan_green", gm, Vector3(0.21, 0, 0.02), 0.08, 1.0, true)
+		m.pevny(gm)
+		return
 	var g := _pri_stene(0.76, 0.22, 0.52, ["back", "left", "right", "front"], true)
 	if g == null:
 		return
@@ -2206,16 +2242,20 @@ func _p_stolicka_kup() -> void:
 		return
 	var biela := _nater(0xf2f0ea, 0.4)
 	var c := Vector3(0, 0, 0.21)
-	TV.rb(g, 0.34, 0.03, 0.34, 0.01, biela, c + Vector3(0, 0.46, 0))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			_rurka(g, c + Vector3(sx * 0.13, 0.45, sz * 0.13), c + Vector3(sx * 0.16, 0.0, sz * 0.16), 0.016, biela, 8)
-		_rurka(g, c + Vector3(sx * 0.15, 0.18, -0.15), c + Vector3(sx * 0.15, 0.18, 0.15), 0.01, biela, 6)
+	var sedak := 0.475
+	if _model_do("painted_wooden_stool", g, c, 0.2, 0.82) != null:
+		sedak = 0.58 * 0.82
+	else:
+		TV.rb(g, 0.34, 0.03, 0.34, 0.01, biela, c + Vector3(0, 0.46, 0))
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				_rurka(g, c + Vector3(sx * 0.13, 0.45, sz * 0.13), c + Vector3(sx * 0.16, 0.0, sz * 0.16), 0.016, biela, 8)
+			_rurka(g, c + Vector3(sx * 0.15, 0.18, -0.15), c + Vector3(sx * 0.15, 0.18, 0.15), 0.01, biela, 6)
 	var farby := [0x5d8fb8, 0xf4f2ec, 0x5d8fb8]
 	for i in 3:
-		var u := TV.rb(g, 0.28, 0.04, 0.2, 0.018, _latka(farby[i], "terry_cloth" if Z.ma_sadu("terry_cloth") else "fabric_086", 6.0), c + Vector3(_rng.randf_range(-0.01, 0.01), 0.495 + i * 0.04, 0))
+		var u := TV.rb(g, 0.28, 0.04, 0.2, 0.018, _latka(farby[i], "terry_cloth" if Z.ma_sadu("terry_cloth") else "fabric_086", 6.0), c + Vector3(_rng.randf_range(-0.01, 0.01), sedak + 0.02 + i * 0.04, 0))
 		u.rotation.y = _rng.randf_range(-0.08, 0.08)
-	PST._gula(g, 0.035, TV.plast(0xe8d7b0, 0.4), c + Vector3(0.06, 0.62, 0.0), Vector3(1.3, 0.55, 0.9), false, Vector3.ZERO, 12)
+	PST._gula(g, 0.035, TV.plast(0xe8d7b0, 0.4), c + Vector3(0.06, sedak + 0.145, 0.0), Vector3(1.3, 0.55, 0.9), false, Vector3.ZERO, 12)
 	_hotovo(g)
 
 
@@ -2293,6 +2333,8 @@ func _p_kvetinace() -> void:
 
 ## Kanva na polievanie.
 func _p_konva() -> void:
+	if _model_pri_stene("watering_can_metal_01", ["back", "left", "right", "front"], true, PI / 2 - 0.3, 1.25) != null:
+		return
 	var g := _pri_stene(0.55, 0.32, 0.45, ["back", "left", "right", "front"], true)
 	if g == null:
 		return
@@ -2321,6 +2363,8 @@ func _p_konva() -> void:
 
 ## Záhradný trpaslík z glazovanej keramiky.
 func _p_trpaslik() -> void:
+	if _model_pri_stene("garden_gnome", ["back", "left", "right", "front"], true, _rng.randf_range(-0.4, 0.4), 0.75) != null:
+		return
 	var g := _pri_stene(0.32, 0.32, 0.55, ["back", "left", "right", "front"], true)
 	if g == null:
 		return
@@ -2617,3 +2661,238 @@ func _p_obrus() -> void:
 		PST._zluc_uzol(g)
 		pridane.append(["stol", c])
 		return
+
+
+# --- modely z balíka v skutočnej veľkosti -------------------------------------------------------
+
+static var _obaly := {}
+
+
+## Obal (AABB) modelu v jeho vlastných súradniciach (vrátane transformácií uzlov vnútri).
+static func _obal(n: Node3D) -> AABB:
+	var bb := AABB()
+	var prvy := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var p: Node = mi
+		while p != null and p != n:
+			if p is Node3D:
+				t = (p as Node3D).transform * t
+			p = p.get_parent()
+		var a: AABB = t * (mi as MeshInstance3D).mesh.get_aabb()
+		bb = a if prvy else bb.merge(a)
+		prvy = false
+	return bb
+
+
+## Rozmery modelu po otočení a zmenšení (bez vkladania do scény); prázdne, keď model chýba.
+func _rozmer(id: String, ry := 0.0, mierka := 1.0) -> AABB:
+	if not _obaly.has(id):
+		var n: Node3D = Z.model(id)
+		if n == null:
+			return AABB()
+		_obaly[id] = _obal(n)
+		n.free()
+	return Transform3D(Basis(Vector3.UP, ry).scaled(Vector3.ONE * mierka), Vector3.ZERO) * (_obaly[id] as AABB)
+
+
+## Vloží model do skupiny g: spodkom na p.y, stredom na p.x a p.z (zadok: zadná strana na p.z),
+## otočený o ry a zmenšený. Vráti model, alebo null, keď v balíku chýba.
+func _model_do(id: String, g: Node3D, p: Vector3, ry := 0.0, mierka := 1.0, zadok := false) -> Node3D:
+	var n: Node3D = Z.model(id)
+	if n == null:
+		return null
+	if not _obaly.has(id):
+		_obaly[id] = _obal(n)
+	g.add_child(n)
+	n.rotation.y = ry
+	n.scale = Vector3.ONE * mierka
+	var bb: AABB = Transform3D(Basis(Vector3.UP, ry).scaled(Vector3.ONE * mierka), Vector3.ZERO) * (_obaly[id] as AABB)
+	var dz := -bb.position.z if zadok else -(bb.position.z + bb.size.z / 2)
+	n.position = p + Vector3(-(bb.position.x + bb.size.x / 2), -bb.position.y, dz)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return n
+
+
+## Model postavený pri stene (zadnou stranou k stene). Vráti skupinu alebo null.
+func _model_pri_stene(id: String, preferencie: Array, roh := false, ry := 0.0, mierka := 1.0, pevne := true, medzera := 0.06) -> Node3D:
+	if not Z.existuje("modely/%s.glb" % id):
+		return null
+	var bb := _rozmer(id, ry, mierka)
+	if bb.size == Vector3.ZERO:
+		return null
+	var g := _pri_stene(bb.size.x + 0.02, bb.size.z + 0.03, bb.size.y, preferencie, roh, medzera)
+	if g == null:
+		return null
+	_model_do(id, g, Vector3(0, 0, 0.012), ry, mierka, true)
+	if pevne:
+		m.pevny(g)
+	return g
+
+
+## Model zavesený na stene (stred vo výške y_od…y_do). Vráti skupinu alebo null.
+func _model_na_stenu(id: String, y_od: float, y_do: float, preferencie: Array, ry := 0.0, mierka := 1.0) -> Node3D:
+	if not Z.existuje("modely/%s.glb" % id):
+		return null
+	var bb := _rozmer(id, ry, mierka)
+	var g := _na_stenu(bb.size.x, bb.size.y, y_od, y_do, preferencie)
+	if g == null:
+		return null
+	_model_do(id, g, Vector3(0, -bb.size.y / 2, 0.002), ry, mierka, true)
+	return g
+
+
+# --- predmety z modelov ---------------------------------------------------------------------------
+
+func _p_hojdacie_kreslo() -> void:
+	_model_pri_stene("Rockingchair_01", ["front", "right", "left", "back"], true, 0.0, 0.95)
+
+
+## Starý televízor na maľovanom nočnom stolíku s háčkovanou dečkou.
+func _p_televizor() -> void:
+	if not Z.existuje("modely/Television_01.glb") or not Z.existuje("modely/painted_wooden_nightstand.glb"):
+		return
+	var g := _pri_stene(0.62, 0.53, 1.1, ["left", "right", "back", "front"])
+	if g == null:
+		return
+	_model_do("painted_wooden_nightstand", g, Vector3(0, 0, 0.012), 0.0, 1.0, true)
+	var dk := TV.cy(g, 0.2, 0.2, 0.003, _latka(0xf3efe2, "fabric_086", 9.0), Vector3(0, 0.622, 0.27), Vector3.ZERO, 24)
+	dk.scale = Vector3(1.3, 1, 1)
+	_model_do("Television_01", g, Vector3(0, 0.624, 0.03), -0.08, 0.95, true)
+	m.pevny(g)
+
+
+func _p_skrina_modra() -> void:
+	_model_pri_stene("painted_wooden_cabinet_02", ["left", "right", "back", "front"], true, 0.0, 0.92)
+
+
+func _p_oval_foto() -> void:
+	_model_na_stenu("hanging_picture_frame_03", 1.55, 1.85, ["right", "left", "back", "front"], 0.0, 0.85)
+
+
+func _p_propan() -> void:
+	_model_pri_stene("propane_tank", ["back", "left", "right", "front"], true, _rng.randf() * TAU, 1.0)
+
+
+func _p_dzban() -> void:
+	if not Z.existuje("modely/jug_01.glb"):
+		return
+	var naj := _na_stole(0.18)
+	if naj.is_empty():
+		return
+	var g: Node3D = m.skupina(naj[0], _rng.randf() * TAU)
+	_model_do("jug_01", g, Vector3.ZERO, 0.0, 0.85)
+
+
+func _p_kuchynska_skrinka() -> void:
+	_model_pri_stene("painted_wooden_cabinet", ["back", "left", "right", "front"], false, 0.0, 0.9)
+
+
+## Metla a lopatka opreté v kúte.
+func _p_metla() -> void:
+	if not Z.existuje("modely/wooden_broom.glb"):
+		return
+	var g := _pri_stene(0.5, 0.34, 1.45, ["front", "left", "right", "back"], true)
+	if g == null:
+		return
+	var n := _model_do("wooden_broom", g, Vector3(0, 0, 0.1), 0.0, 1.0)
+	if n:
+		n.rotation.x = -0.1
+	_model_do("dustpan", g, Vector3(0.12, 0, 0.2), 0.6, 0.9)
+	m.pevny(g)
+
+
+func _p_debna_stara() -> void:
+	_model_pri_stene("wooden_crate_01", ["back", "left", "right", "front"], true, 0.0, 1.0)
+
+
+func _p_kade() -> void:
+	_model_pri_stene("wooden_bucket_02", ["left", "right", "back", "front"], true, 0.0, 1.0)
+
+
+func _p_kos_prutie() -> void:
+	_model_pri_stene("wicker_basket_02", ["right", "left", "back", "front"], true, _rng.randf() * TAU, 1.1, false)
+
+
+func _p_vedro_dreveny() -> void:
+	_model_pri_stene("wooden_bucket_01", ["right", "left", "front", "back"], true, _rng.randf() * TAU, 0.85, false)
+
+
+func _p_dojacia_stolicka() -> void:
+	_model_pri_stene("wooden_stool_01", ["right", "left", "front", "back"], false, _rng.randf() * TAU, 0.85, false)
+
+
+func _p_gumaky() -> void:
+	_model_pri_stene("rubber_boots", ["back", "left", "right", "front"], false, 0.0, 1.0, false)
+
+
+## Hrdzavý rýľ opretý o stenu.
+func _p_lopata() -> void:
+	if not Z.existuje("modely/rusted_spade_01.glb"):
+		return
+	var g := _pri_stene(0.3, 0.3, 1.2, ["left", "right", "back", "front"])
+	if g == null:
+		return
+	var n := _model_do("rusted_spade_01", g, Vector3(0, 0, 0.12), 0.0, 1.0)
+	if n:
+		n.rotation.x = -0.14
+	m.pevny(g)
+
+
+func _p_skrina_naradie() -> void:
+	_model_pri_stene("metal_tool_chest", ["left", "right", "back", "front"], false, 0.0, 1.0)
+
+
+func _p_vozik_naradie() -> void:
+	_model_pri_stene("tool_cart", ["left", "right", "front", "back"], false, 0.0, 0.85)
+
+
+func _p_vrtacka_stojan() -> void:
+	_model_pri_stene("old_drill_press", ["right", "left", "back", "front"], true, 0.0, 1.0)
+
+
+func _p_pec_sud() -> void:
+	var g := _model_pri_stene("barrel_stove", ["left", "right", "back", "front"], true, 0.0, 1.0)
+	if g == null:
+		return
+	# dymovod do steny
+	var kov := TV.kov(0x2a2826, 0.5)
+	var hore := Vector3(0, 0.86, 0.3)
+	_rurka(g, hore, hore + Vector3(0, 0.5, 0), 0.055, kov, 14)
+	_rurka(g, hore + Vector3(0, 0.5, 0), Vector3(0, 1.36, 0.0), 0.055, kov, 14)
+	PST._gula(g, 0.056, kov, hore + Vector3(0, 0.5, 0), Vector3.ONE, false, Vector3.ZERO, 12)
+	PST._zluc_uzol(g)
+
+
+func _p_kanister_zeleny() -> void:
+	_model_pri_stene("metal_jerrycan_green", ["back", "left", "right", "front"], true, 0.0, 1.0)
+
+
+## Hrdzavý disk kolesa opretý o stenu.
+func _p_disk() -> void:
+	if not Z.existuje("modely/rusted_wheel_rim_01.glb"):
+		return
+	var g := _pri_stene(0.46, 0.22, 0.45, ["right", "left", "back", "front"], true)
+	if g == null:
+		return
+	var n := _model_do("rusted_wheel_rim_01", g, Vector3(0, 0.0, 0.1), 0.0, 1.05)
+	if n:
+		n.rotation.x = -0.2
+		n.position.y += 0.02
+	m.pevny(g)
+
+
+func _p_pila() -> void:
+	_model_na_stenu("handsaw_wood", 1.45, 1.65, ["left", "right", "back", "front"], PI / 2, 1.0)
+
+
+func _p_hadica() -> void:
+	_model_na_stenu("garden_hose_wall_mounted_01", 0.9, 1.0, ["back", "left", "right"], 0.0, 1.0)
+
+
+## Plastové záhradné stoličky (jedna, ak sa zmestí, aj druhá).
+func _p_stolicky_zahradne() -> void:
+	for i in 2:
+		if _model_pri_stene("plastic_monobloc_chair_01", ["back", "left", "right"], false, _rng.randf_range(-0.3, 0.3), 1.0) == null:
+			return

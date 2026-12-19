@@ -947,6 +947,21 @@
    "size": 340984
   },
   {
+   "f": "balik/modely/Lantern_01.glb",
+   "sha": "df731d91cb358219316c6a03f5d7c37fe599e01d5c399cbd8aaf173ef64cdf36",
+   "size": 1049888
+  },
+  {
+   "f": "balik/modely/Rockingchair_01.glb",
+   "sha": "a73d4f3c346aa0df27472037720cdc326b8b9de3b5f6e14831711c1a5e3a4f9b",
+   "size": 796472
+  },
+  {
+   "f": "balik/modely/Television_01.glb",
+   "sha": "1a0c6e5e506099976c3ef1460c24be41bd05df459230a119fd575aac4052aed7",
+   "size": 517236
+  },
+  {
    "f": "balik/modely/WoodenChair_01.glb",
    "sha": "b18794035ee9b13bfe20e6170149ae2124b8ea31f57e4c014479ad20dcc7ee51",
    "size": 2289324
@@ -955,6 +970,11 @@
    "f": "balik/modely/balik_sena.glb",
    "sha": "df8326b4ac6aa70c34d74d763658cb25cd57d0563dc2b7a10b3294d374d21dba",
    "size": 89956
+  },
+  {
+   "f": "balik/modely/barrel_stove.glb",
+   "sha": "1d496fbf10b5eb9b177f4cc70e767503f4686d584775c84bb468b622476c2696",
+   "size": 740132
   },
   {
    "f": "balik/modely/cardboard_box_01.glb",
@@ -967,14 +987,49 @@
    "size": 485328
   },
   {
+   "f": "balik/modely/dustpan.glb",
+   "sha": "30f2ed8c9724fc9e4802e4d5a53ef3ad3246a297c20bb06a1ff11fd916fc7b23",
+   "size": 260168
+  },
+  {
    "f": "balik/modely/electric_stove.glb",
    "sha": "d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8",
    "size": 7768868
   },
   {
+   "f": "balik/modely/food_apple_01.glb",
+   "sha": "897c6127d99a2621a9cd16421cd50aea6644f9552b6fa340ee6466db3b5f6c1b",
+   "size": 201448
+  },
+  {
+   "f": "balik/modely/garden_gnome.glb",
+   "sha": "68d6e56343ce74bc7d99a46a9b964472053c580144dcb4e7bfc5eea202871871",
+   "size": 861052
+  },
+  {
+   "f": "balik/modely/garden_hose_wall_mounted_01.glb",
+   "sha": "899a5612c4452f9a4859c4b14b8ead8c3bbb0d4013b2d4b4c86ecc10b4125850",
+   "size": 455908
+  },
+  {
+   "f": "balik/modely/handsaw_wood.glb",
+   "sha": "96c813c383efba9e84be52cf874c0a66abf026bce0af9567900ec11e71251690",
+   "size": 283824
+  },
+  {
+   "f": "balik/modely/hanging_picture_frame_03.glb",
+   "sha": "3b49412cfdf77f4567db993ecd4a87d9b5851c7aece17109fcbad7153a77c60c",
+   "size": 854536
+  },
+  {
    "f": "balik/modely/hasiaci_pristroj.glb",
    "sha": "ddd94650690130ac8e6f6f97de886b41f358f9dd912c51fb4fe7e77965f5c315",
    "size": 36588
+  },
+  {
+   "f": "balik/modely/jug_01.glb",
+   "sha": "97a6f31bad5a9328cdd2d56efc37d41e58ee9edfc795620768411432a01575c5",
+   "size": 198520
   },
   {
    "f": "balik/modely/klieste.glb",
@@ -992,9 +1047,39 @@
    "size": 891808
   },
   {
+   "f": "balik/modely/mantel_clock_01.glb",
+   "sha": "395c0ce5c260997754e5bdbcdfd46ed4657cd88d03a7573ca854eb89fd084903",
+   "size": 846984
+  },
+  {
+   "f": "balik/modely/metal_jerrycan.glb",
+   "sha": "ed3f90b916925dbbd99b27866ae72a94d9c4087e4c73ac37b5e44d7800827196",
+   "size": 655464
+  },
+  {
+   "f": "balik/modely/metal_jerrycan_green.glb",
+   "sha": "c80bb1d9429751bdd71ada1d0a72c3623216fcd6d3edf77ba4c024815f634c1e",
+   "size": 453848
+  },
+  {
+   "f": "balik/modely/metal_jug.glb",
+   "sha": "27f79ee5512963fee3b75c6c2bf2efc4e7ecd47b5f9ff9aded4ba928e5849435",
+   "size": 500412
+  },
+  {
+   "f": "balik/modely/metal_tool_chest.glb",
+   "sha": "543d041fdde4cf07ed9f1a9259d88a65236dea6eede94e15ce0631d26310b7f1",
+   "size": 903944
+  },
+  {
    "f": "balik/modely/multimeter.glb",
    "sha": "7c1fb39801dfb434b31154a7c6f05793de5203bc71eb0d9ce1623d4301254d71",
    "size": 1187236
+  },
+  {
+   "f": "balik/modely/old_drill_press.glb",
+   "sha": "27d71e4adf390b93e286b970d7976c29bc7938f68f16ef8e27edcad557903b02",
+   "size": 854012
   },
   {
    "f": "balik/modely/old_tyre.glb",
@@ -1007,6 +1092,41 @@
    "size": 7993728
   },
   {
+   "f": "balik/modely/painted_wooden_cabinet.glb",
+   "sha": "bc02a9f04014a0e1230f527b97e6ae5a71f4ebf9968d264ad5e1bee2fb81c322",
+   "size": 543172
+  },
+  {
+   "f": "balik/modely/painted_wooden_cabinet_02.glb",
+   "sha": "47d189761356c03728394bc3625f82e48ec39b301bec8729a15414972cad64e0",
+   "size": 410304
+  },
+  {
+   "f": "balik/modely/painted_wooden_chair_02.glb",
+   "sha": "a8dcf0a3767bdf4c2acf325835df7a9fa26095b49f09693a06197e1b06a60d77",
+   "size": 646600
+  },
+  {
+   "f": "balik/modely/painted_wooden_nightstand.glb",
+   "sha": "bdead0fd094c8a85486c50c4a454049a1c24ac10c2e4df0f2b8f79e039a14fd8",
+   "size": 543352
+  },
+  {
+   "f": "balik/modely/painted_wooden_stool.glb",
+   "sha": "9abb8689d63d864738b6a49f6d8fea4b7b5caa78c838976de52f9bb68991a721",
+   "size": 498664
+  },
+  {
+   "f": "balik/modely/plastic_monobloc_chair_01.glb",
+   "sha": "7f72c42a60e764d2977d64c31c6217ab83de7c61ae0783b3fe04a723160beb61",
+   "size": 599796
+  },
+  {
+   "f": "balik/modely/pot_enamel_01.glb",
+   "sha": "b7b11adc2418adc9bcd00447187b3dbcec660317339fbd04f5c6ca34f0d2e285",
+   "size": 364860
+  },
+  {
    "f": "balik/modely/potted_plant_02.glb",
    "sha": "ee1904655b5db81d699ce8ad98c79c8f9aae26710a2bfb6cdf5efc243d959b5a",
    "size": 4874508
@@ -1017,6 +1137,11 @@
    "size": 845048
   },
   {
+   "f": "balik/modely/propane_tank.glb",
+   "sha": "4a2ea95407adbabd40143995564bfd92bb7ed58dd37cddb37ec35d0196596f47",
+   "size": 305292
+  },
+  {
    "f": "balik/modely/radiator_clankovy.glb",
    "sha": "7fda9479d0e0fbf78915a3dfd2cd0f900518af2e7a259ba79d22ee5e9af0bb00",
    "size": 1235752
@@ -1025,6 +1150,21 @@
    "f": "balik/modely/rebrikovy_radiator.glb",
    "sha": "28ba8dd0b1c87809683662a3ddc6ed17cff8d0839fb7699bc7ee32fc1b303b76",
    "size": 619392
+  },
+  {
+   "f": "balik/modely/rubber_boots.glb",
+   "sha": "6fe7166069d676a774a0d7679743dd6df917fb910cbfb74cf4ab8b8ae1e1af76",
+   "size": 762852
+  },
+  {
+   "f": "balik/modely/rusted_spade_01.glb",
+   "sha": "60b5fb92f3db7228a43de2068daabe6b5177b3c9e8bec7f6de53916455ce1345",
+   "size": 425388
+  },
+  {
+   "f": "balik/modely/rusted_wheel_rim_01.glb",
+   "sha": "c36e88ff4407f1533e592c092b74b4a375b87f09932d13056592530f44275f16",
+   "size": 799704
   },
   {
    "f": "balik/modely/satnik.glb",
@@ -1047,9 +1187,24 @@
    "size": 414240
   },
   {
+   "f": "balik/modely/tool_cart.glb",
+   "sha": "2b5dc9c6720de8f90dbbea8d2f4f6589577044a278983799cb76e9addde0706a",
+   "size": 1444376
+  },
+  {
    "f": "balik/modely/vintage_electric_kettle.glb",
    "sha": "e24b8fc881623183eb1fb6814e2e73d17bd389d7b6029088d86baf92c7b8b748",
    "size": 2969656
+  },
+  {
+   "f": "balik/modely/vintage_oil_lamp.glb",
+   "sha": "9dae97bacb3bb78101bbbf203dcb2ee7a17f77a9608c614ca01cc78f3a957623",
+   "size": 386268
+  },
+  {
+   "f": "balik/modely/vintage_suitcase.glb",
+   "sha": "992444277bf70c04dcaf369b5dfd2a236a1f56b45339950d31d388a45a8b77c9",
+   "size": 722904
   },
   {
    "f": "balik/modely/vrtacka.glb",
@@ -1062,14 +1217,49 @@
    "size": 65132
   },
   {
+   "f": "balik/modely/watering_can_metal_01.glb",
+   "sha": "b66eb53f9bd50836a80f530a12a705b8e95490cbcd4fd3b539903a3222f3f7e9",
+   "size": 497684
+  },
+  {
+   "f": "balik/modely/wicker_basket_02.glb",
+   "sha": "deb9882abb021ac4977aa413ab345a12a19368fd94c928c70fe8738ddfe6a0a4",
+   "size": 1160480
+  },
+  {
    "f": "balik/modely/wine_barrel_01.glb",
    "sha": "dfd78d88134dfd7e2042eeaf83c0ed9747172934be9dd3248b7e22f9f1745ab2",
    "size": 2230084
   },
   {
+   "f": "balik/modely/wooden_broom.glb",
+   "sha": "84933688b1e0df9b36a9ed5976f84e1119fb530146d90956c5f4629fba546664",
+   "size": 749464
+  },
+  {
+   "f": "balik/modely/wooden_bucket_01.glb",
+   "sha": "ac91a208c5fede0ed76c3b936bc8e500e57e2fe6a443463281d98d33acaf9312",
+   "size": 690408
+  },
+  {
+   "f": "balik/modely/wooden_bucket_02.glb",
+   "sha": "a1e4eac01128bb10ec22b837a06a861a0114343c21406e01104e25e56a280067",
+   "size": 812992
+  },
+  {
+   "f": "balik/modely/wooden_crate_01.glb",
+   "sha": "e4fd464c4b6f82bd4c67e6c1ad9d1a6cdc28a4c6687c4f0264ca310e1a63e89d",
+   "size": 698556
+  },
+  {
    "f": "balik/modely/wooden_display_shelves_01.glb",
    "sha": "6309553cb2c560c20b4023e604e68478f485552e5e81639560897b86c63d4db3",
    "size": 1408060
+  },
+  {
+   "f": "balik/modely/wooden_stool_01.glb",
+   "sha": "49a770869a5dfd8ee0a5253c97e750a6278b23db05d8b29656175df753cedec4",
+   "size": 951632
   },
   {
    "f": "balik/modely/wooden_table_02.glb",
@@ -1083,10 +1273,10 @@
   },
   {
    "f": "godot/hra.zip",
-   "sha": "b25dc49ef466aa1e494474a1ee792ee7efcf0bbeb5ecf1cf594fd0a18e3ac90c",
-   "size": 47610180
+   "sha": "b83bea806d43f7f33f2097a0bb0b40bb7a1fcb34489f35808d177908cd68f7b8",
+   "size": 47618529
   }
  ],
  "godot": true,
- "gnotes": "Fotografické textúry: 32 nových sád z voľných zdrojov (Poly Haven, ambientCG). U pani Hrušovej stará podlaha z dosiek, starý drevený šatník a vzorované závesy, v kuchyni Kováčovcov terakotová dlažba, kockovaný obrus a kockované záclony. Prútené koše, jutové vrecia, skutočné lano, vlnený kabát, kockovaná šatka, froté uteráky, plyšový macko, smaltovaný hrniec, pozinkované vedro s hrdzou, fúrik s hrdzavým rámom a zelenou korbou, hrdzavé vidly, hlinené kvetináče. V dedine hrubá vápenná omietka, pálená škridla na strechách a betónová dlažba chodníkov. Oblečenie ľudí má štruktúru látky podľa druhu (sveter, sako, nohavice). Opravená chýbajúca textúra nočnej oblohy.\nZariadené izby: každý dom vyzerá ako naozaj obývaný – u pani Hrušovej kachľová pec, kredenc s maľovanými tanierami, kreslo, rádio a kríž, v kuchyniach smaltovaný sporák, riad na stene, vyšívaná nástenka a misa s ovocím, v pivnici regál so zaváraninami, demižón a vrecia, v maštali kanvy na mlieko, fúrik, vidly a petrolejka, na Katarínskej zábave girlandy, transparent a víno na stoloch, v škôlke hračky, macko a detské bundičky, na dvore kvetináče, trpaslík a fúrik. Steny starých domov majú vzor od valčeka a olejový náter s linkou, stoličky sú obyčajné dedinské.\nĽudia v Lipovci: v každej zákazke ťa čaká zákazník – pani Hrušová v šatke so sviečkou, Kováč a veliteľ Peter s baterkou, starostka, riaditeľka a Lucia svietia mobilom, farár sviečkou a gazda Jano petrolejovým lampášom (baterkou svietia tam, kam sa pozeráš). Pri úvode sa k nemu otočíš, keď hovorí, gestikuluje a hýbe ústami, pri iskrách sa zľakne, po rozsvietení sfúkne sviečku a zatlieska. Keď ho zameriaš a stlačíš E, poradí, čo treba urobiť. Po zákazke ti zamáva pred svojím domom.\nZáverečná oslava: po poslednej kapitole sa na námestí zíde celá dedina, aj majster Ondrej o barlách a deti zo škôlky, a nad kultúrnym domom vybuchne ohňostroj.\nPostup v hre sa ukladá na tri miesta a pri spustení sa spojí – po aktualizácii netreba prechádzať kapitoly znova. Ostrejšia obrazovka zapájania, páčka hlavného vypínača odskočí. Všetkých 13 kapitol prejdených ako hráč cez obrazovky.\nDedina vonku: domy majú celé štíty a cez strechy už nevidno oblohu, autá sú celé (chýbajúce diely sa pri optimalizácii strácali). Dedinou občas prejde auto so svetlami – pred hráčom na ceste zastaví a zatrúbi. Smreky sa kývu vo vetre, svetielka blikajú, hodiny na kostole ukazujú skutočný čas, jedna lampa po búrke bliká a bzučí, na obzore sú kopce so svetlami vzdialených dedín, štíty majú vetracie okienka, autá majú lemy podbehov, škáry dverí a disky.\nPostavičky: nová tvár s očami, ktoré žmurkajú, tri druhy odevu (montérková bunda, laclové nohavice, reflexná vesta), šiltovka a zimná čiapka, nové účesy (kučery, drdol, na stranu), bradka, ochranné okuliare, pehy, výška a stavba tela. Úprava postavy má záložky Telo, Tvár, Vlasy a Oblečenie a pri tvári a vlasoch sa kamera priblíži.\nElektrikárska práca ako naozaj: v omietke sa sekajú drážky a po dokončení sa zasádrujú, na obklade idú káble do líšt, v dielni, pivnici, maštali a vonku do trubiek s príchytkami. Krabice a prístroje sú v omietke zapustené (vyvŕtaný otvor s krabicou KU 68), inde sedia na krabici na povrch. Káble majú konečne správne svetlo a farby. Skok na medzerník (použiť ostáva na E).\nRealistickejšia dedina: smreky z ihličia, holé stromy s jemnými vetvičkami, vianočný stromček ako skutočný smrek, dym z komínov, farebné svetielka pod odkvapmi, adventné hviezdy a rolety v oknách, satelity, antény, obecný rozhlas, smetné nádoby, drevo na zimu, zaparkované autá, tabule obce, priechod pre chodcov pri škole, mokrá cesta s mlákami a kostolný zvon. Zaoblené hrany nábytku a stavieb.\nPlynulejšia hra a menej pamäte grafiky (v kapitolách asi o 40 %), nepoužité textúry a modely sa uvoľňujú, automatické rozlíšenie pri sekaní. Ultra: globálne osvetlenie v dedine, tiene od lámp, ostrejšie a dlhšie tiene mesiaca, plné textúry. Dedina: okná so záclonami, čísla domov, schránky, odkvapové rúry, prahy a rohožky, zvuk krokov podľa povrchu, mapa bez prekrývania mien.\nDedina Lipovec: po dokončení zákazky otvoríš dvere a vyjdeš do dediny. Každý dom je jedna kapitola – vojdeš, do ktorého chceš (žltá značka = nová zákazka, zelená = hotovo). Domy, kde je už opravené, svietia. Pribudla mapa (kláves M, malá mapka v rohu, kliknutím na dom sa k nemu presunieš) a prvá vedľajšia úloha priamo v dedine: svetlo a zásuvka v prístrešku na auto. Na námestí je vianočný stromček.\nAnimácie: každý úkon má vlastný pohyb rúk – zdvihnutie (vec priletí do dlane), skrutkovanie skrutkovačom, stlačenie vypínača prstom, otvorenie debny oboma rukami, ťahanie kábla z kotúča, trhnutie pri zásahu prúdom, ruka na čelovke a pozretie veci v ruke. Kamera sa pri chôdzi hojdá v rytme krokov, pri bočnej chôdzi sa nakloní a pri zásahu cukne. Ventilátor sa roztáča a dobieha, hodiny na stene idú, páčky ističov preskakujú, políčko s novou vecou poskočí a kamarát v hre pre dvoch vidno robiť úkony.\nGrafika: pohľad z okien do hĺbky – nočná obloha s mrakmi a mesiacom, kopce, dedina s kostolom, svietiace okná, pouličné lampy, elektrické vedenie, plot so stromom a dážď; pri pohybe sa vrstvy posúvajú ako cez skutočné okno, pri blesku sa obloha rozžiari. Čelovka má pri rýchlom otočení jemnú zotrvačnosť. Kvapky na skle už nerozmazávajú výhľad.\nGrafika: realistická LED čelovka (jasný stred, mäkký prechod, široký rozptyl), skutočné iskry pri skrate (žiariace čiarky, dym, blikajúci záblesk), po rozsvietení sa vyčistí vzduch a oči si chvíľu zvykajú na svetlo, lesklé podlahy, žiara svetiel so šmuhami na šošovke, na Ultra ostrejší obraz (FSR 2) a viac odrazeného svetla, živšie hlavné menu, drevená komoda. Oprava: dym, iskry a prach z debny sa zobrazovali uprostred izby pri podlahe namiesto na správnom mieste.\nOpravy: na Macu sa dá v podrepe (Ctrl) klikaním pracovať – systém predtým menil Ctrl+klik na pravé tlačidlo. Poškodená uložená hra alebo správa od kamaráta so staršou verziou už hru nezhodí – hra ju bezpečne vynechá.\nNové: čupnutie – podrž Ctrl a pozrieš sa nižšie, napríklad k zásuvkám pri zemi (kláves zmeníš v Nastaveniach → Ovládanie klávesnicou). Kamarát v hre pre dvoch ťa vidí v podrepe. Oprava: postava kamaráta už neskláňa hlavu opačne, keď sa pozerá hore.\nOpravy: v slovenčine je znova všetko po slovensky (niektoré nápisy, napr. v spodnom rade a v menu, sa ukazovali po anglicky). Nápisy v rozvádzači a v krabici sa zmestia v každom jazyku. Zásuvka a krabica na pódiu a chránič na stole už nevisia nad doskou.\nOprava: od 2. kapitoly máš skúšačku znova pri sebe (aj v rozohranej hre). Jazyk sa dá vybrať už pri inštalácii a hovorí ním aj spúšťač.\nNové: hra po slovensky, česky, nemecky, anglicky, poľsky a maďarsky. Jazyk vyberieš pri prvom spustení a kedykoľvek zmeníš v Nastaveniach – aj počas rozohranej kapitoly.\nOpravy vzhľadu: šuflík v skrinke je naozajstný šuflík (dno, bočnice), predmety v debnách, šuflíkoch a kufríkoch ležia na dne, voľne položené predmety ležia na policiach a zemi (nevisia ani nie sú zapustené). Pri zapájaní žily neprekrývajú nápisy: WAGO nápisy sú nad svorkami, žily do izolácie vedú popri okraji, štítky N a PE na lištách sú navrchu.\nÚprava postavy ako vo Farming Simulatori: 3D náhľad, žena/muž, pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby, tlačidlo Náhodne. Postavu upravíš aj neskôr v hlavnom menu. Kamarát v hre s kamarátom vyzerá tak, ako si sa vytvoril, kráča, hýbe rukami a hlavou. Rukávy v hre majú farbu tvojich montérok.\nNáhľad trasy kábla: keď ťaháš kábel a zamieriš na prístroj, kam patrí, priesvitne sa ukáže, kade po stenách povedie, a výzva povie jeho dĺžku. Ak kábla nestačí, hra to povie ešte pred natiahnutím.\nNa voľnom mieste sa ukáže priesvitný obrys prístroja, ktorý tam patrí – keď naň mieriš alebo keď prístroj držíš v ruke (vtedy svietia všetky miesta, kam ho môžeš namontovať).\nRovnaké prístroje majú číslo: Zásuvka 1 pri pódiu, Zásuvka 2 pri bare, Vypínač 1/2… Prázdne miesto ukáže, ktorý prístroj tam patrí. Keď zamieriš na natiahnutý kábel, zvýrazní sa a hra povie, odkiaľ kam vedie a ktorý obvod napája. Počas ťahania kábla hra pripomína, odkiaľ ho ťaháš.\nPoškodená alebo nezlučiteľná uložená hra už nezasekne kapitolu – hra ju bezpečne zahodí alebo vynechá neznáme veci. Hra s kamarátom upozorní, keď má kamarát inú verziu hry. V schéme kapitoly 11 sú dve spínané fázy rozlíšené číslom vypínača.\nHra s kamarátom: keď sa kamarát po výpadku alebo reštarte vráti, hostiteľ už nepríde o rozohranú kapitolu (ani v pauze, ani po zapojení svetiel do série v inom poradí, ani keď medzitým prešiel do ďalšej kapitoly). Hlásenia o kamarátovi rešpektujú jeho rod. Opravy textov: „ako za mlada“, pozdrav farára, chránič 30 mA.\nHlásenia o chybnom zapojení teraz povedia aj to, na ktorú svorku žila patrí. Opravený rod v hláseniach (nulák je rozdelený). Vysvetlivky v schéme sú v čistých rámčekoch a nezakrývajú text.\nKláves Otvoriť (F) teraz otvorí aj prístroj či rozvádzač, keď máš v ruke kábel alebo inú vec – ako zelené tlačidlo Otvoriť v pôvodnej hre. Texty sú prispôsobené počítaču („klikni“ namiesto „ťukni“), rozhovory a horná lišta ukazujú tvoje klávesy a namiesto anglického „Online“ píše „Hra s kamarátom“.\nOpravené drobné chyby v menu: opakované otváranie obrazovky Hra s kamarátom už nehromadí sledovače spojenia, prepínanie obrazoviek menu nevypisuje chybu a blesk za oknom nespôsobí chybu, keď sa práve vtedy zmení kapitola.\nHra s kamarátom: keď vypadne spojenie (napr. Wi-Fi), hra to povie a sama sa až 5× pokúsi pripojiť späť; kto sa vráti do 15 s, má všetky veci stále pri sebe. Opravené chyby pri reštarte alebo načítaní kapitoly počas odvíjania kábla či zberu veci a pri veci, ktorú medzitým zobral kamarát.\nNa Strednej grafike sa objemová hmla a tiene v kútoch počítajú v menšom rozlíšení (plynulejšie). Správna slovenčina v štatistike kapitoly (0 chýb, 5 zásahov) a v schéme (5 žíl).\nPlynulejšia hra: odrazy na kove a skle sa prekresľujú len pri zmene svetla (okrem Ultra), tiene sa riadia kvalitou grafiky. Nové nastavenie Rozlíšenie (100 / 85 / 70 / 55 %) s doostrením obrazu a voľba Ukazovať snímky za sekundu. Kvalita grafiky sa mení hneď. Na notebooku so zabudovanou grafikou hra pri prvom spustení zvolí strednú kvalitu.\nTextúry stien, podláh a nábytku sa teraz komprimujú pre grafickú kartu (ako v bežných hrách): zaberajú asi 6× menej pamäte grafiky (1,5 GB → 0,26 GB), čo pomáha plynulosti hlavne na notebookoch. Vzhľad sa nezmenil. Opravený únik pamäte pri prekresľovaní spodného radu vecí.\nVyhodená vec (Q) padne na voľné miesto na zemi, nie do debny, sporáka či pod nábytok, kde by nebola vidieť. Hlásenie ukazuje tvoj nastavený kláves na zdvihnutie.\nHráč sa na začiatku kapitoly už neobjaví v nábytku (napr. pri okrúhlom stole v 6. kapitole) – hra ho postaví na najbližšie voľné miesto. Okrúhle stoly majú prekážku len pod stolom a stoličkami, takže sa dá prejsť pomedzi ne – v 6. kapitole sa už dostaneš k debne v rohu.\nPo úvode prvej kapitoly hra krátko vysvetlí ovládanie (ako v pôvodnej hre), podľa toho, či máš zamknutú alebo voľnú myš.\nPomoc „Ako hrať“ ukazuje klávesy podľa tvojho nastavenia. Poškodený súbor s rozohranou hrou už hru nezhodí – hra ho len preskočí.\nOvládanie klávesnicou ako v pôvodnej hre: prestaviť sa dá aj Otvoriť (F) a políčka 1 – 6. Názvy klávesov sú po slovensky (Medzera, Šípka hore…), šípky a medzerník sa nedajú priradiť inej akcii. Hra s kamarátom overená: strata životov funguje pre oboch.\nRada (H) ako v pôvodnej hre: upozorní, keď je obvod pod napätím alebo ešte nie je overený skúšačkou, keď nový istič nemá prívod, pripomenie chybu z posledného výpadku a na konci ukáže vypínač. Hra s kamarátom: kto príde o všetky životy, nezmaže kamarátovi postup.\nVoľná myš: klik použije vec pod kurzorom (nie v strede obrazovky) a pri vzdialenej veci hra povie „Podíď bližšie“. Hra s kamarátom: ďalšiu kapitolu spúšťa len ten, kto hru vytvoril, a kamarát sa presunie s ním. Debna už nestojí pred rozvádzačom (kapitoly 7 a 10).\nAko v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
+ "gnotes": "Skutočné 3D modely predmetov (Poly Haven, voľné): u pani Hrušovej hojdacie kreslo, starý televízor na maľovanom stolíku, petrolejová lampa a porcelánový džbán na kredenci, hodiny navrchu, oválna fotka v ráme a staré kufre na šatníku; v kuchyni maľovaná stolička, smaltovaný hrniec na sporáku, plynová fľaša, džbán na stole, jablká v mise a metla s lopatkou; v maštali kanvy na mlieko, drevené vedro, gumáky, rýľ a lampáš na klinci; v dielni stojanová vŕtačka, plechové kanistre, starý disk kolesa, pílka a metla; v zbrojnici piecka zo suda; na dvore záhradný trpaslík, kanva, hadica na stene, gumáky a rýľ; v pivnici stará truhlica a prútený kôš; na fare maľovaný stolček.\nFotografické textúry: 32 nových sád z voľných zdrojov (Poly Haven, ambientCG). U pani Hrušovej stará podlaha z dosiek, starý drevený šatník a vzorované závesy, v kuchyni Kováčovcov terakotová dlažba, kockovaný obrus a kockované záclony. Prútené koše, jutové vrecia, skutočné lano, vlnený kabát, kockovaná šatka, froté uteráky, plyšový macko, smaltovaný hrniec, pozinkované vedro s hrdzou, fúrik s hrdzavým rámom a zelenou korbou, hrdzavé vidly, hlinené kvetináče. V dedine hrubá vápenná omietka, pálená škridla na strechách a betónová dlažba chodníkov. Oblečenie ľudí má štruktúru látky podľa druhu (sveter, sako, nohavice). Opravená chýbajúca textúra nočnej oblohy.\nZariadené izby: každý dom vyzerá ako naozaj obývaný – u pani Hrušovej kachľová pec, kredenc s maľovanými tanierami, kreslo, rádio a kríž, v kuchyniach smaltovaný sporák, riad na stene, vyšívaná nástenka a misa s ovocím, v pivnici regál so zaváraninami, demižón a vrecia, v maštali kanvy na mlieko, fúrik, vidly a petrolejka, na Katarínskej zábave girlandy, transparent a víno na stoloch, v škôlke hračky, macko a detské bundičky, na dvore kvetináče, trpaslík a fúrik. Steny starých domov majú vzor od valčeka a olejový náter s linkou, stoličky sú obyčajné dedinské.\nĽudia v Lipovci: v každej zákazke ťa čaká zákazník – pani Hrušová v šatke so sviečkou, Kováč a veliteľ Peter s baterkou, starostka, riaditeľka a Lucia svietia mobilom, farár sviečkou a gazda Jano petrolejovým lampášom (baterkou svietia tam, kam sa pozeráš). Pri úvode sa k nemu otočíš, keď hovorí, gestikuluje a hýbe ústami, pri iskrách sa zľakne, po rozsvietení sfúkne sviečku a zatlieska. Keď ho zameriaš a stlačíš E, poradí, čo treba urobiť. Po zákazke ti zamáva pred svojím domom.\nZáverečná oslava: po poslednej kapitole sa na námestí zíde celá dedina, aj majster Ondrej o barlách a deti zo škôlky, a nad kultúrnym domom vybuchne ohňostroj.\nPostup v hre sa ukladá na tri miesta a pri spustení sa spojí – po aktualizácii netreba prechádzať kapitoly znova. Ostrejšia obrazovka zapájania, páčka hlavného vypínača odskočí. Všetkých 13 kapitol prejdených ako hráč cez obrazovky.\nDedina vonku: domy majú celé štíty a cez strechy už nevidno oblohu, autá sú celé (chýbajúce diely sa pri optimalizácii strácali). Dedinou občas prejde auto so svetlami – pred hráčom na ceste zastaví a zatrúbi. Smreky sa kývu vo vetre, svetielka blikajú, hodiny na kostole ukazujú skutočný čas, jedna lampa po búrke bliká a bzučí, na obzore sú kopce so svetlami vzdialených dedín, štíty majú vetracie okienka, autá majú lemy podbehov, škáry dverí a disky.\nPostavičky: nová tvár s očami, ktoré žmurkajú, tri druhy odevu (montérková bunda, laclové nohavice, reflexná vesta), šiltovka a zimná čiapka, nové účesy (kučery, drdol, na stranu), bradka, ochranné okuliare, pehy, výška a stavba tela. Úprava postavy má záložky Telo, Tvár, Vlasy a Oblečenie a pri tvári a vlasoch sa kamera priblíži.\nElektrikárska práca ako naozaj: v omietke sa sekajú drážky a po dokončení sa zasádrujú, na obklade idú káble do líšt, v dielni, pivnici, maštali a vonku do trubiek s príchytkami. Krabice a prístroje sú v omietke zapustené (vyvŕtaný otvor s krabicou KU 68), inde sedia na krabici na povrch. Káble majú konečne správne svetlo a farby. Skok na medzerník (použiť ostáva na E).\nRealistickejšia dedina: smreky z ihličia, holé stromy s jemnými vetvičkami, vianočný stromček ako skutočný smrek, dym z komínov, farebné svetielka pod odkvapmi, adventné hviezdy a rolety v oknách, satelity, antény, obecný rozhlas, smetné nádoby, drevo na zimu, zaparkované autá, tabule obce, priechod pre chodcov pri škole, mokrá cesta s mlákami a kostolný zvon. Zaoblené hrany nábytku a stavieb.\nPlynulejšia hra a menej pamäte grafiky (v kapitolách asi o 40 %), nepoužité textúry a modely sa uvoľňujú, automatické rozlíšenie pri sekaní. Ultra: globálne osvetlenie v dedine, tiene od lámp, ostrejšie a dlhšie tiene mesiaca, plné textúry. Dedina: okná so záclonami, čísla domov, schránky, odkvapové rúry, prahy a rohožky, zvuk krokov podľa povrchu, mapa bez prekrývania mien.\nDedina Lipovec: po dokončení zákazky otvoríš dvere a vyjdeš do dediny. Každý dom je jedna kapitola – vojdeš, do ktorého chceš (žltá značka = nová zákazka, zelená = hotovo). Domy, kde je už opravené, svietia. Pribudla mapa (kláves M, malá mapka v rohu, kliknutím na dom sa k nemu presunieš) a prvá vedľajšia úloha priamo v dedine: svetlo a zásuvka v prístrešku na auto. Na námestí je vianočný stromček.\nAnimácie: každý úkon má vlastný pohyb rúk – zdvihnutie (vec priletí do dlane), skrutkovanie skrutkovačom, stlačenie vypínača prstom, otvorenie debny oboma rukami, ťahanie kábla z kotúča, trhnutie pri zásahu prúdom, ruka na čelovke a pozretie veci v ruke. Kamera sa pri chôdzi hojdá v rytme krokov, pri bočnej chôdzi sa nakloní a pri zásahu cukne. Ventilátor sa roztáča a dobieha, hodiny na stene idú, páčky ističov preskakujú, políčko s novou vecou poskočí a kamarát v hre pre dvoch vidno robiť úkony.\nGrafika: pohľad z okien do hĺbky – nočná obloha s mrakmi a mesiacom, kopce, dedina s kostolom, svietiace okná, pouličné lampy, elektrické vedenie, plot so stromom a dážď; pri pohybe sa vrstvy posúvajú ako cez skutočné okno, pri blesku sa obloha rozžiari. Čelovka má pri rýchlom otočení jemnú zotrvačnosť. Kvapky na skle už nerozmazávajú výhľad.\nGrafika: realistická LED čelovka (jasný stred, mäkký prechod, široký rozptyl), skutočné iskry pri skrate (žiariace čiarky, dym, blikajúci záblesk), po rozsvietení sa vyčistí vzduch a oči si chvíľu zvykajú na svetlo, lesklé podlahy, žiara svetiel so šmuhami na šošovke, na Ultra ostrejší obraz (FSR 2) a viac odrazeného svetla, živšie hlavné menu, drevená komoda. Oprava: dym, iskry a prach z debny sa zobrazovali uprostred izby pri podlahe namiesto na správnom mieste.\nOpravy: na Macu sa dá v podrepe (Ctrl) klikaním pracovať – systém predtým menil Ctrl+klik na pravé tlačidlo. Poškodená uložená hra alebo správa od kamaráta so staršou verziou už hru nezhodí – hra ju bezpečne vynechá.\nNové: čupnutie – podrž Ctrl a pozrieš sa nižšie, napríklad k zásuvkám pri zemi (kláves zmeníš v Nastaveniach → Ovládanie klávesnicou). Kamarát v hre pre dvoch ťa vidí v podrepe. Oprava: postava kamaráta už neskláňa hlavu opačne, keď sa pozerá hore.\nOpravy: v slovenčine je znova všetko po slovensky (niektoré nápisy, napr. v spodnom rade a v menu, sa ukazovali po anglicky). Nápisy v rozvádzači a v krabici sa zmestia v každom jazyku. Zásuvka a krabica na pódiu a chránič na stole už nevisia nad doskou.\nOprava: od 2. kapitoly máš skúšačku znova pri sebe (aj v rozohranej hre). Jazyk sa dá vybrať už pri inštalácii a hovorí ním aj spúšťač.\nNové: hra po slovensky, česky, nemecky, anglicky, poľsky a maďarsky. Jazyk vyberieš pri prvom spustení a kedykoľvek zmeníš v Nastaveniach – aj počas rozohranej kapitoly.\nOpravy vzhľadu: šuflík v skrinke je naozajstný šuflík (dno, bočnice), predmety v debnách, šuflíkoch a kufríkoch ležia na dne, voľne položené predmety ležia na policiach a zemi (nevisia ani nie sú zapustené). Pri zapájaní žily neprekrývajú nápisy: WAGO nápisy sú nad svorkami, žily do izolácie vedú popri okraji, štítky N a PE na lištách sú navrchu.\nÚprava postavy ako vo Farming Simulatori: 3D náhľad, žena/muž, pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby, tlačidlo Náhodne. Postavu upravíš aj neskôr v hlavnom menu. Kamarát v hre s kamarátom vyzerá tak, ako si sa vytvoril, kráča, hýbe rukami a hlavou. Rukávy v hre majú farbu tvojich montérok.\nNáhľad trasy kábla: keď ťaháš kábel a zamieriš na prístroj, kam patrí, priesvitne sa ukáže, kade po stenách povedie, a výzva povie jeho dĺžku. Ak kábla nestačí, hra to povie ešte pred natiahnutím.\nNa voľnom mieste sa ukáže priesvitný obrys prístroja, ktorý tam patrí – keď naň mieriš alebo keď prístroj držíš v ruke (vtedy svietia všetky miesta, kam ho môžeš namontovať).\nRovnaké prístroje majú číslo: Zásuvka 1 pri pódiu, Zásuvka 2 pri bare, Vypínač 1/2… Prázdne miesto ukáže, ktorý prístroj tam patrí. Keď zamieriš na natiahnutý kábel, zvýrazní sa a hra povie, odkiaľ kam vedie a ktorý obvod napája. Počas ťahania kábla hra pripomína, odkiaľ ho ťaháš.\nPoškodená alebo nezlučiteľná uložená hra už nezasekne kapitolu – hra ju bezpečne zahodí alebo vynechá neznáme veci. Hra s kamarátom upozorní, keď má kamarát inú verziu hry. V schéme kapitoly 11 sú dve spínané fázy rozlíšené číslom vypínača.\nHra s kamarátom: keď sa kamarát po výpadku alebo reštarte vráti, hostiteľ už nepríde o rozohranú kapitolu (ani v pauze, ani po zapojení svetiel do série v inom poradí, ani keď medzitým prešiel do ďalšej kapitoly). Hlásenia o kamarátovi rešpektujú jeho rod. Opravy textov: „ako za mlada“, pozdrav farára, chránič 30 mA.\nHlásenia o chybnom zapojení teraz povedia aj to, na ktorú svorku žila patrí. Opravený rod v hláseniach (nulák je rozdelený). Vysvetlivky v schéme sú v čistých rámčekoch a nezakrývajú text.\nKláves Otvoriť (F) teraz otvorí aj prístroj či rozvádzač, keď máš v ruke kábel alebo inú vec – ako zelené tlačidlo Otvoriť v pôvodnej hre. Texty sú prispôsobené počítaču („klikni“ namiesto „ťukni“), rozhovory a horná lišta ukazujú tvoje klávesy a namiesto anglického „Online“ píše „Hra s kamarátom“.\nOpravené drobné chyby v menu: opakované otváranie obrazovky Hra s kamarátom už nehromadí sledovače spojenia, prepínanie obrazoviek menu nevypisuje chybu a blesk za oknom nespôsobí chybu, keď sa práve vtedy zmení kapitola.\nHra s kamarátom: keď vypadne spojenie (napr. Wi-Fi), hra to povie a sama sa až 5× pokúsi pripojiť späť; kto sa vráti do 15 s, má všetky veci stále pri sebe. Opravené chyby pri reštarte alebo načítaní kapitoly počas odvíjania kábla či zberu veci a pri veci, ktorú medzitým zobral kamarát.\nNa Strednej grafike sa objemová hmla a tiene v kútoch počítajú v menšom rozlíšení (plynulejšie). Správna slovenčina v štatistike kapitoly (0 chýb, 5 zásahov) a v schéme (5 žíl).\nPlynulejšia hra: odrazy na kove a skle sa prekresľujú len pri zmene svetla (okrem Ultra), tiene sa riadia kvalitou grafiky. Nové nastavenie Rozlíšenie (100 / 85 / 70 / 55 %) s doostrením obrazu a voľba Ukazovať snímky za sekundu. Kvalita grafiky sa mení hneď. Na notebooku so zabudovanou grafikou hra pri prvom spustení zvolí strednú kvalitu.\nTextúry stien, podláh a nábytku sa teraz komprimujú pre grafickú kartu (ako v bežných hrách): zaberajú asi 6× menej pamäte grafiky (1,5 GB → 0,26 GB), čo pomáha plynulosti hlavne na notebookoch. Vzhľad sa nezmenil. Opravený únik pamäte pri prekresľovaní spodného radu vecí.\nVyhodená vec (Q) padne na voľné miesto na zemi, nie do debny, sporáka či pod nábytok, kde by nebola vidieť. Hlásenie ukazuje tvoj nastavený kláves na zdvihnutie.\nHráč sa na začiatku kapitoly už neobjaví v nábytku (napr. pri okrúhlom stole v 6. kapitole) – hra ho postaví na najbližšie voľné miesto. Okrúhle stoly majú prekážku len pod stolom a stoličkami, takže sa dá prejsť pomedzi ne – v 6. kapitole sa už dostaneš k debne v rohu.\nPo úvode prvej kapitoly hra krátko vysvetlí ovládanie (ako v pôvodnej hre), podľa toho, či máš zamknutú alebo voľnú myš.\nPomoc „Ako hrať“ ukazuje klávesy podľa tvojho nastavenia. Poškodený súbor s rozohranou hrou už hru nezhodí – hra ho len preskočí.\nOvládanie klávesnicou ako v pôvodnej hre: prestaviť sa dá aj Otvoriť (F) a políčka 1 – 6. Názvy klávesov sú po slovensky (Medzera, Šípka hore…), šípky a medzerník sa nedajú priradiť inej akcii. Hra s kamarátom overená: strata životov funguje pre oboch.\nRada (H) ako v pôvodnej hre: upozorní, keď je obvod pod napätím alebo ešte nie je overený skúšačkou, keď nový istič nemá prívod, pripomenie chybu z posledného výpadku a na konci ukáže vypínač. Hra s kamarátom: kto príde o všetky životy, nezmaže kamarátovi postup.\nVoľná myš: klik použije vec pod kurzorom (nie v strede obrazovky) a pri vzdialenej veci hra povie „Podíď bližšie“. Hra s kamarátom: ďalšiu kapitolu spúšťa len ten, kto hru vytvoril, a kamarát sa presunie s ním. Debna už nestojí pred rozvádzačom (kapitoly 7 a 10).\nAko v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
 }
