@@ -105,15 +105,21 @@ static func _uzol(r: Node3D, meno: String, p: Vector3) -> Node3D:
 
 
 ## Látka montérok: obyčajný materiál s reliéfom tkaniny – pri každom svetle vyzerá ako látka.
-static func _latka(c: int, drs := 0.88) -> StandardMaterial3D:
+## Látka odevu: farba z hry, štruktúra (väzba, pletenie, keper) z fotografie látky.
+## sada: fabric_086 (bavlna), knitted_fleece (pletený sveter), denim_fabric (keper nohavíc),
+## poly_wool_herringbone (vlnené sako, sukňa), caban (hrubé súkno).
+static func _latka(c: int, drs := 0.88, sada := "fabric_086") -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color.hex((c << 8) | 0xff)
 	m.roughness = drs
-	if Z.ma_sadu("fabric_086"):
+	if not Z.ma_sadu(sada):
+		sada = "fabric_086"
+	if Z.ma_sadu(sada):
 		m.normal_enabled = true
-		m.normal_texture = Z.textura("materialy/fabric_086_nor.jpg", false)
-		m.normal_scale = 0.8
-		m.uv1_scale = Vector3(3.0, 3.0, 3.0)
+		m.normal_texture = Z.textura("materialy/%s_nor.jpg" % sada, false)
+		m.normal_scale = 0.8 if sada == "fabric_086" else 1.0
+		var mierka: float = {"fabric_086": 3.0, "knitted_fleece": 4.0, "denim_fabric": 3.5, "poly_wool_herringbone": 4.0, "caban": 3.0}.get(sada, 3.0)
+		m.uv1_scale = Vector3.ONE * mierka
 	return m
 
 
@@ -265,7 +271,7 @@ static func postav(v: Dictionary) -> Node3D:
 	var bunda := _latka(fb)
 	var tricko := _latka(ft, 0.93)
 	var horny: StandardMaterial3D = bunda if odev == 0 else tricko         # trup a rukávy
-	var nohavice := _latka(_int(Color.hex((fb << 8) | 0xff).darkened(0.4))) if odev == 0 else _latka(fb)
+	var nohavice := _latka(_int(Color.hex((fb << 8) | 0xff).darkened(0.4)), 0.88, "denim_fabric") if odev == 0 else _latka(fb, 0.88, "denim_fabric")
 	var reflex := StandardMaterial3D.new()   # strieborná reflexná páska (bez žiary – tá by ju rozmazala)
 	reflex.albedo_color = Color.hex(0xdfe2e4ff)
 	reflex.roughness = 0.38
@@ -1083,11 +1089,12 @@ static func postav_obcana(v: Dictionary) -> Node3D:
 	var ram := (0.172 if zena else 0.198) * lerpf(1.0, sk, 0.75)
 	var hlbka := 0.64 * lerpf(1.0, sk, 0.4)
 	var c_horny: int = int(ob.get("horny", 0x6b4a3a))
-	var horny: StandardMaterial3D = _latka_vzor("kocka", c_horny, int(ob.get("horny2", 0x2a2a2a))) if ob.get("vzor", "") == "kocka" else _latka(c_horny, 0.95)
+	var sada_vrch: String = {"sveter": "knitted_fleece", "kardigan": "knitted_fleece", "sako": "poly_wool_herringbone", "reverenda": "caban", "uniforma": "caban"}.get(typ, "fabric_086")
+	var horny: StandardMaterial3D = _latka_vzor("kocka", c_horny, int(ob.get("horny2", 0x2a2a2a))) if ob.get("vzor", "") == "kocka" else _latka(c_horny, 0.95, sada_vrch)
 	var lem := _latka(_tmavsia(c_horny, 0.18 if ob.get("vzor", "") != "kocka" else 0.45), 0.96)   # rebrovaný lem, manžety
 	var pod := _latka(int(ob.get("pod", 0xe9e4da)), 0.84)                 # blúzka / košeľa pod svetrom
 	var c_spodny: int = int(ob.get("spodny", 0x34363c))
-	var spodny := _latka(c_spodny, 0.9)
+	var spodny := _latka(c_spodny, 0.9, "poly_wool_herringbone" if spodok == "sukna" else ("caban" if spodok == "reverenda" else "denim_fabric"))
 	var koza := _koza(PLET[clampi(int(v["plet"]), 0, PLET.size() - 1)])
 	var vlasy := TV.mat(VLASY[clampi(int(v["fv"]), 0, VLASY.size() - 1)], 0.78)
 	var tmava := TV.mat(0x1a1a1c, 0.5)

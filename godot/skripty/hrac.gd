@@ -231,7 +231,7 @@ func _zvuk_kroku(db: float) -> void:
 		pod = h.miestnost.povrch_pod(global_position)   # v dedine podľa toho, kde práve stojí
 	elif h.get("k") is Dictionary:
 		pod = h.k.get("floor", "wood")
-	var druh := "krok_tv" if pod in ["tile", "concrete"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
+	var druh := "krok_tv" if pod in ["tile", "concrete", "terakota"] else ("krok_tr" if pod in ["grass", "straw"] else "krok")
 	h.zv.hraj(druh + str(randi() % 4), db + (2.0 if druh == "krok_tr" else 0.0))
 
 

@@ -112,6 +112,13 @@ func _svet(id: String, mierka: float, farba := Color.WHITE, drsnost := -1.0) -> 
 		return m)
 
 
+## Omietka fasády: hrubá vápenná omietka z fotky (svetlejšia, preto trochu stlmená farba).
+func _omietka(mierka: float, farba: Color) -> Material:
+	if Z.ma_sadu("white_plaster_rough_01"):
+		return _svet("white_plaster_rough_01", mierka * 0.8, Color(farba.r * 0.8, farba.g * 0.8, farba.b * 0.8))
+	return _svet("painted_plaster_wall", mierka, farba)
+
+
 func _farba(c: int) -> Color:
 	return Color.hex((c << 8) | 0xff)
 
@@ -273,7 +280,7 @@ func _zem() -> void:
 			kvader(3.0, 0.005, 0.12, biela, Vector3(x + 1.5, 0.043, 0.0), null, false)
 		x += 6.0
 	# chodníky so zámkovou dlažbou a obrubníky
-	var dlazba := _svet("large_floor_tiles_02", 1.6, Color(0.55, 0.55, 0.56))
+	var dlazba := _svet("concrete_pavement", 2.0, Color(0.62, 0.64, 0.66)) if Z.ma_sadu("concrete_pavement") else _svet("large_floor_tiles_02", 1.6, Color(0.55, 0.55, 0.56))
 	(dlazba as StandardMaterial3D).roughness = 0.62   # vlhká dlažba po daždi – jemne sa leskne
 	var obrub := _jednofarebny(0x9c9a94, 0.8)
 	for s in [-1.0, 1.0]:
@@ -313,12 +320,12 @@ func _budova(b: Dictionary) -> void:
 		"stodola":
 			stena = _svet("weathered_brown_planks", 1.6, Color(0.82, 0.74, 0.66))
 		"dielna":
-			stena = _svet("painted_plaster_wall", 2.5, _farba(b["stena"]))
+			stena = _omietka(2.5, _farba(b["stena"]))
 		_:
-			stena = _svet("painted_plaster_wall", 2.5, _farba(b["stena"]))
+			stena = _omietka(2.5, _farba(b["stena"]))
 	# múry (pevný kváder) a sokel
 	kvader(w, h, d, stena, Vector3(0, h * 0.5, 0), g)
-	var sokel := _svet("rustic_stone_wall_02", 1.2, Color(0.62, 0.6, 0.57)) if typ in ["stary", "pivnica", "kostol", "fara", "stodola"] else _svet("painted_plaster_wall", 2.0, _farba(b["stena"]).darkened(0.35))
+	var sokel := _svet("rustic_stone_wall_02", 1.2, Color(0.62, 0.6, 0.57)) if typ in ["stary", "pivnica", "kostol", "fara", "stodola"] else _omietka(2.0, _farba(b["stena"]).darkened(0.35))
 	kvader(w + 0.08, 0.55, d + 0.08, sokel, Vector3(0, 0.275, 0), g)
 	# strecha
 	var sklon: float = b.get("sklon", 0.72)
@@ -394,6 +401,11 @@ func _strecha(g: Node3D, w: float, d: float, h: float, sklon: float, stit: bool,
 	var polsirka := (d if not stit else w) * 0.5
 	var vyska := polsirka * tan(sklon)
 	var mat := _m("strecha|%s" % farba.to_html(), func():
+		if farba.s > 0.3 and Z.ma_sadu("clay_roof_tiles_02"):
+			# pálená škridla z fotky, zafarbená smerom k farbe strechy domu
+			var ms: StandardMaterial3D = Z.material_sady("clay_roof_tiles_02", Vector2(0.45, 0.45), Color.WHITE.lerp(farba.lightened(0.35), 0.55), false, 1024 if kvalita <= 1 else 0).duplicate()
+			ms.normal_scale = 1.3
+			return ms
 		var m := StandardMaterial3D.new()
 		var t := _tex("res://textury/strecha_skridla.png")
 		var n := _tex("res://textury/strecha_skridla_n.png")
@@ -838,7 +850,7 @@ func _zbrojnica(g: Node3D, b: Dictionary) -> void:
 			kvader(3.4, 0.03, 0.03, _jednofarebny(0x8a1d17), Vector3(x, 0.3 + i * 0.5, d * 0.5 + 0.08), g)
 	_napis(g, "HASIČSKÁ ZBROJNICA", Vector3(-1.6, h - 0.35, d * 0.5 + 0.06), 0.42, Color(0.55, 0.1, 0.08))
 	# sušiaca veža hadíc s malou strieškou a sirénou
-	var vez := _svet("painted_plaster_wall", 2.5, _farba(b["stena"]))
+	var vez := _omietka(2.5, _farba(b["stena"]))
 	kvader(2.6, 11.0, 2.6, vez, Vector3(w * 0.5 + 1.3, 5.5, -d * 0.25), g)
 	var str_mat := _jednofarebny(0x6a3a2d, 0.8)
 	var ihlan := MeshInstance3D.new()
@@ -858,7 +870,7 @@ func _zbrojnica(g: Node3D, b: Dictionary) -> void:
 func _kostol(g: Node3D, b: Dictionary) -> void:
 	var d: float = b["d"]
 	var h: float = b["h"]
-	var biela := _svet("painted_plaster_wall", 3.0, _farba(b["stena"]))
+	var biela := _omietka(3.0, _farba(b["stena"]))
 	# veža pred loďou, s hodinami a ihlanom
 	var vz := d * 0.5 + 1.6
 	kvader(4.4, 19.0, 4.4, biela, Vector3(0, 9.5, vz), g)

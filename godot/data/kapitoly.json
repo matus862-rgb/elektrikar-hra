@@ -2,7 +2,7 @@
  {
   "name": "Kapitola 1 · Tma u pani Hrušovej",
   "short": "Tma u pani Hrušovej",
-  "floor": "wood",
+  "floor": "stare_dosky",
   "wall": 14206630,
   "storm": true,
   "panel": {
@@ -292,7 +292,7 @@
  {
   "name": "Kapitola 2 · Zásuvky u Kováčovcov",
   "short": "Zásuvky u Kováčovcov",
-  "floor": "tile",
+  "floor": "terakota",
   "wall": 15524813,
   "storm": false,
   "panel": {

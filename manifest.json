@@ -42,6 +42,36 @@
    "size": 3707907
   },
   {
+   "f": "balik/materialy/brown_leather_arm.jpg",
+   "sha": "c9300d8c29ccddea4f5b4bf4b6eb40ea3ed2e886d662d066973e5dd4aa4246ec",
+   "size": 435188
+  },
+  {
+   "f": "balik/materialy/brown_leather_diff.jpg",
+   "sha": "5bcb311c7b2f35e4db9f8e197afc18be8ec19f8f4f840a071df1291d9e688cfc",
+   "size": 214812
+  },
+  {
+   "f": "balik/materialy/brown_leather_nor.jpg",
+   "sha": "b229f08c91f74bd8af0cbbd49cebff24d2a41585098cd188f4751c3d2a5de50a",
+   "size": 354641
+  },
+  {
+   "f": "balik/materialy/caban_arm.jpg",
+   "sha": "80fb416b06d16041b0df34f6fcf77ab6d02489e048ffe34a369de16ea1645b56",
+   "size": 335855
+  },
+  {
+   "f": "balik/materialy/caban_diff.jpg",
+   "sha": "475d2bf85d29127a0f0581e9106d10d0c4e42a8abe62ce693097cf2942af01c5",
+   "size": 191128
+  },
+  {
+   "f": "balik/materialy/caban_nor.jpg",
+   "sha": "7bd791c6fc4cb33c4837a7441d50f8de22209cdded59d2fbd94944114fcd564d",
+   "size": 155258
+  },
+  {
    "f": "balik/materialy/carpet_016_arm.jpg",
    "sha": "fbc53cf3faaae78d001dd2faf8839a07e635636eb98c53807ef6c80312d2905d",
    "size": 639079
@@ -72,6 +102,36 @@
    "size": 1763760
   },
   {
+   "f": "balik/materialy/clay_003_arm.jpg",
+   "sha": "cf8a9767e78fb07dd1d40bd2250edb00172af924d2dc0dafde938b131aa82087",
+   "size": 181379
+  },
+  {
+   "f": "balik/materialy/clay_003_diff.jpg",
+   "sha": "74efafe16727a7cd75785193aa78df7b8f8c1c55262ff282e7ec8e99ed367038",
+   "size": 36541
+  },
+  {
+   "f": "balik/materialy/clay_003_nor.jpg",
+   "sha": "3fef12957ada6d2affeb0a47a04a34e6e71f1797443b1c02be62fa5ae92053ea",
+   "size": 277444
+  },
+  {
+   "f": "balik/materialy/clay_roof_tiles_02_arm.jpg",
+   "sha": "f9a4bdd40434b6b100e681aa054a1df03994ac75a41e697cf8796dd8719a4560",
+   "size": 138632
+  },
+  {
+   "f": "balik/materialy/clay_roof_tiles_02_diff.jpg",
+   "sha": "1901e1f044d31ee2b9630e8a3b90c3f7559a0618c8f292c7afa6155051eeeac7",
+   "size": 266328
+  },
+  {
+   "f": "balik/materialy/clay_roof_tiles_02_nor.jpg",
+   "sha": "ee04a6af5e9e9ed97bb883c307ba94881d42db3a26eb104962c292be392dd1f1",
+   "size": 356091
+  },
+  {
    "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
    "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
    "size": 649883
@@ -85,6 +145,21 @@
    "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
    "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
    "size": 870609
+  },
+  {
+   "f": "balik/materialy/concrete_pavement_arm.jpg",
+   "sha": "0005e0ed2732f9632c8a56028218a16a013a49551e3633b6277df83ce7a7aa5d",
+   "size": 172224
+  },
+  {
+   "f": "balik/materialy/concrete_pavement_diff.jpg",
+   "sha": "7c99799931d9f822378efd433bdce908b982bb40ef59769bf221dc03e2e58de9",
+   "size": 292724
+  },
+  {
+   "f": "balik/materialy/concrete_pavement_nor.jpg",
+   "sha": "447ff0f1150c1c8f85d20048ca186e6ed11786b4cdf0e19dda9c1785c9463e37",
+   "size": 453053
   },
   {
    "f": "balik/materialy/cork_004_arm.jpg",
@@ -102,6 +177,66 @@
    "size": 1832751
   },
   {
+   "f": "balik/materialy/corrugated_iron_02_arm.jpg",
+   "sha": "312b1bbb19ef940e12b667b105c9221528ecf44ed9539e2bf9e5d56b84733c0c",
+   "size": 248199
+  },
+  {
+   "f": "balik/materialy/corrugated_iron_02_diff.jpg",
+   "sha": "6a97c81aa5879b699a8c9cae0a08f074a5fef48b6dd338ef6cec8d00c5ded6a1",
+   "size": 143932
+  },
+  {
+   "f": "balik/materialy/corrugated_iron_02_nor.jpg",
+   "sha": "42dc53b55abc3f2e3ac1aa48bbe5e8ccb11b33886845e0476f2cf54448276b89",
+   "size": 156608
+  },
+  {
+   "f": "balik/materialy/curly_teddy_natural_arm.jpg",
+   "sha": "ab20f675256fbe34df06cb8bb5515acaa6234a81e71c9b81afbda7535ed2d93c",
+   "size": 305777
+  },
+  {
+   "f": "balik/materialy/curly_teddy_natural_diff.jpg",
+   "sha": "b57c5fceb97fc3a9082be21f361e99c070aef2aa22fc1de0d9ccf58a7072a4b9",
+   "size": 162075
+  },
+  {
+   "f": "balik/materialy/curly_teddy_natural_nor.jpg",
+   "sha": "1fa64aad246eb0a0b945c3494fcaa08a9e43b637592a31a7050df54bc3424e8d",
+   "size": 179460
+  },
+  {
+   "f": "balik/materialy/denim_fabric_arm.jpg",
+   "sha": "299092ee7eba6e15f76f9fbbefe9e3d298dffadad5f86e057ef1b2e90a6ff45f",
+   "size": 225493
+  },
+  {
+   "f": "balik/materialy/denim_fabric_diff.jpg",
+   "sha": "ec99a8dfc8acd44176234d15e961e51e361feebc33118802834acb58de80c398",
+   "size": 447699
+  },
+  {
+   "f": "balik/materialy/denim_fabric_nor.jpg",
+   "sha": "ce09c9b7390206c07a202edcb6be4bce9be2f363f8a4a7ea4f513d9152aaf28a",
+   "size": 210635
+  },
+  {
+   "f": "balik/materialy/distressed_painted_planks_arm.jpg",
+   "sha": "2ce65513a891102b62a7cb282f46095e690075736cb01a3cfb8dea2ddfde149d",
+   "size": 70375
+  },
+  {
+   "f": "balik/materialy/distressed_painted_planks_diff.jpg",
+   "sha": "2a34c1394d8ce6557c18154426cafa6376db9faad04544be4d25af41da0cec23",
+   "size": 106554
+  },
+  {
+   "f": "balik/materialy/distressed_painted_planks_nor.jpg",
+   "sha": "aed87bda3b372c8c713875e253584a5a42c4dd1a4382bc2cf577cb93fdbec5af",
+   "size": 118913
+  },
+  {
    "f": "balik/materialy/fabric_086_arm.jpg",
    "sha": "5ba1293505babe6f24c3471a0a8bd42ab67d3fc57208244bfaa9d93257480b71",
    "size": 839713
@@ -115,6 +250,21 @@
    "f": "balik/materialy/fabric_086_nor.jpg",
    "sha": "9ff4d54ad4b51b5a7bd69bc1da8b0a9b5e76aaffe9e30a29825101d8eaec07d9",
    "size": 1307435
+  },
+  {
+   "f": "balik/materialy/fabric_pattern_07_arm.jpg",
+   "sha": "babf1f96727d1fcdf6c5e239d2256a943bebca8e3c2c8d29a182cd38b5c1fbe9",
+   "size": 228736
+  },
+  {
+   "f": "balik/materialy/fabric_pattern_07_diff.jpg",
+   "sha": "5fb1f3b57ffaf942794722b2807b4df2b34a597e91ac3e5bc5c69c8db91cd881",
+   "size": 406319
+  },
+  {
+   "f": "balik/materialy/fabric_pattern_07_nor.jpg",
+   "sha": "41d1cedbff540eb6731ef3843688083129bc23e5cc9e942b8daaf3b6b11da891",
+   "size": 376905
   },
   {
    "f": "balik/materialy/forest_leaves_04_arm.jpg",
@@ -132,6 +282,21 @@
    "size": 2187173
   },
   {
+   "f": "balik/materialy/gingham_check_arm.jpg",
+   "sha": "ac5b4737bfa4ddea6ac6d559c3ceded411959687b16627e8130491c1e96a5e46",
+   "size": 261144
+  },
+  {
+   "f": "balik/materialy/gingham_check_diff.jpg",
+   "sha": "036e437eaa7e67a33f7cd44309f5977822d1c2e01bacac67e82d25b9ecf4a53a",
+   "size": 304757
+  },
+  {
+   "f": "balik/materialy/gingham_check_nor.jpg",
+   "sha": "18438d7da2232456c6c15d3f7bb403ba4a886ffccb4bf14bf312c53c8ce87ac5",
+   "size": 287511
+  },
+  {
    "f": "balik/materialy/granite_002a_arm.jpg",
    "sha": "18ffb110214afb68581c105473f6345232a12b3de8f3a3ef2ad66d0af21f94e3",
    "size": 524046
@@ -145,6 +310,81 @@
    "f": "balik/materialy/granite_002a_nor.jpg",
    "sha": "cc96084c589c6b477af0c4b8ba4c502abb74a0a4922667535ac3d58dc61b996f",
    "size": 1495125
+  },
+  {
+   "f": "balik/materialy/gravel_floor_arm.jpg",
+   "sha": "50375844ba211914e69215e21aeffdfc88fdd1416e519073112b641afa9e9400",
+   "size": 272454
+  },
+  {
+   "f": "balik/materialy/gravel_floor_diff.jpg",
+   "sha": "3e29b30a75c2f21111e5972145b8414d464833fe3fa28904e330ac52e7197f94",
+   "size": 499605
+  },
+  {
+   "f": "balik/materialy/gravel_floor_nor.jpg",
+   "sha": "ec22123dc401d4ed45b7bd31dd7b7248b2b23b4ed831ac2a060609bad0ee2863",
+   "size": 673612
+  },
+  {
+   "f": "balik/materialy/green_metal_rust_arm.jpg",
+   "sha": "a2f01fcdf8b519ec288d13db143e1cd42e08988fe8129a10e8e0d50c7494d7f9",
+   "size": 109601
+  },
+  {
+   "f": "balik/materialy/green_metal_rust_diff.jpg",
+   "sha": "c666a64e298ff0a6ea72758cde7022adbf5f8571459911a1ad5eb5143a0fa79e",
+   "size": 90608
+  },
+  {
+   "f": "balik/materialy/green_metal_rust_nor.jpg",
+   "sha": "61bc4142a36530be82b173798b28e89093a1ee40c48005725e4fa7ca80e5a7dc",
+   "size": 52264
+  },
+  {
+   "f": "balik/materialy/hessian_230_arm.jpg",
+   "sha": "cb13deb98f7e8fd135a9db4345cc3ee7f6ebbe57307cb817bc4dc05798ce8af4",
+   "size": 312598
+  },
+  {
+   "f": "balik/materialy/hessian_230_diff.jpg",
+   "sha": "a84f894934ecd797f1a1813e403f0c430e436715ff140cf21ceb1adda3e8669f",
+   "size": 347577
+  },
+  {
+   "f": "balik/materialy/hessian_230_nor.jpg",
+   "sha": "b0d84563c0e275d06edba324ff53053ba87fb6492c57ea00eb92c899ce0f121e",
+   "size": 346915
+  },
+  {
+   "f": "balik/materialy/karo_modre_arm.jpg",
+   "sha": "babf1f96727d1fcdf6c5e239d2256a943bebca8e3c2c8d29a182cd38b5c1fbe9",
+   "size": 228736
+  },
+  {
+   "f": "balik/materialy/karo_modre_diff.jpg",
+   "sha": "b86bc83e390f5a3e7a00f35ffd46ffbb01ff518158c7adc5db002a4cf0960ddf",
+   "size": 474238
+  },
+  {
+   "f": "balik/materialy/karo_modre_nor.jpg",
+   "sha": "41d1cedbff540eb6731ef3843688083129bc23e5cc9e942b8daaf3b6b11da891",
+   "size": 376905
+  },
+  {
+   "f": "balik/materialy/knitted_fleece_arm.jpg",
+   "sha": "2a3575d3e00791aa0a60f0859038467f63069ed4248877a5c2ac6d2b2a5dd890",
+   "size": 336434
+  },
+  {
+   "f": "balik/materialy/knitted_fleece_diff.jpg",
+   "sha": "88eee4d5451fdda1147cfb5047d5a0454a5f506ed0d8a49f591fdd9ca364cda2",
+   "size": 426662
+  },
+  {
+   "f": "balik/materialy/knitted_fleece_nor.jpg",
+   "sha": "40fa8b24be64373bb00413d34c1930b6b76e4be0263ea94faddffa4c2591451a",
+   "size": 386149
   },
   {
    "f": "balik/materialy/laminate_floor_02_arm.jpg",
@@ -222,6 +462,11 @@
    "size": 736179
   },
   {
+   "f": "balik/materialy/nocna_obloha.jpg",
+   "sha": "0a5ee15e269676b654acb1deb1c94824cf8d2b92dbe08de44a50a96d033e3367",
+   "size": 42229
+  },
+  {
    "f": "balik/materialy/oak_veneer_01_arm.jpg",
    "sha": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
    "size": 4469311
@@ -235,6 +480,36 @@
    "f": "balik/materialy/oak_veneer_01_nor.jpg",
    "sha": "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9",
    "size": 2429019
+  },
+  {
+   "f": "balik/materialy/old_wooden_floor_02_arm.jpg",
+   "sha": "2e32fce5296c50ca575ad9685063da1eebb4ef97ca711e974709e0b8e4d43406",
+   "size": 393880
+  },
+  {
+   "f": "balik/materialy/old_wooden_floor_02_diff.jpg",
+   "sha": "325bbe3c44eb179434e2018ac3b9752e24ece139cd98b9b38679132cd9006971",
+   "size": 986840
+  },
+  {
+   "f": "balik/materialy/old_wooden_floor_02_nor.jpg",
+   "sha": "816d0c6462ca23c410435c3cb731abd75ee6ce1cea3b8fd99d3501ff85cde069",
+   "size": 659095
+  },
+  {
+   "f": "balik/materialy/painted_metal_010_arm.jpg",
+   "sha": "c211c0791a666ea4fc36f9435d086445aff694dc2ec7844ead3b74106f80733f",
+   "size": 174655
+  },
+  {
+   "f": "balik/materialy/painted_metal_010_diff.jpg",
+   "sha": "f6719473ad097abf2e09dfcf1ac2599409b2286cc3f5659940adb3771be901cb",
+   "size": 213698
+  },
+  {
+   "f": "balik/materialy/painted_metal_010_nor.jpg",
+   "sha": "cfc6ef194df11f00a5d6f3e696d3f607d9e0142c28b0b2aa7aa0549f9c2215cd",
+   "size": 205563
   },
   {
    "f": "balik/materialy/painted_plaster_wall_arm.jpg",
@@ -282,6 +557,21 @@
    "size": 285753
   },
   {
+   "f": "balik/materialy/poly_wool_herringbone_arm.jpg",
+   "sha": "e9c2c6e5a090d844a78df5327c96ee8917f7d27a97817e2dc179aa77929c6487",
+   "size": 324775
+  },
+  {
+   "f": "balik/materialy/poly_wool_herringbone_diff.jpg",
+   "sha": "028377aa9aef42ed143992696b486384f4975536c5bacf72dc758d5ec4aba994",
+   "size": 344037
+  },
+  {
+   "f": "balik/materialy/poly_wool_herringbone_nor.jpg",
+   "sha": "319b9716005d107a2a4df0ef79eaac2028ac67c98038990222cb7609845fd972",
+   "size": 315270
+  },
+  {
    "f": "balik/materialy/porcelain_001_arm.jpg",
    "sha": "c14576e71e29ed0441ff28077c8a8c27e96619232a51c4a64a8e1d5e5826c662",
    "size": 258739
@@ -295,6 +585,21 @@
    "f": "balik/materialy/porcelain_001_nor.jpg",
    "sha": "867438069a881f5c9be65930834f61c490f0e590808ea02673f4491c95291ee8",
    "size": 66472
+  },
+  {
+   "f": "balik/materialy/quatrefoil_jacquard_fabric_arm.jpg",
+   "sha": "89eda6c9546852cd01c85bc725cd422076dc56034984ab76982bc310ed43eee4",
+   "size": 260864
+  },
+  {
+   "f": "balik/materialy/quatrefoil_jacquard_fabric_diff.jpg",
+   "sha": "a5f7b48c8cb4ef9f4641eff4cd19c786781b7c091c0a517621c5dd995c618ca1",
+   "size": 127718
+  },
+  {
+   "f": "balik/materialy/quatrefoil_jacquard_fabric_nor.jpg",
+   "sha": "e91b909254384fe783fdf36421c02bb3a374926fd1ab47658e0b781e1636a355",
+   "size": 257284
   },
   {
    "f": "balik/materialy/red_brick_03_arm.jpg",
@@ -312,6 +617,51 @@
    "size": 3684630
   },
   {
+   "f": "balik/materialy/rope_001_arm.jpg",
+   "sha": "5543496c4cad9f771f029628f77ac8a7e7ef3ee31f9d93efa0a2ac419a6677ca",
+   "size": 170345
+  },
+  {
+   "f": "balik/materialy/rope_001_diff.jpg",
+   "sha": "3051a2d91b3de8f3f30133821d056da841db8d89c1ec72b466510e0436ff6260",
+   "size": 226937
+  },
+  {
+   "f": "balik/materialy/rope_001_nor.jpg",
+   "sha": "2cb8416e8d318576c96b59b7a1aa5a4172cb044bc0181c534f241d8382740b67",
+   "size": 367418
+  },
+  {
+   "f": "balik/materialy/rough_linen_arm.jpg",
+   "sha": "9900b392385d3400c67f1a17562c4839e7d318996ba7d1c8db4f4ac197a87281",
+   "size": 327546
+  },
+  {
+   "f": "balik/materialy/rough_linen_diff.jpg",
+   "sha": "7cf6ce666ca04294eea41c8b15a3e0163fe8c31e386e14775cf2e22d7c092106",
+   "size": 252511
+  },
+  {
+   "f": "balik/materialy/rough_linen_nor.jpg",
+   "sha": "51f59c95f2326d68f152fb7e12fbf3143f6cecc120cbcfda50d4c876295b1eea",
+   "size": 271849
+  },
+  {
+   "f": "balik/materialy/rough_wood_arm.jpg",
+   "sha": "01b4921c75684c571a05c436d72922a4f71550efb77dd383d297cbd30c28703e",
+   "size": 139102
+  },
+  {
+   "f": "balik/materialy/rough_wood_diff.jpg",
+   "sha": "75c8417147fe6c7f1f2866b0023deee8fe6013921ce98ac10587aa12a1890eea",
+   "size": 275319
+  },
+  {
+   "f": "balik/materialy/rough_wood_nor.jpg",
+   "sha": "b719ea9a6dffd27c2d76343dbe3b25fd0e1487a90dea88f2df6fb6b436825ce3",
+   "size": 326298
+  },
+  {
    "f": "balik/materialy/rubber_004_arm.jpg",
    "sha": "0f4f3d70d52a3608e8cebc8d1a47a37ed6f9cda3cdee02cc4e50fd8a887e947b",
    "size": 1350223
@@ -327,6 +677,21 @@
    "size": 2524892
   },
   {
+   "f": "balik/materialy/rust_coarse_01_arm.jpg",
+   "sha": "a66c9aad35d34ab3bf6c532bbfb6142808ff5f38f52149a34f54850546c3fddc",
+   "size": 190882
+  },
+  {
+   "f": "balik/materialy/rust_coarse_01_diff.jpg",
+   "sha": "4ed301eaa38e6cc5aca41cb1fa3ba2d8e730d9228adb3545668ade6ead1ef5a0",
+   "size": 238329
+  },
+  {
+   "f": "balik/materialy/rust_coarse_01_nor.jpg",
+   "sha": "4c4df2cafe95ed6ac1c08501a5800859b1d1c1c743c16f6695b8952fde181fb4",
+   "size": 218945
+  },
+  {
    "f": "balik/materialy/rustic_stone_wall_02_arm.jpg",
    "sha": "8902937b7e6452778b219f6ba511fc0dcd4ce3c142d2d945d3556cf1cafc15fb",
    "size": 2448349
@@ -340,6 +705,51 @@
    "f": "balik/materialy/rustic_stone_wall_02_nor.jpg",
    "sha": "1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2",
    "size": 4582694
+  },
+  {
+   "f": "balik/materialy/rusty_metal_02_arm.jpg",
+   "sha": "c4a1804eb6cc26b4d77a40a5b357852c3b5381081ac19a38c45cddca180aea86",
+   "size": 155117
+  },
+  {
+   "f": "balik/materialy/rusty_metal_02_diff.jpg",
+   "sha": "1b1126c8d90539bbb5f38092ed2f087cc61abc295c08af6f2c5716332e08fc81",
+   "size": 230566
+  },
+  {
+   "f": "balik/materialy/rusty_metal_02_nor.jpg",
+   "sha": "1626a3adc96a142752641e608c135547a6ac830bb0ec8883eb50e99fdde9f46f",
+   "size": 183540
+  },
+  {
+   "f": "balik/materialy/terracotta_floor_tiles_arm.jpg",
+   "sha": "e9b34c590b37c6ab92b380efabf08b1522bf4ea4fe8e8fb91ecc9c3b84c8ee0b",
+   "size": 676918
+  },
+  {
+   "f": "balik/materialy/terracotta_floor_tiles_diff.jpg",
+   "sha": "60b83d21c8c53f4e7f2f0958ca49f3e9ed1dd3da7ae0eb9e41e7533af1df64f5",
+   "size": 596150
+  },
+  {
+   "f": "balik/materialy/terracotta_floor_tiles_nor.jpg",
+   "sha": "f5b34a9d4137790d5baa8639ea6cffe48b9d307e3a622cd279ea07e8b1eb5547",
+   "size": 704671
+  },
+  {
+   "f": "balik/materialy/terry_cloth_arm.jpg",
+   "sha": "200ba4bf80da630cee3e9c9b62247df420077c515d8abc6566b96870750ce388",
+   "size": 320951
+  },
+  {
+   "f": "balik/materialy/terry_cloth_diff.jpg",
+   "sha": "f7b819b81ae4890ca5d43fb3e473d10331d327645e0327c285dbef9bb44a9961",
+   "size": 313266
+  },
+  {
+   "f": "balik/materialy/terry_cloth_nor.jpg",
+   "sha": "712557ab2bf59a4f6aa0743d7b646148b1e0b4a504249d61d0e1d080aa91deb0",
+   "size": 362390
   },
   {
    "f": "balik/materialy/tester_body_arm.jpg",
@@ -432,6 +842,36 @@
    "size": 1029733
   },
   {
+   "f": "balik/materialy/white_plaster_rough_01_arm.jpg",
+   "sha": "6154041bd4c5be2c2924e414c8af4081a0aa872dbcd0e4f5122732d5758db6cd",
+   "size": 311894
+  },
+  {
+   "f": "balik/materialy/white_plaster_rough_01_diff.jpg",
+   "sha": "461890bbc6022d5689d6c70eb4ee3515b38c4adec81317826f5ece0f32c0b318",
+   "size": 425496
+  },
+  {
+   "f": "balik/materialy/white_plaster_rough_01_nor.jpg",
+   "sha": "2c1d1a59ad2d49a3a1d8d3f93f8fe41f28246de2042365fbf6788254bb6b4527",
+   "size": 175418
+  },
+  {
+   "f": "balik/materialy/wicker_004_arm.jpg",
+   "sha": "0d0f73a342a1567b46e3df794fc99100647aee1babaddb9c2552cf5d0015ec88",
+   "size": 248081
+  },
+  {
+   "f": "balik/materialy/wicker_004_diff.jpg",
+   "sha": "6257ca0abf675d7c021ce52acb50521f3dee657f2d9a07350e37c6b21b4b44c3",
+   "size": 296469
+  },
+  {
+   "f": "balik/materialy/wicker_004_nor.jpg",
+   "sha": "85d23fefd072dda2dd8bcdead211597697bb8ad5329a1d931f5372e2cdfafc1c",
+   "size": 369144
+  },
+  {
    "f": "balik/materialy/withered_grass_arm.jpg",
    "sha": "0b4bfb6549a56c48f7239be7f520124b38e7842188b8d1d53b0a376686c40371",
    "size": 4802892
@@ -445,6 +885,21 @@
    "f": "balik/materialy/withered_grass_nor.jpg",
    "sha": "5fd42baf06224086cb9afcb2f7a3b9f26feddd719bf1f9aed65ec49c586e7ff9",
    "size": 6194953
+  },
+  {
+   "f": "balik/materialy/wood_cabinet_worn_long_arm.jpg",
+   "sha": "8caba0972f5345595cde7b0e7ea62eb8cf1d6e5179949f91b5365ee5ab551d1d",
+   "size": 158701
+  },
+  {
+   "f": "balik/materialy/wood_cabinet_worn_long_diff.jpg",
+   "sha": "51e2aed89a4676de50d7ab20aa536ab9f920fb42d8652dd2872c9931fcb230d5",
+   "size": 205468
+  },
+  {
+   "f": "balik/materialy/wood_cabinet_worn_long_nor.jpg",
+   "sha": "68a33a7d63aec3749a8cb46bbd2880bb26b9b1d74ff186602abecf75f45c9fa5",
+   "size": 266992
   },
   {
    "f": "balik/materialy/wood_floor_arm.jpg",
@@ -462,9 +917,44 @@
    "size": 1863576
   },
   {
+   "f": "balik/materialy/wood_table_worn_arm.jpg",
+   "sha": "31a083269b807e04075b168615d7b4ec92f0d59ec470ce2cd0d52e009f66aa00",
+   "size": 165715
+  },
+  {
+   "f": "balik/materialy/wood_table_worn_diff.jpg",
+   "sha": "8701e4e616963d75791105e8d6d3c4dc6b8fe19b991d8811554a872a4448725b",
+   "size": 204144
+  },
+  {
+   "f": "balik/materialy/wood_table_worn_nor.jpg",
+   "sha": "98707fe452e7f4c04e0ab397e5f39d0c84dd101bbac45406730935616cb5323d",
+   "size": 209103
+  },
+  {
+   "f": "balik/materialy/wool_boucle_arm.jpg",
+   "sha": "f2fb13715b2621a3130dbdabc97f62fa5a1a82f07040e6fb374957bbfaa67ea0",
+   "size": 380841
+  },
+  {
+   "f": "balik/materialy/wool_boucle_diff.jpg",
+   "sha": "833c3b699ba83dd7203fe120097722fb54349606c9ff923aa397c4f10a76c7e9",
+   "size": 369563
+  },
+  {
+   "f": "balik/materialy/wool_boucle_nor.jpg",
+   "sha": "4505d5c0a2d83449e46d9acbfdd022322046b161d53cf86d8462a6fec4a9543f",
+   "size": 340984
+  },
+  {
    "f": "balik/modely/WoodenChair_01.glb",
    "sha": "b18794035ee9b13bfe20e6170149ae2124b8ea31f57e4c014479ad20dcc7ee51",
    "size": 2289324
+  },
+  {
+   "f": "balik/modely/balik_sena.glb",
+   "sha": "df8326b4ac6aa70c34d74d763658cb25cd57d0563dc2b7a10b3294d374d21dba",
+   "size": 89956
   },
   {
    "f": "balik/modely/cardboard_box_01.glb",
@@ -480,6 +970,11 @@
    "f": "balik/modely/electric_stove.glb",
    "sha": "d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8",
    "size": 7768868
+  },
+  {
+   "f": "balik/modely/hasiaci_pristroj.glb",
+   "sha": "ddd94650690130ac8e6f6f97de886b41f358f9dd912c51fb4fe7e77965f5c315",
+   "size": 36588
   },
   {
    "f": "balik/modely/klieste.glb",
@@ -527,6 +1022,16 @@
    "size": 1235752
   },
   {
+   "f": "balik/modely/rebrikovy_radiator.glb",
+   "sha": "28ba8dd0b1c87809683662a3ddc6ed17cff8d0839fb7699bc7ee32fc1b303b76",
+   "size": 619392
+  },
+  {
+   "f": "balik/modely/satnik.glb",
+   "sha": "26f2c2b3951c850c441a1ebde45985b56cab994985c30aa3c1f227603bc7135a",
+   "size": 351092
+  },
+  {
    "f": "balik/modely/skrutkovace.glb",
    "sha": "a6ea7ef28917fd7c91d7b48f191d9fe574be794a707367e9acd5a393a729fd8d",
    "size": 426080
@@ -535,6 +1040,11 @@
    "f": "balik/modely/steel_frame_shelves_02.glb",
    "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
    "size": 1521092
+  },
+  {
+   "f": "balik/modely/stolova_lampa.glb",
+   "sha": "5e8baeb9545107641639ed85eacbdab50186fd31f13cd0cf7718329bc38538ca",
+   "size": 414240
   },
   {
    "f": "balik/modely/vintage_electric_kettle.glb",
@@ -572,36 +1082,11 @@
    "size": 75224
   },
   {
-   "f": "balik/modely/balik_sena.glb",
-   "sha": "df8326b4ac6aa70c34d74d763658cb25cd57d0563dc2b7a10b3294d374d21dba",
-   "size": 89956
-  },
-  {
-   "f": "balik/modely/hasiaci_pristroj.glb",
-   "sha": "ddd94650690130ac8e6f6f97de886b41f358f9dd912c51fb4fe7e77965f5c315",
-   "size": 36588
-  },
-  {
-   "f": "balik/modely/rebrikovy_radiator.glb",
-   "sha": "28ba8dd0b1c87809683662a3ddc6ed17cff8d0839fb7699bc7ee32fc1b303b76",
-   "size": 619392
-  },
-  {
-   "f": "balik/modely/satnik.glb",
-   "sha": "26f2c2b3951c850c441a1ebde45985b56cab994985c30aa3c1f227603bc7135a",
-   "size": 351092
-  },
-  {
-   "f": "balik/modely/stolova_lampa.glb",
-   "sha": "5e8baeb9545107641639ed85eacbdab50186fd31f13cd0cf7718329bc38538ca",
-   "size": 414240
-  },
-  {
    "f": "godot/hra.zip",
-   "sha": "fb411aa3ef2ad554ad1dd79ac95bc5fb1d95f832ba06f08d0ea41669bf817e95",
-   "size": 47603973
+   "sha": "b25dc49ef466aa1e494474a1ee792ee7efcf0bbeb5ecf1cf594fd0a18e3ac90c",
+   "size": 47610180
   }
  ],
  "godot": true,
- "gnotes": "Zariadené izby: každý dom vyzerá ako naozaj obývaný – u pani Hrušovej kachľová pec, kredenc s maľovanými tanierami, kreslo, rádio a kríž, v kuchyniach smaltovaný sporák, riad na stene, vyšívaná nástenka a misa s ovocím, v pivnici regál so zaváraninami, demižón a vrecia, v maštali kanvy na mlieko, fúrik, vidly a petrolejka, na Katarínskej zábave girlandy, transparent a víno na stoloch, v škôlke hračky, macko a detské bundičky, na dvore kvetináče, trpaslík a fúrik. Steny starých domov majú vzor od valčeka a olejový náter s linkou, stoličky sú obyčajné dedinské.\nĽudia v Lipovci: v každej zákazke ťa čaká zákazník – pani Hrušová v šatke so sviečkou, Kováč a veliteľ Peter s baterkou, starostka, riaditeľka a Lucia svietia mobilom, farár sviečkou a gazda Jano petrolejovým lampášom (baterkou svietia tam, kam sa pozeráš). Pri úvode sa k nemu otočíš, keď hovorí, gestikuluje a hýbe ústami, pri iskrách sa zľakne, po rozsvietení sfúkne sviečku a zatlieska. Keď ho zameriaš a stlačíš E, poradí, čo treba urobiť. Po zákazke ti zamáva pred svojím domom.\nZáverečná oslava: po poslednej kapitole sa na námestí zíde celá dedina, aj majster Ondrej o barlách a deti zo škôlky, a nad kultúrnym domom vybuchne ohňostroj.\nPostup v hre sa ukladá na tri miesta a pri spustení sa spojí – po aktualizácii netreba prechádzať kapitoly znova. Ostrejšia obrazovka zapájania, páčka hlavného vypínača odskočí. Všetkých 13 kapitol prejdených ako hráč cez obrazovky.\nDedina vonku: domy majú celé štíty a cez strechy už nevidno oblohu, autá sú celé (chýbajúce diely sa pri optimalizácii strácali). Dedinou občas prejde auto so svetlami – pred hráčom na ceste zastaví a zatrúbi. Smreky sa kývu vo vetre, svetielka blikajú, hodiny na kostole ukazujú skutočný čas, jedna lampa po búrke bliká a bzučí, na obzore sú kopce so svetlami vzdialených dedín, štíty majú vetracie okienka, autá majú lemy podbehov, škáry dverí a disky.\nPostavičky: nová tvár s očami, ktoré žmurkajú, tri druhy odevu (montérková bunda, laclové nohavice, reflexná vesta), šiltovka a zimná čiapka, nové účesy (kučery, drdol, na stranu), bradka, ochranné okuliare, pehy, výška a stavba tela. Úprava postavy má záložky Telo, Tvár, Vlasy a Oblečenie a pri tvári a vlasoch sa kamera priblíži.\nElektrikárska práca ako naozaj: v omietke sa sekajú drážky a po dokončení sa zasádrujú, na obklade idú káble do líšt, v dielni, pivnici, maštali a vonku do trubiek s príchytkami. Krabice a prístroje sú v omietke zapustené (vyvŕtaný otvor s krabicou KU 68), inde sedia na krabici na povrch. Káble majú konečne správne svetlo a farby. Skok na medzerník (použiť ostáva na E).\nRealistickejšia dedina: smreky z ihličia, holé stromy s jemnými vetvičkami, vianočný stromček ako skutočný smrek, dym z komínov, farebné svetielka pod odkvapmi, adventné hviezdy a rolety v oknách, satelity, antény, obecný rozhlas, smetné nádoby, drevo na zimu, zaparkované autá, tabule obce, priechod pre chodcov pri škole, mokrá cesta s mlákami a kostolný zvon. Zaoblené hrany nábytku a stavieb.\nPlynulejšia hra a menej pamäte grafiky (v kapitolách asi o 40 %), nepoužité textúry a modely sa uvoľňujú, automatické rozlíšenie pri sekaní. Ultra: globálne osvetlenie v dedine, tiene od lámp, ostrejšie a dlhšie tiene mesiaca, plné textúry. Dedina: okná so záclonami, čísla domov, schránky, odkvapové rúry, prahy a rohožky, zvuk krokov podľa povrchu, mapa bez prekrývania mien.\nDedina Lipovec: po dokončení zákazky otvoríš dvere a vyjdeš do dediny. Každý dom je jedna kapitola – vojdeš, do ktorého chceš (žltá značka = nová zákazka, zelená = hotovo). Domy, kde je už opravené, svietia. Pribudla mapa (kláves M, malá mapka v rohu, kliknutím na dom sa k nemu presunieš) a prvá vedľajšia úloha priamo v dedine: svetlo a zásuvka v prístrešku na auto. Na námestí je vianočný stromček.\nAnimácie: každý úkon má vlastný pohyb rúk – zdvihnutie (vec priletí do dlane), skrutkovanie skrutkovačom, stlačenie vypínača prstom, otvorenie debny oboma rukami, ťahanie kábla z kotúča, trhnutie pri zásahu prúdom, ruka na čelovke a pozretie veci v ruke. Kamera sa pri chôdzi hojdá v rytme krokov, pri bočnej chôdzi sa nakloní a pri zásahu cukne. Ventilátor sa roztáča a dobieha, hodiny na stene idú, páčky ističov preskakujú, políčko s novou vecou poskočí a kamarát v hre pre dvoch vidno robiť úkony.\nGrafika: pohľad z okien do hĺbky – nočná obloha s mrakmi a mesiacom, kopce, dedina s kostolom, svietiace okná, pouličné lampy, elektrické vedenie, plot so stromom a dážď; pri pohybe sa vrstvy posúvajú ako cez skutočné okno, pri blesku sa obloha rozžiari. Čelovka má pri rýchlom otočení jemnú zotrvačnosť. Kvapky na skle už nerozmazávajú výhľad.\nGrafika: realistická LED čelovka (jasný stred, mäkký prechod, široký rozptyl), skutočné iskry pri skrate (žiariace čiarky, dym, blikajúci záblesk), po rozsvietení sa vyčistí vzduch a oči si chvíľu zvykajú na svetlo, lesklé podlahy, žiara svetiel so šmuhami na šošovke, na Ultra ostrejší obraz (FSR 2) a viac odrazeného svetla, živšie hlavné menu, drevená komoda. Oprava: dym, iskry a prach z debny sa zobrazovali uprostred izby pri podlahe namiesto na správnom mieste.\nOpravy: na Macu sa dá v podrepe (Ctrl) klikaním pracovať – systém predtým menil Ctrl+klik na pravé tlačidlo. Poškodená uložená hra alebo správa od kamaráta so staršou verziou už hru nezhodí – hra ju bezpečne vynechá.\nNové: čupnutie – podrž Ctrl a pozrieš sa nižšie, napríklad k zásuvkám pri zemi (kláves zmeníš v Nastaveniach → Ovládanie klávesnicou). Kamarát v hre pre dvoch ťa vidí v podrepe. Oprava: postava kamaráta už neskláňa hlavu opačne, keď sa pozerá hore.\nOpravy: v slovenčine je znova všetko po slovensky (niektoré nápisy, napr. v spodnom rade a v menu, sa ukazovali po anglicky). Nápisy v rozvádzači a v krabici sa zmestia v každom jazyku. Zásuvka a krabica na pódiu a chránič na stole už nevisia nad doskou.\nOprava: od 2. kapitoly máš skúšačku znova pri sebe (aj v rozohranej hre). Jazyk sa dá vybrať už pri inštalácii a hovorí ním aj spúšťač.\nNové: hra po slovensky, česky, nemecky, anglicky, poľsky a maďarsky. Jazyk vyberieš pri prvom spustení a kedykoľvek zmeníš v Nastaveniach – aj počas rozohranej kapitoly.\nOpravy vzhľadu: šuflík v skrinke je naozajstný šuflík (dno, bočnice), predmety v debnách, šuflíkoch a kufríkoch ležia na dne, voľne položené predmety ležia na policiach a zemi (nevisia ani nie sú zapustené). Pri zapájaní žily neprekrývajú nápisy: WAGO nápisy sú nad svorkami, žily do izolácie vedú popri okraji, štítky N a PE na lištách sú navrchu.\nÚprava postavy ako vo Farming Simulatori: 3D náhľad, žena/muž, pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby, tlačidlo Náhodne. Postavu upravíš aj neskôr v hlavnom menu. Kamarát v hre s kamarátom vyzerá tak, ako si sa vytvoril, kráča, hýbe rukami a hlavou. Rukávy v hre majú farbu tvojich montérok.\nNáhľad trasy kábla: keď ťaháš kábel a zamieriš na prístroj, kam patrí, priesvitne sa ukáže, kade po stenách povedie, a výzva povie jeho dĺžku. Ak kábla nestačí, hra to povie ešte pred natiahnutím.\nNa voľnom mieste sa ukáže priesvitný obrys prístroja, ktorý tam patrí – keď naň mieriš alebo keď prístroj držíš v ruke (vtedy svietia všetky miesta, kam ho môžeš namontovať).\nRovnaké prístroje majú číslo: Zásuvka 1 pri pódiu, Zásuvka 2 pri bare, Vypínač 1/2… Prázdne miesto ukáže, ktorý prístroj tam patrí. Keď zamieriš na natiahnutý kábel, zvýrazní sa a hra povie, odkiaľ kam vedie a ktorý obvod napája. Počas ťahania kábla hra pripomína, odkiaľ ho ťaháš.\nPoškodená alebo nezlučiteľná uložená hra už nezasekne kapitolu – hra ju bezpečne zahodí alebo vynechá neznáme veci. Hra s kamarátom upozorní, keď má kamarát inú verziu hry. V schéme kapitoly 11 sú dve spínané fázy rozlíšené číslom vypínača.\nHra s kamarátom: keď sa kamarát po výpadku alebo reštarte vráti, hostiteľ už nepríde o rozohranú kapitolu (ani v pauze, ani po zapojení svetiel do série v inom poradí, ani keď medzitým prešiel do ďalšej kapitoly). Hlásenia o kamarátovi rešpektujú jeho rod. Opravy textov: „ako za mlada“, pozdrav farára, chránič 30 mA.\nHlásenia o chybnom zapojení teraz povedia aj to, na ktorú svorku žila patrí. Opravený rod v hláseniach (nulák je rozdelený). Vysvetlivky v schéme sú v čistých rámčekoch a nezakrývajú text.\nKláves Otvoriť (F) teraz otvorí aj prístroj či rozvádzač, keď máš v ruke kábel alebo inú vec – ako zelené tlačidlo Otvoriť v pôvodnej hre. Texty sú prispôsobené počítaču („klikni“ namiesto „ťukni“), rozhovory a horná lišta ukazujú tvoje klávesy a namiesto anglického „Online“ píše „Hra s kamarátom“.\nOpravené drobné chyby v menu: opakované otváranie obrazovky Hra s kamarátom už nehromadí sledovače spojenia, prepínanie obrazoviek menu nevypisuje chybu a blesk za oknom nespôsobí chybu, keď sa práve vtedy zmení kapitola.\nHra s kamarátom: keď vypadne spojenie (napr. Wi-Fi), hra to povie a sama sa až 5× pokúsi pripojiť späť; kto sa vráti do 15 s, má všetky veci stále pri sebe. Opravené chyby pri reštarte alebo načítaní kapitoly počas odvíjania kábla či zberu veci a pri veci, ktorú medzitým zobral kamarát.\nNa Strednej grafike sa objemová hmla a tiene v kútoch počítajú v menšom rozlíšení (plynulejšie). Správna slovenčina v štatistike kapitoly (0 chýb, 5 zásahov) a v schéme (5 žíl).\nPlynulejšia hra: odrazy na kove a skle sa prekresľujú len pri zmene svetla (okrem Ultra), tiene sa riadia kvalitou grafiky. Nové nastavenie Rozlíšenie (100 / 85 / 70 / 55 %) s doostrením obrazu a voľba Ukazovať snímky za sekundu. Kvalita grafiky sa mení hneď. Na notebooku so zabudovanou grafikou hra pri prvom spustení zvolí strednú kvalitu.\nTextúry stien, podláh a nábytku sa teraz komprimujú pre grafickú kartu (ako v bežných hrách): zaberajú asi 6× menej pamäte grafiky (1,5 GB → 0,26 GB), čo pomáha plynulosti hlavne na notebookoch. Vzhľad sa nezmenil. Opravený únik pamäte pri prekresľovaní spodného radu vecí.\nVyhodená vec (Q) padne na voľné miesto na zemi, nie do debny, sporáka či pod nábytok, kde by nebola vidieť. Hlásenie ukazuje tvoj nastavený kláves na zdvihnutie.\nHráč sa na začiatku kapitoly už neobjaví v nábytku (napr. pri okrúhlom stole v 6. kapitole) – hra ho postaví na najbližšie voľné miesto. Okrúhle stoly majú prekážku len pod stolom a stoličkami, takže sa dá prejsť pomedzi ne – v 6. kapitole sa už dostaneš k debne v rohu.\nPo úvode prvej kapitoly hra krátko vysvetlí ovládanie (ako v pôvodnej hre), podľa toho, či máš zamknutú alebo voľnú myš.\nPomoc „Ako hrať“ ukazuje klávesy podľa tvojho nastavenia. Poškodený súbor s rozohranou hrou už hru nezhodí – hra ho len preskočí.\nOvládanie klávesnicou ako v pôvodnej hre: prestaviť sa dá aj Otvoriť (F) a políčka 1 – 6. Názvy klávesov sú po slovensky (Medzera, Šípka hore…), šípky a medzerník sa nedajú priradiť inej akcii. Hra s kamarátom overená: strata životov funguje pre oboch.\nRada (H) ako v pôvodnej hre: upozorní, keď je obvod pod napätím alebo ešte nie je overený skúšačkou, keď nový istič nemá prívod, pripomenie chybu z posledného výpadku a na konci ukáže vypínač. Hra s kamarátom: kto príde o všetky životy, nezmaže kamarátovi postup.\nVoľná myš: klik použije vec pod kurzorom (nie v strede obrazovky) a pri vzdialenej veci hra povie „Podíď bližšie“. Hra s kamarátom: ďalšiu kapitolu spúšťa len ten, kto hru vytvoril, a kamarát sa presunie s ním. Debna už nestojí pred rozvádzačom (kapitoly 7 a 10).\nAko v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
+ "gnotes": "Fotografické textúry: 32 nových sád z voľných zdrojov (Poly Haven, ambientCG). U pani Hrušovej stará podlaha z dosiek, starý drevený šatník a vzorované závesy, v kuchyni Kováčovcov terakotová dlažba, kockovaný obrus a kockované záclony. Prútené koše, jutové vrecia, skutočné lano, vlnený kabát, kockovaná šatka, froté uteráky, plyšový macko, smaltovaný hrniec, pozinkované vedro s hrdzou, fúrik s hrdzavým rámom a zelenou korbou, hrdzavé vidly, hlinené kvetináče. V dedine hrubá vápenná omietka, pálená škridla na strechách a betónová dlažba chodníkov. Oblečenie ľudí má štruktúru látky podľa druhu (sveter, sako, nohavice). Opravená chýbajúca textúra nočnej oblohy.\nZariadené izby: každý dom vyzerá ako naozaj obývaný – u pani Hrušovej kachľová pec, kredenc s maľovanými tanierami, kreslo, rádio a kríž, v kuchyniach smaltovaný sporák, riad na stene, vyšívaná nástenka a misa s ovocím, v pivnici regál so zaváraninami, demižón a vrecia, v maštali kanvy na mlieko, fúrik, vidly a petrolejka, na Katarínskej zábave girlandy, transparent a víno na stoloch, v škôlke hračky, macko a detské bundičky, na dvore kvetináče, trpaslík a fúrik. Steny starých domov majú vzor od valčeka a olejový náter s linkou, stoličky sú obyčajné dedinské.\nĽudia v Lipovci: v každej zákazke ťa čaká zákazník – pani Hrušová v šatke so sviečkou, Kováč a veliteľ Peter s baterkou, starostka, riaditeľka a Lucia svietia mobilom, farár sviečkou a gazda Jano petrolejovým lampášom (baterkou svietia tam, kam sa pozeráš). Pri úvode sa k nemu otočíš, keď hovorí, gestikuluje a hýbe ústami, pri iskrách sa zľakne, po rozsvietení sfúkne sviečku a zatlieska. Keď ho zameriaš a stlačíš E, poradí, čo treba urobiť. Po zákazke ti zamáva pred svojím domom.\nZáverečná oslava: po poslednej kapitole sa na námestí zíde celá dedina, aj majster Ondrej o barlách a deti zo škôlky, a nad kultúrnym domom vybuchne ohňostroj.\nPostup v hre sa ukladá na tri miesta a pri spustení sa spojí – po aktualizácii netreba prechádzať kapitoly znova. Ostrejšia obrazovka zapájania, páčka hlavného vypínača odskočí. Všetkých 13 kapitol prejdených ako hráč cez obrazovky.\nDedina vonku: domy majú celé štíty a cez strechy už nevidno oblohu, autá sú celé (chýbajúce diely sa pri optimalizácii strácali). Dedinou občas prejde auto so svetlami – pred hráčom na ceste zastaví a zatrúbi. Smreky sa kývu vo vetre, svetielka blikajú, hodiny na kostole ukazujú skutočný čas, jedna lampa po búrke bliká a bzučí, na obzore sú kopce so svetlami vzdialených dedín, štíty majú vetracie okienka, autá majú lemy podbehov, škáry dverí a disky.\nPostavičky: nová tvár s očami, ktoré žmurkajú, tri druhy odevu (montérková bunda, laclové nohavice, reflexná vesta), šiltovka a zimná čiapka, nové účesy (kučery, drdol, na stranu), bradka, ochranné okuliare, pehy, výška a stavba tela. Úprava postavy má záložky Telo, Tvár, Vlasy a Oblečenie a pri tvári a vlasoch sa kamera priblíži.\nElektrikárska práca ako naozaj: v omietke sa sekajú drážky a po dokončení sa zasádrujú, na obklade idú káble do líšt, v dielni, pivnici, maštali a vonku do trubiek s príchytkami. Krabice a prístroje sú v omietke zapustené (vyvŕtaný otvor s krabicou KU 68), inde sedia na krabici na povrch. Káble majú konečne správne svetlo a farby. Skok na medzerník (použiť ostáva na E).\nRealistickejšia dedina: smreky z ihličia, holé stromy s jemnými vetvičkami, vianočný stromček ako skutočný smrek, dym z komínov, farebné svetielka pod odkvapmi, adventné hviezdy a rolety v oknách, satelity, antény, obecný rozhlas, smetné nádoby, drevo na zimu, zaparkované autá, tabule obce, priechod pre chodcov pri škole, mokrá cesta s mlákami a kostolný zvon. Zaoblené hrany nábytku a stavieb.\nPlynulejšia hra a menej pamäte grafiky (v kapitolách asi o 40 %), nepoužité textúry a modely sa uvoľňujú, automatické rozlíšenie pri sekaní. Ultra: globálne osvetlenie v dedine, tiene od lámp, ostrejšie a dlhšie tiene mesiaca, plné textúry. Dedina: okná so záclonami, čísla domov, schránky, odkvapové rúry, prahy a rohožky, zvuk krokov podľa povrchu, mapa bez prekrývania mien.\nDedina Lipovec: po dokončení zákazky otvoríš dvere a vyjdeš do dediny. Každý dom je jedna kapitola – vojdeš, do ktorého chceš (žltá značka = nová zákazka, zelená = hotovo). Domy, kde je už opravené, svietia. Pribudla mapa (kláves M, malá mapka v rohu, kliknutím na dom sa k nemu presunieš) a prvá vedľajšia úloha priamo v dedine: svetlo a zásuvka v prístrešku na auto. Na námestí je vianočný stromček.\nAnimácie: každý úkon má vlastný pohyb rúk – zdvihnutie (vec priletí do dlane), skrutkovanie skrutkovačom, stlačenie vypínača prstom, otvorenie debny oboma rukami, ťahanie kábla z kotúča, trhnutie pri zásahu prúdom, ruka na čelovke a pozretie veci v ruke. Kamera sa pri chôdzi hojdá v rytme krokov, pri bočnej chôdzi sa nakloní a pri zásahu cukne. Ventilátor sa roztáča a dobieha, hodiny na stene idú, páčky ističov preskakujú, políčko s novou vecou poskočí a kamarát v hre pre dvoch vidno robiť úkony.\nGrafika: pohľad z okien do hĺbky – nočná obloha s mrakmi a mesiacom, kopce, dedina s kostolom, svietiace okná, pouličné lampy, elektrické vedenie, plot so stromom a dážď; pri pohybe sa vrstvy posúvajú ako cez skutočné okno, pri blesku sa obloha rozžiari. Čelovka má pri rýchlom otočení jemnú zotrvačnosť. Kvapky na skle už nerozmazávajú výhľad.\nGrafika: realistická LED čelovka (jasný stred, mäkký prechod, široký rozptyl), skutočné iskry pri skrate (žiariace čiarky, dym, blikajúci záblesk), po rozsvietení sa vyčistí vzduch a oči si chvíľu zvykajú na svetlo, lesklé podlahy, žiara svetiel so šmuhami na šošovke, na Ultra ostrejší obraz (FSR 2) a viac odrazeného svetla, živšie hlavné menu, drevená komoda. Oprava: dym, iskry a prach z debny sa zobrazovali uprostred izby pri podlahe namiesto na správnom mieste.\nOpravy: na Macu sa dá v podrepe (Ctrl) klikaním pracovať – systém predtým menil Ctrl+klik na pravé tlačidlo. Poškodená uložená hra alebo správa od kamaráta so staršou verziou už hru nezhodí – hra ju bezpečne vynechá.\nNové: čupnutie – podrž Ctrl a pozrieš sa nižšie, napríklad k zásuvkám pri zemi (kláves zmeníš v Nastaveniach → Ovládanie klávesnicou). Kamarát v hre pre dvoch ťa vidí v podrepe. Oprava: postava kamaráta už neskláňa hlavu opačne, keď sa pozerá hore.\nOpravy: v slovenčine je znova všetko po slovensky (niektoré nápisy, napr. v spodnom rade a v menu, sa ukazovali po anglicky). Nápisy v rozvádzači a v krabici sa zmestia v každom jazyku. Zásuvka a krabica na pódiu a chránič na stole už nevisia nad doskou.\nOprava: od 2. kapitoly máš skúšačku znova pri sebe (aj v rozohranej hre). Jazyk sa dá vybrať už pri inštalácii a hovorí ním aj spúšťač.\nNové: hra po slovensky, česky, nemecky, anglicky, poľsky a maďarsky. Jazyk vyberieš pri prvom spustení a kedykoľvek zmeníš v Nastaveniach – aj počas rozohranej kapitoly.\nOpravy vzhľadu: šuflík v skrinke je naozajstný šuflík (dno, bočnice), predmety v debnách, šuflíkoch a kufríkoch ležia na dne, voľne položené predmety ležia na policiach a zemi (nevisia ani nie sú zapustené). Pri zapájaní žily neprekrývajú nápisy: WAGO nápisy sú nad svorkami, žily do izolácie vedú popri okraji, štítky N a PE na lištách sú navrchu.\nÚprava postavy ako vo Farming Simulatori: 3D náhľad, žena/muž, pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby, tlačidlo Náhodne. Postavu upravíš aj neskôr v hlavnom menu. Kamarát v hre s kamarátom vyzerá tak, ako si sa vytvoril, kráča, hýbe rukami a hlavou. Rukávy v hre majú farbu tvojich montérok.\nNáhľad trasy kábla: keď ťaháš kábel a zamieriš na prístroj, kam patrí, priesvitne sa ukáže, kade po stenách povedie, a výzva povie jeho dĺžku. Ak kábla nestačí, hra to povie ešte pred natiahnutím.\nNa voľnom mieste sa ukáže priesvitný obrys prístroja, ktorý tam patrí – keď naň mieriš alebo keď prístroj držíš v ruke (vtedy svietia všetky miesta, kam ho môžeš namontovať).\nRovnaké prístroje majú číslo: Zásuvka 1 pri pódiu, Zásuvka 2 pri bare, Vypínač 1/2… Prázdne miesto ukáže, ktorý prístroj tam patrí. Keď zamieriš na natiahnutý kábel, zvýrazní sa a hra povie, odkiaľ kam vedie a ktorý obvod napája. Počas ťahania kábla hra pripomína, odkiaľ ho ťaháš.\nPoškodená alebo nezlučiteľná uložená hra už nezasekne kapitolu – hra ju bezpečne zahodí alebo vynechá neznáme veci. Hra s kamarátom upozorní, keď má kamarát inú verziu hry. V schéme kapitoly 11 sú dve spínané fázy rozlíšené číslom vypínača.\nHra s kamarátom: keď sa kamarát po výpadku alebo reštarte vráti, hostiteľ už nepríde o rozohranú kapitolu (ani v pauze, ani po zapojení svetiel do série v inom poradí, ani keď medzitým prešiel do ďalšej kapitoly). Hlásenia o kamarátovi rešpektujú jeho rod. Opravy textov: „ako za mlada“, pozdrav farára, chránič 30 mA.\nHlásenia o chybnom zapojení teraz povedia aj to, na ktorú svorku žila patrí. Opravený rod v hláseniach (nulák je rozdelený). Vysvetlivky v schéme sú v čistých rámčekoch a nezakrývajú text.\nKláves Otvoriť (F) teraz otvorí aj prístroj či rozvádzač, keď máš v ruke kábel alebo inú vec – ako zelené tlačidlo Otvoriť v pôvodnej hre. Texty sú prispôsobené počítaču („klikni“ namiesto „ťukni“), rozhovory a horná lišta ukazujú tvoje klávesy a namiesto anglického „Online“ píše „Hra s kamarátom“.\nOpravené drobné chyby v menu: opakované otváranie obrazovky Hra s kamarátom už nehromadí sledovače spojenia, prepínanie obrazoviek menu nevypisuje chybu a blesk za oknom nespôsobí chybu, keď sa práve vtedy zmení kapitola.\nHra s kamarátom: keď vypadne spojenie (napr. Wi-Fi), hra to povie a sama sa až 5× pokúsi pripojiť späť; kto sa vráti do 15 s, má všetky veci stále pri sebe. Opravené chyby pri reštarte alebo načítaní kapitoly počas odvíjania kábla či zberu veci a pri veci, ktorú medzitým zobral kamarát.\nNa Strednej grafike sa objemová hmla a tiene v kútoch počítajú v menšom rozlíšení (plynulejšie). Správna slovenčina v štatistike kapitoly (0 chýb, 5 zásahov) a v schéme (5 žíl).\nPlynulejšia hra: odrazy na kove a skle sa prekresľujú len pri zmene svetla (okrem Ultra), tiene sa riadia kvalitou grafiky. Nové nastavenie Rozlíšenie (100 / 85 / 70 / 55 %) s doostrením obrazu a voľba Ukazovať snímky za sekundu. Kvalita grafiky sa mení hneď. Na notebooku so zabudovanou grafikou hra pri prvom spustení zvolí strednú kvalitu.\nTextúry stien, podláh a nábytku sa teraz komprimujú pre grafickú kartu (ako v bežných hrách): zaberajú asi 6× menej pamäte grafiky (1,5 GB → 0,26 GB), čo pomáha plynulosti hlavne na notebookoch. Vzhľad sa nezmenil. Opravený únik pamäte pri prekresľovaní spodného radu vecí.\nVyhodená vec (Q) padne na voľné miesto na zemi, nie do debny, sporáka či pod nábytok, kde by nebola vidieť. Hlásenie ukazuje tvoj nastavený kláves na zdvihnutie.\nHráč sa na začiatku kapitoly už neobjaví v nábytku (napr. pri okrúhlom stole v 6. kapitole) – hra ho postaví na najbližšie voľné miesto. Okrúhle stoly majú prekážku len pod stolom a stoličkami, takže sa dá prejsť pomedzi ne – v 6. kapitole sa už dostaneš k debne v rohu.\nPo úvode prvej kapitoly hra krátko vysvetlí ovládanie (ako v pôvodnej hre), podľa toho, či máš zamknutú alebo voľnú myš.\nPomoc „Ako hrať“ ukazuje klávesy podľa tvojho nastavenia. Poškodený súbor s rozohranou hrou už hru nezhodí – hra ho len preskočí.\nOvládanie klávesnicou ako v pôvodnej hre: prestaviť sa dá aj Otvoriť (F) a políčka 1 – 6. Názvy klávesov sú po slovensky (Medzera, Šípka hore…), šípky a medzerník sa nedajú priradiť inej akcii. Hra s kamarátom overená: strata životov funguje pre oboch.\nRada (H) ako v pôvodnej hre: upozorní, keď je obvod pod napätím alebo ešte nie je overený skúšačkou, keď nový istič nemá prívod, pripomenie chybu z posledného výpadku a na konci ukáže vypínač. Hra s kamarátom: kto príde o všetky životy, nezmaže kamarátovi postup.\nVoľná myš: klik použije vec pod kurzorom (nie v strede obrazovky) a pri vzdialenej veci hra povie „Podíď bližšie“. Hra s kamarátom: ďalšiu kapitolu spúšťa len ten, kto hru vytvoril, a kamarát sa presunie s ním. Debna už nestojí pred rozvádzačom (kapitoly 7 a 10).\nAko v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
 }

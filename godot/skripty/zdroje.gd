@@ -23,6 +23,8 @@ const FOTO := {
 	"lino": ["linoleum_brown", 2.0, false],
 	"grass": ["leafy_grass", 2.5, false],
 	"straw": ["withered_grass", 2.0, false],
+	"stare_dosky": ["old_wooden_floor_02", 2.2, false],
+	"terakota": ["terracotta_floor_tiles", 1.7, false],
 }
 
 
