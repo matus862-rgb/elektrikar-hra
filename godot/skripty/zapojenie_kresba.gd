@@ -820,11 +820,16 @@ func _tray_rects() -> Array:
 
 
 func _draw() -> void:
+	# SVG sa vykreslí v skutočnom rozlíšení obrazovky (pri 1080p/1440p je plátno zväčšené),
+	# inak by sa zväčšený obrázok rozmazal
+	var ss := 1.0
+	if get_viewport():
+		ss = clampf(get_viewport().get_final_transform().get_scale().x, 1.0, 3.0)
 	var img := Image.new()
-	if img.load_svg_from_string(_svg(), S) == OK:
+	if img.load_svg_from_string(_svg(), S * ss) == OK:
 		_tex = ImageTexture.create_from_image(img)
 	if _tex:
-		draw_texture(_tex, Vector2.ZERO)
+		draw_texture_rect(_tex, Rect2(Vector2.ZERO, Vector2(_tex.get_size()) / ss), false)
 	# texty: kryt je navrchu, preto texty prekryté krytom vynecháme podľa poradia nižšie
 	var kryt_spodok := -1.0
 	if otvorenie < 1.0:

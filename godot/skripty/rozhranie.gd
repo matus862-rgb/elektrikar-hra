@@ -3,6 +3,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 ## Všetko 2D: hlavné menu, horná lišta, výzvy, inventár, oznamy, úlohy a dialógy.
 
 signal dalej
+signal riadok_dialogu(kto: String, dlzka: int)   # kto práve hovorí v dialógu ("" = koniec)
 
 const ZLTA := Color(0.95, 0.8, 0.13)
 const NADPIS := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
@@ -2262,6 +2263,7 @@ func dialog(riadky: Array) -> void:
 		var ks: StyleBoxFlat = dlg_iniciala.get_parent().get_theme_stylebox("panel")
 		ks.bg_color = Color.html(kto["c"])
 		dlg_text.text = hra.G(JZ.t(r[1]))
+		riadok_dialogu.emit(str(r[0]), dlg_text.text.length())
 		dlg_text.visible_ratio = 0.0
 		var tw := create_tween()
 		tw.tween_property(dlg_text, "visible_ratio", 1.0, min(1.4, r[1].length() * 0.018))
@@ -2272,11 +2274,13 @@ func dialog(riadky: Array) -> void:
 			await dalej
 	dlg.visible = false
 	_dlg_bezi = false
+	riadok_dialogu.emit("", 0)
 
 
 func dialog_zavri() -> void:
 	dlg.visible = false
 	_dlg_bezi = false
+	riadok_dialogu.emit("", 0)
 
 
 func _input(e: InputEvent) -> void:
