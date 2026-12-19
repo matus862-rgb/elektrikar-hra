@@ -31,6 +31,8 @@ func postav(k: Dictionary) -> void:
 	for c in kap.get("cont", []):
 		_kontajner(c)
 	_uprac_radiatory()
+	# zariadenie izby: nábytok a drobnosti tam, kde nezavadzajú pri práci
+	preload("res://skripty/dekor.gd").new(self).zariad()
 	_kolizie()
 
 
@@ -223,6 +225,15 @@ func _ostenia(mt: Material) -> void:
 			g.add_child(mi)
 
 
+## Nátery stien podľa kapitoly: olejový náter dole, linka a vzor od valčeka hore.
+const NATERY := {
+	"Tma u pani Hrušovej": {"dole": Color(0.6, 0.47, 0.34), "vyska": 1.05, "linka": 0x5a2418, "valcek": [0.4, Color(0.56, 0.27, 0.22)]},
+	"Zásuvky u Kováčovcov": {"dole": Color(0.58, 0.71, 0.78), "vyska": 1.45, "linka": 0x22406a, "valcek": [0.36, Color(0.33, 0.47, 0.68)]},
+	"Katarínska zábava": {"dole": Color(0.52, 0.4, 0.29), "vyska": 1.3, "linka": 0x3a2a1c},
+	"Zbrojnica pred polnocou": {"dole": Color(0.52, 0.58, 0.62), "vyska": 1.4, "linka": 0x2a3440},
+}
+
+
 ## Povrchy s pravidelným vzorom (škáry, dosky) – nemiešajú sa s posunutou kópiou.
 const PRAVIDELNE := ["tile", "wtile", "brick", "planks", "wood", "parquet", "lino"]
 
@@ -270,9 +281,22 @@ func _povrchy() -> void:
 		ns["prekryv"] = 0.0
 		ns["premena"] = 0.12
 	var obklad := stena == "wtile"
-	var ms := Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, ns)
+	var nat: Dictionary = NATERY.get(kap.get("short", ""), {})
+	var nsv := ns.duplicate()
+	if nat.has("valcek"):
+		nsv["valcek"] = nat["valcek"][0]
+		nsv["valcek_farba"] = nat["valcek"][1]
+		nsv["valcek_od"] = float(nat["vyska"]) + 0.02
+	var ms := Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, nsv)
 	_najdi_otvory()
 	_steny(ms, 0.0, H, 0.0)
+	if not nat.is_empty():
+		# spodok steny natretý olejovou farbou a nad ním maľovaná linka (ako v starých dedinských domoch)
+		var nn := ns.duplicate()
+		nn["lesk"] = 0.35
+		nn["premena"] = 0.1
+		_steny(Z.povrch_izby("plaster", 1, nat["dole"], nn), 0.0, float(nat["vyska"]), 0.003)
+		_steny(mat(int(nat["linka"]), 0.4), float(nat["vyska"]) - 0.009, float(nat["vyska"]) + 0.009, 0.0035)
 	if not otvory.is_empty():
 		var nsr := ns.duplicate()
 		nsr["izba_min"] = Vector3(-W - 0.5, 0, -D - 0.5)
@@ -281,6 +305,14 @@ func _povrchy() -> void:
 	if kap.get("short", "") == "Tma u pani Hrušovej":
 		var gs := skupina(Vector3(-2.55, 0, 2.66), PI)
 		if model_do("satnik", gs, Vector3(1.22, 2.0, 0.62)):
+			# biely model by v starej izbe pôsobil ako z obchodu: starý orechový šatník
+			var dyha := Z.material_sady("oak_veneer_01", Vector2.ONE, Color(0.62, 0.45, 0.3)).duplicate() if Z.ma_sadu("oak_veneer_01") else mat(0x7a5a3c)
+			if dyha is StandardMaterial3D:
+				(dyha as StandardMaterial3D).uv1_triplanar = true
+				(dyha as StandardMaterial3D).uv1_world_triplanar = true
+				(dyha as StandardMaterial3D).uv1_scale = Vector3.ONE * 0.8
+			for mi in gs.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = dyha
 			pevny(gs)
 		var gl := skupina(Vector3(1.68, 0.9, -2.74), 0.3)
 		model_do("stolova_lampa", gl, Vector3(0.22, 0.43, 0.22))
@@ -1706,6 +1738,10 @@ func _kontajner(cd: Dictionary) -> void:
 		# korpus a čelá z dubovej dyhy (natretá drevotrieska vyzerala ako maskáč)
 		var bm := foto("oak_veneer_01", Vector2(1, 1), Color(0.74, 0.58, 0.42))
 		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.84, 0.68, 0.5))
+		if kap.get("env", "") == "garden":
+			# vonku je to záhradná skrinka z hoblín natretá na zeleno, nie izbová komoda
+			bm = foto("weathered_brown_planks", Vector2(1, 1), Color(0.55, 0.72, 0.58))
+			dm = foto("weathered_brown_planks", Vector2(1, 0.5), Color(0.6, 0.78, 0.62))
 		var km := foto("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true)
 		# korpus: bočnice, vrch, sokel, chrbát a plná spodná časť; hore je otvor pre vysúvací šuflík
 		kvader(0.02, 0.9, 0.5, bm, Vector3(-0.39, 0.45, 0), g)

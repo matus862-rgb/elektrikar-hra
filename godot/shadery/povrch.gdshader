@@ -24,6 +24,9 @@ uniform float prekryv = 0.5;
 uniform vec2 mierka_uv = vec2(1.0);
 uniform float lesk = 1.0;    // násobí drsnosť (olejový náter < 1)
 uniform float trhliny = 0.0;  // vlasové praskliny v omietke
+uniform float valcek = 0.0;   // vzor od maliarskeho valčeka (staré dedinské izby a kuchyne)
+uniform vec4 valcek_farba : source_color = vec4(0.55, 0.3, 0.24, 1.0);
+uniform float valcek_od = 0.0;   // vzor až od tejto výšky (pod ním je olejový náter)
 // obklad (druh 4): glazované dlaždice so škárami a farebným pásom
 uniform vec4 obklad_farba : source_color = vec4(0.93, 0.93, 0.9, 1.0);
 uniform vec4 pas_farba : source_color = vec4(0.22, 0.42, 0.5, 1.0);
@@ -99,6 +102,33 @@ void fragment() {
 	alb *= farba.rgb;
 	alb *= 1.0 + (n - 0.5) * premena * 2.0;
 	float drs = arm.g;
+
+	if (valcek > 0.0 && druh == 1 && wp.y > valcek_od) {
+		// ťahy valčeka: každý pás začína v inej výške, okraje pásov a vyschnutý valček sú slabšie
+		vec2 w2 = (an.z > an.x) ? wp.xy : vec2(wp.z, wp.y);
+		float sir = 0.2;
+		float pas = floor(w2.x / sir);
+		float hp = fract(sin(pas * 91.73 + 7.1) * 43758.5453);
+		vec2 q = vec2(w2.x - pas * sir, w2.y + hp * 0.27);
+		vec2 b = vec2(0.1, 0.135);
+		float rad = floor(q.y / b.y);
+		float qx = q.x + mod(rad, 2.0) * b.x * 0.5;
+		vec2 f = vec2(fract(qx / b.x) - 0.5, fract(q.y / b.y) - 0.5) * b;
+		float r = length(f);
+		float uh = atan(f.y, f.x);
+		float lup = 0.021 * (0.55 + 0.45 * abs(cos(2.0 * uh)));
+		float kvet = 1.0 - smoothstep(lup - 0.0015, lup + 0.0015, r);
+		float stred = 1.0 - smoothstep(0.0045, 0.006, r);
+		vec2 fl = abs(f) - vec2(0.038, 0.052);
+		float lis = 1.0 - smoothstep(0.0035, 0.005, length(fl * vec2(1.0, 1.6)));
+		float sila = valcek * (0.7 + 0.3 * n2);
+		sila *= 1.0 - 0.55 * smoothstep(0.55, 0.85, texture(sum, vec2(pas * 0.173, w2.y * 0.35)).r);
+		sila *= smoothstep(0.0, 0.015, min(q.x, sir - q.x));
+		sila *= smoothstep(valcek_od, valcek_od + 0.04, wp.y);
+		vec3 vf = valcek_farba.rgb * (0.85 + 0.3 * n);
+		alb = mix(alb, vf, max(kvet, lis * 0.8) * sila);
+		alb = mix(alb, vf * 0.55, stred * sila);
+	}
 
 	if (druh == 4) {
 		float rad = floor(uv.y);

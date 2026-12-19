@@ -722,12 +722,13 @@ func rtable(x: float, z: float) -> void:
 	(v.mesh as CylinderMesh).radial_segments = 48
 	var v2 = m.valec(0.5, 0.04, cl, Vector3(0, 0.75, 0), g)
 	(v2.mesh as CylinderMesh).radial_segments = 48
+	var dk = preload("res://skripty/dekor.gd").new(m)
 	for i in 4:
-		var u := i * TAU / 4
-		# stolička sedadlom k stolu (predok modelu je +Z)
-		var st = m.skupina(Vector3(cos(u) * 0.8, 0, sin(u) * 0.8), -u - PI / 2, g)
-		if not m.model_do("WoodenChair_01", st, Vector3(0.45, 0.9, 0.45)):
-			m.kvader(0.4, 0.45, 0.4, f("oak_veneer_01"), Vector3(0, 0.225, 0), st)
+		var u := i * TAU / 4 + 0.35
+		# stolička sedadlom k stolu (dedinská stolička sedí smerom k −Z, preto otočená o PI)
+		var st = m.skupina(Vector3(cos(u) * 0.8, 0, sin(u) * 0.8), -u - PI / 2 + PI + randf_range(-0.12, 0.12), g)
+		dk._stolicka(st, Color(0.5, 0.33, 0.2))
+		preload("res://skripty/postava.gd")._zluc_uzol(st)
 		m.pevny(st)   # každá stolička zvlášť, aby sa dalo prejsť pomedzi ne
 	m.pevny(v)
 
@@ -1417,5 +1418,7 @@ func vyzdoba() -> void:
 	elif "ktable" in typy or "lockers" in typy:
 		_detske_kresby(-1.6, 1.45, 5)
 	else:
-		_obraz(-1.0, 1.6, 0.7, 0.5, int(abs(m.kap.get("panel", {}).get("a", 0.0) * 100)) + typy.size())
+		# všeobecný obrázok len tam, kde izba nemá vlastnú výzdobu (dekor.gd)
+		if not preload("res://skripty/dekor.gd").ma_steny(m.kap):
+			_obraz(-1.0, 1.6, 0.7, 0.5, int(abs(m.kap.get("panel", {}).get("a", 0.0) * 100)) + typy.size())
 		_hodiny(1.3, 2.05)
