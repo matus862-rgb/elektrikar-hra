@@ -19,9 +19,9 @@ const START := Vector2(0, 1.8)
 const PLANY := {
 	"Tma u pani Hrušovej": ["kachle", "kredenc", "kreslo", "stolik_radio", "kos_drevo", "stolicka", "kvetina",
 		"kriz", "fotky", "taniere", "vesiak", "kalendar", "muskaty"],
-	"Zásuvky u Kováčovcov": ["stolicky_stol", "sporak", "kos_odpadky", "vesiak", "kalendar", "taniere", "misa_ovocie",
+	"Zásuvky u Kováčovcov": ["obrus", "stolicky_stol", "sporak", "kos_odpadky", "vesiak", "kalendar", "taniere", "misa_ovocie",
 		"hrnce", "nastenka", "polica_korenie", "muskaty", "kvetina"],
-	"Kuchyňa pre novomanželov": ["stolicky_stol", "kvetina", "kytica", "darceky", "kos_odpadky", "svadba_foto", "nastenka",
+	"Kuchyňa pre novomanželov": ["obrus", "stolicky_stol", "kvetina", "kytica", "darceky", "kos_odpadky", "svadba_foto", "nastenka",
 		"polica_korenie", "hrnce", "kalendar"],
 	"Voda v pivnici": ["zavaraniny", "zemiaky", "vrecia", "demizon", "vedro"],
 	"Maštaľ u gazdu Jana": ["konvy", "furik", "vrecia", "vedro", "lano_lampas", "vidly_stena"],
@@ -723,7 +723,7 @@ func _p_kreslo() -> void:
 	var dk := TV.cy(g, 0.13, 0.13, 0.004, biela, Vector3(0, 0.82, 0.255), Vector3(PI / 2 - 0.12, 0, 0), 24)
 	dk.scale = Vector3(1.3, 1, 0.75)
 	# pléd prehodený cez opierku
-	TV.rb(g, 0.16, 0.22, 0.45, 0.04, _latka(0x8a3b2c, "fabric_086", 6.0), Vector3(w / 2 - 0.06, 0.56, d / 2 + 0.04))
+	TV.rb(g, 0.16, 0.22, 0.45, 0.04, _latka(0xffffff, "wool_boucle", 2.5) if Z.ma_sadu("wool_boucle") else _latka(0x8a3b2c, "fabric_086", 6.0), Vector3(w / 2 - 0.06, 0.56, d / 2 + 0.04))
 	_hotovo(g)
 
 
@@ -763,7 +763,7 @@ func _p_kos_drevo() -> void:
 	var g := _pri_stene(0.5, 0.42, 0.5, ["back", "left", "right", "front"])
 	if g == null:
 		return
-	var prut := _drevo(Color(0.78, 0.6, 0.38), 6.0, "bark_brown_02" if Z.ma_sadu("bark_brown_02") else "oak_veneer_01")
+	var prut := _prutie(false)
 	var c := Vector3(0, 0, 0.22)
 	TV.lathe(g, [[0.0, 0.0], [0.2, 0.0], [0.22, 0.04], [0.24, 0.3], [0.245, 0.32], [0.23, 0.32], [0.215, 0.04], [0.0, 0.04]], prut, c, Vector3.ZERO, 24).scale = Vector3(1.0, 1.0, 0.8)
 	# dve uchá z prútia
@@ -934,7 +934,7 @@ func _vesiak(g: Node3D, veci: Array, sirka := 0.7) -> void:
 				TV.lathe(g, [[0.0, 0.0], [0.09, 0.0], [0.085, 0.09], [0.06, 0.11], [0.0, 0.11]], lt, Vector3(x, 0.405, 0.15), Vector3(0.3, 0, 0), 22)
 				TV.cy(g, 0.091, 0.091, 0.02, TV.mat(0x221d18, 0.6), Vector3(x, 0.415, 0.15), Vector3(0.3, 0, 0), 22)
 			"satka":
-				var sa := TV.rb(g, 0.3, 0.5, 0.02, 0.04, _latka(int(v[0]), "fabric_086", 8.0), Vector3(x, 0.17, 0.1))
+				var sa := TV.rb(g, 0.3, 0.5, 0.02, 0.04, _latka(0xffffff, "fabric_pattern_07", 3.0) if Z.ma_sadu("fabric_pattern_07") else _latka(int(v[0]), "fabric_086", 8.0), Vector3(x, 0.17, 0.1))
 				sa.rotation.z = 0.08
 			"detska":
 				# detská bundička s kapucňou: telo, rukávy, zips, vrecká, reflexný prúžok
@@ -985,7 +985,7 @@ func _kabat(par: Node3D, p: Vector3, ry: float, farba: int) -> void:
 	n.position = p
 	n.rotation.y = ry
 	par.add_child(n)
-	var lt := _latka(farba, "fabric_086", 5.0)
+	var lt := _latka(farba + 0x101010, "caban", 4.0) if Z.ma_sadu("caban") else _latka(farba, "fabric_086", 5.0)
 	TV.lathe(n, [[0.0, -0.62], [0.2, -0.62], [0.215, -0.3], [0.2, 0.05], [0.2, 0.2], [0.17, 0.3], [0.07, 0.38], [0.0, 0.39]], lt, Vector3.ZERO, Vector3.ZERO, 24).scale = Vector3(1, 1, 0.38)
 	var tmave := TV.mat(0x1f1c19, 0.7)
 	for sr in [-1.0, 1.0]:
@@ -1003,7 +1003,7 @@ func _kabat(par: Node3D, p: Vector3, ry: float, farba: int) -> void:
 
 ## Muškát v hlinenom kvetináči (p = spodok kvetináča).
 func _muskat(g: Node3D, p: Vector3, i: int, kvet_c := 0xc8192a) -> void:
-	var hlina := TV.mat(0xa4532f, 0.85)
+	var hlina := _hlina()
 	var list_ := TV.mat(0x3c6b2c, 0.75)
 	var kvet := TV.mat(kvet_c, 0.6)
 	TV.lathe(g, [[0.0, 0.0], [0.065, 0.0], [0.085, 0.13], [0.092, 0.13], [0.092, 0.15], [0.0, 0.15]], hlina, p)
@@ -1077,10 +1077,59 @@ func _na_stole(okraj := 0.15, druhy := ["table", "rtable", "ktable"], odstup := 
 	return [naj]
 
 
-## Prútie (kôš, opletenie demižóna).
+## Prútie (kôš, opletenie demižóna) – fotografia vŕbového pletiva.
 func _prutie(svetle := true) -> StandardMaterial3D:
+	if Z.ma_sadu("wicker_004"):
+		return _drevo(Color(1.0, 0.93, 0.82) if svetle else Color(0.78, 0.66, 0.52), 7.0, "wicker_004")
 	var sada := "bark_brown_02" if Z.ma_sadu("bark_brown_02") else "oak_veneer_01"
 	return _drevo(Color(0.92, 0.74, 0.5) if svetle else Color(0.7, 0.52, 0.34), 9.0, sada)
+
+
+## Fotografická sada s náhradou, keď v balíku ešte nie je (starší balík).
+func _sada(sada: String, farba: Color, mierka: float, nahrada: Material, kov := false) -> Material:
+	if not Z.ma_sadu(sada):
+		return nahrada
+	var k := "f|%s|%s|%s|%s" % [sada, farba.to_html(), mierka, kov]
+	if not _mats.has(k):
+		var mt: StandardMaterial3D = Z.material_sady(sada, Vector2.ONE, farba, kov).duplicate()
+		mt.uv1_triplanar = true
+		mt.uv1_scale = Vector3.ONE * mierka
+		_mats[k] = mt
+	return _mats[k]
+
+
+## Pálená hlina (kvetináče).
+func _hlina() -> Material:
+	return _sada("clay_003", Color(0.95, 0.82, 0.74), 5.0, TV.mat(0xa4532f, 0.85))
+
+
+## Smaltovaný plech s oprýskanými miestami (hrnce, kanvice).
+func _smalt(c: int) -> Material:
+	var k := "smalt|%x" % c
+	if not _mats.has(k):
+		var mt = _sada("painted_metal_010", Color.hex((c << 8) | 0xff), 6.0, _glazura(c))
+		if mt is StandardMaterial3D and Z.ma_sadu("painted_metal_010"):
+			mt = (mt as StandardMaterial3D).duplicate()
+			mt.clearcoat_enabled = true
+			mt.clearcoat = 0.7
+			mt.clearcoat_roughness = 0.15
+		_mats[k] = mt
+	return _mats[k]
+
+
+## Pozinkovaný plech s hrdzou (vedrá, kanvy na polievanie).
+func _zinok(farba := Color(0.92, 0.95, 0.95)) -> Material:
+	return _sada("rusty_metal_02", farba, 4.0, TV.kov(0xa9adb0, 0.45), true)
+
+
+## Hrdzavé železo (náradie, rám fúrika).
+func _hrdza(farba := Color(0.75, 0.68, 0.62)) -> Material:
+	return _sada("rust_coarse_01", farba, 6.0, TV.kov(0x5d5f60, 0.45), true)
+
+
+## Starý natretý drevený nábytok (oprýskaný náter).
+func _nater_stary(c: int) -> Material:
+	return _sada("distressed_painted_planks", Color.hex((c << 8) | 0xff), 0.9, _nater(c))
 
 
 # --- obrázky ---------------------------------------------------------------------------------
@@ -1252,7 +1301,7 @@ func _p_sporak() -> void:
 	TV.rb(s, 0.52, 0.13, 0.02, 0.01, smalt, Vector3(0, 0.13, 0.295))
 	TV.rb(s, 0.14, 0.018, 0.02, 0.008, chrom, Vector3(0, 0.155, 0.31))
 	# hrniec na zadnej platni
-	var hr := _glazura(0xb3261e)
+	var hr := _smalt(0xc0281f)
 	TV.lathe(s, [[0.0, 0.0], [0.095, 0.0], [0.1, 0.01], [0.1, 0.13], [0.104, 0.135], [0.0, 0.135]], hr, Vector3(-0.14, 0.899, -0.12), Vector3.ZERO, 28)
 	TV.lathe(s, [[0.0, 0.0], [0.104, 0.0], [0.09, 0.02], [0.03, 0.035], [0.0, 0.036]], hr, Vector3(-0.14, 1.034, -0.12), Vector3.ZERO, 28)
 	PST._gula(s, 0.016, TV.plast(0x1a1a1a, 0.4), Vector3(-0.14, 1.072, -0.12), Vector3(1, 0.6, 1))
@@ -1424,6 +1473,10 @@ func _p_zavaraniny() -> void:
 		TV.rb(g, 1.0, 0.025, 0.3, 0.004, dr, Vector3(0, y, 0.16))
 	var obsahy := [0x3d5a1e, 0xd98a1c, 0x5a0d1a, 0x2e1420, 0xb8401a, 0xc9952a, 0x6b8a2a]
 	var vrchnaky := [TV.kov(0xc9a43a, 0.3), TV.kov(0xb32a22, 0.35), _textura_mat(karo_textura(Color(0.75, 0.12, 0.12)), 0.9), _textura_mat(karo_textura(Color(0.15, 0.3, 0.7)), 0.9)]
+	if Z.ma_sadu("fabric_pattern_07"):
+		vrchnaky[2] = _latka(0xffffff, "fabric_pattern_07", 12.0)
+	if Z.ma_sadu("karo_modre"):
+		vrchnaky[3] = _latka(0xffffff, "karo_modre", 12.0)
 	var sklo := _sklo(Color(0.85, 0.95, 0.9, 0.18))
 	for pi in police.size():
 		var y: float = police[pi] + 0.0125
@@ -1454,7 +1507,7 @@ func _p_zemiaky() -> void:
 	var g := _pri_stene(0.7, 0.45, 0.42, ["left", "right", "back", "front"], true)
 	if g == null:
 		return
-	var dr := _drevo(Color(0.82, 0.68, 0.5), 3.0)
+	var dr := _drevo(Color(1.0, 0.92, 0.82), 3.0, "rough_wood") if Z.ma_sadu("rough_wood") else _drevo(Color(0.82, 0.68, 0.5), 3.0)
 	var c := Vector3(-0.04, 0, 0.22)
 	var w := 0.58
 	var d := 0.38
@@ -1485,8 +1538,8 @@ func _p_vrecia() -> void:
 	var g := _pri_stene(0.95, 0.55, 0.85, ["right", "left", "back", "front"], true)
 	if g == null:
 		return
-	var juta := _latka(0xb59c6e, "fabric_086", 2.5)
-	var juta2 := _latka(0xa48a5c, "fabric_086", 2.5)
+	var juta := _latka(0xffffff, "hessian_230", 3.0) if Z.ma_sadu("hessian_230") else _latka(0xb59c6e, "fabric_086", 2.5)
+	var juta2 := _latka(0xe2d6c0, "hessian_230", 3.0) if Z.ma_sadu("hessian_230") else _latka(0xa48a5c, "fabric_086", 2.5)
 	var spagat := TV.mat(0x8a7350, 0.9)
 	for i in 2:
 		var n := Node3D.new()
@@ -1544,7 +1597,7 @@ func _p_vedro() -> void:
 	var g := _pri_stene(0.36, 0.36, 0.42, ["right", "left", "front", "back"], true)
 	if g == null:
 		return
-	var zinok := TV.kov(0xa9adb0, 0.45)
+	var zinok := _zinok()
 	var c := Vector3(0, 0, 0.18)
 	TV.lathe(g, [[0.0, 0.0], [0.11, 0.0], [0.113, 0.006], [0.14, 0.28], [0.147, 0.29], [0.147, 0.3], [0.137, 0.3], [0.132, 0.28], [0.106, 0.014], [0.0, 0.014]], zinok, c, Vector3.ZERO, 32)
 	for y in [0.08, 0.19]:
@@ -1595,8 +1648,8 @@ func _p_furik() -> void:
 	s.position = Vector3(0, 0, 0.33)
 	s.rotation.y = PI if _rng.randf() < 0.5 else 0.0
 	g.add_child(s)
-	var korba_m := _nater(0x3f6b3a, 0.5)
-	var kov := TV.kov(0x3a3a38, 0.5)
+	var korba_m := _sada("green_metal_rust", Color(1, 1, 1), 1.6, _nater(0x3f6b3a, 0.5))
+	var kov := _hrdza(Color(0.5, 0.46, 0.42))
 	var korba := Node3D.new()
 	korba.position = Vector3(0.05, 0.3, 0)
 	korba.scale = Vector3(1.35, 1.0, 0.95)
@@ -1627,7 +1680,7 @@ func _p_lano_lampas() -> void:
 	if g == null:
 		return
 	var dr := _drevo(Color(0.55, 0.36, 0.2), 3.0)
-	var lano := _latka(0xb59a68, "fabric_086", 12.0)
+	var lano := _latka(0xffffff, "rope_001", 9.0) if Z.ma_sadu("rope_001") else _latka(0xb59a68, "fabric_086", 12.0)
 	# kolík a zvitok lana (niekoľko slučiek, každá trochu inak)
 	var k := Vector3(-0.18, 0.22, 0.0)
 	TV.cy(g, 0.018, 0.022, 0.16, dr, k + Vector3(0, 0, 0.08), Vector3(PI / 2, 0, 0), 10)
@@ -1673,8 +1726,8 @@ func _p_vidly_stena() -> void:
 	var g := _pri_stene(0.7, 0.32, 1.8, ["right", "left", "back", "front"])
 	if g == null:
 		return
-	var dr := _drevo(Color(0.68, 0.52, 0.34), 3.0)
-	var ocel := TV.kov(0x5d5f60, 0.45)
+	var dr := _drevo(Color(0.95, 0.85, 0.72), 2.5, "rough_wood") if Z.ma_sadu("rough_wood") else _drevo(Color(0.68, 0.52, 0.34), 3.0)
+	var ocel := _hrdza()
 	# vidly: násada na zemi, hroty hore pri stene
 	var a := Vector3(-0.17, 0.0, 0.26)
 	var b := Vector3(-0.2, 1.3, 0.05)
@@ -1856,7 +1909,7 @@ func _p_hracky() -> void:
 	var g := _pri_stene(0.76, 0.45, 0.85, ["back", "left", "right", "front"], true)
 	if g == null:
 		return
-	var modra := _nater(0x7db8e0, 0.45)
+	var modra := _nater_stary(0x8cc4ea)
 	var w := 0.7
 	var d := 0.38
 	var h := 0.42
@@ -1930,8 +1983,9 @@ func _p_macko() -> void:
 	var g := _pri_stene(0.42, 0.4, 0.5, ["front", "right", "left", "back"], true)
 	if g == null:
 		return
-	var plys := _latka(0x9c6b3e, "fabric_086", 14.0)
-	var svetly := _latka(0xe0c39a, "fabric_086", 14.0)
+	var tsada := "curly_teddy_natural" if Z.ma_sadu("curly_teddy_natural") else "fabric_086"
+	var plys := _latka(0xa87444, tsada, 9.0)
+	var svetly := _latka(0xe8cda4, tsada, 9.0)
 	var cierne := TV.plast(0x0d0d0d, 0.15, 0.8)
 	var n := Node3D.new()
 	n.position = Vector3(0, 0, 0.16)
@@ -2136,9 +2190,10 @@ func _p_kos_pradlo() -> void:
 	for s in [-1.0, 1.0]:
 		TV.rb(g, 0.006, 0.035, 0.08, 0.01, TV.mat(0x2a1e14, 0.9), c + Vector3(s * 0.21, 0.39, 0))
 	var farby := [0xf2f0ea, 0x7fa8c9, 0xe8c4c4]
+	var frote := "terry_cloth" if Z.ma_sadu("terry_cloth") else "fabric_086"
 	for i in 3:
-		PST._gula(g, 0.1, _latka(farby[i], "fabric_086", 8.0), c + Vector3(-0.07 + i * 0.07, 0.43, _rng.randf_range(-0.04, 0.04)), Vector3(1, 0.35, 0.8), false, Vector3.ZERO, 12)
-	var ut := _latka(0x7fa8c9, "fabric_086", 6.0)
+		PST._gula(g, 0.1, _latka(farby[i], frote, 6.0), c + Vector3(-0.07 + i * 0.07, 0.43, _rng.randf_range(-0.04, 0.04)), Vector3(1, 0.35, 0.8), false, Vector3.ZERO, 12)
+	var ut := _latka(0x7fa8c9, frote, 5.0)
 	TV.rb(g, 0.2, 0.02, 0.1, 0.01, ut, c + Vector3(0.05, 0.46, 0.13))
 	TV.rb(g, 0.2, 0.22, 0.012, 0.006, ut, c + Vector3(0.05, 0.35, 0.18)).rotation.x = -0.08
 	_hotovo(g)
@@ -2158,7 +2213,7 @@ func _p_stolicka_kup() -> void:
 		_rurka(g, c + Vector3(sx * 0.15, 0.18, -0.15), c + Vector3(sx * 0.15, 0.18, 0.15), 0.01, biela, 6)
 	var farby := [0x5d8fb8, 0xf4f2ec, 0x5d8fb8]
 	for i in 3:
-		var u := TV.rb(g, 0.28, 0.04, 0.2, 0.018, _latka(farby[i], "fabric_086", 7.0), c + Vector3(_rng.randf_range(-0.01, 0.01), 0.495 + i * 0.04, 0))
+		var u := TV.rb(g, 0.28, 0.04, 0.2, 0.018, _latka(farby[i], "terry_cloth" if Z.ma_sadu("terry_cloth") else "fabric_086", 6.0), c + Vector3(_rng.randf_range(-0.01, 0.01), 0.495 + i * 0.04, 0))
 		u.rotation.y = _rng.randf_range(-0.08, 0.08)
 	PST._gula(g, 0.035, TV.plast(0xe8d7b0, 0.4), c + Vector3(0.06, 0.62, 0.0), Vector3(1.3, 0.55, 0.9), false, Vector3.ZERO, 12)
 	_hotovo(g)
@@ -2204,7 +2259,7 @@ func _p_kvetinace() -> void:
 	var g := _pri_stene(1.2, 0.45, 0.8, ["back", "left", "right", "front"])
 	if g == null:
 		return
-	var hlina := TV.mat(0xa4532f, 0.85)
+	var hlina := _hlina()
 	var zem := TV.mat(0x3b2a1e, 0.95)
 	# veľký kvetináč s buxusom
 	var p1 := Vector3(-0.38, 0, 0.22)
@@ -2241,7 +2296,7 @@ func _p_konva() -> void:
 	var g := _pri_stene(0.55, 0.32, 0.45, ["back", "left", "right", "front"], true)
 	if g == null:
 		return
-	var zinok := TV.kov(0x9fb0a4, 0.4)
+	var zinok := _zinok(Color(0.78, 0.9, 0.82))
 	var n := Node3D.new()
 	n.position = Vector3(-0.05, 0, 0.16)
 	g.add_child(n)
@@ -2464,7 +2519,7 @@ func _p_nastenka() -> void:
 	var g := _na_stenu(0.75, 0.55, 1.6, 1.85, ["left", "right", "front", "back"])
 	if g == null:
 		return
-	var platno := _latka(0xf6f3ea, "fabric_086", 6.0)
+	var platno := _latka(0xfbf8f0, "rough_linen", 4.0) if Z.ma_sadu("rough_linen") else _latka(0xf6f3ea, "fabric_086", 6.0)
 	var modra := Color(0.12, 0.27, 0.62)
 	TV.rb(g, 0.7, 0.46, 0.006, 0.003, platno, Vector3(0, -0.02, 0.012))
 	# vyšitý okraj
@@ -2533,3 +2588,32 @@ func _p_polica_korenie() -> void:
 		TV.cy(g, 0.025, 0.025, 0.085, _sklo(Color(0.9, 0.95, 0.95, 0.2)), p + Vector3(0, 0.0425, 0), Vector3.ZERO, 14)
 		TV.cy(g, 0.026, 0.026, 0.018, TV.kov(0xb0b2b4, 0.3), p + Vector3(0, 0.094, 0), Vector3.ZERO, 14)
 	PST._zluc_uzol(g)
+
+
+## Obrus na kuchynskom stole: kockovaná látka s previsnutými okrajmi.
+func _p_obrus() -> void:
+	var sada := "fabric_pattern_07" if str(kap.get("short", "")).contains("Kováč") else "karo_modre"
+	if not Z.ma_sadu(sada):
+		return
+	for sv in stoly_v:
+		if str(sv[2]) != "table":
+			continue
+		var r: Rect2 = sv[0]
+		var vrch: float = sv[1]
+		var c := r.get_center()
+		var g: Node3D = m.skupina(Vector3(c.x, vrch, c.y))
+		var lat: StandardMaterial3D = _latka(0xffffff, sada, 2.6).duplicate()
+		lat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var w := r.size.x * 0.86
+		var d := r.size.y * 0.84
+		var pres := 0.16
+		TV.bx(g, Vector3(w, 0.004, d), lat, Vector3(0, 0.002, 0))
+		# previsy po stranách so zaobleným ohybom
+		for s in [-1.0, 1.0]:
+			var a := TV.bx(g, Vector3(w, pres, 0.004), lat, Vector3(0, -pres / 2 + 0.002, s * (d / 2 + 0.002)))
+			a.rotation.x = s * 0.05
+			var b := TV.bx(g, Vector3(0.004, pres, d), lat, Vector3(s * (w / 2 + 0.002), -pres / 2 + 0.002, 0))
+			b.rotation.z = -s * 0.05
+		PST._zluc_uzol(g)
+		pridane.append(["stol", c])
+		return

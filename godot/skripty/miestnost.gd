@@ -32,7 +32,8 @@ func postav(k: Dictionary) -> void:
 		_kontajner(c)
 	_uprac_radiatory()
 	# zariadenie izby: nábytok a drobnosti tam, kde nezavadzajú pri práci
-	preload("res://skripty/dekor.gd").new(self).zariad()
+	if not "--bez_dekoru" in OS.get_cmdline_user_args():
+		preload("res://skripty/dekor.gd").new(self).zariad()
 	_kolizie()
 
 
@@ -225,6 +226,18 @@ func _ostenia(mt: Material) -> void:
 			g.add_child(mi)
 
 
+## Látka závesov podľa izby: [sada, farba, mierka UV na záves 0,3 × 1,32 m]
+const ZAVESY := {
+	"Tma u pani Hrušovej": ["quatrefoil_jacquard_fabric", Color(0.58, 0.32, 0.26), Vector2(1.0, 4.4)],
+	"Zásuvky u Kováčovcov": ["karo_modre", Color(1, 1, 1), Vector2(1.2, 5.2)],
+	"Kuchyňa pre novomanželov": ["rough_linen", Color(0.96, 0.93, 0.86), Vector2(0.8, 3.5)],
+	"Nová škôlka": ["gingham_check", Color(1, 1, 1), Vector2(1.2, 5.2)],
+	"Chodba v škole": ["rough_linen", Color(0.8, 0.72, 0.58), Vector2(0.8, 3.5)],
+	"Katarínska zábava": ["quatrefoil_jacquard_fabric", Color(0.72, 0.2, 0.18), Vector2(1.0, 4.4)],
+	"Maštaľ u gazdu Jana": ["hessian_230", Color(0.9, 0.85, 0.78), Vector2(0.8, 3.5)],
+}
+
+
 ## Nátery stien podľa kapitoly: olejový náter dole, linka a vzor od valčeka hore.
 const NATERY := {
 	"Tma u pani Hrušovej": {"dole": Color(0.6, 0.47, 0.34), "vyska": 1.05, "linka": 0x5a2418, "valcek": [0.4, Color(0.56, 0.27, 0.22)]},
@@ -235,7 +248,7 @@ const NATERY := {
 
 
 ## Povrchy s pravidelným vzorom (škáry, dosky) – nemiešajú sa s posunutou kópiou.
-const PRAVIDELNE := ["tile", "wtile", "brick", "planks", "wood", "parquet", "lino"]
+const PRAVIDELNE := ["tile", "wtile", "brick", "planks", "wood", "parquet", "lino", "stare_dosky", "terakota"]
 
 
 func _povrchy() -> void:
@@ -306,7 +319,8 @@ func _povrchy() -> void:
 		var gs := skupina(Vector3(-2.55, 0, 2.66), PI)
 		if model_do("satnik", gs, Vector3(1.22, 2.0, 0.62)):
 			# biely model by v starej izbe pôsobil ako z obchodu: starý orechový šatník
-			var dyha := Z.material_sady("oak_veneer_01", Vector2.ONE, Color(0.62, 0.45, 0.3)).duplicate() if Z.ma_sadu("oak_veneer_01") else mat(0x7a5a3c)
+			var sada := "wood_cabinet_worn_long" if Z.ma_sadu("wood_cabinet_worn_long") else "oak_veneer_01"
+			var dyha := Z.material_sady(sada, Vector2.ONE, Color(1.0, 0.92, 0.85) if sada != "oak_veneer_01" else Color(0.62, 0.45, 0.3)).duplicate() if Z.ma_sadu(sada) else mat(0x7a5a3c)
 			if dyha is StandardMaterial3D:
 				(dyha as StandardMaterial3D).uv1_triplanar = true
 				(dyha as StandardMaterial3D).uv1_world_triplanar = true
@@ -774,7 +788,7 @@ func dvierka_rozvadzaca(otvorit: bool) -> void:
 
 
 ## Násobok drsnosti podlahy podľa druhu (menej = lesklejšia, viac odráža).
-const LESK_PODLAHY := {"tile": 0.55, "parquet": 0.72, "wood": 0.82, "lino": 0.62, "concrete": 0.95}
+const LESK_PODLAHY := {"tile": 0.55, "parquet": 0.72, "wood": 0.82, "lino": 0.62, "concrete": 0.95, "stare_dosky": 0.9, "terakota": 0.7}
 
 
 ## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
@@ -1407,7 +1421,10 @@ func _okno(a: float, y: float, stena: String) -> void:
 		TV.rb(g, 1.26, 0.03, hl, 0.008, TV.plast(0xe9e6df, 0.4), Vector3(0, -0.465, 0.05 - hl / 2 + 0.0))
 	if not zahrada:
 		# závesy z látky s vlnami a tyč
+		var zv: Array = ZAVESY.get(kap.get("short", ""), [])
 		var lat := foto("fabric_086", Vector2(0.6, 2.0), Color.hex(0x8a6a5aff))
+		if not zv.is_empty() and Z.ma_sadu(str(zv[0])):
+			lat = foto(str(zv[0]), zv[2], zv[1])
 		if lat is StandardMaterial3D:
 			lat = lat.duplicate()
 			lat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -1740,8 +1757,9 @@ func _kontajner(cd: Dictionary) -> void:
 		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.84, 0.68, 0.5))
 		if kap.get("env", "") == "garden":
 			# vonku je to záhradná skrinka z hoblín natretá na zeleno, nie izbová komoda
-			bm = foto("weathered_brown_planks", Vector2(1, 1), Color(0.55, 0.72, 0.58))
-			dm = foto("weathered_brown_planks", Vector2(1, 0.5), Color(0.6, 0.78, 0.62))
+			var zs := "distressed_painted_planks" if Z.ma_sadu("distressed_painted_planks") else "weathered_brown_planks"
+			bm = foto(zs, Vector2(1, 1), Color(0.55, 0.72, 0.58))
+			dm = foto(zs, Vector2(1, 0.5), Color(0.6, 0.78, 0.62))
 		var km := foto("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true)
 		# korpus: bočnice, vrch, sokel, chrbát a plná spodná časť; hore je otvor pre vysúvací šuflík
 		kvader(0.02, 0.9, 0.5, bm, Vector3(-0.39, 0.45, 0), g)
