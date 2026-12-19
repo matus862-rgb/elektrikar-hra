@@ -1117,7 +1117,8 @@ func panel_stav(zap: bool) -> void:
 		elif not zap:
 			bz.stop()
 	if panel_paka:
-		panel_paka.position.y = 0.13 if zap else 0.07
+		# páčka hlavného vypínača preskočí do novej polohy (s malým odskokom)
+		create_tween().tween_property(panel_paka, "position:y", 0.13 if zap else 0.07, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		var c := Color.hex(0x3bd35aff) if zap else Color.hex(0xff3b30ff)
 		panel_led.albedo_color = c
 		panel_led.emission = c
