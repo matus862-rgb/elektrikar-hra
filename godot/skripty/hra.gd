@@ -543,7 +543,11 @@ func _zaverecna_oslava(d) -> void:
 		if ondrej and is_instance_valid(ondrej):
 			_pozri_na(ondrej.hlava_bod(), 0.9)
 		await ui.dialog([["O", "Tak takto vyzerá dedina, ktorá má {dobrú elektrikárku|dobrého elektrikára}. Celý Lipovec sa ti prišiel poďakovať."],
-			["O", "Dokrivkal som sa sem o barlách, ale toto by som si nenechal ujsť. Od zajtra robíme spolu – ako kolegovia."],
+			["h", "Jožko vždy hovoril: kým má Lipovec svojho elektrikára, nikto tu nebude sedieť potme. A pozri – moje vnúčatá sa už tmy neboja."],
+			["p", "A miesto v našom zbore stále platí, {N}. Ľudí, čo sa v noci nezľaknú, nikdy nie je dosť."],
+			["O", "Mňa kedysi učil Jožko, teba som učil ja. A raz budeš ty učiť niekoho ďalšieho – tak to v remesle chodí."],
+			["O", "Od zajtra visí na dielni nová tabuľka: Ondrej a {N} – elektroinštalácie."],
+			["e", "Pred týždňom som sa bál{a|}, že to {sama|sám} nezvládnem. A teraz svieti celá dedina."],
 			["m", "A teraz ohňostroj! Lipovec svieti – vďaka tebe, {N}!"]])
 		if not is_instance_valid(oh) or not v_dedine:
 			return
@@ -2429,6 +2433,8 @@ func _poloz_kabel(kluc: String, body: PackedVector3Array, druh: String, anim := 
 		_:
 			pr = K.trubky(body)
 	t.add_child(pr)
+	if styl == "drazka":
+		_obnov_drazky()
 	var skryty := styl != "drazka"   # kábel v lište či trubke nevidno
 	var mat: ShaderMaterial = t.material_override
 	if skryty:
@@ -2491,11 +2497,32 @@ func _zasadruj() -> void:
 		get_tree().create_timer(0.5 + i * 0.35).timeout.connect(func():
 			if miestnost != izba or not is_instance_valid(t) or not is_instance_valid(dr):
 				return
+			# žliabok sa zaplní sadrou: diera v omietke zmizne a na stene ostane svetlý pás
+			dr.set_meta("sadra", true)
 			for mi in dr.get_children():
-				mi.material_override = K.sadra_mat()
+				mi.visible = false
 			(t.material_override as ShaderMaterial).set_shader_parameter("odkryte", -1.0)
+			_obnov_drazky()
 			zv.hraj("kryt", -20.0, 0.6))
 		i += 1
+
+
+## Prenesie všetky drážky natiahnutých káblov do shadera stien (diery, resp. čerstvá sadra).
+func _obnov_drazky() -> void:
+	if not is_instance_valid(miestnost) or not miestnost.has_method("nastav_drazky"):
+		return
+	var u := []
+	for kl in _kabel_uzly:
+		var t = _kabel_uzly[kl]
+		if not is_instance_valid(t):
+			continue
+		var dr: Node = t.get_node_or_null("Drazka")
+		if dr == null:
+			continue
+		var zas: bool = dr.get_meta("sadra", false)
+		for s in dr.get_meta("useky", []):
+			u.append([s[0], s[1], zas])
+	miestnost.nastav_drazky(u)
 
 
 static func Z_farba(c: int) -> Color:

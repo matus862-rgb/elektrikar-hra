@@ -254,6 +254,10 @@
     "Ráno prídu vnúčatá a ja sa bojím chodiť potme. Veci po nebohom Jožkovi sú tu všade, hľadaj, čo potrebuješ."
    ],
    [
+    "h",
+    "Aj on bol elektrikár, vieš? Ondreja učil remeslo, keď bol ešte šuhaj."
+   ],
+   [
     "o",
     "Budeš potrebovať kábel 3×1,5, krabicu, vypínač, svietidlo a svorky. A hlavne skúšačku, bez nej ani nezačínaj."
    ],
@@ -278,6 +282,10 @@
    [
     "h",
     "Svieti! Ako za mlada. Počkaj, zabalím ti kus makovníka na cestu."
+   ],
+   [
+    "h",
+    "Jožko by sa tešil. Vždy hovoril, že dobrého elektrikára spoznáš podľa toho, ako má uprataté v krabici."
    ],
    [
     "o",
@@ -2776,6 +2784,10 @@
   "intro": [
    [
     "k",
+    "Tak čo, chutil ti med? Za kompresor ti žena sľúbila domáce klobásy."
+   ],
+   [
+    "k",
     "Tu je to moje kráľovstvo. Kompresor stojí v rohu a pri ponku nemám ani jednu zásuvku. Svetlo funguje, len ho treba nanovo zapojiť cez krabicu."
    ],
    [
@@ -3173,6 +3185,10 @@
    [
     "z",
     "Toto je naša chodba. Vypínač je len pri triede a pani upratovačka chodí ku kabinetu potme. A zásuvku na vysávač tu tiež nemáme."
+   ],
+   [
+    "z",
+    "Do prvej triedy chodí aj vnuk pani Hrušovej, Maťko. Odvtedy nerozpráva o ničom inom, len ako si babke v noci zapojil{a|} svetlo."
    ],
    [
     "o",
@@ -4597,6 +4613,10 @@
    [
     "m",
     "Toto bude naša škôlka. Zajtra o ôsmej prídu deti a nesvieti tu nič. Rozvádzač je úplne prázdny."
+   ],
+   [
+    "m",
+    "Prvú prihlášku priniesla pani Hrušová – za Maťkovu malú sestričku. Nech sa tu deti tmy nikdy neboja."
    ],
    [
     "o",

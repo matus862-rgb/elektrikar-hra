@@ -187,7 +187,38 @@ func _kus(g: Node3D, mt: Material, x0: float, x1: float, y0: float, y1: float, z
 
 
 ## Pás stien od výšky y0 po y1 (posunutý o z do izby), s vyrezanými otvormi pre okná.
+## Materiály stien a stropu, v ktorých sa vysekávajú drážky na káble (diery a sadra v shaderi).
+var mat_drazky: Array = []
+const MAX_DRAZOK := 96
+
+
+## Nastaví drážky do všetkých materiálov stien: u = [[začiatok, koniec, zasádrovaná], …].
+func nastav_drazky(u: Array) -> void:
+	var a := PackedVector4Array()
+	var b := PackedVector4Array()
+	for s in u.slice(0, MAX_DRAZOK):
+		var p0: Vector3 = s[0]
+		var p1: Vector3 = s[1]
+		a.append(Vector4(p0.x, p0.y, p0.z, 0.022))
+		b.append(Vector4(p1.x, p1.y, p1.z, 1.0 if s[2] else 0.0))
+	var n := a.size()
+	while a.size() < MAX_DRAZOK:
+		a.append(Vector4.ZERO)
+		b.append(Vector4.ZERO)
+	for mt in mat_drazky:
+		(mt as ShaderMaterial).set_shader_parameter("drazky_n", n)
+		(mt as ShaderMaterial).set_shader_parameter("drazky_a", a)
+		(mt as ShaderMaterial).set_shader_parameter("drazky_b", b)
+
+
+## Maľovaná linka na stene (tým istým shaderom ako stena, aby sa v nej dala vysekať drážka).
+func _linka(c: int) -> Material:
+	return Z.povrch_izby("plaster", 1, Color.hex((c << 8) | 0xff), {"premena": 0.0, "spina": 0.0, "kut": 0.0, "lesk": 0.45, "prekryv": 0.0})
+
+
 func _steny(mt: Material, y0: float, y1: float, z: float) -> void:
+	if mt is ShaderMaterial and not mt in mat_drazky:
+		mat_drazky.append(mt)
 	for st in ["back", "left", "right", "front"]:
 		var g := _skupina_steny(st)
 		var L := 2 * W if st in ["back", "front"] else 6.0
@@ -309,7 +340,7 @@ func _povrchy() -> void:
 		nn["lesk"] = 0.35
 		nn["premena"] = 0.1
 		_steny(Z.povrch_izby("plaster", 1, nat["dole"], nn), 0.0, float(nat["vyska"]), 0.003)
-		_steny(mat(int(nat["linka"]), 0.4), float(nat["vyska"]) - 0.009, float(nat["vyska"]) + 0.009, 0.0035)
+		_steny(_linka(int(nat["linka"])), float(nat["vyska"]) - 0.009, float(nat["vyska"]) + 0.009, 0.0035)
 	if not otvory.is_empty():
 		var nsr := ns.duplicate()
 		nsr["izba_min"] = Vector3(-W - 0.5, 0, -D - 0.5)
@@ -356,7 +387,7 @@ func _povrchy() -> void:
 		var mn := Z.povrch_izby("plaster", 1, Color(0.36, 0.55, 0.5), nn)
 		var o2 := 0.003
 		_steny(mn, 0.0, vn, o2)
-		var ln := mat(0x1f3a36, 0.4)
+		var ln := _linka(0x1f3a36)
 		var o3 := 0.0035
 		_steny(ln, vn - 0.01, vn + 0.01, o3)
 	if obklad:
@@ -383,7 +414,11 @@ func _povrchy() -> void:
 		nc["prekryv"] = 0.0
 		nc["dlazdica"] = 1.4
 		nc["kut"] = 0.55
-	plocha(2 * W, 6, Z.povrch_izby(strop, 2, cs if strop == "plaster" else cs.lerp(Color.WHITE, 0.4), nc), Vector3(0, H, 0), 0, PI / 2)
+	var mstrop := Z.povrch_izby(strop, 2, cs if strop == "plaster" else cs.lerp(Color.WHITE, 0.4), nc)
+	if mstrop is ShaderMaterial and not mstrop in mat_drazky:
+		mat_drazky.append(mstrop)
+	plocha(2 * W, 6, mstrop, Vector3(0, H, 0), 0, PI / 2)
+	nastav_drazky([])
 	if (stena == "plaster" or stena == "wtile") and strop == "plaster":
 		_rimsa(cs.lerp(cw, 0.25).lerp(Color.WHITE, 0.15))
 		if kap.get("short", "") in ["Tma u pani Hrušovej", JZ.t("Katarínska zábava"), JZ.t("Bojler na fare")]:

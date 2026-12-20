@@ -35,6 +35,10 @@ uniform float pas_od = 1.4;
 uniform float pas_do = 1.6;
 uniform float vazba = 0.0;   // posun každého druhého radu (0.5 = metro obklad)
 uniform float pestre = 0.0;  // pestrofarebné dlaždice (škôlka)
+// drážky na káble: úsečky [a, b] v omietke; a.w = polovičná šírka, b.w = 1 keď je zasádrovaná
+uniform int drazky_n = 0;
+uniform vec4 drazky_a[96];
+uniform vec4 drazky_b[96];
 uniform float spary = 0.0;       // rezané škáry v betóne (každé 2 m)     // miešanie druhej vzorky proti opakovaniu
 
 varying vec3 wp;
@@ -227,6 +231,54 @@ void fragment() {
 		float tr = (1.0 - smoothstep(0.0022, 0.006, ciara)) * maska * trhliny;
 		alb *= 1.0 - tr * 0.35;
 		nor = mix(nor, vec3(0.5, 0.5, 0.8), tr * 0.5);
+	}
+	if (drazky_n > 0 && (druh == 1 || druh == 2)) {
+		// otvorená drážka je diera v omietke (za ňou je vysekaný žliabok s káblom),
+		// zasádrovaná je pás čerstvej sadry s ťahmi hladidla
+		float dmin = 10.0;
+		float hw = 0.022;
+		float zas = 0.0;
+		for (int i = 0; i < drazky_n; i++) {
+			vec3 a = drazky_a[i].xyz;
+			vec3 ab = drazky_b[i].xyz - a;
+			float t = clamp(dot(wp - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+			float d = length(wp - a - ab * t);
+			if (d < dmin) {
+				dmin = d;
+				hw = drazky_a[i].w;
+				zas = drazky_b[i].w;
+			}
+		}
+		if (dmin < hw * 2.2) {
+			vec2 pu = (an.y > an.x && an.y > an.z) ? wp.xz : ((an.z > an.x) ? wp.xy : wp.zy);
+			float e1 = texture(sum, pu * 5.0 + vec2(0.31, 0.77)).r;
+			float e2 = texture(sum, pu * 21.0 + vec2(0.13, 0.41)).r;
+			float okr = hw * (0.82 + 0.3 * e1 + 0.18 * e2);
+			if (zas < 0.5) {
+				if (dmin < okr) {
+					discard;
+				}
+				// odštiepnutá omietka a biely prach okolo okraja
+				float lem = 1.0 - smoothstep(okr, okr + 0.01 + 0.012 * e2, dmin);
+				alb = mix(alb, alb * vec3(0.8, 0.77, 0.73), lem * 0.75);
+				alb = mix(alb, vec3(0.84, 0.83, 0.8), lem * 0.3 * smoothstep(0.45, 0.8, e2 * 0.6 + e1 * 0.4));
+				drs = mix(drs, 1.0, lem);
+				nor = mix(nor, vec3(0.5 + (e2 - 0.5) * 0.7, 0.5 + (e1 - 0.5) * 0.7, 0.75), lem * 0.75);
+			} else {
+				float sir = hw * 1.45 * (0.84 + 0.32 * e1);
+				float sd = 1.0 - smoothstep(sir * 0.62, sir, dmin);
+				float tah = texture(sum, pu * vec2(1.2, 7.0) + vec2(0.2, 0.6)).r;
+				// sadra schne nerovnomerne: vlhké sivšie fľaky a ťahy hladidla
+				float fl = smoothstep(0.35, 0.75, texture(sum, pu * 1.7 + vec2(0.57, 0.11)).r);
+				vec3 sadra = mix(vec3(0.85, 0.845, 0.82), vec3(0.73, 0.725, 0.7), fl * 0.6) * (0.9 + 0.12 * tah);
+				// tenký nános sadry rozotretý za okraj drážky
+				float nanos = (1.0 - smoothstep(sir, sir * 1.5, dmin)) * smoothstep(0.4, 0.75, e2);
+				alb = mix(alb, sadra, max(sd * 0.92, nanos * 0.35));
+				drs = mix(drs, 0.96, sd);
+				nor = mix(nor, vec3(0.5 + (tah - 0.5) * 0.18, 0.5 + (e2 - 0.5) * 0.06, 0.95), sd * 0.85);
+				ao = mix(ao, 1.0, sd * 0.5);
+			}
+		}
 	}
 	drs *= lesk;
 	ALBEDO = alb * mix(1.0, ao, 0.75);

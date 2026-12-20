@@ -399,7 +399,7 @@ static func _roviny(kap: Dictionary) -> Array:
 	return [[0, -W, Vector3(1, 0, 0)], [0, W, Vector3(-1, 0, 0)], [2, -D, Vector3(0, 0, 1)], [2, 3.0, Vector3(0, 0, -1)], [1, strop, Vector3(0, -1, 0)]]
 
 
-## Body trasy zapustené do drážky: os kábla 2 mm pod povrchom omietky, vytŕča len jeho vrch.
+## Body trasy zapustené do drážky: kábel leží na dne vysekaného žliabku (os 18 mm pod omietkou).
 static func do_steny(pts: PackedVector3Array, kap: Dictionary) -> PackedVector3Array:
 	var rv := _roviny(kap)
 	var o := PackedVector3Array()
@@ -407,7 +407,7 @@ static func do_steny(pts: PackedVector3Array, kap: Dictionary) -> PackedVector3A
 		var q := p
 		for r in rv:
 			if absf(p[r[0]] - r[1]) < 0.06:
-				q[r[0]] = r[1] - (r[2] as Vector3)[r[0]] * 0.002
+				q[r[0]] = r[1] - (r[2] as Vector3)[r[0]] * HLBKA_KABLA
 		o.append(q)
 	return o
 
@@ -485,21 +485,102 @@ static func sadra_mat() -> StandardMaterial3D:
 	return _mat_sadra
 
 
-## Drážka vysekaná v omietke pozdĺž trasy (pás pre každý rovný úsek; na rohoch sa prekrývajú).
+## Rozmery vysekanej drážky: pri povrchu, na dne, hĺbka a hrúbka omietky (pod ňou tehla).
+const DR_HORE := 0.032
+const DR_DNO := 0.016
+const DR_HLBKA := 0.028
+const DR_OMIETKA := 0.012
+const HLBKA_KABLA := 0.018
+static var _mat_vnutro := {}
+
+
+## Materiál vnútra drážky: jadrová omietka navrchu, pod ňou tehla (v novostavbe pórobetón).
+static func _vnutro(druh: String) -> Material:
+	if _mat_vnutro.has(druh):
+		return _mat_vnutro[druh]
+	var Z = load("res://skripty/zdroje.gd")
+	var sada: String = {"tehla": "red_brick_03", "omietka": "white_plaster_rough_01", "beton": "concrete_floor_worn_001"}[druh]
+	var farba: Color = {"tehla": Color(0.8, 0.64, 0.56), "omietka": Color(0.66, 0.64, 0.6), "beton": Color(0.92, 0.91, 0.88)}[druh]
+	var m: StandardMaterial3D
+	if Z.ma_sadu(sada):
+		m = (Z.material_sady(sada, Vector2.ONE, farba) as StandardMaterial3D).duplicate()
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * (1.0 if druh == "tehla" else 3.0)
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_color = farba
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mat_vnutro[druh] = m
+	return m
+
+
+## Štvoruholník do SurfaceTool s normálou otočenou k ref (vnútro drážky je vidno z izby).
+static func _stvorec(st: SurfaceTool, v: Array, ref: Vector3) -> void:
+	var nn: Vector3 = ((v[1] as Vector3) - (v[0] as Vector3)).cross((v[2] as Vector3) - (v[0] as Vector3)).normalized()
+	if nn.dot(ref) < 0.0:
+		nn = -nn
+	for idx in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(nn)
+		st.set_uv(Vector2.ZERO)
+		st.add_vertex(v[idx])
+
+
+## Drážka vysekaná v omietke pozdĺž trasy: žliabok za rovinou steny (omietka, pod ňou tehla).
+## Dieru do omietky vyreže shader steny podľa meta „useky“ – miestnost.nastav_drazky().
 static func drazky(pts: PackedVector3Array, kap: Dictionary) -> Node3D:
 	var g := Node3D.new()
 	g.name = "Drazka"
-	for u in _useky(pts, kap):
+	var us := _useky(pts, kap)
+	var novostavba := str(kap.get("short", "")) in ["Kuchyňa pre novomanželov", "Nová škôlka"]
+	var st_o := SurfaceTool.new()
+	st_o.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_t := SurfaceTool.new()
+	st_t.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w_om := DR_HORE - (DR_HORE - DR_DNO) * DR_OMIETKA / DR_HLBKA
+	# priečny profil: (bočný posun, hĺbka); prvý a posledný diel je omietka
+	var prof := [Vector2(-DR_HORE, 0.0), Vector2(-w_om, -DR_OMIETKA), Vector2(-DR_DNO, -DR_HLBKA),
+		Vector2(DR_DNO, -DR_HLBKA), Vector2(w_om, -DR_OMIETKA), Vector2(DR_HORE, 0.0)]
+	var zoz := []
+	for i in us.size():
+		var u: Array = us[i]
+		var a: Vector3 = u[0]
+		var b: Vector3 = u[1]
 		var n: Vector3 = u[2]
-		var a: Vector3 = u[0] + n * 0.0015
-		var b: Vector3 = u[1] + n * 0.0015
 		var t := (b - a).normalized()
+		var sv := n.cross(t).normalized()
+		zoz.append([a, b])
+		# na spojoch sa žliabky prekrývajú, na voľných koncoch je čelo
+		var spoj_a: bool = i > 0 and (us[i - 1][1] as Vector3).distance_to(a) < 0.02
+		var spoj_b: bool = i < us.size() - 1 and (us[i + 1][0] as Vector3).distance_to(b) < 0.02
+		var a2 := a - t * (DR_HORE if spoj_a else 0.0)
+		var b2 := b + t * (DR_HORE if spoj_b else 0.0)
+		for jj in prof.size() - 1:
+			var p0: Vector2 = prof[jj]
+			var p1: Vector2 = prof[jj + 1]
+			var ref := n - sv * signf(p0.x + p1.x)
+			var st := st_o if jj == 0 or jj == 4 else st_t
+			_stvorec(st, [a2 + sv * p0.x + n * p0.y, a2 + sv * p1.x + n * p1.y, b2 + sv * p1.x + n * p1.y, b2 + sv * p0.x + n * p0.y], ref)
+		for koniec in [[spoj_a, a2, t], [spoj_b, b2, -t]]:
+			if koniec[0]:
+				continue
+			var c: Vector3 = koniec[1]
+			var sm: Vector3 = koniec[2]
+			for jj in prof.size() - 1:
+				var p0: Vector2 = prof[jj]
+				var p1: Vector2 = prof[jj + 1]
+				var p2 := Vector2(0.0, p0.y)
+				var p3 := Vector2(0.0, p1.y)
+				_stvorec(st_t, [c + sv * p0.x + n * p0.y, c + sv * p1.x + n * p1.y, c + sv * p3.x + n * p3.y, c + sv * p2.x + n * p2.y], sm)
+	for x in [[st_o, _vnutro("omietka")], [st_t, _vnutro("beton" if novostavba else "tehla")]]:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _pas(a - t * 0.035, b + t * 0.035, n, 0.075)
-		mi.material_override = drazka_mat()
+		mi.mesh = (x[0] as SurfaceTool).commit()
+		mi.material_override = x[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.set_meta("d", u[3])
+		mi.name = "Zliabok"
 		g.add_child(mi)
+	g.set_meta("useky", zoz)
 	return g
 
 
