@@ -13,12 +13,12 @@ const JZ := preload("res://skripty/jazyk.gd")
 ## Vzhľad obyvateľov Lipovca (kľúč = rečník v dialógoch kapitoly).
 const VZHLADY := {
 	# pani Hrušová – vdova a stará mama: šatka, zástera, kardigan, dlhá sukňa, okuliare
-	"h": {"zena": true, "plet": 0, "fv": 5, "ucs": 8, "tvar": 1, "oci": 3, "vyska": 0, "stavba": 2, "okuliare": true, "okul": 0,
+	"h": {"zena": true, "stary": true, "plet": 0, "fv": 5, "ucs": 8, "tvar": 1, "oci": 3, "vyska": 0, "stavba": 2, "okuliare": true, "okul": 0,
 		"obcan": {"typ": "kardigan", "horny": 0x6b5873, "pod": 0xe6dfd0, "spodok": "dlha_sukna", "spodny": 0x3a3431, "obuv": "topanky",
 			"obuv_c": 0x2b2421, "zastera": 0x34528a, "satka": 0x7d2b2b, "puncochy": 0x75604f},
 		"svetlo": "svieca", "postoj": "vpredu"},
 	# pán Kováč – sused spoza cesty: sveter s golierom košele, fúzy
-	"k": {"zena": false, "plet": 1, "fv": 5, "ucs": 0, "brada": 2, "tvar": 2, "oci": 0, "vyska": 1, "stavba": 2,
+	"k": {"zena": false, "stary": true, "plet": 1, "fv": 5, "ucs": 0, "brada": 2, "tvar": 2, "oci": 0, "vyska": 1, "stavba": 2,
 		"obcan": {"typ": "sveter", "horny": 0x55653f, "golier": true, "pod": 0xd8d2c2, "spodok": "nohavice", "spodny": 0x3b404b,
 			"obuv": "topanky", "obuv_c": 0x4a3324},
 		"svetlo": "baterka", "postoj": "vzadu"},
@@ -27,7 +27,7 @@ const VZHLADY := {
 		"obcan": {"typ": "uniforma", "horny": 0x1f2b40, "spodok": "nohavice", "spodny": 0x1f2b40, "obuv": "cizmy", "obuv_c": 0x141414},
 		"svetlo": "baterka", "postoj": "vzadu"},
 	# pani Gregušová – v zatopenej pivnici v gumákoch, s trvalou; nemá čím svietiť
-	"g": {"zena": true, "plet": 0, "fv": 7, "ucs": 7, "tvar": 1, "oci": 1, "vyska": 0, "stavba": 2,
+	"g": {"zena": true, "stary": true, "plet": 0, "fv": 7, "ucs": 7, "tvar": 1, "oci": 1, "vyska": 0, "stavba": 2,
 		"obcan": {"typ": "kardigan", "horny": 0x8a6b55, "pod": 0xd8c8b0, "spodok": "sukna", "spodny": 0x463d3b, "obuv": "gumaky",
 			"obuv_c": 0x2c4a36, "puncochy": 0x6a5548},
 		"svetlo": "", "postoj": "vpredu"},
@@ -37,7 +37,7 @@ const VZHLADY := {
 			"obuv_c": 0x161616},
 		"svetlo": "mobil", "postoj": "vpredu"},
 	# farár Anton – reverenda s kolárikom, okuliare
-	"a": {"zena": false, "plet": 0, "fv": 5, "ucs": 9, "tvar": 0, "oci": 3, "vyska": 1, "stavba": 1, "okuliare": true, "okul": 1,
+	"a": {"zena": false, "stary": true, "plet": 0, "fv": 5, "ucs": 9, "tvar": 0, "oci": 3, "vyska": 1, "stavba": 1, "okuliare": true, "okul": 1,
 		"obcan": {"typ": "reverenda", "horny": 0x16171b, "obuv": "topanky", "obuv_c": 0x111111},
 		"svetlo": "svieca", "postoj": "vpredu"},
 	# riaditeľka Zuzana – kardigan, sukňa po kolená, drdol, okuliare
@@ -51,12 +51,12 @@ const VZHLADY := {
 			"pasik": 0x3b6290},
 		"svetlo": "mobil", "postoj": "vpredu"},
 	# gazda Jano – kockovaná košeľa, prešívaná vesta, baretka, gumáky, fúzy
-	"j": {"zena": false, "plet": 2, "fv": 5, "ucs": 0, "brada": 2, "tvar": 2, "oci": 0, "vyska": 1, "stavba": 2,
+	"j": {"zena": false, "stary": true, "plet": 2, "fv": 5, "ucs": 0, "brada": 2, "tvar": 2, "oci": 0, "vyska": 1, "stavba": 2,
 		"obcan": {"typ": "kosela", "vzor": "kocka", "horny": 0x8a2b2b, "horny2": 0x23262b, "vesta": 0x3a4a30, "spodok": "nohavice",
 			"spodny": 0x4a4136, "obuv": "gumaky", "obuv_c": 0x1c1c1c, "ciapka": 0x4c4641},
 		"svetlo": "lampas", "postoj": "vzadu"},
 	# majster Ondrej – starý elektrikár v montérkach, o barlách, pravá noha v sadre (záverečná oslava)
-	"O": {"zena": false, "pracovny": {"plet": 1, "ucs": 0, "fv": 5, "brada": 2, "bunda": 0, "prilba": 0, "odev": 0, "tricko": 1,
+	"O": {"zena": false, "pracovny": {"stary": true, "plet": 1, "ucs": 0, "fv": 5, "brada": 2, "bunda": 0, "prilba": 0, "odev": 0, "tricko": 1,
 		"pokryvka": 3, "vyska": 1, "stavba": 2, "tvar": 2, "oci": 0}, "svetlo": "", "postoj": "barle"},
 	# deti zo škôlky (záverečná oslava)
 	"d1": {"zena": true, "dieta": true, "plet": 0, "fv": 3, "ucs": 4, "tvar": 1, "oci": 1, "vyska": 1, "stavba": 1, "pehy": true,
