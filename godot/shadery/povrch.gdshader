@@ -270,7 +270,7 @@ void fragment() {
 				float tah = texture(sum, pu * vec2(1.2, 7.0) + vec2(0.2, 0.6)).r;
 				// sadra schne nerovnomerne: vlhké sivšie fľaky a ťahy hladidla
 				float fl = smoothstep(0.35, 0.75, texture(sum, pu * 1.7 + vec2(0.57, 0.11)).r);
-				vec3 sadra = mix(vec3(0.85, 0.845, 0.82), vec3(0.73, 0.725, 0.7), fl * 0.6) * (0.9 + 0.12 * tah);
+				vec3 sadra = mix(vec3(0.8, 0.795, 0.77), vec3(0.69, 0.685, 0.66), fl * 0.6) * (0.9 + 0.12 * tah);
 				// tenký nános sadry rozotretý za okraj drážky
 				float nanos = (1.0 - smoothstep(sir, sir * 1.5, dmin)) * smoothstep(0.4, 0.75, e2);
 				alb = mix(alb, sadra, max(sd * 0.92, nanos * 0.35));

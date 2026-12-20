@@ -278,11 +278,13 @@ static func kuzel_celovky() -> ImageTexture:
 static func nastav_celovku(l: SpotLight3D, sila: float) -> void:
 	l.light_color = Color.hex(0xfff3e2ff)
 	l.light_projector = kuzel_celovky()
-	l.light_energy = 8.5 * sila
+	# miernejší pokles so vzdialenosťou: stena na 3 m je osvetlená rovnako ako predtým,
+	# ale vec tesne pred očami (tvár, vypínač, sadra) už nezbelie do bielej plochy
+	l.light_energy = 5.0 * sila
 	l.spot_range = 15.0
 	l.spot_angle = 44.0
 	l.spot_angle_attenuation = 0.35
-	l.spot_attenuation = 1.15
+	l.spot_attenuation = 0.7
 	l.shadow_enabled = true
 	l.shadow_blur = 1.0
 	l.light_volumetric_fog_energy = 0.9

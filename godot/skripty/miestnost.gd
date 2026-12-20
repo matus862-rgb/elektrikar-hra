@@ -1126,9 +1126,17 @@ func _rozvadzac(p: Dictionary) -> void:
 	for y in [0.3, -0.3]:
 		TV.bx(g, Vector3(0.014, 0.07, 0.02), TV.plast(0x9aa0a6), Vector3(-0.315, y, 0.15))
 	TV.bx(pant, Vector3(0.02, 0.09, 0.03), TV.plast(0x5f646a), Vector3(0.6, 0, -0.03))
-	var lista = TV.kov(0x9aa2aa, 0.55)
-	TV.bx(g, Vector3(0.5, 0.035, 0.008), lista, Vector3(0, 0.1, 0.148))
-	TV.bx(g, Vector3(0.5, 0.035, 0.008), lista, Vector3(0, -0.17, 0.148))
+	# DIN lišta 35 mm s profilom „klobúk“: ustúpené príruby a vystúpený stred s otvormi,
+	# pozinkovaný plech (pod čelovkou sa neleskne ako biela žiarivka)
+	var lista = TV.kov(0x7d858c, 0.5)
+	var otvor := mat(0x1d1f22, 0.9)
+	for ly in [0.1, -0.17]:
+		for sy in [-1.0, 1.0]:
+			TV.bx(g, Vector3(0.5, 0.006, 0.002), lista, Vector3(0, ly + sy * 0.0145, 0.1455))
+			TV.bx(g, Vector3(0.5, 0.0015, 0.0075), lista, Vector3(0, ly + sy * 0.0115, 0.1485))
+		TV.bx(g, Vector3(0.5, 0.024, 0.0015), lista, Vector3(0, ly, 0.152))
+		for k in 9:
+			TV.bx(g, Vector3(0.016, 0.0062, 0.0005), otvor, Vector3(-0.22 + k * 0.055, ly, 0.153))
 	var scM = TV.kov(0x9aa1a8, 0.35)
 	var diera := mat(0x1a1b1d, 0.9)
 	var dk = TV.plast(0x2b2d31, 0.5)

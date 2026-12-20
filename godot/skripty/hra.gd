@@ -5648,6 +5648,9 @@ func _test_postup() -> void:
 func citaj_postup(kluc: String, predvolene = 0):
 	if _postup == null:
 		_postup = _nacitaj_postup()
+	# predvolené null Godot berie ako „bez predvolenej hodnoty“ a pri chýbajúcom kľúči vypíše chybu
+	if not _postup.has_section_key("postup", kluc):
+		return predvolene
 	var v = _postup.get_value("postup", kluc, predvolene)
 	return v.duplicate(true) if v is Dictionary or v is Array else v
 
