@@ -295,7 +295,9 @@
     "e",
     "Makovník beriem a idem ďalej."
    ]
-  ]
+  ],
+  "amb": 0.12,
+  "moon": 0.35
  },
  {
   "name": "Kapitola 2 · Zásuvky u Kováčovcov",
@@ -553,7 +555,9 @@
     "e",
     "Hasiči ma potrebujú? Už bežím."
    ]
-  ]
+  ],
+  "amb": 0.11,
+  "moon": 0.3
  },
  {
   "name": "Kapitola 3 · Zbrojnica pred polnocou",
@@ -896,7 +900,9 @@
     "e",
     "Tak to ešte nie je koniec noci. Idem."
    ]
-  ]
+  ],
+  "amb": 0.1,
+  "moon": 0.25
  },
  {
   "name": "Kapitola 4 · Voda v pivnici",

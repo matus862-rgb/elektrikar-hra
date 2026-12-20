@@ -1509,19 +1509,22 @@ func _okno(a: float, y: float, stena: String) -> void:
 			if not model_do("radiator_clankovy", rg, Vector3(0.9, 0.62, 0.1), Vector3(0, -0.31, 0), true):
 				for kk in 12:
 					TV.rb(rg, 0.06, 0.6, 0.08, 0.02, TV.plast(0xf2f0ea, 0.4), Vector3(-0.36 + kk * 0.066, 0, 0))
-	# mesačné svetlo cez okno – lúč v hmle
+	# mesačné svetlo cez okno: svieti zvonku, takže prejde len otvorom – na podlahe je
+	# svetlý obdĺžnik okna s tieňom rámu a závesov a v hmle lúč (pri blesku sa rozžiari celý)
 	if not zahrada:
 		var lucn := SpotLight3D.new()
 		lucn.light_color = Color(0.62, 0.72, 1.0)
-		lucn.light_energy = 1.6 * float(kap.get("moon", 0.35)) / 0.35
-		lucn.spot_range = 9.0
-		lucn.spot_angle = 34.0
+		lucn.light_energy = 3.0 * float(kap.get("moon", 0.35)) / 0.35
+		lucn.spot_range = 15.0
+		lucn.spot_angle = 12.0
 		lucn.spot_attenuation = 0.6
 		lucn.shadow_enabled = true
-		lucn.light_volumetric_fog_energy = 2.2
+		lucn.shadow_blur = 0.6
+		lucn.light_volumetric_fog_energy = 2.4
 		g.add_child(lucn)
-		lucn.position = Vector3(0, 0.15, 0.05)
-		lucn.rotation = Vector3(-0.6, PI, 0)
+		# zďaleka (6 m) a úzkym kužeľom – lúče sú takmer rovnobežné ako od mesiaca
+		var zvonku := Vector3(0.25, 0.85, -1.45).normalized() * 6.0
+		lucn.transform = Transform3D(Basis.looking_at(Vector3.ZERO - zvonku, Vector3.UP), zvonku)
 		mesiac_lucy.append(lucn)
 
 

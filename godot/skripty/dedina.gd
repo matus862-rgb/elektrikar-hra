@@ -1263,9 +1263,10 @@ func _kandelaber(p: Vector3) -> void:
 	add_child(g)
 	var l := OmniLight3D.new()
 	l.light_color = Color.hex(0xffe0b0ff)
-	l.light_energy = 2.2
-	l.omni_range = 10.0
-	l.omni_attenuation = 1.4
+	# svetlo dopadne až na dlažbu – pod kandelábrom je teplý kruh ako na skutočnom námestí
+	l.light_energy = 3.6
+	l.omni_range = 12.0
+	l.omni_attenuation = 1.1
 	l.light_volumetric_fog_energy = 1.5
 	l.position = p + Vector3(0, 3.8, 0)
 	l.set_meta("tien", true)
