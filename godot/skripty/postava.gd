@@ -277,6 +277,242 @@ static func _vlasy_mat(c: int) -> StandardMaterial3D:
 	return m
 
 
+static var _skalp_tex := {}
+static var _skalpy := {}
+const SKALP_VERZIA := 1
+
+
+## Hranica vlasov (v na UV hlavy) podľa vzdialenosti od stredu tváre a = |u − 0,5|:
+## čelo, kúty na spánkoch, bokombrady pred uchom, oblúk nad uchom, zátylok.
+static func _hranica_vlasov(a: float, zena: bool, ofina := false) -> float:
+	var v := _hranica_zaklad(a, zena)
+	if ofina:
+		# ofina (mikádo): vpredu vlasy siahajú po obočie, k spánkom sa stáčajú hore
+		v = lerpf(maxf(v, 0.372 - a * 0.25), v, smoothstep(0.1, 0.17, a))
+	return v
+
+
+static func _hranica_zaklad(a: float, zena: bool) -> float:
+	var body: Array = [[0.0, 0.29], [0.07, 0.3], [0.1, 0.335], [0.16, 0.37], [0.2, 0.43], [0.215, 0.5], [0.232, 0.43], [0.27, 0.41], [0.32, 0.5], [0.4, 0.6], [0.5, 0.645]] if not zena else \
+		[[0.0, 0.285], [0.07, 0.29], [0.1, 0.31], [0.16, 0.36], [0.2, 0.42], [0.215, 0.46], [0.232, 0.42], [0.27, 0.41], [0.32, 0.5], [0.4, 0.61], [0.5, 0.66]]
+	for i in range(1, body.size()):
+		if a <= body[i][0]:
+			var t := smoothstep(0.0, 1.0, (a - float(body[i - 1][0])) / (float(body[i][0]) - float(body[i - 1][0])))
+			return lerpf(body[i - 1][1], body[i][1], t)
+	return body[-1][1]
+
+
+## Textúra vlasov priliehajúcich na lebku (UV hlavy): pramene od temena dole a hranica vlasov
+## s nepravidelným okrajom (priehľadnosť – orez). Pri prvom spustení sa vyrobí a uloží do user://.
+static func _skalp_textura(zena: bool, ofina := false) -> Array:
+	var kl := "%d%d" % [int(zena), int(ofina)]
+	if _skalp_tex.has(kl):
+		return _skalp_tex[kl]
+	var w := 512
+	var hh := 256
+	var c_alb := "user://skalp_v%d_%s.png" % [SKALP_VERZIA, kl]
+	var c_nor := "user://skalp_v%d_%s_n.png" % [SKALP_VERZIA, kl]
+	var alb := Image.new()
+	var nor := Image.new()
+	if not (FileAccess.file_exists(c_alb) and FileAccess.file_exists(c_nor) and alb.load(c_alb) == OK and nor.load(c_nor) == OK and alb.get_width() == w):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 21
+		var sum := FastNoiseLite.new()
+		sum.seed = 9
+		sum.frequency = 0.05
+		# vlákna: hodnota pre každý stĺpec (pramene idú po poludníkoch od temena)
+		var st := PackedFloat32Array()
+		for x in w:
+			st.append(rng.randf())
+		var vl := PackedFloat32Array()
+		for x in w:
+			vl.append((st[posmod(x - 1, w)] + 2.0 * st[x] + st[posmod(x + 1, w)]) * 0.25 * 0.65 + st[posmod(x * 13 + 5, w)] * 0.35)
+		var hran := PackedFloat32Array()
+		for x in w:
+			var u := (x + 0.5) / w
+			hran.append(_hranica_vlasov(absf(u - 0.5), zena, ofina) + 0.007 * sum.get_noise_1d(x * 3.0) + 0.0035 * sum.get_noise_1d(x * 17.0 + 300.0))
+		alb = Image.create(w, hh, false, Image.FORMAT_RGBA8)
+		nor = Image.create(w, hh, false, Image.FORMAT_RGB8)
+		for y in hh:
+			var v := (y + 0.5) / hh
+			for x in w:
+				# pri okraji redšie vlasy – zúbkovaný okraj, nie rovná čiara
+				var a := clampf((hran[x] - v) / 0.014 + 0.5 + (rng.randf() - 0.5) * 0.9, 0.0, 1.0)
+				var jas := clampf(0.68 + 0.4 * vl[x] + 0.05 * sum.get_noise_2d(x * 0.7, y * 2.0), 0.0, 1.0)
+				alb.set_pixel(x, y, Color(jas, jas, jas, a))
+				var dx := (vl[posmod(x + 1, w)] - vl[posmod(x - 1, w)]) * 1.3
+				var nn := Vector3(-dx, 0.0, 1.0).normalized()
+				nor.set_pixel(x, y, Color(nn.x * 0.5 + 0.5, 0.5, nn.z * 0.5 + 0.5))
+		alb.save_png(c_alb)
+		nor.save_png(c_nor)
+	alb.generate_mipmaps()
+	nor.generate_mipmaps()
+	var t := [ImageTexture.create_from_image(alb), ImageTexture.create_from_image(nor)]
+	_skalp_tex[kl] = t
+	return t
+
+
+## Vlasy tesne na lebke: kopíruje tvar hlavy, na temene sú hrubšie, k okrajom sa stenčujú.
+static func _skalp(h: Node3D, tvar: int, zena: bool, hrubka: float, c: int, ofina := false) -> MeshInstance3D:
+	var kl := "%d|%s|%.3f|%s" % [tvar, zena, hrubka, ofina]
+	var mesh: ArrayMesh = _skalpy.get(kl)
+	if mesh == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(0)
+		var kruhy := 30
+		var dielov := 40
+		var riadkov := 22   # po v ≈ 0,73 – nižšie vlasy nie sú
+		for i in riadkov + 1:
+			var phi := PI * i / kruhy
+			var v := float(i) / kruhy
+			for j in dielov + 1:
+				var th := TAU * j / dielov
+				var u := float(j) / dielov
+				var d := Vector3(sin(phi) * sin(th), cos(phi), sin(phi) * cos(th))
+				var t := hrubka * (0.4 + 0.6 * smoothstep(-0.3, 0.85, d.y))
+				# k okraju sa vlasy stenčujú (ofina si hrúbku drží – je to zastrihnutý prameň)
+				t *= (0.75 if ofina and absf(u - 0.5) < 0.12 else 0.3) + (0.25 if ofina and absf(u - 0.5) < 0.12 else 0.7) * smoothstep(0.0, 0.07, _hranica_vlasov(absf(u - 0.5), zena, ofina) - v)
+				st.set_uv(Vector2(u, v))
+				st.add_vertex(bod_hlavy(d, tvar, zena) + d * (0.0015 + t))
+		for i in riadkov:
+			for j in dielov:
+				var a := i * (dielov + 1) + j
+				var b := a + dielov + 1
+				for x in [a, a + 1, b, a + 1, b + 1, b]:
+					st.add_index(x)
+		st.generate_normals()
+		st.generate_tangents()
+		mesh = st.commit()
+		_skalpy[kl] = mesh
+	var tx := _skalp_textura(zena, ofina)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.hex((c << 8) | 0xff).lightened(0.06)
+	m.albedo_texture = tx[0]
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.normal_enabled = true
+	m.normal_texture = tx[1]
+	m.normal_scale = 0.8
+	m.roughness = 0.55
+	var mi := TV.mi(h, mesh, m, HLAVA_STRED)
+	mi.name = "Skalp"
+	return mi
+
+
+## Kde rastie brada (UV hlavy, a = |u − 0,5|): kladné vnútri, záporné vonku (v jednotkách v).
+## fuzy – nad hornou perou, bradka – fúzy a briadka na brade, brada – celá s otvorom pre pery.
+static func _maska_brady(a: float, v: float, druh: String) -> float:
+	var fuzy := minf(minf(v - (0.611 + a * 0.12), (0.637 + a * a * 9.0) - v), 0.055 - a)
+	match druh:
+		"fuzy":
+			return fuzy
+		"bradka":
+			return maxf(fuzy, minf(minf(v - 0.674, 0.795 - v), 0.038 - a * (1.0 + (v - 0.674) * 4.0)))
+	var hore := 0.6
+	if a > 0.05:
+		hore = lerpf(0.6, 0.5, smoothstep(0.05, 0.21, a))
+	var m := minf(minf(v - hore, (0.905 - a * 0.7) - v), 0.235 - a)
+	var r := sqrt(pow(a / 0.031, 2.0) + pow((v - 0.654) / 0.0135, 2.0))
+	return minf(m, (r - 1.0) * 0.0135)
+
+
+static var _brady_tex := {}
+
+
+static func _brada_textura(druh: String) -> Array:
+	if _brady_tex.has(druh):
+		return _brady_tex[druh]
+	var w := 512
+	var hh := 256
+	var c_alb := "user://brada_v%d_%s.png" % [SKALP_VERZIA, druh]
+	var c_nor := "user://brada_v%d_%s_n.png" % [SKALP_VERZIA, druh]
+	var alb := Image.new()
+	var nor := Image.new()
+	if not (FileAccess.file_exists(c_alb) and FileAccess.file_exists(c_nor) and alb.load(c_alb) == OK and nor.load(c_nor) == OK and alb.get_width() == w):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 33
+		var sum := FastNoiseLite.new()
+		sum.seed = 4
+		sum.frequency = 0.06
+		var vl := PackedFloat32Array()
+		for x in w:
+			vl.append(rng.randf())
+		alb = Image.create(w, hh, false, Image.FORMAT_RGBA8)
+		nor = Image.create(w, hh, false, Image.FORMAT_RGB8)
+		for y in hh:
+			var v := (y + 0.5) / hh
+			for x in w:
+				var u := (x + 0.5) / w
+				var a := absf(u - 0.5)
+				var m := -1.0
+				if v > 0.45 and a < 0.26:
+					m = _maska_brady(a, v, druh) + 0.004 * sum.get_noise_2d(x * 2.0, y * 2.0)
+				var al := clampf(m / 0.012 + 0.5 + (rng.randf() - 0.5) * 0.9, 0.0, 1.0)
+				var st := (vl[posmod(x - 1, w)] + 2.0 * vl[x] + vl[posmod(x + 1, w)]) * 0.25
+				var jas := clampf(0.66 + 0.42 * st + 0.06 * sum.get_noise_2d(x * 1.5, y * 3.0), 0.0, 1.0)
+				alb.set_pixel(x, y, Color(jas, jas, jas, al))
+				var dx := (vl[posmod(x + 1, w)] - vl[posmod(x - 1, w)]) * 0.6
+				var nn := Vector3(-dx, 0.0, 1.0).normalized()
+				nor.set_pixel(x, y, Color(nn.x * 0.5 + 0.5, 0.5, nn.z * 0.5 + 0.5))
+		alb.save_png(c_alb)
+		nor.save_png(c_nor)
+	alb.generate_mipmaps()
+	nor.generate_mipmaps()
+	var t := [ImageTexture.create_from_image(alb), ImageTexture.create_from_image(nor)]
+	_brady_tex[druh] = t
+	return t
+
+
+## Brada a fúzy ako porast tesne na tvári (kopíruje sánku a bradu), na brade najhustejšia.
+static func _brada(h: Node3D, tvar: int, zena: bool, druh: String, hrubka: float, c: int) -> MeshInstance3D:
+	var kl := "brada|%d|%s|%s|%.3f" % [tvar, zena, druh, hrubka]
+	var mesh: ArrayMesh = _skalpy.get(kl)
+	if mesh == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(0)
+		var kruhy := 60
+		var dielov := 80
+		var od := 28   # v ≈ 0,47
+		var po := 58   # v ≈ 0,97
+		for i in range(od, po + 1):
+			var phi := PI * i / kruhy
+			var v := float(i) / kruhy
+			for j in dielov + 1:
+				var th := TAU * j / dielov
+				var u := float(j) / dielov
+				var d := Vector3(sin(phi) * sin(th), cos(phi), sin(phi) * cos(th))
+				var m := _maska_brady(absf(u - 0.5), v, druh)
+				var t := hrubka * (0.45 + 0.55 * smoothstep(0.62, 0.8, v)) * (0.35 + 0.65 * smoothstep(0.0, 0.03, m))
+				st.set_uv(Vector2(u, v))
+				st.add_vertex(bod_hlavy(d, tvar, zena) + d * (0.0012 + maxf(t, 0.0)))
+		var n := po - od
+		for i in n:
+			for j in dielov:
+				var a := i * (dielov + 1) + j
+				var b := a + dielov + 1
+				for x in [a, a + 1, b, a + 1, b + 1, b]:
+					st.add_index(x)
+		st.generate_normals()
+		st.generate_tangents()
+		mesh = st.commit()
+		_skalpy[kl] = mesh
+	var tx := _brada_textura(druh)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color.hex((c << 8) | 0xff).lightened(0.04)
+	m.albedo_texture = tx[0]
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.normal_enabled = true
+	m.normal_texture = tx[1]
+	m.normal_scale = 0.8
+	m.roughness = 0.7
+	var mi := TV.mi(h, mesh, m, HLAVA_STRED)
+	mi.name = "Brada"
+	return mi
+
+
 ## Profil trupu (polomer, výška) – v páse užší, v hrudi širší, k ramenám a golieru zaoblený.
 static func _profil_trupu(zena: bool, k := 1.0) -> Array:
 	var p: Array
@@ -739,7 +975,7 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 			var d := Vector3(s * rng.randf_range(0.12, 0.6), rng.randf_range(-0.15, 0.1), -1.0)
 			_gula(h, rng.randf_range(0.0016, 0.0024), pm, na_hlave.call(d, 0.0002), Vector3(1, 1, 0.35), false, Vector3.ZERO, 6)
 	# účes
-	_ucesy(h, ucs, vlasy, na_hlave, pokr)
+	_ucesy(h, ucs, vlasy, na_hlave, pokr, tvar, zena, VLASY[clampi(int(v["fv"]), 0, VLASY.size() - 1)])
 	# brada a fúzy
 	match brada:
 		1:
@@ -747,14 +983,11 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 			var bs := TV.mi(h, _hlava_siet(tvar, zena), _strnisko_mat(VLASY[int(v["fv"])]), hs + Vector3(0, -0.001, -0.001))
 			bs.scale = Vector3(1.02, 1.0, 1.025)
 		2:
-			_fuzy(h, us, vlasy)
+			_brada(h, tvar, zena, "fuzy", 0.0065, VLASY[int(v["fv"])])
 		3:
-			_gula(h, 0.108, vlasy, hs + Vector3(0, -0.004, -0.004), Vector3(0.98, 1.0, 1.04), true, Vector3(PI, 0, 0))
-			_fuzy(h, us, vlasy)
+			_brada(h, tvar, zena, "brada", 0.013, VLASY[int(v["fv"])])
 		4:
-			var bk := TV.rb(h, 0.022, 0.026, 0.008, 0.007, vlasy, na_hlave.call(Vector3(0, -0.72, -0.69), 0.0015))
-			bk.rotation.x = 0.6
-			_fuzy(h, us, vlasy)
+			_brada(h, tvar, zena, "bradka", 0.009, VLASY[int(v["fv"])])
 	# okuliare
 	if bool(v.get("okuliare", false)):
 		_okuliare(h, int(v.get("okul", 0)), na_hlave)
@@ -848,7 +1081,7 @@ static func _okuliare(h: Node3D, typ: int, na_hlave: Callable) -> void:
 			_kost(h, 0.0022, nad_uchom, za_uchom, ram)
 
 
-static func _ucesy(h: Node3D, ucs: int, vlasy: Material, na_hlave: Callable, pokr: int) -> void:
+static func _ucesy(h: Node3D, ucs: int, vlasy: Material, na_hlave: Callable, pokr: int, tvar := 0, zena := false, farba := 0x5b3b22) -> void:
 	if ucs == 6:
 		return
 	var hrubka := 0.108 if ucs == 1 else 0.112
@@ -857,12 +1090,11 @@ static func _ucesy(h: Node3D, ucs: int, vlasy: Material, na_hlave: Callable, pok
 		dole = 1.18
 	elif ucs == 3:
 		dole = 1.05
-	# zadná a bočná časť (vidno ju spod prilby) a temeno
-	_gula(h, hrubka, vlasy, Vector3(0, 0.12 if ucs != 2 else 0.1, 0.006), Vector3(1.03, 1.0, dole), true, Vector3(PI / 2, 0, 0))
-	_gula(h, hrubka, vlasy, Vector3(0, 0.13, 0.0), Vector3(1.03, 0.9, 1.05), true)
-	if pokr == 3 and ucs != 1:
-		# bez pokrývky: ofina nad čelom a objem na temene
-		_gula(h, 0.06, vlasy, na_hlave.call(Vector3(0.08, 0.72, -0.62), -0.012), Vector3(1.55, 0.55, 0.9))
+	# vlasy priliehajú na lebku s prirodzenou hranicou (čelo, kúty, bokombrady, zátylok)
+	_skalp(h, tvar, zena, {1: 0.006, 0: 0.009, 9: 0.012}.get(ucs, 0.013), farba, ucs == 2 and pokr == 3)
+	# objem vzadu pri dlhších účesoch (mikádo, dlhé, vrkoč, chvost, drdol)
+	if ucs in [2, 3, 4, 5, 8]:
+		_gula(h, hrubka * 0.97, vlasy, Vector3(0, 0.12 if ucs != 2 else 0.1, 0.012), Vector3(1.03, 1.0, dole), true, Vector3(PI / 2, 0, 0))
 	match ucs:
 		2:
 			for s in [-1, 1]:
