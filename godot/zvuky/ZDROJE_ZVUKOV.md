@@ -26,3 +26,14 @@ Nahrávky z Freesound s licenciou **CC0 1.0** (orezané na slučky s plynulým p
 | dazd (dážď vonku), hrom0–3 | Rain and Thunder Ambience Tübingen (369547) | Sheyvan |
 | dazd_vnutri (dážď za oknom, stlmený) | Rain from Half Open Window 2 (158689) | RutgerMuller |
 | vietor | Wind on bushes with muffled gust of wind (711106) | felix.blume |
+
+## Náradie a drobnosti
+
+Nahrávky Bena Burnesa (Abstraction, balíky „Smol Mechanisms“ a „Toolbox Rummaging“) a kvapky od garsipal (Red Eclipse ambience), všetko **CC0 1.0**:
+
+| Zvuk v hre | Nahrávka |
+| --- | --- |
+| kabel (naťahovanie kábla) | Cable Coiler 5 |
+| skrutka (skrutkovač) | Ratchet Muted 2 |
+| celovka (zapnutie čelovky) | Flashlight Clicky 1 (prvé cvaknutie) |
+| kvapka0–2 | water_drops (tri samostatné kvapky) |

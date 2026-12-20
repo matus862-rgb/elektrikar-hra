@@ -82,7 +82,7 @@ func prepni_lampu() -> void:
 	if h and h.get("ui"):
 		h.ui.obnov_lampu()
 		if h.get("zv"):
-			h.zv.hraj("cvak", -10.0, 1.3)
+			h.zv.hraj("celovka", -10.0, 1.0)
 
 
 ## Trhnutie hlavou (zásah prúdom): x = hore, y = nabok; doznie ako pružina.
