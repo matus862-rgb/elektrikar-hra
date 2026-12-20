@@ -45,6 +45,62 @@ var _navrch := ""
 var _vyska := 330.0
 
 
+## Prechody farieb pre realistický vzhľad: plast krabice, dno, valcový lesk káblov,
+## kovové hlavy skrutiek, meď, priesvitné telo WAGO, oranžové páčky, lesk na hrane.
+const DEFS := '<defs>' + \
+	'<linearGradient id="gSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab0b6"/><stop offset="1" stop-color="#7a8086"/></linearGradient>' + \
+	'<radialGradient id="gDno" cx="0.5" cy="0.42" r="0.78"><stop offset="0" stop-color="#8d9399"/><stop offset="1" stop-color="#585d63"/></radialGradient>' + \
+	'<linearGradient id="gTuba" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.42"/><stop offset="0.28" stop-color="#000" stop-opacity="0.06"/><stop offset="0.4" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.52" stop-color="#fff" stop-opacity="0.04"/><stop offset="0.8" stop-color="#000" stop-opacity="0.12"/><stop offset="1" stop-color="#000" stop-opacity="0.48"/></linearGradient>' + \
+	'<linearGradient id="gLesk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.42"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.16"/></linearGradient>' + \
+	'<radialGradient id="gKov" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#f6f8fa"/><stop offset="0.5" stop-color="#c2c8ce"/><stop offset="1" stop-color="#737b83"/></radialGradient>' + \
+	'<radialGradient id="gMed" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffd9ad"/><stop offset="0.45" stop-color="#e0995a"/><stop offset="1" stop-color="#8f5221"/></radialGradient>' + \
+	'<linearGradient id="gWago" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f8fa"/><stop offset="0.5" stop-color="#e2e7eb"/><stop offset="1" stop-color="#b9c1c8"/></linearGradient>' + \
+	'<linearGradient id="gPaka" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c4600a"/><stop offset="0.35" stop-color="#ffab45"/><stop offset="1" stop-color="#d06c0c"/></linearGradient>' + \
+	'<linearGradient id="gKryt" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#c0c6cc"/><stop offset="1" stop-color="#868c92"/></linearGradient>' + \
+	'<linearGradient id="gBiely" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0" stop-color="#fdfcf9"/><stop offset="1" stop-color="#d9d6cc"/></linearGradient>' + \
+	'<linearGradient id="gPodklad" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#f0eee8"/><stop offset="1" stop-color="#cfccc2"/></linearGradient>' + \
+	'<linearGradient id="gDiera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#3a3f45"/></linearGradient>' + \
+	'<linearGradient id="gModul" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8d6cf"/><stop offset="0.18" stop-color="#fbfaf7"/><stop offset="0.7" stop-color="#f0eee8"/><stop offset="1" stop-color="#c9c6bd"/></linearGradient>' + \
+	'<linearGradient id="gPlech" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#e2ddd1"/><stop offset="1" stop-color="#bdb6a6"/></linearGradient>' + \
+	'<linearGradient id="gDin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="0.35" stop-color="#a9b1b8"/><stop offset="0.65" stop-color="#8b939b"/><stop offset="1" stop-color="#c6ccd1"/></linearGradient>' + \
+	'<linearGradient id="gZlab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f45"/><stop offset="0.3" stop-color="#5b6168"/><stop offset="0.7" stop-color="#4d535a"/><stop offset="1" stop-color="#2f3338"/></linearGradient>' + \
+	'</defs>'
+
+
+## Šikmé zelenožlté pruhy presne orezané na obdĺžnik (konvexný mnohouholník voči okrajom).
+static func pruhy_pe(x0: float, y0: float, w: float, hh: float) -> String:
+	var o := ""
+	var x := x0 - hh
+	while x < x0 + w:
+		var pts: Array = [Vector2(x, y0 + hh), Vector2(x + 6, y0 + hh), Vector2(x + 6 + hh, y0), Vector2(x + hh, y0)]
+		for hr in [[0, x0, 1.0], [0, x0 + w, -1.0], [1, y0, 1.0], [1, y0 + hh, -1.0]]:
+			var nove: Array = []
+			for i in pts.size():
+				var a: Vector2 = pts[i]
+				var b: Vector2 = pts[(i + 1) % pts.size()]
+				var da: float = (a[hr[0]] - hr[1]) * hr[2]
+				var db: float = (b[hr[0]] - hr[1]) * hr[2]
+				if da >= 0.0:
+					nove.append(a)
+				if (da >= 0.0) != (db >= 0.0):
+					nove.append(a.lerp(b, da / (da - db)))
+			pts = nove
+			if pts.is_empty():
+				break
+		if pts.size() >= 3:
+			o += '<polygon points="%s" fill="#f1d220"/>' % " ".join(pts.map(func(v): return str(snappedf(v.x, 0.01)) + "," + str(snappedf(v.y, 0.01))))
+		x += 12
+	return o
+
+
+## Kovová hlava skrutky svorky s krížovou drážkou.
+func _skr(x: float, y: float, r: float, uhol: float) -> String:
+	var d := r * 0.66
+	var t := maxf(1.1, r * 0.26)
+	var o := _kruh(x, y + 0.8, r + 0.4, "#000000", "", 1, ' fill-opacity="0.3"') + _kruh(x, y, r, "url(#gKov)", "#4a5057", 0.8)
+	return o + '<g transform="rotate(%s %s %s)">' % [_f(uhol), _f(x), _f(y)] + _rect(x - d, y - t / 2, d * 2, t, 0, "#3a4046") + _rect(x - t / 2, y - d, t, d * 2, 0, "#3a4046") + "</g>"
+
+
 func nastav(hra) -> void:
 	h = hra
 	_velkost()
@@ -146,14 +202,18 @@ func _pruhy(x0: float, x1: float, y0: float, hh: float) -> String:
 	var o := ""
 	var x := 0.0
 	o = _rect(x0, y0, x1 - x0, hh, 4, "#2fa84a")
-	x = x0 - hh
-	while x < x1:
-		var pts: Array = []
-		for q in [Vector2(x, y0 + hh), Vector2(x + 6, y0 + hh), Vector2(x + 6 + hh, y0), Vector2(x + hh, y0)]:
-			pts.append(Vector2(clamp(q.x, x0 + 2, x1 - 2), q.y))
-		o += '<polygon points="%s" fill="#f1d220"/>' % " ".join(pts.map(func(v): return _f(v.x) + "," + _f(v.y)))
-		x += 12
-	return o
+	return o + pruhy_pe(x0 + 1.5, y0, x1 - x0 - 3, hh)
+
+
+## Zadný plech rozvádzača s tieňom a hranou.
+func plech() -> String:
+	var o := _rect(6, 23, 348, 302, 15, "#000000", "", 1, ' fill-opacity="0.18"') + _rect(8, 20, 344, 300, 14, "url(#gPlech)", "#7f7a6d", 2)
+	return o + _rect(9.5, 21.5, 341, 297, 13, "none", "#ffffff", 1.2, ' stroke-opacity="0.35"')
+
+
+## Kovová DIN lišta s drážkou.
+func din() -> String:
+	return _rect(RX, MY + 33.5, 320, 10, 0, "#000000", "", 1, ' fill-opacity="0.2"') + _rect(RX, MY + 32, 320, 10, 0, "url(#gDin)", "#6f777e", 0.6) + _rect(RX, MY + 36.2, 320, 1.6, 0, "#5d656c", "", 1, ' fill-opacity="0.7"')
 
 
 func _supply() -> String:
@@ -167,8 +227,7 @@ func _supply() -> String:
 		var x := _mx(mn, i)
 		o += _cesta("M%s 12 L%s 36" % [_f(x), _f(x)], PHC[ph], 4.6)
 		o += _cesta("M%s 52 L%s %s" % [_f(x), _f(x), _f(MY - 46)], PHC[ph], 4.6)
-		o += _kruh(x, 40, 6, "#c4c8cc", "#555", 1)
-		o += '<line x1="%s" y1="40" x2="%s" y2="40" stroke="#555" stroke-width="2" transform="rotate(45 %s 40)"/>' % [_f(x - 4), _f(x + 4), _f(x)]
+		o += _skr(x, 40, 6, 45)
 		_t(x, 56, "L%d" % ph, 8, "#ffd0cb", F7)
 	o += '<path d="M118 31l9 16h-18z" fill="#f1d220" stroke="#15171a" stroke-width="1.2"/><path d="M119 35l-3.5 6h3l-1.8 4.5 4.6-6.5h-3z" fill="#15171a"/>'
 	_t(134, 40, JZ.t("PRÍVODNÁ SVORKOVNICA"), 11, "#b3261e", FC, "start")
@@ -188,7 +247,7 @@ func _bus() -> String:
 	_t(x0 + 28, BUSY[1] - 9, JZ.t("FÁZOVÉ LIŠTY – sem prepoj vstup každého ističa"), 8.5, "#3b3f45", F7, "start")
 	for ph in [1, 2, 3]:
 		var y: float = BUSY[ph]
-		o += _rect(x0 + 10, y - 5, 340 - x0 - 10, 10, 2, PHC[ph], "rgba(0,0,0,0.55)")
+		o += _rect(x0 + 10, y - 3.5, 340 - x0 - 10, 10, 2, "#000000", "", 1, ' fill-opacity="0.25"') + _rect(x0 + 10, y - 5, 340 - x0 - 10, 10, 2, PHC[ph], "rgba(0,0,0,0.55)") + _rect(x0 + 10, y - 5, 340 - x0 - 10, 10, 2, "url(#gLesk)")
 		for sl in range(4, 11):
 			o += _kruh(RX + (sl + 0.5) * SW, y, 2.4, "#0d0f12", "#5c5f63", 0.6)
 		o += _kruh(x0 + 15 + (ph - 1) * 6, y, 3.4, "#d4d8dc", "#333", 1)
@@ -205,28 +264,31 @@ func _modul(m: Dictionary, x: float, y: float) -> String:
 	var top := y - 52 if main else y
 	var hh := 128.0 if main else 76.0
 	var on := _zap(m)
-	var o := _rect(x + 1, top, w, hh, 4, "#dcdad3" if fix else "#f4f3ee", "#5f646a", 1)
+	var o := _rect(x + 1.5, top + 2, w, hh, 4, "#000000", "", 1, ' fill-opacity="0.22"') + _rect(x + 1, top, w, hh, 4, "#dcdad3" if fix else "url(#gModul)", "#5f646a", 1)
+	# prehĺbenie s páčkou a vrúbky na čele
+	o += _rect(x + 3, top + 1.5, w - 4, 3, 1.5, "#ffffff", "", 1, ' fill-opacity="0.5"')
 	if _isR(m):
 		var nx := x + (ph + 0.5) * SW
 		o += _rect(x + 3, y + 48, w - 4, 5, 0, "#2fa84a") + _kruh(x + w - 6, y + 30, 3.5, "#f1d220", "#555")
-		o += _kruh(nx, y + 8, 4.5, "#c4c8cc", "#2f6fd6", 2) + _kruh(nx, y + 72, 5.5, "#c4c8cc", "#2f6fd6", 2)
+		o += _kruh(nx, y + 8, 5.6, "#2f6fd6") + _skr(nx, y + 8, 4.2, 30) + _kruh(nx, y + 72, 6.6, "#2f6fd6") + _skr(nx, y + 72, 5.2, 30)
 		_t(nx, y + 20, "N", 8, "#2f6fd6")
 	var lw: float = w - 18 if main else min(14.0, w - 8)
 	var lx := x + 1 + (w - lw) / 2
-	o += _rect(lx, y + 20 if main else y + 24, lw, 30 if main else 24, 3, "#2b2d31")
+	o += _rect(lx, y + 20 if main else y + 24, lw, 30 if main else 24, 3, "#2b2d31") + _rect(lx, y + 20 if main else y + 24, lw, 4, 2, "#000000", "", 1, ' fill-opacity="0.45"')
 	# páčka: pri prepnutí plynulo preskočí (s malým dokmitom), inak podľa stavu
 	var fr: float = _paky.get(m["id"], 1.0 if on else 0.0)
 	var py: float = lerp(y + 36.0, y + 22.0, fr) if main else lerp(y + 36.0, y + 26.0, fr)
-	o += _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "#c8372d" if main else "#111111")
+	o += _rect(lx + 2, py + 1.5, lw - 4, 12 if main else 10, 2, "#000000", "", 1, ' fill-opacity="0.5"')
+	o += _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "#c8372d" if main else "#1a1b1d") + _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "url(#gLesk)")
 	_t(x + 1 + w / 2, y + 64 if main else y + 62, E.MT[m["t"]]["lab"], 8 if w < 30 else 10.5, "#15171a", F7)
 	if main:
 		_t(x + 1 + w / 2, y - 30, JZ.t("HLAVNÝ"), 9, "#555555", F7)
 	for p in ph:
 		var px := x + (p + 0.5) * _pw(m)
 		if main:
-			o += _kruh(px, y - 46, 4.5, "#c4c8cc", "#555") + _kruh(px, y + 70, 5.5, "#c4c8cc", "#555")
+			o += _skr(px, y - 46, 4.5, 30) + _skr(px, y + 70, 5.5, 30)
 		else:
-			o += _kruh(px, y + 8, 4.5, "#c4c8cc", "#555") + _kruh(px, y + 72, 5.5, "#c4c8cc", "#555")
+			o += _skr(px, y + 8, 4.5, 30) + _skr(px, y + 72, 5.5, 30)
 		var ty := y - 46 if main else y + 8
 		var by := y + 70 if main else y + 72
 		var ph0: int = 0 if main else int(m["in"][p])
@@ -269,12 +331,11 @@ func _lista(id: String, x0: float, x1: float, y: float) -> String:
 	for k in h.el.tp("panel"):
 		if str(h.el.tp("panel")[k]) == id:
 			used += 1
-	var o := (_pruhy(x0, x1, y - 10, 20) if pe else _rect(x0, y - 10, x1 - x0, 20, 4, "#2f6fd6")) + _rect(x0, y - 10, x1 - x0, 20, 4, "none", "#000000", 1, ' stroke-opacity="0.5"')
+	var o := _rect(x0, y - 8, x1 - x0, 20, 4, "#000000", "", 1, ' fill-opacity="0.25"') + (_pruhy(x0, x1, y - 10, 20) if pe else _rect(x0, y - 10, x1 - x0, 20, 4, "#2f6fd6")) + _rect(x0, y - 10, x1 - x0, 20, 4, "url(#gLesk)") + _rect(x0, y - 10, x1 - x0, 20, 4, "none", "#000000", 1, ' stroke-opacity="0.5"')
 	var i := 0
 	var x := x0 + 14
 	while x < x1 - 26:
-		o += _kruh(x, y - 4, 4, "#d4d8dc", "#444")
-		o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#444" stroke-width="1.6" transform="rotate(%d %s %s)"/>' % [_f(x - 3), _f(y - 4), _f(x + 3), _f(y - 4), 45 if i < used else 0, _f(x), _f(y - 4)]
+		o += _skr(x, y - 4, 4, 45 if i < used else 0)
 		o += _rect(x - 3.5, y + 1, 7, 7, 2, "#0d0f12", "#5c5f63", 0.8)
 		x += 16
 		i += 1
@@ -287,10 +348,10 @@ func _lista(id: String, x0: float, x1: float, y: float) -> String:
 func _svg() -> String:
 	_texty = []
 	_navrch = ""
-	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="%s" viewBox="0 0 360 %s">' % [_f(_vyska), _f(_vyska)]
-	o += _rect(8, 20, 344, 300, 14, "#d3cdbf", "#8f8a7d", 2)
+	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="%s" viewBox="0 0 360 %s">' % [_f(_vyska), _f(_vyska)] + DEFS
+	o += plech()
 	o += _supply()
-	o += _rect(RX, MY + 32, 320, 10, 0, "#9aa3ab")
+	o += din()
 	# vstupy ističov z fázových líšt (pod lištami a prístrojmi)
 	var jl := ""
 	for m in h.mods:
@@ -317,8 +378,7 @@ func _svg() -> String:
 			var f2: int = int(m["in"][p])
 			var px2 := _mx(m, p)
 			if f2 > 0:
-				o += _kruh(px2, BUSY[f2], 3.6, "#d4d8dc", "#222")
-				o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#222" stroke-width="1.2" transform="rotate(45 %s %s)"/>' % [_f(px2 - 2.5), _f(BUSY[f2]), _f(px2 + 2.5), _f(BUSY[f2]), _f(px2), _f(BUSY[f2])]
+				o += _skr(px2, BUSY[f2], 3.6, 45)
 			elif m.get("inv", false):
 				o += _kruh(px2, MY + 8, 8, "none", "#f1d220", 2, ' stroke-dasharray="3 3"')
 		if _isR(m) and m.get("inv", false) and not m.get("nin", false):

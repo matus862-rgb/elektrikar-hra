@@ -307,26 +307,56 @@ func _cesta(d: String, stroke: String, w: float, extra := "") -> String:
 
 
 func _zila(d: String, farba: String, w := 7.0) -> String:
+	# oblý vodič: tmavý okraj, farba izolácie, lesk zhora zľava
+	var o := _cesta(d, "#000000", w + 2.2, ' stroke-opacity="0.5"')
 	if farba == "zelenožltá":
-		return _cesta(d, "#2fa84a", w) + '<path d="%s" stroke="#f1d220" stroke-width="%s" fill="none" stroke-dasharray="9 9" stroke-linejoin="round"/>' % [d, _f(w)]
-	return _cesta(d, CCOL.get(farba, "#888888"), w)
+		o += _cesta(d, "#2fa84a", w) + '<path d="%s" stroke="#f1d220" stroke-width="%s" fill="none" stroke-dasharray="9 9" stroke-linejoin="round"/>' % [d, _f(w)]
+	else:
+		o += _cesta(d, CCOL.get(farba, "#888888"), w)
+	return o + _cesta(d, "#ffffff", w * 0.3, ' stroke-opacity="0.3" transform="translate(-1.1 -0.7)"')
 
 
 func _pe_vypln(x: float, y: float, w: float, hh: float, rx: float) -> String:
 	# zelenožlté šikmé pruhy (náhrada vzoru z pôvodnej hry)
-	var o := _rect(x, y, w, hh, rx, "#2fa84a")
-	var xx := x - hh
-	while xx < x + w:
-		var pts: Array = []
-		for q in [Vector2(xx, y + hh), Vector2(xx + 6, y + hh), Vector2(xx + 6 + hh, y), Vector2(xx + hh, y)]:
-			pts.append(Vector2(clamp(q.x, x + 2, x + w - 2), q.y))
-		o += '<polygon points="%s" fill="#f1d220"/>' % " ".join(pts.map(func(v): return _f(v.x) + "," + _f(v.y)))
-		xx += 12
-	return o
+	return _rect(x, y, w, hh, rx, "#2fa84a") + PK.pruhy_pe(x + 2, y + 1, w - 4, hh - 2)
 
 
 func _hex(c: int) -> String:
 	return "#%06x" % c
+
+
+
+
+## Mäkký tieň pod plochým dielom (dve vrstvy – rozmazaný okraj).
+func _tien(x: float, y: float, w: float, hh: float, rx: float, sila := 1.0) -> String:
+	return _rect(x - 2, y + 3, w + 4, hh + 5, rx + 3, "#000000", "", 1, ' fill-opacity="%s"' % _f(0.12 * sila)) + _rect(x, y + 2, w, hh + 2, rx, "#000000", "", 1, ' fill-opacity="%s"' % _f(0.16 * sila))
+
+
+## Hlava skrutky: kovová s krížovou drážkou (uhol pootočenia v stupňoch).
+func _skrutka(x: float, y: float, r: float, uhol: float) -> String:
+	var o := _kruh(x, y + 1.2, r + 0.6, "#000000", "", 1, ' fill-opacity="0.3"') + _kruh(x, y, r, "url(#gKov)", "#5a6168", 1)
+	var d := r * 0.62
+	var t := maxf(1.6, r * 0.24)
+	o += '<g transform="rotate(%s %s %s)">' % [_f(uhol), _f(x), _f(y)]
+	o += _rect(x - d, y - t / 2, d * 2, t, t * 0.3, "#3d4349") + _rect(x - t / 2, y - d, t, d * 2, t * 0.3, "#3d4349")
+	o += _rect(x - d, y + t / 2 - 0.6, d * 2, 0.8, 0, "#ffffff", "", 1, ' fill-opacity="0.35"') + "</g>"
+	return o
+
+
+## Kábel v plášti: farba plášťa, valcový lesk a odrezaný koniec hore.
+func _plast(x: float, top: float, spodok: float, farba: String) -> String:
+	var o := _rect(x - 15, top, 30, spodok - top, 8, farba, "#00000080", 1) + _rect(x - 15, top, 30, spodok - top, 8, "url(#gTuba)")
+	o += '<ellipse cx="%s" cy="%s" rx="14.2" ry="4.2" fill="%s" stroke="#00000059" stroke-width="1"/>' % [_f(x), _f(top + 3.5), farba]
+	o += '<ellipse cx="%s" cy="%s" rx="10.5" ry="2.6" fill="#000000" fill-opacity="0.28"/>' % [_f(x), _f(top + 3.8)]
+	return o
+
+
+## Odizolovaný medený koniec žily (od ey po tip) a gulička, za ktorú sa žila ťahá.
+func _med(ex: float, ey: float, tip: float, r: float) -> String:
+	var o := '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#7a4518" stroke-width="5.4" stroke-linecap="round"/>' % [_f(ex), _f(tip), _f(ex), _f(ey)]
+	o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#d68f4c" stroke-width="3.8" stroke-linecap="round"/>' % [_f(ex), _f(tip), _f(ex), _f(ey)]
+	o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#ffd3a6" stroke-width="1.2" stroke-linecap="round"/>' % [_f(ex - 0.8), _f(tip), _f(ex - 0.8), _f(ey)]
+	return o + _kruh(ex, ey, r, "url(#gMed)", "#6e3f15", 1)
 
 
 func _skrutkovac(x: float, y: float) -> String:
@@ -345,24 +375,29 @@ func _kryt_svg(bh: float) -> String:
 	var s := ""
 	_v_kryte = true
 	if id == "panel":
-		s = _rect(6, y0, 348, bh, 10, "#c5c9cd", "#7d8287", 2) + _rect(18, y0 + 12, 324, bh - 24, 6, "none", "#a9aeb3", 1)
+		s = _tien(6, y0, 348, bh, 10, 1.4) + _rect(6, y0, 348, bh, 10, "url(#gKryt)", "#6d7277", 2) + _rect(7.5, y0 + 1.5, 345, bh - 3, 9, "none", "#ffffff", 1.4, ' stroke-opacity="0.4"')
+		s += _rect(18, y0 + 13, 324, bh - 24, 6, "none", "#ffffff", 1, ' stroke-opacity="0.35"') + _rect(18, y0 + 12, 324, bh - 24, 6, "none", "#7f858b", 1)
 		s += '<path d="M180 %sl22 38h-44z" fill="#f1d220" stroke="#15171a" stroke-width="2"/><path d="M182 %sl-8 14h7l-4 11 11-16h-7z" fill="#15171a"/>' % [_f(y0 + 28), _f(y0 + 38)]
 		_t(180, y0 + bh - 22, JZ.t("ROZVÁDZAČ RS1 · 230/400 V"), 16, "#3b3f45", FC)
 		s += _rect(320, y0 + bh / 2 - 20, 10, 40, 4, "#5f646a")
 	elif a == "box":
-		s = _rect(30, y0, 300, bh, 40, "#9aa0a6", "#6b7075", 3) + _kruh(180, y0 + bh / 2, bh / 2 - 18, "none", "#7d838a", 3)
+		# veko: plast s leskom na hrane, okrúhla drážka (svetlá a tmavá hrana)
+		s = _tien(30, y0, 300, bh, 40, 1.4) + _rect(30, y0, 300, bh, 40, "url(#gKryt)", "#5f656b", 2.5)
+		s += _rect(31.5, y0 + 1.5, 297, bh - 3, 38.5, "none", "#ffffff", 1.5, ' stroke-opacity="0.35"')
+		s += _kruh(180, y0 + bh / 2 + 1.2, bh / 2 - 18, "none", "#ffffff", 2, ' stroke-opacity="0.35"') + _kruh(180, y0 + bh / 2, bh / 2 - 18, "none", "#5d6369", 2.4)
 		_t(180, y0 + bh / 2 + 6, JZ.t("KU 68"), 18, "#3b3f45", FC)
 	elif a in ["siren", "motor", "stove", "boiler"]:
 		var cl: Array = ["#b3352b", "#7a2019", "#ffffff"] if a == "siren" else (["#4f6f8f", "#2c4560", "#ffffff"] if a == "motor" else ["#eceae4", "#9aa0a6", "#3b3f45"])
-		s = _rect(40, y0, 280, bh, 12, cl[0], cl[1], 3)
+		s = _tien(40, y0, 280, bh, 12, 1.3) + _rect(40, y0, 280, bh, 12, cl[0], cl[1], 3) + _rect(40, y0, 280, bh, 12, "url(#gLesk)")
 		_t(180, y0 + bh / 2 + 6, JZ.t("SVORKOVNICA SPORÁKA") if a == "stove" else (JZ.t("SVORKOVNICA OHRIEVAČA") if a == "boiler" else JZ.t("SVORKOVNICA MOTORA")), 17, cl[2], FC)
 	else:
 		var ip := a == "ip44"
 		var fl := a == "flood"
-		s = _rect(70, y0, 220, bh, 18, "#8f969d" if ip else "#f4f2ec", "#00000050", 2)
+		s = _tien(70, y0, 220, bh, 18, 1.3) + _rect(70, y0, 220, bh, 18, "#8f969d" if ip else "url(#gBiely)", "#00000050", 2) + _rect(70, y0, 220, bh, 18, "url(#gLesk)")
 		var cy := y0 + bh / 2
 		if a == "socket" or ip:
-			s += _kruh(180, cy, 46, "#7b8187" if ip else "#e7e3d9") + _kruh(162, cy, 6, "#222222") + _kruh(198, cy, 6, "#222222") + _rect(176, cy - 50, 8, 14, 2, "#c0c4c8")
+			s += _kruh(180, cy + 1.5, 47, "#000000", "", 1, ' fill-opacity="0.18"') + _kruh(180, cy, 46, "#7b8187" if ip else "#e7e3d9") + _kruh(180, cy, 46, "url(#gLesk)")
+			s += _kruh(162, cy, 6, "url(#gDiera)") + _kruh(198, cy, 6, "url(#gDiera)") + _rect(176, cy - 50, 8, 14, 2, "url(#gKov)", "#6b7075", 0.6)
 			if ip:
 				_t(180, y0 + bh - 12, "IP44", 13, "#ffffff", F7)
 		elif a == "switch" or a == "sw6":
@@ -384,10 +419,10 @@ func _kryt_svg(bh: float) -> String:
 		var sx: float = b[i].x
 		var sy: float = b[i].y
 		if v == 0:
-			s += _kruh(sx, sy, 7, "#3b3f45")
+			# prázdna diera po vyskrutkovanej skrutke
+			s += _kruh(sx, sy, 7, "url(#gDiera)", "#ffffff", 1, ' stroke-opacity="0.3"')
 		else:
-			s += _kruh(sx, sy, 12 if v == 3 else 11, "#d4d8dc", "#5f646a", 2)
-			s += '<g transform="rotate(%s %s %s)">' % [_f(45 + uhly.get(i, 0.0)), _f(sx), _f(sy)] + _rect(sx - 7, sy - 1.6, 14, 3.2, 0, "#4a4f55") + _rect(sx - 1.6, sy - 7, 3.2, 14, 0, "#4a4f55") + "</g>"
+			s += _skrutka(sx, sy, 12.0 if v == 3 else 11.0, 45 + uhly.get(i, 0.0))
 	_v_kryte = false
 	return s
 
@@ -423,7 +458,7 @@ func _slot_pt(lay: Dictionary, tid: String, k: String, cs: Array) -> Vector2:
 func _svg() -> String:
 	_texty = []
 	var vb := _vb()
-	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s">' % [_f(vb.x), _f(vb.y), _f(zo.x), _f(zo.y), _f(vb.x / zk), _f(vb.y / zk)]
+	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s">' % [_f(vb.x), _f(vb.y), _f(zo.x), _f(zo.y), _f(vb.x / zk), _f(vb.y / zk)] + PK.DEFS
 	if id == "panel":
 		o += _svg_panel()
 	elif a == "box":
@@ -453,7 +488,7 @@ func _kabel_stitky(ws: Array, cs: Array) -> String:
 
 
 func _hrot(ex: float, ey: float, tip: float, velky: bool) -> String:
-	return '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#d08a3c" stroke-width="4" stroke-linecap="round"/>' % [_f(ex), _f(tip), _f(ex), _f(ey)] + _kruh(ex, ey, 9.0 if velky else 6.0, "#e0a060", "#7a4a1a", 1)
+	return _med(ex, ey, tip, 9.0 if velky else 6.0)
 
 
 func _svg_pristroj() -> String:
@@ -462,7 +497,7 @@ func _svg_pristroj() -> String:
 	var cs := _cs()
 	var ws := _ws(cs)
 	var c: Dictionary = h.el.kryt(id)
-	var o := _rect(8, 20, 344, lay["bgH"], 14, "#e4e2db")
+	var o := _tien(8, 20, 344, lay["bgH"], 14) + _rect(8, 20, 344, lay["bgH"], 14, "url(#gPodklad)", "#a9a59a", 1.2)
 	for tid in lay["pos"]:
 		var P: Dictionary = lay["pos"][tid]
 		var t: Dictionary = P["t"]
@@ -475,16 +510,20 @@ func _svg_pristroj() -> String:
 		var w: float = P["w"]
 		_t(x, y - 56, str(t.get("d", "")), 10.5, "#555555", F4)
 		_t(x, y - 38, str(t["n"]), 18, "#5f9bff" if nn else ("#5fd17a" if pe else "#15171a"), FC)
+		o += _tien(x - w / 2, y - 30, w, 66, 7, 0.8)
 		if pe:
 			o += _pe_vypln(x - w / 2, y - 30, w, 66, 7) + _rect(x - w / 2, y - 30, w, 66, 7, "none", "#00000059", 1)
 		else:
-			o += _rect(x - w / 2, y - 30, w, 66, 7, "#2b2d31" if t.get("iso", false) else ("#2f6fd6" if nn else "#f7f6f2"), "#00000059", 1)
+			o += _rect(x - w / 2, y - 30, w, 66, 7, "#2b2d31" if t.get("iso", false) else ("#2f6fd6" if nn else "url(#gBiely)"), "#00000059", 1)
+		o += _rect(x - w / 2, y - 30, w, 66, 7, "url(#gLesk)")
 		if not t.get("iso", false):
-			o += _kruh(x, y - 8, 9, "#c4c8cc", "#6b7075", 1)
-			o += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#555" stroke-width="2.4" transform="rotate(%d %s %s)"/>' % [_f(x - 6), _f(y - 8), _f(x + 6), _f(y - 8), 45 if used else 0, _f(x), _f(y - 8)]
+			# skrutka svorky (pootočená, keď je žila zovretá) a mosadzná objímka pod ňou
+			o += _rect(x - 10, y - 20, 20, 24, 3, "#000000", "", 1, ' fill-opacity="0.22"')
+			o += _skrutka(x, y - 8, 9, 45 if used else 0)
 		else:
 			o += _rect(x - w / 2 + 6, y - 16, w - 12, 14, 3, "#000000", "", 1, ' fill-opacity="0.5"')
-		o += _rect(x - w / 2 + 4, y + 20, w - 8, 14, 3, "#000000", "", 1, ' fill-opacity="0.2"')
+		# otvor pre žilu
+		o += _rect(x - w / 2 + 4, y + 20, w - 8, 14, 3, "url(#gDiera)", "", 1, ' fill-opacity="0.55"')
 	var top0 := 470.0
 	for i in ws.size():
 		var w: String = ws[i]
@@ -492,7 +531,7 @@ func _svg_pristroj() -> String:
 		var s: bool = h.el.odizolovany(id, w)
 		var cc: Array = cs.filter(func(q): return q["w"] == w)
 		var top := top0 if s else 400.0
-		o += _rect(x - 15, top, 30, 560 - top, 8, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))), "#00000066", 1)
+		o += _plast(x, top, 560, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
 		if not s:
 			continue
 		for j in cc.size():
@@ -525,12 +564,17 @@ func _svg_pristroj() -> String:
 
 func _wago_svg(n: int, x: float, y: float, used: Array) -> String:
 	var wd := 16.0 + n * 14
-	var s := _rect(x, y, wd, 54, 7, "#e3e6ea", "#5f646a", 1.5) + _rect(x + 3, y + 28, wd - 6, 22, 4, "#c9cfd5")
+	# priesvitné telo (vidno cez neho meď zasunutých žíl), oranžové páčky
+	var s := _tien(x, y, wd, 54, 7) + _rect(x, y, wd, 54, 7, "url(#gWago)", "#5f646a", 1.5)
+	s += _rect(x + 3, y + 28, wd - 6, 22, 4, "#b8c0c8", "#ffffff", 0.8, ' fill-opacity="0.75"')
 	for k in n:
 		var hx := x + 8 + (k + 0.5) * 14
 		var u: bool = k < used.size() and used[k]
-		s += _rect(hx - 5, y + 12 if u else y + 3, 10, 12 if u else 18, 2, "#f08a1c", "#a85a0c", 1)
-		s += _kruh(hx, y + 38, 4.6, "#0d0f12", "#ffffff66", 0.8)
+		if u:
+			s += _rect(hx - 1.6, y + 32, 3.2, 16, 1, "#d68f4c", "", 1, ' fill-opacity="0.85"')
+		s += _rect(hx - 5, y + 12 if u else y + 3, 10, 12 if u else 18, 2, "url(#gPaka)", "#9a4f08", 1)
+		s += _rect(hx - 4, y + 13 if u else y + 4, 8, 2, 1, "#ffffff", "", 1, ' fill-opacity="0.45"')
+		s += _kruh(hx, y + 38, 4.6, "url(#gDiera)", "#ffffff99", 0.8)
 	# nápis nad svorkou: žily vchádzajú do dierok zdola, pod svorkou by ho prečiarkli
 	_t(x + wd / 2, y - 3, JZ.t("WAGO %d") % n, 7.5, "#d8dce0", F7)
 	return s
@@ -547,14 +591,18 @@ func _svg_box() -> String:
 	var edit := _edit()
 	var lay: Array = h.el.box_layout(id)
 	var T: Array = h.el.svorky(id)
-	var o := _rect(8, 20, 344, 260, 40, "#7d838a")
+	# telo krabice: plastový okraj a tmavšie dno s tieňom pri stenách
+	var o := _tien(8, 20, 344, 260, 40, 1.3) + _rect(8, 20, 344, 260, 40, "url(#gSk)", "#50565c", 1.5)
+	o += _rect(17, 29, 326, 242, 32, "url(#gDno)") + _rect(17, 29, 326, 242, 32, "none", "#000000", 3, ' stroke-opacity="0.25"')
+	o += _rect(8.8, 20.8, 342.4, 258.4, 39, "none", "#ffffff", 1, ' stroke-opacity="0.25"')
 	_t(24, 40, JZ.t("Pridaj WAGO svorku – koľko dierok, je na tebe:"), 11, "#ffffff", F7, "start", 258.0)
 	for i in E.WG.size():
 		var n: int = E.WG[i]
 		var x := 24.0 + i * 62
-		o += _rect(x, 48, 56, 26, 7, "#f08a1c" if int(h.get_meta("wago_sel", 2)) == n else "#3b3f45", "#15171a", 1)
+		o += _rect(x, 49, 56, 26, 7, "#000000", "", 1, ' fill-opacity="0.3"')
+		o += _rect(x, 48, 56, 26, 7, "#f08a1c" if int(h.get_meta("wago_sel", 2)) == n else "#3b3f45", "#15171a", 1) + _rect(x, 48, 56, 26, 7, "url(#gLesk)")
 		_t(x + 28, 65, wg_lab(n), 11, "#ffffff", F7)
-	o += _rect(282, 46, 58, 24, 5, "#1d1f22")
+	o += _rect(282, 46, 58, 24, 5, "#1d1f22") + _rect(282, 46, 58, 24, 5, "url(#gLesk)")
 	_t(311, 40, JZ.t("izolácia"), 9.5, "#ffffff", F4)
 	for l in lay:
 		var used: Array = []
@@ -575,7 +623,7 @@ func _svg_box() -> String:
 		var s: bool = h.el.odizolovany(id, w)
 		var cc: Array = cs.filter(func(q): return q["w"] == w)
 		var top := 470.0 if s else 400.0
-		o += _rect(x - 15, top, 30, 560 - top, 8, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))), "#00000066", 1)
+		o += _plast(x, top, 560, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
 		if not s:
 			continue
 		for j in cc.size():
@@ -601,7 +649,7 @@ func _svg_box() -> String:
 				# do izolácie hore vpravo vedie žila popri pravej stene krabice – nekríži WAGO svorky ani ich nápisy
 				var bok := 347.0 - iso_k.find(q["k"]) * 2.5
 				d = "M%s 470 C%s 420 %s 330 %s 290 L%s 78 Q%s 76 %s %s" % [_f(sx), _f(sx), _f(bok), _f(bok), _f(bok), _f(ex), _f(ex), _f(ey + 12)]
-			o += _zila(d, q["farba"]) + '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#d08a3c" stroke-width="4" stroke-linecap="round"/>' % [_f(ex), _f(ey + 12), _f(ex), _f(ey)] + _kruh(ex, ey, 8.0 if drag else 4.5, "#e0a060", "#7a4a1a", 1)
+			o += _zila(d, q["farba"]) + _med(ex, ey, ey + 12, 8.0 if drag else 4.5)
 	o += _kabel_stitky(ws, cs)
 	if otvorenie < 1.0:
 		_kryt_dy = -otvorenie * 340
@@ -676,8 +724,8 @@ func _svg_panel() -> String:
 	var edit := _edit()
 	_pk._texty = []
 	_pk._navrch = ""
-	var o := _rect(8, 20, 344, 300, 14, "#d3cdbf", "#8f8a7d", 2)
-	o += _pk._supply() + _rect(RX, MY + 32, 320, 10, 0, "#9aa3ab")
+	var o: String = _pk.plech()
+	o += _pk._supply() + _pk.din()
 	var jl := ""
 	for m in h.mods:
 		if m["t"] == "main":
@@ -705,17 +753,21 @@ func _svg_panel() -> String:
 			var px2: float = _pk._mx(m, ph)
 			var f2: int = int(m["in"][ph])
 			if f2 > 0 and not (jdrag != null and jdrag["m"] == m and jdrag["p"] == ph):
-				o += _kruh(px2, BUSY[f2], 3.6, "#d4d8dc", "#222") + '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#222" stroke-width="1.2" transform="rotate(45 %s %s)"/>' % [_f(px2 - 2.5), _f(BUSY[f2]), _f(px2 + 2.5), _f(BUSY[f2]), _f(px2), _f(BUSY[f2])]
+				o += _pk._skr(px2, BUSY[f2], 3.6, 45)
 			elif edit and m.get("inv", false) and f2 == 0:
 				o += _kruh(px2, MY + 8, 8, "none", "#f1d220", 2, ' stroke-dasharray="3 3"')
 	o += _pk._lista("N", 40, 172, 292) + _pk._lista("PE", 188, 320, 292)
 	# žľaby
 	var vyb := sel_w != null
 	var dc := "#6b5f1f" if vyb else "#454a51"
-	o += _rect(10, 240, 24, 388, 0, dc) + _rect(326, 240, 24, 388, 0, dc) + _rect(10, 242, 340, 16, 0, "#454a51", "", 1, ' fill-opacity="0.9"') + _rect(10, 610, 340, 18, 0, "#454a51")
+	var zf := dc if vyb else "url(#gZlab)"
+	o += _rect(10, 240, 24, 388, 0, zf) + _rect(326, 240, 24, 388, 0, zf) + _rect(10, 242, 340, 16, 0, "#454a51", "", 1, ' fill-opacity="0.9"') + _rect(10, 610, 340, 18, 0, "#454a51")
+	o += _rect(10, 242, 340, 16, 0, "url(#gLesk)") + _rect(10, 610, 340, 18, 0, "url(#gLesk)")
 	var yy := 266.0
 	while yy < 604:
-		o += _rect(10, yy, 24, 3, 0, "#2f3338") + _rect(326, yy, 24, 3, 0, "#2f3338")
+		# hrebeň žľabu: medzery medzi zubami so svetlou hranou
+		o += _rect(10, yy, 24, 3, 0, "#22262a") + _rect(326, yy, 24, 3, 0, "#22262a")
+		o += _rect(10, yy + 3, 24, 0.9, 0, "#ffffff", "", 1, ' fill-opacity="0.18"') + _rect(326, yy + 3, 24, 0.9, 0, "#ffffff", "", 1, ' fill-opacity="0.18"')
 		yy += 16
 	if vyb:
 		o += _rect(8, 238, 28, 392, 0, "none", "#f1d220", 3, ' stroke-dasharray="8 6"') + _rect(324, 238, 28, 392, 0, "none", "#f1d220", 3, ' stroke-dasharray="8 6"')
@@ -734,7 +786,7 @@ func _svg_panel() -> String:
 		var s: bool = h.el.odizolovany(id, w)
 		var cc: Array = cs.filter(func(q): return q["w"] == w)
 		var top := top0 if s else 600.0
-		o += _rect(x - 15, top, 30, 720 - top, 8, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))), "#00000066", 1)
+		o += _plast(x, top, 720, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
 		if not s:
 			continue
 		for j in cc.size():
@@ -828,6 +880,10 @@ func _draw() -> void:
 	var img := Image.new()
 	if img.load_svg_from_string(_svg(), S * ss) == OK:
 		_tex = ImageTexture.create_from_image(img)
+		# test: --svg_dump=cesta uloží kresbu (bez textov) do PNG, ide aj bez grafiky
+		for x in OS.get_cmdline_user_args():
+			if x.begins_with("--svg_dump="):
+				img.save_png(x.substr(11))
 	if _tex:
 		draw_texture_rect(_tex, Rect2(Vector2.ZERO, Vector2(_tex.get_size()) / ss), false)
 	# texty: kryt je navrchu, preto texty prekryté krytom vynecháme podľa poradia nižšie
