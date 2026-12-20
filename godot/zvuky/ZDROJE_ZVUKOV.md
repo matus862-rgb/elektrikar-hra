@@ -16,3 +16,13 @@ Skutočné nahrávky s licenciou **CC0 1.0** (voľné dielo, bez povinnosti uvá
 | kryt (zacvaknutie krytu) | click2 | UI Audio |
 
 Ostatné zvuky (dážď, hrom, vietor, zvon, skúšačka, rana prúdom, skrutkovač, kábel…) sú vytvorené pre túto hru.
+
+## Búrka, dážď a vietor
+
+Nahrávky z Freesound s licenciou **CC0 1.0** (orezané na slučky s plynulým prechodom, hromy vystrihnuté zo záznamu búrky):
+
+| Zvuk v hre | Nahrávka (Freesound) | Autor |
+| --- | --- | --- |
+| dazd (dážď vonku), hrom0–3 | Rain and Thunder Ambience Tübingen (369547) | Sheyvan |
+| dazd_vnutri (dážď za oknom, stlmený) | Rain from Half Open Window 2 (158689) | RutgerMuller |
+| vietor | Wind on bushes with muffled gust of wind (711106) | felix.blume |
