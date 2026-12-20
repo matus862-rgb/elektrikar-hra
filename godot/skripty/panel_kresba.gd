@@ -64,6 +64,13 @@ const DEFS := '<defs>' + \
 	'<linearGradient id="gPlech" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#e2ddd1"/><stop offset="1" stop-color="#bdb6a6"/></linearGradient>' + \
 	'<linearGradient id="gDin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="0.35" stop-color="#a9b1b8"/><stop offset="0.65" stop-color="#8b939b"/><stop offset="1" stop-color="#c6ccd1"/></linearGradient>' + \
 	'<linearGradient id="gZlab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f45"/><stop offset="0.3" stop-color="#5b6168"/><stop offset="0.7" stop-color="#4d535a"/><stop offset="1" stop-color="#2f3338"/></linearGradient>' + \
+	'<linearGradient id="gZlta" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#ffe55a"/><stop offset="0.55" stop-color="#f2cf1c"/><stop offset="1" stop-color="#c9a40a"/></linearGradient>' + \
+	'<linearGradient id="gGuma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset="1" stop-color="#16181b"/></linearGradient>' + \
+	'<linearGradient id="gLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3d33"/><stop offset="1" stop-color="#16231c"/></linearGradient>' + \
+	'<linearGradient id="gSklo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.22"/><stop offset="0.45" stop-color="#fff" stop-opacity="0.06"/><stop offset="0.46" stop-color="#fff" stop-opacity="0"/></linearGradient>' + \
+	'<linearGradient id="gHrot" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8e969d"/><stop offset="0.4" stop-color="#f4f6f8"/><stop offset="1" stop-color="#7d858c"/></linearGradient>' + \
+	'<radialGradient id="gLedR"><stop offset="0" stop-color="#ffd2cc"/><stop offset="0.45" stop-color="#ff3b30"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient>' + \
+	'<radialGradient id="gLedZ"><stop offset="0" stop-color="#d8ffe0"/><stop offset="0.45" stop-color="#3bd35a"/><stop offset="1" stop-color="#3bd35a" stop-opacity="0"/></radialGradient>' + \
 	'</defs>'
 
 
@@ -458,19 +465,37 @@ func _meranie_svg() -> String:
 		var y := pos.y
 		var sx := TX + (-40.0 if pr == "A" else 40.0)
 		var cx := TX + (-90.0 if pr == "A" else 90.0)
-		o += '<path d="M%s %s C%s %s %s %s %s %s" stroke="%s" stroke-width="5" fill="none"/>' % [_f(sx), _f(TY), _f(cx), _f(TY - 10), _f(x), _f(y + 130), _f(x), _f(y + 56), d[1]]
-		o += _rect(x - 9, y + 12, 18, 46, 6, d[1], "#000000", 1) + _rect(x - 2, y, 4, 14, 0, "#c4c8cc")
+		# kábel sondy (oblý), rukoväť s vrúbkami, krúžok proti skĺznutiu prsta, kovový hrot
+		var dk := "M%s %s C%s %s %s %s %s %s" % [_f(sx), _f(TY), _f(cx), _f(TY - 10), _f(x), _f(y + 130), _f(x), _f(y + 56)]
+		o += _cesta(dk, "#000000", 7, ' stroke-opacity="0.5"') + _cesta(dk, d[1], 5) + _cesta(dk, "#ffffff", 1.4, ' stroke-opacity="0.28" transform="translate(-0.8 -0.6)"')
+		o += _rect(x - 8, y + 54, 16, 6, 2, "#000000", "", 1, ' fill-opacity="0.35"')
+		o += _rect(x - 9, y + 18, 18, 40, 6, d[1], "#000000", 1) + _rect(x - 9, y + 18, 18, 40, 6, "url(#gTuba)")
+		for k in 4:
+			o += _rect(x - 9, y + 34 + k * 5, 18, 1.6, 0, "#000000", "", 1, ' fill-opacity="0.3"')
+		o += _rect(x - 12, y + 12, 24, 7, 3.5, d[1], "#000000", 1) + _rect(x - 12, y + 12, 24, 7, 3.5, "url(#gLesk)")
+		o += _rect(x - 2.2, y, 4.4, 14, 1.4, "url(#gHrot)", "#5c646b", 0.6)
 	# telo skúšačky
-	o += _rect(TX - 44, TY - 22, 88, 80, 12, "#f1d220", "#15171a", 2) + _rect(TX - 32, TY - 10, 64, 30, 4, "#1b2a22")
+	# gumený rám, žlté telo, displej pod sklom s odleskom
+	o += _rect(TX - 46, TY - 20, 92, 82, 15, "#000000", "", 1, ' fill-opacity="0.3"')
+	o += _rect(TX - 47, TY - 25, 94, 86, 15, "url(#gGuma)", "#0b0c0e", 1.2)
+	o += _rect(TX - 42, TY - 20, 84, 76, 11, "url(#gZlta)", "#8a6f05", 1) + _rect(TX - 42, TY - 20, 84, 76, 11, "url(#gLesk)")
+	o += _rect(TX - 34, TY - 12, 68, 34, 5, "#0d1210", "", 1) + _rect(TX - 32, TY - 10, 64, 30, 4, "url(#gLcd)") + _rect(TX - 32, TY - 10, 64, 30, 4, "url(#gSklo)")
 	var v = volt
 	_t(TX, TY + 12, "– – –" if v == null else "%d V" % v, 20, "#ff6b5e" if (v != null and v > 0) else ("#7fe39a" if v == 0 else "#6b7a70"), FC)
 	for k in 4:
-		var farba := "#444444"
+		var farba := "#3a3a3a"
+		var ziara := ""
 		if v != null and v > 0 and k < (4 if v > 300 else 3):
 			farba = "#ff3b30"
+			ziara = "url(#gLedR)"
 		elif v != null and v == 0 and k == 0:
 			farba = "#3bd35a"
-		o += _kruh(TX - 24 + k * 16, TY + 38, 5, farba)
+			ziara = "url(#gLedZ)"
+		var lx := TX - 24 + k * 16
+		o += _kruh(lx, TY + 38.8, 6, "#000000", "", 1, ' fill-opacity="0.35"') + _kruh(lx, TY + 38, 5, farba, "#1a1a1a", 0.8)
+		if ziara != "":
+			o += _kruh(lx, TY + 38, 10, ziara)
+		o += _kruh(lx - 1.5, TY + 36.5, 1.6, "#ffffff", "", 1, ' fill-opacity="0.55"')
 	return o
 
 
@@ -545,6 +570,10 @@ func _najblizsi(q: Vector2) -> Variant:
 func _draw() -> void:
 	var img := Image.new()
 	if img.load_svg_from_string(_svg(), S) == OK:
+		# test: --svg_dump_panel=cesta uloží kresbu (bez textov) do PNG
+		for x in OS.get_cmdline_user_args():
+			if x.begins_with("--svg_dump_panel="):
+				img.save_png(x.substr(17))
 		_tex = ImageTexture.create_from_image(img)
 	if _tex:
 		draw_texture(_tex, Vector2.ZERO)

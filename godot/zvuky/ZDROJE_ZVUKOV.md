@@ -1,0 +1,18 @@
+# Zdroje zvukov
+
+Skutočné nahrávky s licenciou **CC0 1.0** (voľné dielo, bez povinnosti uvádzať autora) od Kenney (kenney.nl), upravené pre hru (mono 44,1 kHz, orezané ticho, vyrovnaná hlasitosť):
+
+| Zvuk v hre | Nahrávka | Balík |
+| --- | --- | --- |
+| krok0–3 (drevená podlaha) | footstep_wood_000–003 | Impact Sounds |
+| krok_tv0–3 (dlažba, betón) | footstep_concrete_000–003 | Impact Sounds |
+| krok_tr0–3 (tráva v dedine) | footstep_grass_000–003 | Impact Sounds |
+| montaz (montáž prístroja) | impactPlate_light_000 | Impact Sounds |
+| otvor (dvere, skrine) | door_open_1 | RPG Audio |
+| istic (istič) | metal_latch | RPG Audio |
+| zober (zdvihnutie veci) | handle_small_leather | RPG Audio |
+| izolacia (odizolovanie žily) | knife_slice | RPG Audio |
+| cvak (vypínač, výber) | switch12 | UI Audio |
+| kryt (zacvaknutie krytu) | click2 | UI Audio |
+
+Ostatné zvuky (dážď, hrom, vietor, zvon, skúšačka, rana prúdom, skrutkovač, kábel…) sú vytvorené pre túto hru.

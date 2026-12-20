@@ -54,6 +54,10 @@ func nastav(hra, zariadenie: String, sirka: float) -> void:
 	var svg := _svg()
 	var img := Image.new()
 	if img.load_svg_from_string(svg, S) == OK:
+		# test: --svg_dump_schema=cesta uloží kresbu (bez textov) do PNG
+		for x in OS.get_cmdline_user_args():
+			if x.begins_with("--svg_dump_schema="):
+				img.save_png(x.substr(18))
 		_tex = ImageTexture.create_from_image(img)
 	custom_minimum_size = Vector2(820, _vyska) * S
 
