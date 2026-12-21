@@ -37,3 +37,12 @@ Nahrávky Bena Burnesa (Abstraction, balíky „Smol Mechanisms“ a „Toolbox 
 | skrutka (skrutkovač) | Ratchet Muted 2 |
 | celovka (zapnutie čelovky) | Flashlight Clicky 1 (prvé cvaknutie) |
 | kvapka0–2 | water_drops (tri samostatné kvapky) |
+
+## Zvieratá v maštali
+
+Nahrávky z Freesound pod licenciou **CC0 1.0** (prevzaté cez hru VoxeLibre, súbor `mods/ENTITIES/mobs_mc/LICENSE-media.md`), orezané, vyčistené od hukotu a vyrovnané:
+
+| Zvuk v hre | Nahrávka (Freesound ID) | Autor |
+| --- | --- | --- |
+| kvok0–2 (kvokanie sliepok) | Chickens clucking and rooster with cockadoodledoo (346961) | evsecrets |
+| buc (krava za stenou, stlmená) | z-moo01 (59245) | Zozzy |

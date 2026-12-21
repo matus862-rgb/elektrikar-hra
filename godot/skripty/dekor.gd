@@ -24,7 +24,7 @@ const PLANY := {
 	"Kuchyňa pre novomanželov": ["obrus", "stolicky_stol", "kvetina", "kytica", "dzban", "darceky", "kos_odpadky", "svadba_foto", "nastenka",
 		"polica_korenie", "hrnce", "kalendar"],
 	"Voda v pivnici": ["zavaraniny", "zemiaky", "vrecia", "demizon", "debna_stara", "kade", "kos_prutie", "vedro"],
-	"Maštaľ u gazdu Jana": ["konvy", "furik", "vidly_stena", "lano_lampas", "vedro_dreveny", "dojacia_stolicka", "vrecia",
+	"Maštaľ u gazdu Jana": ["kurin", "konvy", "furik", "vidly_stena", "lano_lampas", "vedro_dreveny", "dojacia_stolicka", "vrecia",
 		"gumaky", "lopata", "metla"],
 	"Zbrojnica pred polnocou": ["cizmy", "kuzele", "pohare", "vesiak_bundy", "pec_sud", "kanister_zeleny", "kalendar"],
 	"Kompresor v dielni": ["skrina_naradie", "vozik_naradie", "vrtacka_stojan", "kanistre", "bateria", "pec_sud", "disk",
@@ -2818,6 +2818,87 @@ func _p_kos_prutie() -> void:
 func _p_vedro_dreveny() -> void:
 	_model_pri_stene("wooden_bucket_01", ["right", "left", "front", "back"], true, _rng.randf() * TAU, 0.85, false)
 
+
+
+## Kurník v rohu maštale: hrada (šikmý rebrík s bidlami) pri stene, na nej driemu sliepky,
+## kohút stojí na slame pri kŕmidle a napájačke. Správanie (obzeranie, zobanie, kvokanie,
+## bučanie kráv za stenou) riadi skripty/hydina.gd.
+func _p_kurin() -> void:
+	if not Z.existuje("modely/sliepka.glb"):
+		return
+	var g := _pri_stene(1.55, 1.1, 1.3, ["front", "left", "right", "back"], true)
+	if g == null:
+		return
+	var dr := _drevo(Color(0.66, 0.54, 0.42), 2.0, "weathered_brown_planks" if Z.ma_sadu("weathered_brown_planks") else "oak_veneer_01")
+	var tyc := _drevo(Color(0.8, 0.68, 0.54), 1.5, "rough_wood" if Z.ma_sadu("rough_wood") else "oak_veneer_01")
+	# šikmé hranoly: päta na zemi, vrch opretý o stenu
+	var pata := Vector2(0.8, 0.0)   # (z, y)
+	var vrch := Vector2(0.07, 1.22)
+	var dl := pata.distance_to(vrch)
+	var sklon := -atan2(pata.x - vrch.x, vrch.y - pata.y)
+	for sx in [-0.7, 0.7]:
+		var st := (pata + vrch) / 2.0
+		var r := TV.bx(g, Vector3(0.05, dl, 0.065), dr, Vector3(sx, st.y, st.x))
+		r.rotation.x = sklon
+	# tri bidlá (okrúhle žrde) zošúchané od pazúrov
+	var bidla: Array = []
+	for t in [0.3, 0.58, 0.86]:
+		var b: Vector2 = pata.lerp(vrch, t)
+		var y := b.y + 0.045
+		TV.cy(g, 0.022, 0.022, 1.5, tyc, Vector3(0, y, b.x), Vector3(0, 0, PI / 2), 10)
+		bidla.append(Vector2(b.x, y + 0.018))
+	# kŕmidlo (plechová miska so zrnom) a zvonová napájačka
+	var plech := TV.kov(0x9aa1a6, 0.45)
+	var krm := Vector3(0.42, 0, 1.0)
+	TV.lathe(g, [[0.0, 0.0], [0.15, 0.0], [0.17, 0.058], [0.175, 0.064], [0.168, 0.066], [0.158, 0.014], [0.0, 0.014]], plech, krm, Vector3.ZERO, 24)
+	var zrno := TV.mat(0xc99a3a, 0.85)
+	var zrno2 := TV.mat(0xa8782a, 0.9)
+	TV.lathe(g, [[0.0, 0.05], [0.07, 0.047], [0.13, 0.034], [0.158, 0.016], [0.0, 0.016]], zrno, krm, Vector3.ZERO, 20)
+	for i in 40:
+		var a := _rng.randf() * TAU
+		var rr := sqrt(_rng.randf()) * 0.145
+		var hy := 0.05 - (rr / 0.158) * (rr / 0.158) * 0.034
+		var k := TV.bx(g, Vector3(0.01, 0.007, 0.012), zrno2 if i % 3 == 0 else zrno, krm + Vector3(cos(a) * rr, hy, sin(a) * rr))
+		k.rotation = Vector3(_rng.randf_range(-0.5, 0.5), _rng.randf() * PI, 0)
+	var nap := Vector3(-0.5, 0, 1.0)
+	TV.lathe(g, [[0.0, 0.0], [0.16, 0.0], [0.165, 0.045], [0.15, 0.05], [0.12, 0.05], [0.115, 0.07], [0.1, 0.24], [0.07, 0.3], [0.03, 0.33], [0.0, 0.335]], TV.plast(0xd8d4c6, 0.5, 0.2), nap, Vector3.ZERO, 22)
+	var voda := TV.mat(0x2d3a36, 0.05)
+	TV.cy(g, 0.155, 0.155, 0.004, voda, nap + Vector3(0, 0.04, 0), Vector3.ZERO, 22)
+	# rozsypané zrno a pár pierok na slame
+	for i in 28:
+		var a := _rng.randf() * TAU
+		var rr := sqrt(_rng.randf()) * 0.42 + 0.17
+		var z := TV.bx(g, Vector3(0.009, 0.006, 0.011), zrno, krm + Vector3(cos(a) * rr, 0.003, sin(a) * rr * 0.7))
+		z.rotation.y = _rng.randf() * PI
+	for i in 7:
+		var pf := TV.bx(g, Vector3(0.016, 0.002, 0.05), TV.mat([0xe9e2d4, 0x8a4b22, 0xb5652a][i % 3], 0.9), Vector3(_rng.randf_range(-0.7, 0.7), 0.002, _rng.randf_range(0.15, 1.1)))
+		pf.rotation = Vector3(0, _rng.randf() * PI, _rng.randf_range(-0.2, 0.2))
+	_hotovo(g)
+	# vtáky až po zlúčení (animované siete sa nezlučujú)
+	var hy := Node3D.new()
+	hy.name = "Hydina"
+	hy.set_script(preload("res://skripty/hydina.gd"))
+	g.add_child(hy)
+	var miesta := [[2, -0.38], [2, 0.24], [1, -0.04], [0, 0.42]]
+	for i in miesta.size():
+		var bd: Vector2 = bidla[miesta[i][0]]
+		var n := Z.model("sliepka")
+		if n == null:
+			continue
+		hy.add_child(n)
+		n.scale = Vector3.ONE * _rng.randf_range(0.03, 0.034)
+		n.position = Vector3(miesta[i][1], bd.y, bd.x)
+		n.rotation.y = _rng.randf_range(-0.35, 0.35)
+		hy.pridaj(n, false)
+	var ko := Z.model("kohut")
+	if ko:
+		hy.add_child(ko)
+		ko.scale = Vector3.ONE * 0.042
+		ko.position = Vector3(-0.02, 0, 1.0)
+		ko.rotation.y = PI / 2 + 0.25
+		hy.pridaj(ko, true)
+	for mi in hy.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _p_dojacia_stolicka() -> void:
 	_model_pri_stene("wooden_stool_01", ["right", "left", "front", "back"], false, _rng.randf() * TAU, 0.85, false)
