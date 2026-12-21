@@ -7,6 +7,7 @@ extends RefCounted
 const TV := preload("res://skripty/tvary.gd")
 const R := preload("res://skripty/ruky.gd")
 const Z := preload("res://skripty/zdroje.gd")
+const MHP := preload("res://skripty/mh_postava.gd")
 
 # Poradie farieb a možností sa nemení – uložené postavy a kamaráti so staršou hrou
 # používajú indexy. Nové možnosti sa pridávajú len na koniec.
@@ -749,6 +750,7 @@ static func postav(v: Dictionary) -> Node3D:
 	# hlava (oči asi 1,65 m nad zemou – ako kamera hráča)
 	var hlava := _uzol(trup, "Hlava", Vector3(0, 0.52, 0))
 	_hlava(hlava, v, koza, vlasy, tmava, zena)
+	_plecia(trup, ram, kk, horny, zena)
 	# ruky: rameno, nadlaktie, lakeť, predlaktie, manžeta, rukavica
 	for s in [-1, 1]:
 		var ruka := _uzol(trup, "RukaL" if s < 0 else "RukaP", Vector3(s * ram, 0.42, 0))
@@ -767,6 +769,15 @@ static func postav(v: Dictionary) -> Node3D:
 			_uzol(laket, "Ruka", Vector3(0, -0.33, -0.03))
 	_zluc_uzol(g)
 	return g
+
+
+## Plecia (trapézový sval): sploštený valček od krku šikmo k ramennému kĺbu na oboch
+## stranách, takže línia ramien klesá od krku ako u človeka a guľa ramena nevytŕča.
+static func _plecia(trup: Node3D, ram: float, kk: float, m: Material, zena: bool) -> void:
+	var r := (0.038 if zena else 0.044) * kk
+	for s in [-1.0, 1.0]:
+		var mi := _kost(trup, r, Vector3(s * 0.058, 0.455, 0.004), Vector3(s * (ram - 0.014), 0.424 if zena else 0.428, 0.0), m)
+		mi.scale = Vector3(1, 1, 0.78)
 
 
 ## Valček s guľatými koncami medzi bodmi a a b (článok prsta, palec).
@@ -1224,6 +1235,8 @@ static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0
 	var rozhlad := (sin(t * 0.37) * 0.22 + sin(t * 0.91 + 1.7) * 0.08) * stoj
 	u["Hlava"].rotation.y = lerp_angle(u["Hlava"].rotation.y, rozhlad + s * 0.08 * amp, min(1.0, dt * 4.0))
 	_zmurkni(g, u, t)
+	if g.has_meta("mh"):
+		MHP.prenes(g)
 	if g.has_meta("menovka"):
 		var m: Node3D = g.get_meta("menovka")
 		if is_instance_valid(m):
@@ -1750,11 +1763,13 @@ static func postav_obcana(v: Dictionary) -> Node3D:
 		_satka(hlava, int(ob["satka"]), vlasy)
 	if ob.has("ciapka"):
 		_ciapka(hlava, int(ob["ciapka"]))
+	# plecia: šikmý sval od krku k ramenu, aby ramená neboli hranaté ako s vypchávkami
+	_plecia(trup, ram, kk, rukav, zena)
 	# ruky: rameno, rukáv, manžeta, holá dlaň s prstami
 	for s in [-1, 1]:
 		var ruka := _uzol(trup, "RukaL" if s < 0 else "RukaP", Vector3(s * ram, 0.42, 0))
 		ruka.rotation.z = s * 0.06
-		_gula(ruka, (0.056 if typ == "sako" else 0.05) * kk, rukav, Vector3(-s * 0.006, -0.006, 0), Vector3(1.0, 0.92, 0.86))
+		_gula(ruka, (0.056 if typ == "sako" else (0.045 if zena else 0.05)) * kk, rukav, Vector3(-s * 0.008, -0.012 if zena else -0.006, 0), Vector3(1.0, 0.92, 0.86))
 		_caps(ruka, 0.046 * kk, 0.31, rukav, Vector3(0, -0.15, 0))
 		if typ == "uniforma":
 			TV.cy(ruka, 0.049 * kk, 0.049 * kk, 0.03, fluo, Vector3(0, -0.2, 0))

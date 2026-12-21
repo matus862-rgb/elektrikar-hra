@@ -1,0 +1,822 @@
+# Postava z MakeHuman (CC0): základná sieť hm08 + makro ciele (pohlavie, vek, váha, svaly,
+# výška, proporcie, prsia) + oblečenie/vlasy/obočie/oči (.mhclo) + kostra game_engine
+# -> jeden .glb so skinom. Použitie: mh_postava.py spec.json vystup.glb
+import json, gzip, struct, io, sys, os, math
+import numpy as np
+from PIL import Image, ImageFilter
+
+MPFB = '/home/claude/makehumancommunity/mpfb2/src/mpfb/data'
+MHD = '/home/claude/makehumancommunity/makehuman/makehuman/data'
+WARD = '/home/claude/lohanidamodar/makehuman-threejs/data/wardrobe'
+CACHE = '/home/claude/mh/cache'
+os.makedirs(CACHE, exist_ok=True)
+
+
+def load_obj(path):
+    v = []; vt = []; faces = []; g = None
+    for line in open(path, encoding='utf8', errors='ignore'):
+        if line.startswith('v '):
+            v.append([float(x) for x in line.split()[1:4]])
+        elif line.startswith('vt '):
+            vt.append([float(x) for x in line.split()[1:3]])
+        elif line.startswith('g '):
+            g = line.split()[1] if len(line.split()) > 1 else None
+        elif line.startswith('f '):
+            fv = []; ft = []
+            for p in line.split()[1:]:
+                s = p.split('/')
+                fv.append(int(s[0]) - 1)
+                ft.append(int(s[1]) - 1 if len(s) > 1 and s[1] else -1)
+            faces.append((fv, ft, g))
+    return np.array(v, float), (np.array(vt, float) if vt else np.zeros((0, 2))), faces
+
+
+_base = None
+def base():
+    global _base
+    if _base is None:
+        p = CACHE + '/base.npz'
+        v, vt, faces = load_obj(MPFB + '/3dobjs/base.obj')
+        groups = {}
+        for fv, ft, g in faces:
+            groups.setdefault(g, set()).update(fv)
+        _base = {'v': v, 'vt': vt, 'faces': faces, 'groups': {k: np.array(sorted(s)) for k, s in groups.items()}}
+    return _base
+
+
+def load_target(rel):
+    p = MPFB + '/targets/' + rel + '.target.gz'
+    idx = []; d = []
+    with gzip.open(p, 'rt') as f:
+        for line in f:
+            w = line.split()
+            if len(w) == 4 and not line.startswith('#'):
+                idx.append(int(w[0])); d.append([float(w[1]), float(w[2]), float(w[3])])
+    return np.array(idx, int), np.array(d, float).reshape(-1, 3)
+
+
+def macro_hodnoty(p):
+    h = {}
+    g = p.get('gender', 0.0)
+    h['male'] = g; h['female'] = 1 - g
+    a = p.get('age', 0.5)
+    if a < 0.5:
+        young = max(0.0, (a - 0.1875) * 3.2)
+        h.update(old=0.0, baby=max(0.0, 1 - a * 5.333), young=young, child=max(0.0, min(1.0, 5.333 * a) - young))
+    else:
+        old = max(0.0, a * 2 - 1)
+        h.update(child=0.0, baby=0.0, old=old, young=1 - old)
+    def tri(x, lo, mid, hi):
+        h[hi] = max(0.0, x * 2 - 1); h[lo] = max(0.0, 1 - x * 2)
+        if mid: h[mid] = 1 - h[hi] - h[lo]
+    tri(p.get('weight', 0.5), 'minweight', 'averageweight', 'maxweight')
+    tri(p.get('muscle', 0.5), 'minmuscle', 'averagemuscle', 'maxmuscle')
+    tri(p.get('height', 0.5), 'minheight', None, 'maxheight')
+    tri(p.get('proportions', 0.5), 'uncommonproportions', None, 'idealproportions')
+    tri(p.get('cup', 0.5), 'mincup', 'averagecup', 'maxcup')
+    tri(p.get('firmness', 0.5), 'minfirmness', 'averagefirmness', 'maxfirmness')
+    h['caucasian'] = 1.0; h['african'] = 0.0; h['asian'] = 0.0
+    h['universal'] = 1.0
+    return h
+
+
+def zoznam_cielov():
+    out = []
+    for sub in ['macrodetails', 'macrodetails/height', 'macrodetails/proportions', 'breast']:
+        d = MPFB + '/targets/' + sub
+        for f in sorted(os.listdir(d)):
+            if f.endswith('.target.gz'):
+                out.append(sub + '/' + f[:-10])
+    return out
+
+
+def aplikuj_makro(p):
+    b = base()
+    v = b['v'].copy()
+    h = macro_hodnoty(p)
+    pouzite = []
+    for rel in zoznam_cielov():
+        meno = rel.split('/')[-1]
+        tok = meno.split('-')
+        if not all(t in h for t in tok):
+            continue   # jednotlivé ciele pŕs (breast-dist-…) atď. riadi spec osobitne
+        w = 1.0
+        for t in tok:
+            w *= h[t]
+        if w < 1e-4:
+            continue
+        idx, d = load_target(rel)
+        if len(idx):
+            v[idx] += d * w
+        pouzite.append((rel, round(w, 3)))
+    for rel, w in p.get('ciele', {}).items():
+        idx, d = load_target(rel)
+        if len(idx):
+            v[idx] += d * w
+    return v, pouzite
+
+
+def klby(v):
+    b = base()
+    return {g[6:]: v[ix].mean(0) for g, ix in b['groups'].items() if g and g.startswith('joint-')}
+
+
+def nacitaj_mhclo(path):
+    d = {'refs': [], 'w': [], 'off': [], 'scale': {}, 'delete': set(), 'obj': None, 'mat': None, 'z_depth': 50}
+    status = None
+    for line in open(path, encoding='utf8', errors='ignore'):
+        w = line.split()
+        if not w or w[0].startswith('#'):
+            continue
+        c = w[0][0]
+        if c.isdigit() or (c == '-' and len(w[0]) > 1):
+            if status == 'v':
+                if len(w) == 1:
+                    d['refs'].append([int(w[0])] * 3); d['w'].append([1.0, 0, 0]); d['off'].append([0, 0, 0])
+                else:
+                    d['refs'].append([int(w[0]), int(w[1]), int(w[2])])
+                    d['w'].append([float(w[3]), float(w[4]), float(w[5])])
+                    d['off'].append([float(w[6]), float(w[7]), float(w[8])])
+            elif status == 'd':
+                toks = w; i = 0
+                while i < len(toks):
+                    if i + 2 < len(toks) and toks[i + 1] == '-':
+                        d['delete'].update(range(int(toks[i]), int(toks[i + 2]) + 1)); i += 3
+                    else:
+                        d['delete'].add(int(toks[i])); i += 1
+            continue
+        if w[0] == '-' and status == 'd':
+            continue
+        k = w[0]
+        if k in ('weights', 'offsets', 'verts', 'delete_verts'):
+            status = None
+        if k == 'verts':
+            status = 'v'
+        elif k == 'delete_verts':
+            status = 'd'
+        elif k in ('x_scale', 'y_scale', 'z_scale'):
+            d['scale']['xyz'.index(k[0])] = (int(w[1]), int(w[2]), float(w[3]))
+        elif k == 'obj_file':
+            d['obj'] = w[1]
+        elif k == 'material':
+            d['mat'] = w[1]
+        elif k == 'z_depth':
+            d['z_depth'] = int(w[1])
+    d['refs'] = np.array(d['refs'], int); d['w'] = np.array(d['w'], float); d['off'] = np.array(d['off'], float)
+    return d
+
+
+def napasuj(d, v):
+    m = np.identity(3)
+    for n, (a, b_, den) in d['scale'].items():
+        m[n, n] = abs(v[a][n] - v[b_][n]) / den
+    r = d['refs']; w = d['w']
+    return v[r[:, 0]] * w[:, 0, None] + v[r[:, 1]] * w[:, 1, None] + v[r[:, 2]] * w[:, 2, None] + (m @ d['off'].T).T
+
+
+def nacitaj_mhmat(path):
+    m = {}
+    if not path or not os.path.exists(path):
+        return m
+    for line in open(path, encoding='utf8', errors='ignore'):
+        w = line.split()
+        if len(w) >= 2 and not w[0].startswith('/') and not w[0].startswith('#'):
+            m[w[0]] = w[1:]
+    return m
+
+
+def najdi_obrazok(priecinok, meno):
+    if not meno:
+        return None
+    stem = os.path.splitext(os.path.basename(meno))[0]
+    for ext in ['.webp', '.png', '.jpg', '.jpeg']:
+        p = os.path.join(priecinok, stem + ext)
+        if os.path.exists(p):
+            return p
+    # tolerancia veľkosti písmen
+    for f in os.listdir(priecinok):
+        if os.path.splitext(f)[0].lower() == stem.lower() and f.lower().endswith(('.webp', '.png', '.jpg')):
+            return os.path.join(priecinok, f)
+    return None
+
+
+# ---------------------------------------------------------------- koža (textúra)
+
+def _sum(shape, oktavy, seed):
+    rng = np.random.default_rng(seed)
+    out = np.zeros(shape, np.float32)
+    amp = 1.0; tot = 0
+    for o in range(oktavy):
+        s = 2 ** (o + 3)
+        n = rng.random((s, s)).astype(np.float32)
+        im = Image.fromarray((n * 255).astype(np.uint8)).resize((shape[1], shape[0]), Image.BICUBIC)
+        out += np.asarray(im, np.float32) / 255.0 * amp
+        tot += amp; amp *= 0.55
+    return out / tot
+
+
+def body_tvare(v):
+    """Nos, líca, brada na základnej sieti hm08 (pery majú pevné súradnice z profilu tváre)."""
+    from scipy.spatial import cKDTree
+    b = base()
+    k = klby(v)
+    hl = v[b['groups']['body']]
+    hl = hl[hl[:, 1] > k['neck'][1] + 0.3]
+    nos = hl[np.argmax(hl[:, 2])]
+    tree = cKDTree(hl[:, :2])
+    def povrch(x, y):
+        ix = tree.query_ball_point([x, y], 0.12)
+        if not ix:
+            return np.array([x, y, 1.0])
+        q = hl[ix]
+        return q[np.argmax(q[:, 2])]
+    return {'nos': nos, 'lice_l': povrch(0.45, k['l-eye'][1] - 0.5), 'lice_r': povrch(-0.45, k['l-eye'][1] - 0.5),
+            'brada': povrch(0.0, k['jaw'][1] + 0.05)}
+
+
+def textura_koze(spec, v, velkost=2048):
+    """Rasterizuje telo v UV priestore a farbí podľa polohy na tele (pery, líca, uši, ruky)."""
+    b = base(); vt = b['vt']
+    k = klby(v)
+    W = velkost
+    pos = np.zeros((W, W, 3), np.float32); maska = np.zeros((W, W), bool)
+    for fv, ft, g in b['faces']:
+        if g != 'body' or min(ft) < 0:
+            continue
+        for tri in ([0, 1, 2], [0, 2, 3]) if len(fv) == 4 else ([0, 1, 2],):
+            uv = vt[[ft[i] for i in tri]] * (W - 1)
+            uv[:, 1] = (W - 1) - uv[:, 1]
+            P = v[[fv[i] for i in tri]]
+            x0, y0 = np.floor(uv.min(0)).astype(int); x1, y1 = np.ceil(uv.max(0)).astype(int)
+            x0 = max(x0, 0); y0 = max(y0, 0); x1 = min(x1, W - 1); y1 = min(y1, W - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+            (ax, ay), (bx, by), (cx, cy) = uv
+            den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(den) < 1e-9:
+                continue
+            l1 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / den
+            l2 = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / den
+            l3 = 1 - l1 - l2
+            ins = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+            if not ins.any():
+                continue
+            pp = l1[..., None] * P[0] + l2[..., None] * P[1] + l3[..., None] * P[2]
+            sy = slice(y0, y1 + 1); sx = slice(x0, x1 + 1)
+            pos[sy, sx][ins] = pp[ins]
+            maska[sy, sx] |= ins
+    x, y, z = pos[..., 0], pos[..., 1], pos[..., 2]
+    zakl = np.array(spec.get('koza', [0.86, 0.66, 0.55]), np.float32)
+    farba = np.ones((W, W, 3), np.float32) * zakl
+    def gauss(c, r, sx=1.0, sy=1.0, sz=1.0):
+        d2 = ((x - c[0]) / sx) ** 2 + ((y - c[1]) / sy) ** 2 + ((z - c[2]) / sz) ** 2
+        return np.exp(-d2 / (r * r))
+    from scipy.spatial import cKDTree
+    hl = k['head']
+    bt = body_tvare(b['v'])   # na základnej (nepretvorenej) sieti – pos je tiež z nej
+    oko_l = k['l-eye']; oko_r = k['r-eye']
+    cervena = np.array([0.74, 0.36, 0.36], np.float32)
+    # pery (hm08: stred úst y≈6.615, dolná pera po 6.48, horná po 6.73, šírka ±0.25 dm)
+    ys = 6.615
+    hv = np.where(y < ys, 0.135, 0.115)
+    tvar = 1.0 - ((y - ys) / hv) ** 2
+    sir = 0.25 * np.sqrt(np.clip(tvar, 0, 1)) + 0.02
+    pery = np.clip((sir - np.abs(x)) / 0.05, 0, 1) * np.clip(tvar * 3.0, 0, 1) * np.clip((z - 1.15) / 0.12, 0, 1)
+    pery = np.asarray(Image.fromarray((pery * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255
+    ps = spec.get('pery', 0.5)
+    farba = farba * (1 - pery[..., None] * ps) + cervena * 0.9 * pery[..., None] * ps
+    # líca, špička nosa a brada – prekrvenie
+    for c, r, sila in [(bt['lice_l'], 0.32, 0.16), (bt['lice_r'], 0.32, 0.16), (bt['nos'], 0.14, 0.08), (bt['brada'], 0.2, 0.06)]:
+        gg = gauss(c, r) * sila
+        farba = farba * (1 - gg[..., None]) + (zakl * np.array([1.0, 0.74, 0.74])) * gg[..., None]
+    usi = ((np.abs(x) > 0.62) & (y > oko_l[1] - 0.6) & (y < oko_l[1] + 0.3) & (z < hl[2] + 0.4) & (z > hl[2] - 0.6)).astype(np.float32)
+    usi = np.asarray(Image.fromarray((usi * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
+    farba = farba * (1 - usi[..., None] * 0.2) + (zakl * np.array([1.0, 0.75, 0.74])) * usi[..., None] * 0.2
+    # očné viečka a kruhy pod očami (staroba ich prehĺbi)
+    vek = spec.get('mh', {}).get('age', 0.5)
+    for o in (oko_l, oko_r):
+        g1 = gauss((o[0], o[1] - 0.16, o[2] + 0.12), 0.13, 1.4, 0.7, 1.0) * (0.06 + 0.16 * max(0, vek - 0.5))
+        farba = farba * (1 - g1[..., None]) + (zakl * np.array([0.78, 0.66, 0.7])) * g1[..., None]
+    # dlane a chodidlá svetlejšie, kĺby prstov a lakte ružovšie
+    for meno in ['l-hand', 'r-hand']:
+        if meno in k:
+            g2 = gauss(k[meno], 0.55) * 0.08
+            farba = farba * (1 - g2[..., None]) + (zakl * np.array([1.0, 0.82, 0.8])) * g2[..., None]
+    # jemné fľaky a póry
+    n1 = _sum((W, W), 6, spec.get('seed', 1))
+    n2 = _sum((W, W), 3, spec.get('seed', 1) + 7)
+    farba *= (0.95 + 0.1 * n1)[..., None]
+    farba = farba * (1 - 0.06 * (n2 - 0.5)[..., None] * np.array([0.0, 1.0, 1.0]))
+    farba = np.clip(farba, 0, 1)
+    img = (farba * 255).astype(np.uint8)
+    # rozliatie za okraje UV ostrovov
+    out = img.copy(); m = maska.copy()
+    for r in [2, 4, 8, 16, 32]:
+        bl = np.asarray(Image.fromarray(np.where(m[..., None], out, 0).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32)
+        bw = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r)), np.float32)[..., None] / 255
+        nov = (~m) & (bw[..., 0] > 0.01)
+        out[nov] = np.clip(bl[nov] / bw[nov], 0, 255).astype(np.uint8)
+        m |= nov
+    out[~m] = (zakl * 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+def latka_zrno(shape, seed=1):
+    """Jemná štruktúra látky (zrno + väzba) okolo 1.0."""
+    rng = np.random.default_rng(seed)
+    H, W = shape
+    n = rng.random((H, W)).astype(np.float32)
+    n = np.asarray(Image.fromarray((n * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255.0
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    vazba = np.sin(xx * 2.1) * np.sin(yy * 2.1)
+    hrube = _sum((H, W), 4, seed + 3)
+    return 1.0 + (n - 0.5) * 0.14 + vazba * 0.025 + (hrube - 0.5) * 0.08
+
+
+def prefarbi_casti(im, pravidla, faces, vt, coords, kl):
+    """Prefarbí len časť textúry: tváre odevu nad/pod danou výškou (dm od kĺbu panvy)."""
+    a = np.asarray(im.convert('RGBA'), np.float32).copy()
+    H, W = a.shape[:2]
+    lum = a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) / 255.0
+    y0 = kl['pelvis'][1]
+    for pr in pravidla:
+        maska = Image.new('L', (W, H), 0)
+        from PIL import ImageDraw
+        dr = ImageDraw.Draw(maska)
+        for fv, ft, g in faces:
+            if min(ft) < 0:
+                continue
+            cy = np.mean([coords[i][1] for i in fv]) - y0
+            if ('nad' in pr and cy < pr['nad']) or ('pod' in pr and cy > pr['pod']):
+                continue
+            dr.polygon([(vt[t][0] * W, (1 - vt[t][1]) * H) for t in ft], fill=255)
+        m = np.asarray(maska.filter(ImageFilter.MaxFilter(5)), np.float32)[..., None] / 255.0
+        if m.max() == 0:
+            continue
+        if pr.get('bez_vzoru'):
+            plocha = (lum * m[..., 0]).sum() / max(m.sum(), 1)
+            lum = np.where(m[..., 0] > 0, plocha * latka_zrno(lum.shape, 7), lum)
+        ref = (lum * m[..., 0]).sum() / max(m.sum(), 1)
+        f = np.array(pr['farba'], np.float32)
+        rgb = np.clip(f[None, None, :] * (lum / max(ref, 0.05))[..., None] * 255, 0, 255)
+        a[..., :3] = a[..., :3] * (1 - m) + rgb * m
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+# ---------------------------------------------------------------- GLB
+
+class Glb:
+    def __init__(self):
+        self.j = {'asset': {'version': '2.0', 'generator': 'mh_postava.py'}, 'scenes': [{'nodes': [0]}], 'scene': 0,
+                  'nodes': [{'name': 'Postava', 'children': []}], 'meshes': [], 'materials': [], 'accessors': [],
+                  'bufferViews': [], 'buffers': [{'byteLength': 0}], 'images': [], 'textures': [],
+                  'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}], 'skins': []}
+        self.b = bytearray()
+
+    def view(self, data, target=None):
+        while len(self.b) % 4:
+            self.b.append(0)
+        bv = {'buffer': 0, 'byteOffset': len(self.b), 'byteLength': len(data)}
+        if target:
+            bv['target'] = target
+        self.j['bufferViews'].append(bv); self.b.extend(data)
+        return len(self.j['bufferViews']) - 1
+
+    def acc(self, arr, typ, comp, target=None, minmax=False):
+        arr = np.ascontiguousarray(arr)
+        bv = self.view(arr.tobytes(), target)
+        a = {'bufferView': bv, 'componentType': comp, 'count': int(arr.shape[0]), 'type': typ}
+        if minmax:
+            a['min'] = arr.min(0).tolist(); a['max'] = arr.max(0).tolist()
+        self.j['accessors'].append(a)
+        return len(self.j['accessors']) - 1
+
+    def obrazok(self, img, alfa=False, kvalita=90):
+        bio = io.BytesIO()
+        if alfa:
+            # paletový PNG s priehľadnosťou – vlasy a obočie sú takmer jednofarebné, ušetrí 2/3 miesta
+            img.convert('RGBA').quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(bio, 'PNG', optimize=False); mime = 'image/png'
+        else:
+            img.convert('RGB').save(bio, 'JPEG', quality=kvalita); mime = 'image/jpeg'
+        bv = self.view(bio.getvalue())
+        self.j['images'].append({'bufferView': bv, 'mimeType': mime})
+        self.j['textures'].append({'sampler': 0, 'source': len(self.j['images']) - 1})
+        return len(self.j['textures']) - 1
+
+    def material(self, meno, tex=None, farba=(1, 1, 1, 1), alfa=None, drsnost=0.8, normal=None, obojstranny=False):
+        m = {'name': meno, 'pbrMetallicRoughness': {'baseColorFactor': list(farba), 'metallicFactor': 0.0, 'roughnessFactor': drsnost}}
+        if tex is not None:
+            m['pbrMetallicRoughness']['baseColorTexture'] = {'index': tex}
+        if normal is not None:
+            m['normalTexture'] = {'index': normal}
+        if alfa == 'MASK':
+            m['alphaMode'] = 'MASK'; m['alphaCutoff'] = 0.45
+        elif alfa == 'BLEND':
+            m['alphaMode'] = 'BLEND'
+        if obojstranny:
+            m['doubleSided'] = True
+        self.j['materials'].append(m)
+        return len(self.j['materials']) - 1
+
+    def zapis(self, path):
+        self.j['buffers'][0]['byteLength'] = len(self.b)
+        while len(self.b) % 4:
+            self.b.append(0)
+        js = json.dumps(self.j, separators=(',', ':')).encode()
+        while len(js) % 4:
+            js += b' '
+        out = struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(self.b)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(self.b), b'BIN\x00') + bytes(self.b)
+        open(path, 'wb').write(out)
+        return len(out)
+
+
+def normaly(pos, tris, n_v):
+    n = np.zeros((n_v, 3))
+    a = pos[tris[:, 0]]; b = pos[tris[:, 1]]; c = pos[tris[:, 2]]
+    fn = np.cross(b - a, c - a)
+    for i in range(3):
+        np.add.at(n, tris[:, i], fn)
+    l = np.linalg.norm(n, axis=1, keepdims=True); l[l == 0] = 1
+    return n / l
+
+
+def vahy_top4(zoz, n_kosti):
+    """zoz: list zoznamov (kost, váha) -> JOINTS (n,4) a WEIGHTS (n,4)."""
+    J = np.zeros((len(zoz), 4), np.uint16); Wt = np.zeros((len(zoz), 4), np.float32)
+    for i, l in enumerate(zoz):
+        l = sorted(l, key=lambda t: -t[1])[:4]
+        s = sum(w for _, w in l)
+        if s <= 0:
+            l = [(0, 1.0)]; s = 1.0
+        for j, (k, w) in enumerate(l):
+            J[i, j] = k; Wt[i, j] = w / s
+    return J, Wt
+
+
+def postav(spec, vystup):
+    b = base()
+    v, pouzite = aplikuj_makro(spec.get('mh', {}))
+    kl = klby(v)
+    # --- kostra
+    rig = json.load(open(MPFB + '/rigs/standard/rig.game_engine.json'))
+    vahy = json.load(open(MPFB + '/rigs/standard/weights.game_engine.json'))['weights']
+    mena = list(rig.keys())
+    # poradie: rodič pred dieťaťom
+    poradie = []; hotove = set()
+    while len(poradie) < len(mena):
+        for n in mena:
+            if n in hotove:
+                continue
+            p = rig[n].get('parent') or ''
+            if not p or p in hotove:
+                poradie.append(n); hotove.add(n)
+    def do_godot(p):
+        return np.array([-p[0], p[1], -p[2]]) * 0.1
+    hlava_kosti = {n: kl[rig[n]['head']['cube_name'][6:]] for n in poradie}
+    # posun: chodidlá na zem
+    telo_ix = b['groups']['body']
+    dno = v[telo_ix][:, 1].min()
+    posun = np.array([0, -dno, 0])
+    G = lambda p: do_godot(p + posun)
+    ix_kosti = {n: i for i, n in enumerate(poradie)}
+    # vrcholové váhy tela
+    vaha_vrch = {}
+    for kost, zoz in vahy.items():
+        if kost not in ix_kosti:
+            continue
+        for vi, w in zoz:
+            vaha_vrch.setdefault(vi, []).append((ix_kosti[kost], w))
+    # sánka: vlastná kosť pod hlavou, váhy dolnej časti tváre z polohy na základnej sieti
+    if spec.get('sanka', True):
+        bv0 = b['v']
+        def ss(a, c, x):
+            t = np.clip((x - a) / (c - a), 0, 1)
+            return t * t * (3 - 2 * t)
+        y_, z_, ax = bv0[:, 1], bv0[:, 2], np.abs(bv0[:, 0])
+        wj = ss(6.63, 6.5, y_) * ss(5.92, 6.18, y_) * ss(-0.15, 0.45, z_) * ss(0.9, 0.62, ax)
+        # spodná strana brady k hrdlu len čiastočne
+        wj *= np.where(z_ < 0.9, ss(5.95, 6.25, y_), 1.0)
+        poradie.append('jaw')
+        hs = kl['head-2'][1] - kl['jaw'][1]
+        rig['jaw'] = {'parent': 'head', 'head': {'cube_name': 'joint-head'}}
+        hlava_kosti['jaw'] = kl['head'] + np.array([0, -0.07 * hs, 0.06 * hs])
+        ix_kosti['jaw'] = len(poradie) - 1
+        for vi in np.nonzero(wj > 0.01)[0]:
+            w = float(wj[vi])
+            stare = vaha_vrch.get(int(vi), [])
+            vaha_vrch[int(vi)] = [(k_, x * (1 - w)) for k_, x in stare] + [(ix_kosti['jaw'], w)]
+    # viečka: horné viečko sa pri žmurknutí pretočí okolo stredu oka
+    if spec.get('viecka', True):
+        bv0 = b['v']
+        k0 = klby(bv0)
+        def ss2(a, c, x):
+            t = np.clip((x - a) / (c - a), 0, 1)
+            return t * t * (3 - 2 * t)
+        for x_, meno in [('l', 'viecko_l'), ('r', 'viecko_r')]:
+            o = k0[x_ + '-eye']
+            d = bv0 - o
+            r = np.linalg.norm(d * np.array([1.0, 1.25, 1.0]), axis=1)
+            w = ss2(0.3, 0.17, r) * ss2(-0.035, 0.03, d[:, 1]) * ss2(-0.02, 0.1, d[:, 2]) * ss2(0.2, 0.1, d[:, 1])
+            povol = np.zeros(len(bv0), bool)
+            for gname, gix in b['groups'].items():
+                if gname == 'body' or (gname and 'eyelashes' in gname):
+                    povol[gix] = True
+            w = w * povol
+            poradie.append(meno)
+            rig[meno] = {'parent': 'head', 'head': {'cube_name': 'joint-head'}}
+            hlava_kosti[meno] = kl[x_ + '-eye']
+            ix_kosti[meno] = len(poradie) - 1
+            for vi in np.nonzero(w > 0.01)[0]:
+                ww = float(w[vi])
+                stare = vaha_vrch.get(int(vi), [])
+                vaha_vrch[int(vi)] = [(k_, q * (1 - ww)) for k_, q in stare] + [(ix_kosti[meno], ww)]
+    glb = Glb()
+    # uzly kostí
+    uzol_kosti = {}
+    for n in poradie:
+        p = rig[n].get('parent') or ''
+        hg = G(hlava_kosti[n])
+        loc = hg - (G(hlava_kosti[p]) if p else np.zeros(3))
+        glb.j['nodes'].append({'name': n, 'translation': loc.tolist()})
+        uzol_kosti[n] = len(glb.j['nodes']) - 1
+    for n in poradie:
+        p = rig[n].get('parent') or ''
+        if p:
+            glb.j['nodes'][uzol_kosti[p]].setdefault('children', []).append(uzol_kosti[n])
+        else:
+            glb.j['nodes'][0]['children'].append(uzol_kosti[n])
+    ibm = []
+    for n in poradie:
+        hg = G(hlava_kosti[n])
+        m = np.identity(4); m[:3, 3] = -hg
+        ibm.append(m.T.flatten())   # stĺpcovo
+    ibm_acc = glb.acc(np.array(ibm, np.float32), 'MAT4', 5126)
+    glb.j['skins'].append({'joints': [uzol_kosti[n] for n in poradie], 'inverseBindMatrices': ibm_acc, 'skeleton': uzol_kosti[poradie[0]]})
+
+    def pridaj_siet(meno, pos_v, uv_v, tris, zoz_vah, mat):
+        n_v = len(pos_v)
+        P = np.array([G(p) for p in pos_v], np.float32) if len(pos_v) < 0 else ((pos_v + posun) * 0.1 * np.array([-1, 1, -1])).astype(np.float32)
+        tris_g = tris.astype(np.uint32)   # (-x, y, -z) je otočenie o 180°, poradie ostáva
+        N = normaly(P.astype(float), tris_g, n_v).astype(np.float32)
+        J, Wt = vahy_top4(zoz_vah, len(poradie))
+        attrs = {'POSITION': glb.acc(P, 'VEC3', 5126, 34962, True), 'NORMAL': glb.acc(N, 'VEC3', 5126, 34962),
+                 'TEXCOORD_0': glb.acc(np.array(uv_v, np.float32), 'VEC2', 5126, 34962),
+                 'JOINTS_0': glb.acc(J, 'VEC4', 5123, 34962), 'WEIGHTS_0': glb.acc(Wt, 'VEC4', 5126, 34962)}
+        ind = glb.acc(tris_g.flatten(), 'SCALAR', 5125, 34963)
+        glb.j['meshes'].append({'name': meno, 'primitives': [{'attributes': attrs, 'indices': ind, 'material': mat}]})
+        glb.j['nodes'].append({'name': meno, 'mesh': len(glb.j['meshes']) - 1, 'skin': 0})
+        glb.j['nodes'][0]['children'].append(len(glb.j['nodes']) - 1)
+
+    def rozdel_uv(faces, pos_all, vt, maska_tvari=None):
+        """Vrcholy podľa dvojice (v, vt) – švy UV sa rozdelia."""
+        mapa = {}; pos_v = []; uv_v = []; src = []; tris = []
+        for fi, (fv, ft, g) in enumerate(faces):
+            if maska_tvari is not None and not maska_tvari[fi]:
+                continue
+            ids = []
+            for a, t in zip(fv, ft):
+                key = (a, t)
+                if key not in mapa:
+                    mapa[key] = len(pos_v); pos_v.append(pos_all[a]); src.append(a)
+                    uv_v.append([vt[t][0], 1.0 - vt[t][1]] if t >= 0 and len(vt) else [0.0, 0.0])
+                ids.append(mapa[key])
+            for k in range(1, len(ids) - 1):
+                tris.append([ids[0], ids[k], ids[k + 1]])
+        return np.array(pos_v), uv_v, np.array(tris, int), np.array(src, int)
+
+    # --- oblečenie a ďalšie proxy
+    vymaz = set()
+    kryte_zoznam = []
+    proxy = []
+    for polozka in spec.get('oblecenie', []):
+        cesta = polozka['mhclo'] if os.path.isabs(polozka['mhclo']) else WARD + '/' + polozka['mhclo']
+        if not os.path.isfile(cesta):
+            pr_ = cesta if os.path.isdir(cesta) else os.path.dirname(cesta)
+            cesta = os.path.join(pr_, [f for f in os.listdir(pr_) if f.endswith('.mhclo')][0])
+        d = nacitaj_mhclo(cesta)
+        vymaz |= d['delete']
+        kat = polozka['mhclo'].split('/')[0]
+        if polozka.get('skryva_telo', kat in ('top', 'bottom', 'dress', 'outfit', 'shoes', 'socks')):
+            kryte_zoznam.append((napasuj(d, v), polozka.get('kryt_dosah', 0.35)))
+        proxy.append((polozka, d, os.path.dirname(cesta)))
+    # --- telo
+    tvare = [f for f in b['faces'] if f[2] == 'body']
+    vym = np.zeros(len(v), bool)
+    if vymaz:
+        vym[list(vymaz)] = True
+    kry = np.zeros(len(v), bool)
+    if kryte_zoznam:
+        from scipy.spatial import cKDTree
+        tv = [f for f in b['faces'] if f[2] == 'body']
+        tri = []
+        for fv, ft, g in tv:
+            for q in range(1, len(fv) - 1):
+                tri.append([fv[0], fv[q], fv[q + 1]])
+        nb = normaly(v, np.array(tri), len(v))
+        for cpos, dosah in kryte_zoznam:
+            t = cKDTree(cpos)
+            ix = b['groups']['body']
+            zoz = t.query_ball_point(v[ix], dosah)
+            for i, nn in zip(ix, zoz):
+                if not nn:
+                    continue
+                d_ = cpos[nn] - v[i]
+                l = np.linalg.norm(d_, axis=1) + 1e-9
+                # látka leží von od kože (v smere normály), alebo koža trčí cez látku tesne pod ňou
+                if ((d_ @ nb[i]) / l > 0.35).sum() >= 2 or l.min() < 0.22:
+                    kry[i] = True
+    # okraj zakrytej oblasti necháme viditeľný (výstrih, rukávy): erózia o niekoľko krúžkov
+    if kry.any():
+        sus = {}
+        for fv, ft, g in tvare:
+            for i in range(len(fv)):
+                a_, c_ = fv[i], fv[(i + 1) % len(fv)]
+                sus.setdefault(a_, set()).add(c_); sus.setdefault(c_, set()).add(a_)
+        # uzavretie: diery v zakrytej ploche (bradavky, lopatky) zaplátať – rozšíriť a potom zúžiť
+        uz = spec.get('uzavretie', 3)
+        for krok in ['+'] * uz + ['-'] * uz:
+            nk = kry.copy()
+            if krok == '+':
+                for vi in np.nonzero(~kry)[0]:
+                    if any(kry[n] for n in sus.get(vi, ())):
+                        nk[vi] = True
+            else:
+                for vi in np.nonzero(kry)[0]:
+                    if not all(kry[n] for n in sus.get(vi, ())):
+                        nk[vi] = False
+            kry = nk
+        for _ in range(spec.get('erozia', 2)):
+            nk = kry.copy()
+            for vi in np.nonzero(kry)[0]:
+                if not all(kry[n] for n in sus.get(vi, ())):
+                    nk[vi] = False
+            kry = nk
+    if kry.any():
+        krk_y = kl['neck'][1] - spec.get('krk_rezerva', 0.35)
+        kry[v[:, 1] > krk_y] = False
+    maska = [not vym[fv].any() and not kry[fv].all() for fv, ft, g in tvare]
+    print('telo: skrytých tvárí', sum(1 for m_ in maska if not m_), 'z', len(maska))
+    pos_v, uv_v, tris, src = rozdel_uv(tvare, v, b['vt'], maska)
+    koza_img = textura_koze(spec, b['v'], spec.get('koza_rozlisenie', 2048))
+    koza_img.save(CACHE + '/koza_posledna.jpg', quality=90)
+    mat_koza = glb.material('koza', glb.obrazok(koza_img, False, 88), drsnost=0.62)
+    pridaj_siet('Telo', pos_v, uv_v, tris, [vaha_vrch.get(int(a), []) for a in src], mat_koza)
+    if spec.get('riasy', True):
+        tv_r = [f for f in b['faces'] if f[2] and 'eyelashes' in f[2]]
+        if tv_r:
+            rp, ruv, rt, rs = rozdel_uv(tv_r, v, b['vt'])
+            fr = spec.get('riasy_farba', [0.12, 0.09, 0.08])
+            mat_r = glb.material('riasy', None, (fr[0], fr[1], fr[2], 0.75), 'BLEND', 0.9, None, True)
+            pridaj_siet('Riasy', rp, ruv, rt, [vaha_vrch.get(int(a), []) or [(ix_kosti['head'], 1.0)] for a in rs], mat_r)
+    # --- proxy siete
+    vrstvy = sorted([pd[1]['z_depth'] for pd in proxy if pd[0]['mhclo'].split('/')[0] in ('top', 'bottom', 'dress', 'outfit', 'socks', 'shoes')])
+    vonkajsie = []
+    vonkajsie_vsetky = []
+    for polozka, d, prie in proxy:
+        if polozka['mhclo'].split('/')[0] in ('top', 'bottom', 'dress', 'outfit'):
+            vonkajsie_vsetky.append((polozka.get('vrstva', 0), napasuj(d, v)))
+            if polozka.get('vrstva', 0) > 0:
+                vonkajsie.append((polozka['vrstva'], vonkajsie_vsetky[-1][1]))
+    for polozka, d, prie in proxy:
+        pv, pvt, pf = load_obj(os.path.join(prie, d['obj']))
+        if len(pv) != len(d['refs']):
+            print('POZOR: počet vrcholov nesedí', polozka['mhclo'], len(pv), len(d['refs']))
+            continue
+        coords = napasuj(d, v)
+        kat0 = polozka['mhclo'].split('/')[0]
+        vnut = [c_ for (vr, c_) in vonkajsie_vsetky if vr < polozka.get('vrstva', 0)] if kat0 in ('top', 'bottom', 'dress', 'outfit') else []
+        if vnut:
+            from scipy.spatial import cKDTree
+            ptri = []
+            for fv, ft, g in pf:
+                for q in range(1, len(fv) - 1):
+                    ptri.append([fv[0], fv[q], fv[q + 1]])
+            pn = normaly(coords, np.array(ptri), len(coords))
+            odsun = np.zeros(len(coords))
+            for c_ in vnut:
+                t = cKDTree(c_)
+                for i, nn in enumerate(t.query_ball_point(coords, 0.4)):
+                    if nn:
+                        sd = (c_[nn] - coords[i]) @ pn[i]
+                        odsun[i] = max(odsun[i], sd.max() + 0.025)
+            # vyhladiť odsun po susedoch, nech látka nie je hrboľatá
+            sus = {}
+            for fv, ft, g in pf:
+                for i in range(len(fv)):
+                    a_, c2 = fv[i], fv[(i + 1) % len(fv)]
+                    sus.setdefault(a_, set()).add(c2); sus.setdefault(c2, set()).add(a_)
+            for _ in range(3):
+                odsun = np.array([max(odsun[i], np.mean([odsun[n] for n in sus.get(i, (i,))]) * 0.9) for i in range(len(odsun))])
+            coords = coords + pn * np.clip(odsun, 0, 0.5)[:, None]
+        if kat0 in ('top', 'bottom', 'dress', 'outfit') and vrstvy:
+            vrstva = polozka.get('vrstva', vrstvy.index(d['z_depth']) if d['z_depth'] in vrstvy else 0)
+            if vrstva > 0:
+                ptri = []
+                for fv, ft, g in pf:
+                    for q in range(1, len(fv) - 1):
+                        ptri.append([fv[0], fv[q], fv[q + 1]])
+                pn = normaly(coords, np.array(ptri), len(coords))
+                coords = coords + pn * 0.04 * vrstva
+        mm = nacitaj_mhmat(os.path.join(prie, d['mat'])) if d['mat'] else {}
+        pvt_cache = pvt; coords_cache = coords
+        tex_meno = (mm.get('diffuseTexture') or [None])[0]
+        obr = polozka.get('textura') or najdi_obrazok(prie, tex_meno)
+        alfa = polozka.get('alfa')
+        tex = None
+        if obr:
+            im = Image.open(obr)
+            if 'duhovka' in polozka:
+                a = np.asarray(im.convert('RGBA'), np.float32) / 255.0
+                rgb = a[..., :3]
+                mx_ = rgb.max(-1); mn_ = rgb.min(-1)
+                sat = (mx_ - mn_) / np.maximum(mx_, 1e-3)
+                iris = np.clip((sat - 0.25) / 0.2, 0, 1) * np.clip((0.85 - mx_) / 0.15, 0, 1)
+                f = np.array(polozka['duhovka'], np.float32)
+                lum = rgb @ np.array([0.3, 0.59, 0.11], np.float32)
+                ref = (lum * iris).sum() / max(iris.sum(), 1)
+                nove = np.clip(f[None, None, :] * (lum / max(ref, 0.03))[..., None], 0, 1)
+                a[..., :3] = rgb * (1 - iris[..., None]) + nove * iris[..., None]
+                im = Image.fromarray((a * 255).astype(np.uint8), 'RGBA')
+            if polozka.get('bez_vzoru'):
+                # jednofarebná látka: vzor (kvety, maskáč, logo) preč, ostane jemné zrno a väzba
+                a = np.asarray(im.convert('RGBA'), np.float32)
+                z_ = latka_zrno(a.shape[:2], 11)
+                a[..., :3] = np.clip(z_[..., None] * 0.5 * 255, 0, 255)
+                im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+            if 'prefarbi' in polozka:
+                im = prefarbi_casti(im, polozka['prefarbi'], pf, pvt_cache, coords_cache, kl)
+            if 'farba' in polozka:   # prefarbenie (vlasy, látka)
+                f = np.array(polozka['farba'], np.float32)
+                a = np.asarray(im.convert('RGBA'), np.float32)
+                lum = (a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32)) / 255.0
+                ref = lum.mean() if lum.size else 0.5
+                rgb = np.clip(f[None, None, :] * (lum / max(ref, 0.05))[..., None] * 255, 0, 255)
+                a[..., :3] = rgb
+                im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+            mx = polozka.get('max_tex', 1024)
+            if max(im.size) > mx:
+                im = im.resize((mx, mx * im.size[1] // im.size[0]), Image.LANCZOS)
+            if alfa is None:
+                al = np.asarray(im.convert('RGBA'))[..., 3]
+                alfa = 'MASK' if (al < 250).mean() > 0.02 else None
+            tex = glb.obrazok(im, alfa is not None, 88)
+        if tex is None and 'farba' in polozka and len(pvt):
+            z_ = latka_zrno((512, 512), 13)
+            f = np.array(polozka['farba'], np.float32)
+            tex = glb.obrazok(Image.fromarray(np.clip(f[None, None, :] * z_[..., None] * 255, 0, 255).astype(np.uint8)), False, 85)
+        dc = [float(x) for x in mm.get('diffuseColor', ['1', '1', '1'])]
+        farba = (1, 1, 1, 1) if tex is not None else ((*polozka['farba'], 1) if 'farba' in polozka else (dc[0], dc[1], dc[2], 1))
+        kat = polozka['mhclo'].split('/')[0]
+        obojs = polozka.get('obojstranny', alfa is not None or kat in ('top', 'bottom', 'dress', 'outfit', 'hat'))
+        mat = glb.material(polozka.get('meno', d['obj']), tex, farba, alfa, polozka.get('drsnost', 0.85), None, obojs)
+        maska_p = None
+        vonk = [c_ for (vr, c_) in vonkajsie if vr > polozka.get('vrstva', 0)] if kat0 in ('top', 'bottom', 'dress', 'outfit') else []
+        if vonk:
+            from scipy.spatial import cKDTree
+            ptri = []
+            for fv, ft, g in pf:
+                for q in range(1, len(fv) - 1):
+                    ptri.append([fv[0], fv[q], fv[q + 1]])
+            pn = normaly(coords, np.array(ptri), len(coords))
+            kr = np.zeros(len(coords), bool)
+            for c_ in vonk:
+                t = cKDTree(c_)
+                for i, nn in enumerate(t.query_ball_point(coords, 0.3)):
+                    if nn:
+                        d_ = c_[nn] - coords[i]
+                        l = np.linalg.norm(d_, axis=1) + 1e-9
+                        if ((d_ @ pn[i]) / l > 0.3).sum() >= 2 or l.min() < 0.12:
+                            kr[i] = True
+            sus = {}
+            for fv, ft, g in pf:
+                for i in range(len(fv)):
+                    a_, c2 = fv[i], fv[(i + 1) % len(fv)]
+                    sus.setdefault(a_, set()).add(c2); sus.setdefault(c2, set()).add(a_)
+            for _ in range(2):
+                nk = kr.copy()
+                for vi in np.nonzero(kr)[0]:
+                    if not all(kr[n] for n in sus.get(vi, ())):
+                        nk[vi] = False
+                kr = nk
+            maska_p = [not kr[fv].all() for fv, ft, g in pf]
+        ppos, puv, ptris, psrc = rozdel_uv(pf, coords, pvt, maska_p)
+        zoz = []
+        for a in psrc:
+            acc = {}
+            for r, w in zip(d['refs'][a], d['w'][a]):
+                if w <= 0:
+                    continue
+                for k_, wk in vaha_vrch.get(int(r), []):
+                    acc[k_] = acc.get(k_, 0) + w * wk
+            zoz.append(list(acc.items()))
+        pridaj_siet(polozka.get('meno', d['obj']), ppos, puv, ptris, zoz, mat)
+    n = glb.zapis(vystup)
+    vyska = (v[telo_ix][:, 1].max() - dno) * 0.1
+    print('ULOZENE', vystup, n // 1024, 'kB, výška %.2f m' % vyska, 'kostí', len(poradie))
+    return pouzite
+
+
+if __name__ == '__main__':
+    spec = json.load(open(sys.argv[1]))
+    postav(spec, sys.argv[2])

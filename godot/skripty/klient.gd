@@ -9,6 +9,8 @@ const TV := preload("res://skripty/tvary.gd")
 const Miestnost := preload("res://skripty/miestnost.gd")
 const K := preload("res://skripty/kable.gd")
 const JZ := preload("res://skripty/jazyk.gd")
+const Z := preload("res://skripty/zdroje.gd")
+const MHP := preload("res://skripty/mh_postava.gd")
 
 ## Vzhľad obyvateľov Lipovca (kľúč = rečník v dialógoch kapitoly).
 const VZHLADY := {
@@ -165,6 +167,12 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 	else:
 		postava = PST.postav_obcana(vz)
 	add_child(postava)
+	# realistická postava (MakeHuman) z balíka, ak je k dispozícii
+	var mh := "clovek_" + kto
+	if Z.existuje("modely/%s.glb" % mh) and not "--bez_mh" in OS.get_cmdline_user_args():
+		var m := Z.model(mh)
+		if m:
+			MHP.nasad(postava, m)
 	if str(vz.get("postoj", "")) == "barle":
 		_barle()
 	hlava = postava.find_child("Hlava", true, false)
@@ -209,6 +217,9 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 
 ## Bod, kam sa pozerá hlava (na otočenie kamery hráča pri úvode).
 func hlava_bod() -> Vector3:
+	var mh := MHP.hlava_bod(postava) if postava else Vector3.INF
+	if mh != Vector3.INF:
+		return mh
 	return hlava.global_position + Vector3(0, 0.12, 0) if hlava else global_position + Vector3(0, 1.6, 0)
 
 
@@ -790,13 +801,17 @@ func _animuj(dt: float) -> void:
 		pera.position = _pera0 + Vector3(0, -0.0055 * otv, 0.0006 * otv)
 	if usta:
 		usta.scale = Vector3(0.12 + 0.95 * otv, 1.0, 0.5)
-	# svetlo v ruke: sviečka a lampáš stoja zvisle, baterka a mobil mieria
-	if drzak:
-		_drzak_poloha(dt)
+	postava.set_meta("mh_usta", otv)
 	if _tlesk_t >= 0.0:
 		_tleskanie(dt)
 	if _rozlucka:
 		_mavanie(dt)
+	# realistická postava: preniesť konečnú pózu (aj gestá a mávanie) na kosti, potom svetlo do dlane
+	if postava.has_meta("mh"):
+		MHP.prenes(postava)
+	# svetlo v ruke: sviečka a lampáš stoja zvisle, baterka a mobil mieria
+	if drzak:
+		_drzak_poloha(dt)
 
 
 func _drzak_poloha(dt: float) -> void:
