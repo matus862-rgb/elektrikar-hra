@@ -5,6 +5,15 @@ extends RefCounted
 ## len skryjú a ich pohyb sa každú snímku prenesie na kosti modelu.
 
 const PRAVA := {"Ruka": "hand_r", "RukaDrz": "hand_l"}
+const Z := preload("res://skripty/zdroje.gd")
+## Paleta z postava.gd (pleť, vlasy, bundy, tričká) – kópia, aby skripty neboli previazané dokola.
+const PLET := [0xf3d3bf, 0xe2b598, 0xc98f6b, 0x9b6646, 0x65412c, 0xf8e3d6, 0xd9a77e]
+const VLASY := [0x2a1d16, 0x5b3b22, 0x8c5c33, 0xcfa75c, 0xb4532c, 0x9b9b9b, 0x141414, 0xe6dcc4]
+const BUNDY := [0x2e5aa8, 0xe2691f, 0x3e6e3a, 0x4b5058, 0xb02b2b, 0x6b40a3, 0x233350, 0xc79a2e]
+const TRICKA := [0xe9e7e2, 0x2d3038, 0x8c2330, 0x3b6290, 0x5d6d3b, 0xd8902f, 0x9aa3ad]
+const NOHAVICE := 0x3a3d42
+const HRAC_VYSKY := [0.95, 1.0, 1.05]
+const NEUTRAL := 0.85
 
 
 ## Nasadí model na procedurálnu postavu g. Vráti false, ak model nemá kostru.
@@ -214,4 +223,117 @@ static func obrys(g: Node3D) -> AABB:
 	if hl >= 0:
 		bb = bb.expand(sk.global_transform * (sk.get_bone_global_pose(hl) * Vector3(0, 0.22, 0)))
 	return bb.grow(0.1)
+
+
+static func _farba(c: int) -> Color:
+	return Color.hex((c << 8) | 0xff)
+
+
+## Skladačka postavy hráča (a spoluhráča) z balíka: základ (telo + pracovný odev) podľa
+## pohlavia, stavby a odevu, k nemu vlasy, brada a okuliare na tú istú kostru. Textúry sú
+## zdieľané a farby (pleť, vlasy, bunda, tričko) sa nastavia tu. Vráti null, ak balík chýba.
+static func model_hraca(v: Dictionary) -> Node3D:
+	var g := "z" if bool(v.get("zena", false)) else "m"
+	var st := clampi(int(v.get("stavba", 1)), 0, 2)
+	var od := clampi(int(v.get("odev", 0)), 0, 2)
+	var id := "hrac/zaklad_%s%d_%d" % [g, st, od]
+	if not Z.existuje("modely/%s.glb" % id):
+		return null
+	var zak := Z.model(id)
+	if zak == null:
+		return null
+	var sk: Skeleton3D = null
+	for s in zak.find_children("*", "Skeleton3D", true, false):
+		sk = s
+		break
+	if sk == null:
+		zak.free()
+		return null
+	var pokr := int(v.get("pokryvka", 3))
+	var ucs := int(v.get("ucs", 0))
+	var kusy: Array = []
+	if ucs != 6:
+		kusy.append("hrac/vlasy_%s_%d%s" % [g, ucs, "_c" if pokr != 3 else ""])
+	var br := int(v.get("brada", 0))
+	if g == "m" and br > 0:
+		kusy.append("hrac/brada_m_%d" % br)
+	if bool(v.get("okuliare", false)):
+		kusy.append("hrac/okuliare_%s_%d" % [g, clampi(int(v.get("okul", 0)), 0, 2) + 1])
+	for k in kusy:
+		if not Z.existuje("modely/%s.glb" % k):
+			continue
+		var m := Z.model(k)
+		if m == null:
+			continue
+		for mi in m.find_children("*", "MeshInstance3D", true, false):
+			var mn := mi as MeshInstance3D
+			var skin := mn.skin
+			mn.owner = null
+			mn.get_parent().remove_child(mn)
+			sk.add_child(mn)
+			mn.skin = skin
+			mn.skeleton = NodePath("..")
+		m.free()
+	_materialy_hraca(zak, v)
+	# ženský základ má 1,60 m – o kúsok vyššia, aby zodpovedala priemernej žene (1,66 m)
+	zak.scale = Vector3.ONE * float(HRAC_VYSKY[clampi(int(v.get("vyska", 1)), 0, 2)]) * (1.04 if g == "z" else 1.0)
+	return zak
+
+
+static func _materialy_hraca(zak: Node3D, v: Dictionary) -> void:
+	var pl: Color = _farba(PLET[clampi(int(v.get("plet", 1)), 0, PLET.size() - 1)])
+	var zakl: Color = _farba(PLET[5])
+	# svetlá pleť: na upečenej koži by vyšla bledá až sivastá – pridá jej trochu tepla
+	var w := clampf((pl.get_luminance() - 0.6) / 0.3, 0.0, 1.0)
+	pl = Color(pl.r, pl.g * lerpf(1.0, 0.955, w), pl.b * lerpf(1.0, 0.91, w))
+	var tint := {
+		"plet": Color(pl.r / zakl.r, pl.g / zakl.g, pl.b / zakl.b),
+		"vlasy": _farba(VLASY[clampi(int(v.get("fv", 1)), 0, VLASY.size() - 1)]),
+		"bunda": _farba(BUNDY[clampi(int(v.get("bunda", 0)), 0, BUNDY.size() - 1)]),
+		"tricko": _farba(TRICKA[clampi(int(v.get("tricko", 1)), 0, TRICKA.size() - 1)]),
+		"nohavice": _farba(NOHAVICE)}
+	if bool(v.get("stary", false)):
+		tint["vlasy"] = (tint["vlasy"] as Color).lerp(Color(0.72, 0.71, 0.69), 0.6)
+	for k in ["vlasy", "bunda", "tricko", "nohavice"]:
+		var c: Color = tint[k]
+		tint[k] = Color(minf(c.r / NEUTRAL, 1.15), minf(c.g / NEUTRAL, 1.15), minf(c.b / NEUTRAL, 1.15))
+	var oci := clampi(int(v.get("oci", 0)), 0, 4)
+	var hotove := {}
+	for mi in zak.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if mesh == null:
+			continue
+		for i in mesh.get_surface_count():
+			var stary = mesh.surface_get_material(i)
+			var meno: String = stary.resource_name if stary else ""
+			if not meno.contains(";"):
+				continue
+			if hotove.has(meno):
+				(mi as MeshInstance3D).set_surface_override_material(i, hotove[meno])
+				continue
+			var m := StandardMaterial3D.new()
+			m.roughness = 0.8
+			for cast in meno.split(";"):
+				var kv := cast.split("=", true, 1)
+				match kv[0]:
+					"tex":
+						var cesta: String = kv[1].replace("oci_0", "oci_%d" % oci)
+						m.albedo_texture = Z.textura(cesta)
+					"tint":
+						m.albedo_color = tint.get(kv[1], Color.WHITE)
+					"alfa":
+						if kv[1] == "MASK":
+							m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+							m.alpha_scissor_threshold = 0.45
+						else:
+							m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					"obojstranny":
+						m.cull_mode = BaseMaterial3D.CULL_DISABLED
+					"drs":
+						m.roughness = float(kv[1])
+			if stary is BaseMaterial3D and m.albedo_texture == null:
+				m.albedo_color = (stary as BaseMaterial3D).albedo_color * m.albedo_color
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			hotove[meno] = m
+			(mi as MeshInstance3D).set_surface_override_material(i, m)
 

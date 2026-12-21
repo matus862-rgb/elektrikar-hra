@@ -1318,8 +1318,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	var kamera_k := func(detail: bool, hned := false):
 		if _tv_kam == null or not is_instance_valid(_tv_kam):
 			return
-		var vy: float = [0.95, 1.0, 1.05][int(v.get("vyska", 1))]
-		var hy: float = ((0.912 if hd["zena"] else 0.95) + 0.7) * vy
+		var hy: float = PST.stred_hlavy_hraca(hd["zena"], int(v.get("vyska", 1)))
 		var pos := Vector3(0, hy + 0.01, 1.2) if detail else Vector3(0, 1.0, 3.7)
 		var fov := 24.0 if detail else 30.0
 		if detail and not _tv_detail:
@@ -1342,7 +1341,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		v["zena"] = hd["zena"]
 		if _tv_postava and is_instance_valid(_tv_postava):
 			_tv_postava.queue_free()
-		_tv_postava = PST.postav(v)
+		_tv_postava = PST.postav_hraca(v)
 		_tv_tocna.add_child(_tv_postava)
 		var h := _label(JZ.t("Úprava postavy") if uprava else JZ.t("Kto pôjde do Lipovca?"), 34)
 		h.add_theme_font_override("font", NADPIS)

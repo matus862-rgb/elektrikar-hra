@@ -30,6 +30,18 @@ const REFLEX_VESTA := 0xcfe83c
 
 ## Stred hlavy (lebky) v uzle „Hlava“ a jej polomery.
 const HLAVA_STRED := Vector3(0, 0.11, 0)
+## Ako sa procedurálna hlava (pokrývky) prekryje s hlavou modelu MakeHuman (kosť „head“):
+## posun a mierka po osiach podľa zmeranej lebky (šírka, hĺbka, temeno, výška očí).
+const MH_HLAVA_POSUN := [Vector3(0, -0.045, -0.013), Vector3(0, -0.052, -0.010)]
+const MH_HLAVA_MIERKA := [Vector3(0.69, 0.81, 0.865), Vector3(0.66, 0.80, 0.81)]
+
+
+## Výška stredu hlavy postavy hráča (na zaostrenie kamery v úprave postavy).
+static func stred_hlavy_hraca(zena: bool, vyska: int) -> float:
+	var vy: float = [0.95, 1.0, 1.05][clampi(vyska, 0, 2)]
+	if not "--bez_mh" in OS.get_cmdline_user_args() and Z.existuje("modely/hrac/zaklad_m1_0.glb"):
+		return (1.557 if zena else 1.645) * vy
+	return ((0.912 if zena else 0.95) + 0.7) * vy
 
 
 ## Vzhľad z uloženej postavy; čo chýba (staršia hra), sa doplní podľa pohlavia.
@@ -1003,7 +1015,12 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 	if bool(v.get("okuliare", false)):
 		_okuliare(h, int(v.get("okul", 0)), na_hlave)
 	# pokrývka hlavy
-	match pokr:
+	_pokryvka(h, v)
+
+
+## Pokrývka hlavy (prilba, šiltovka, zimná čiapka) do uzla h so stredom hlavy v HLAVA_STRED.
+static func _pokryvka(h: Node3D, v: Dictionary) -> void:
+	match clampi(int(v.get("pokryvka", 0)), 0, POKRYVKY.size() - 1):
 		0:
 			_prilba(h, v)
 		1:
@@ -1018,6 +1035,53 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 			_gula(h, 0.122, km, Vector3(0, 0.152, 0.003), Vector3(1.0, 1.0, 1.07), true, Vector3.ZERO, 28)
 			TV.cy(h, 0.1255, 0.1235, 0.046, km, Vector3(0, 0.178, 0.003), Vector3.ZERO, 28).scale = Vector3(1, 1, 1.07)
 			_gula(h, 0.036, TV.mat(0xf2efe8, 0.97), Vector3(0, 0.282, 0.01), Vector3(1, 0.92, 1), false, Vector3.ZERO, 14)
+
+
+## Postava hráča alebo kamaráta: procedurálna kostra a na nej realistický model (ak je v balíku
+## a nie je vypnutý prepínačom --bez_mh). Animuje sa rovnako cez animuj().
+static func postav_hraca(v: Dictionary) -> Node3D:
+	var g := postav(v)
+	if not "--bez_mh" in OS.get_cmdline_user_args():
+		nasad_mh_hraca(g, v)
+	return g
+
+
+## Realistická postava hráča (skladačka z MakeHuman) na procedurálnu kostru g: model sa
+## nasadí cez mh_postava.gd, pokrývka hlavy a drdol sa pripnú na kosť hlavy.
+static func nasad_mh_hraca(g: Node3D, v: Dictionary) -> bool:
+	var m := MHP.model_hraca(v)
+	if m == null:
+		return false
+	if not MHP.nasad(g, m):
+		m.free()
+		return false
+	var sk: Skeleton3D = null
+	for s in m.find_children("*", "Skeleton3D", true, false):
+		sk = s
+		break
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "head"
+	sk.add_child(ba)
+	var h := Node3D.new()
+	h.name = "PokryvkaMH"
+	ba.add_child(h)
+	var zi := 1 if bool(v.get("zena", false)) else 0
+	h.position = MH_HLAVA_POSUN[zi]
+	h.scale = MH_HLAVA_MIERKA[zi]
+	_pokryvka(h, v)
+	# miesto pre svetlo čelovky (na prilbe nad čelom)
+	var cel := Node3D.new()
+	cel.name = "CelovkaMH"
+	ba.add_child(cel)
+	cel.position = h.position + h.scale * Vector3(0, 0.19, -0.17)
+	if int(v.get("ucs", 0)) == 8 and int(v.get("pokryvka", 3)) == 3:
+		# drdol na temene vzadu
+		var vm := StandardMaterial3D.new()
+		vm.albedo_color = Color.hex((VLASY[clampi(int(v.get("fv", 1)), 0, VLASY.size() - 1)] << 8) | 0xff)
+		vm.roughness = 0.75
+		_gula(h, 0.045, vm, Vector3(0, 0.17, 0.085), Vector3(1.0, 0.9, 0.9))
+	return true
+
 
 
 static var _strnisko_tex: ImageTexture

@@ -5300,7 +5300,7 @@ func _testovacie_kroky() -> void:
 		var rt := fw.cross(Vector3.UP)
 		hrac.global_position = stred - fw * (1.75 if detail else 2.3)
 		for i in 4:
-			var q: Node3D = PST.postav(PST.vzhlad({"zena": vz[i]["zena"], "vzhlad": vz[i]}))
+			var q: Node3D = PST.postav_hraca(PST.vzhlad({"zena": vz[i]["zena"], "vzhlad": vz[i]}))
 			miestnost.add_child(q)
 			q.global_position = stred + rt * (i - 1.5) * (0.46 if detail else 0.72)
 			q.rotation.y = smer_yaw + PI + (0.0 if i != 3 or detail else -1.1)
@@ -5379,6 +5379,58 @@ func _testovacie_kroky() -> void:
 						q.free()
 						n += 1
 		print("TEST POSTAVY_VSETKY postáv=%d najviac sietí=%d zlé=%d" % [n, siete_max, zle])
+		# realistická skladačka (MakeHuman): každá kombinácia sa poskladá, kosti stoja na zemi,
+		# hlava je v rozumnej výške, kúsky (vlasy, brada, okuliare) sú naviazané na kostru
+		if preload("res://skripty/zdroje.gd").existuje("modely/hrac/zaklad_m1_0.glb"):
+			var n_mh := 0
+			var zle_mh := 0
+			var cas_mh := 0
+			for zena in [true, false]:
+				for odev in PSTv.ODEVY.size():
+					for pokr in PSTv.POKRYVKY.size():
+						for ucs in PSTv.UCESY.size():
+							var vz: Dictionary = PSTv.vzhlad({"zena": zena, "vzhlad": {"odev": odev, "pokryvka": pokr, "ucs": ucs, "brada": ucs % PSTv.BRADY.size(),
+								"okuliare": ucs % 2 == 0, "okul": ucs % 3, "stavba": (odev + ucs) % 3, "vyska": pokr % 3,
+								"plet": ucs % PSTv.PLET.size(), "fv": ucs % PSTv.VLASY.size(), "tricko": ucs % PSTv.TRICKA.size(),
+								"bunda": ucs % PSTv.BUNDY.size(), "prilba": ucs % PSTv.PRILBY.size()}})
+							var t0 := Time.get_ticks_usec()
+							var q := PSTv.postav_hraca(vz)
+							cas_mh += Time.get_ticks_usec() - t0
+							add_child(q)
+							var chyba := ""
+							if not q.has_meta("mh"):
+								chyba = "bez modelu"
+							else:
+								for j in 20:
+									PSTv.animuj(q, 0.05, 0.0, false, 0.0, 0.0)
+								var d: Dictionary = q.get_meta("mh")
+								var sk: Skeleton3D = d["sk"]
+								var hy := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head")).origin).y
+								var py := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("ball_l")).origin).y
+								if hy < 1.3 or hy > 1.8:
+									chyba += " hlava=%.2f" % hy
+								if py < -0.03 or py > 0.12:
+									chyba += " špička=%.2f" % py
+								var ma := {}
+								for mi in sk.get_children():
+									if mi is MeshInstance3D:
+										ma[String(mi.name)] = true
+										if (mi as MeshInstance3D).skin == null or (mi as MeshInstance3D).get_node_or_null((mi as MeshInstance3D).skeleton) != sk:
+											chyba += " neviazané:" + String(mi.name)
+								if int(vz["ucs"]) != 6 and not ma.has("Vlasy"):
+									chyba += " bez vlasov"
+								if bool(vz.get("okuliare", false)) and not ma.has("Okuliare"):
+									chyba += " bez okuliarov"
+								if not zena and int(vz.get("brada", 0)) > 0 and not ma.has("Brada") and not ma.has("Strnisko"):
+									chyba += " bez brady"
+								if int(vz["pokryvka"]) != 3 and q.find_child("PokryvkaMH", true, false).get_child_count() == 0:
+									chyba += " bez pokrývky"
+							if chyba != "":
+								zle_mh += 1
+								print("TEST POSTAVA_MH zlá: ", vz, chyba)
+							q.free()
+							n_mh += 1
+			print("TEST POSTAVY_MH postáv=%d zlé=%d priemer=%.0f ms" % [n_mh, zle_mh, cas_mh / 1000.0 / maxf(1.0, n_mh)])
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame
