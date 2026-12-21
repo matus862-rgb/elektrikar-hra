@@ -13,6 +13,7 @@ uniform float mierka = 1.0;
 uniform float drsnost = 0.8;
 uniform float kovovost = 0.0;
 uniform vec3 ziara = vec3(0.0);
+uniform bool farby_vrcholov = false;   // realistická rukavica: dlaň, chrbát, manžeta vo farbách vrcholov
 
 void vertex() {
 	POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -24,6 +25,7 @@ void fragment() {
 	vec2 uv = UV * mierka;
 	vec3 c = farba.rgb;
 	if (ma_texturu) { c *= texture(textura, uv).rgb; }
+	if (farby_vrcholov) { c *= COLOR.rgb; }
 	ALBEDO = c;
 	ROUGHNESS = drsnost;
 	METALLIC = kovovost;

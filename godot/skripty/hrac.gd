@@ -355,6 +355,7 @@ func _vytvor_ruky() -> void:
 		var vz: Dictionary = PST.vzhlad(h.hrdina)
 		# rukávy: montérková bunda, alebo tričko či mikina pod laclovými nohavicami a vestou
 		RK.farba_bundy = PST.BUNDY[int(vz["bunda"])] if int(vz["odev"]) == 0 else PST.TRICKA[int(vz["tricko"])]
+		RK.vzhlad = vz
 	ruky = RK.new()
 	ruky.hrac = self
 	kamera.add_child(ruky)

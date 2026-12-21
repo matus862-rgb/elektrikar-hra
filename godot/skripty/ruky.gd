@@ -5,6 +5,11 @@ extends Node3D
 const Z := preload("res://skripty/zdroje.gd")
 ## Farba rukávov podľa zvolených montérok (nastaví hráč pred vytvorením rúk).
 static var farba_bundy := 0x2e5aa8
+## Vzhľad hráča (pohlavie, pleť, odev, farby) – podľa neho sa vyberú realistické ruky.
+static var vzhlad := {}
+const MHP := preload("res://skripty/mh_postava.gd")
+## Kde má byť zápästie realistickej ruky v priestore ramena (tam, kde mala manžetu rukavica).
+const MH_ZAPASTIE := Vector3(0, 0.0, -0.255)
 const P := preload("res://skripty/predmety.gd")
 const TV := preload("res://skripty/tvary.gd")
 const SHADER := preload("res://shadery/ruky.gdshader")
@@ -120,6 +125,10 @@ func _prst(par: Node3D, pos: Vector3, dl: float, rx: float, ry: float, r: float,
 
 
 func _ruka(s: int) -> Node3D:
+	if not "--bez_mh" in OS.get_cmdline_user_args():
+		var mh := _ruka_mh(s)
+		if mh:
+			return mh
 	var a := Node3D.new()
 	add_child(a)
 	var bunda := smat(farba_bundy, "fabric_086", 2.2, 0.9, 1.1)
@@ -153,6 +162,137 @@ func _ruka(s: int) -> Node3D:
 	a.set_meta("palec", palec)
 	a.set_meta("s", s)
 	return a
+
+
+## Realistická ruka (MakeHuman): predlaktie v rukáve bundy alebo holé (tričko), ruka
+## v pracovnej rukavici. Lakeť sa vyrovná, zápästie a dlaň sa napasujú na miesto pôvodnej
+## rukavice (dlaň dolu, prsty dopredu), prsty sa ohýbajú cez svoje kosti.
+func _ruka_mh(s: int) -> Node3D:
+	var zena := bool(vzhlad.get("zena", false))
+	var rukav := 0 if int(vzhlad.get("odev", 0)) == 0 else 1
+	var id := "hrac/ruky_%s_%d_%s" % ["z" if zena else "m", rukav, "p" if s == 1 else "l"]
+	if not Z.existuje("modely/%s.glb" % id):
+		return null
+	var m := Z.model(id)
+	if m == null:
+		return null
+	var sk: Skeleton3D = null
+	for q in m.find_children("*", "Skeleton3D", true, false):
+		sk = q
+		break
+	if sk == null:
+		m.free()
+		return null
+	var x := "_r" if s == 1 else "_l"
+	var bi := func(n: String) -> int: return sk.find_bone(n + x)
+	var poz := func(n: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(n + x)).origin
+	# lakeť vyrovnať: predlaktie do smeru ramena (v pokoji MakeHuman je ohnuté dopredu)
+	var rame: Vector3 = poz.call("upperarm")
+	var laket: Vector3 = poz.call("lowerarm")
+	var zap: Vector3 = poz.call("hand")
+	var R := Quaternion((zap - laket).normalized(), (laket - rame).normalized())
+	sk.set_bone_pose_rotation(bi.call("lowerarm"), R)
+	var po := func(p: Vector3) -> Vector3: return laket + R * (p - laket)
+	# súradnice ruky v pokoji: smer prstov F, priečna os L (od malíčka k ukazováku), dlaň D
+	var W0: Vector3 = zap
+	var F0: Vector3 = (poz.call("middle_01") - W0).normalized()
+	var L0: Vector3 = (poz.call("index_01") - poz.call("pinky_01")).normalized()
+	var D0: Vector3 = (L0.cross(F0) if s == 1 else F0.cross(L0)).normalized()
+	D0 = (D0 - F0 * F0.dot(D0)).normalized()
+	# napasovanie: prsty → -Z, chrbát ruky → +Y, zápästie → MH_ZAPASTIE
+	var F: Vector3 = R * F0
+	var D: Vector3 = R * D0
+	var zb := -F
+	var yb := -D
+	var xb := yb.cross(zb).normalized()
+	var B := Basis(xb, yb, zb).transposed()
+	var a := Node3D.new()
+	add_child(a)
+	a.add_child(m)
+	m.transform = Transform3D(B, MH_ZAPASTIE - B * (po.call(zap) as Vector3))
+	# materiály: farby hráča, kresliť pred scénou ako ostatné ruky
+	var tint := MHP.farby_hraca(vzhlad)
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(mi as MeshInstance3D).extra_cull_margin = 0.5
+		for i in mesh.get_surface_count():
+			var st = mesh.surface_get_material(i)
+			var meno: String = st.resource_name if st else ""
+			var sm := ShaderMaterial.new()
+			sm.shader = SHADER
+			sm.set_shader_parameter("drsnost", 0.8)
+			var c := Color.WHITE
+			for cast in meno.split(";"):
+				var kv := cast.split("=", true, 1)
+				match kv[0]:
+					"tex":
+						sm.set_shader_parameter("textura", Z.textura(kv[1]))
+						sm.set_shader_parameter("ma_texturu", true)
+					"tint":
+						c = tint.get(kv[1], Color.WHITE)
+					"drs":
+						sm.set_shader_parameter("drsnost", float(kv[1]))
+			if meno.begins_with("Rukavica"):
+				# tkanina rukavice: farby vo vrcholoch, jemná štruktúra cez normálovú mapu látky
+				sm.set_shader_parameter("farby_vrcholov", true)
+				sm.set_shader_parameter("drsnost", 0.88)
+				# pletenina: šedá textúra pleteného úpletu (priemerný jas 0,8) ako jemný vzor
+				if Z.existuje("materialy/knitted_fleece_diff.jpg"):
+					sm.set_shader_parameter("textura", Z.textura("materialy/knitted_fleece_diff.jpg"))
+					sm.set_shader_parameter("ma_texturu", true)
+					sm.set_shader_parameter("mierka", 26.0)
+					c = Color(1.25, 1.25, 1.25)
+			elif meno.begins_with("koza"):
+				sm.set_shader_parameter("drsnost", 0.6)
+			sm.set_shader_parameter("farba", c)
+			(mi as MeshInstance3D).set_surface_override_material(i, sm)
+	# prsty: kosti a osi ohybu v pokoji (lokálne rotácie okolo rovnakých osí ostávajú platné)
+	var prsty: Array = []
+	for f in ["index", "middle", "ring", "pinky"]:
+		var b1: int = bi.call(f + "_01")
+		var smer: Vector3 = (poz.call(f + "_02") - poz.call(f + "_01")).normalized()
+		prsty.append({"b": [b1, bi.call(f + "_02"), bi.call(f + "_03")], "os": smer.cross(D0).normalized()})
+	var t1: Vector3 = poz.call("thumb_01")
+	var t3: Vector3 = poz.call("thumb_03")
+	var tsmer: Vector3 = (t3 - poz.call("thumb_02")).normalized()
+	var opoz := signf(F0.cross(t3 - t1).dot(D0))
+	var roz := signf(D0.cross(F0).dot(L0))
+	a.set_meta("mh", {"sk": sk, "prsty": prsty, "D": D0, "F": F0, "roz": roz, "laket": [bi.call("lowerarm"), R],
+		"palec": [bi.call("thumb_01"), bi.call("thumb_02"), bi.call("thumb_03")], "pos": tsmer.cross(D0).normalized(), "opoz": opoz})
+	a.set_meta("s", s)
+	return a
+
+
+## Prsty realistickej ruky: rovnaké zovretie ako pri pôvodnej rukavici, ale cez kosti.
+func _prsty_mh(a: Node3D, f: float, u: float, sila: float) -> void:
+	var d: Dictionary = a.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	var prsty: Array = d["prsty"]
+	var D: Vector3 = d["D"]
+	# vyrovnaný lakeť (póza nastavená pred vložením do scény by sa stratila)
+	sk.set_bone_pose_rotation(d["laket"][0], d["laket"][1])
+	for k in prsty.size():
+		var fk: float = f if k == 0 else lerp(f, 1.08, u)
+		var uhly := [1.0 * sila * fk + k * 0.04 * fk, 1.3 * sila * fk, 0.9 * sila * fk]
+		if k == 0 and u > 0.0:
+			uhly = [lerpf(uhly[0], 0.35, u), lerpf(uhly[1], 0.05, u), lerpf(uhly[2], 0.03, u)]
+		var pr: Dictionary = prsty[k]
+		var os: Vector3 = pr["os"]
+		var roztiahni := Quaternion.IDENTITY
+		if f < 0.0:
+			roztiahni = Quaternion(D, float(d["roz"]) * (1.5 - k) * (-f * 0.35))
+		for c in 3:
+			var q := Quaternion(os, maxf(uhly[c], -0.2) * 0.92)
+			if c == 0:
+				q = roztiahni * q
+			sk.set_bone_pose_rotation(pr["b"][c], q)
+	var fp: float = clampf(lerp(f, 0.95, u), -0.3, 1.1)
+	var pal: Array = d["palec"]
+	var F: Vector3 = d["F"]
+	sk.set_bone_pose_rotation(pal[0], Quaternion(F, float(d["opoz"]) * (0.1 + 0.55 * fp)))
+	sk.set_bone_pose_rotation(pal[1], Quaternion(d["pos"], 0.05 + 0.45 * fp))
+	sk.set_bone_pose_rotation(pal[2], Quaternion(d["pos"], 0.05 + 0.6 * fp))
 
 
 ## Nastaví predmet v pravej ruke (null = prázdna ruka).
@@ -640,6 +780,9 @@ func _ukon(dt: float, pohyb: float) -> Array:
 ## Prsty ruky: f = zovretie (0 – 1, záporné = roztiahnuté), u = vystretý ukazovák.
 func _prsty(a: Node3D, f: float, u: float, sila := 1.0) -> void:
 	f = clampf(f, -0.4, 1.15)
+	if a.has_meta("mh"):
+		_prsty_mh(a, f, u, sila)
+		return
 	var s: int = a.get_meta("s")
 	var prsty: Array = a.get_meta("prsty")
 	for k in prsty.size():

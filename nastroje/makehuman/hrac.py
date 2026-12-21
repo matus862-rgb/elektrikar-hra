@@ -103,6 +103,20 @@ if __name__ == '__main__':
                     sp['oblecenie'] = oci_obocie(zena) + ob
                     sp['doplnky'] = dop
                     M.postav(sp, OUT + '/zaklad_%s%d_%d.glb' % ('z' if zena else 'm', st, od))
+    if 'ruky' in co:
+        # ruky z vlastného pohľadu: predlaktie + ruka v rukavici, s rukávom bundy alebo holé (tričko)
+        for zena in (False, True):
+            g = 'z' if zena else 'm'
+            for rukav in (0, 1):
+                for x, st in (('_r', 'p'), ('_l', 'l')):
+                    sp = telo(zena, 1)
+                    sp['riasy'] = False
+                    sp['viecka'] = False
+                    sp['oblecenie'] = [{'mhclo': 'outfit/male_casualsuit05', 'meno': 'Odev', 'oblasti': 'bunda', 'kluc': 'odev0', 'pas': 0.3}] if rukav == 0 else []
+                    sp['doplnky'] = [{'typ': 'rukavica', 'strana': x, 'kluc': 'rukavica_%s%s' % (g, st)}]
+                    sp['len_kosti'] = {'kosti': ['upperarm' + x, 'lowerarm' + x] + [n + x for n in M.RUKA_KOSTI], 'min': 0.6,
+                                       'ref': 'hand' + x, 'max_vzd': 4.6, 'rukav_od': 0.42}
+                    M.postav(sp, OUT + '/ruky_%s_%d_%s.glb' % (g, rukav, st))
     if 'kusy' in co:
         for zena in (False, True):
             for meno, ob, dop in kusy(zena):

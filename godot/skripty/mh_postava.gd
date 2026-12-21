@@ -281,6 +281,13 @@ static func model_hraca(v: Dictionary) -> Node3D:
 
 
 static func _materialy_hraca(zak: Node3D, v: Dictionary) -> void:
+	var tint := farby_hraca(v)
+	var oci := clampi(int(v.get("oci", 0)), 0, 4)
+	_materialy_hraca_tint(zak, tint, oci)
+
+
+## Farby (násobky textúr) pre postavu hráča podľa vzhľadu: pleť, vlasy, bunda, tričko, nohavice.
+static func farby_hraca(v: Dictionary) -> Dictionary:
 	var pl: Color = _farba(PLET[clampi(int(v.get("plet", 1)), 0, PLET.size() - 1)])
 	var zakl: Color = _farba(PLET[5])
 	# svetlá pleť: na upečenej koži by vyšla bledá až sivastá – pridá jej trochu tepla
@@ -297,7 +304,10 @@ static func _materialy_hraca(zak: Node3D, v: Dictionary) -> void:
 	for k in ["vlasy", "bunda", "tricko", "nohavice"]:
 		var c: Color = tint[k]
 		tint[k] = Color(minf(c.r / NEUTRAL, 1.15), minf(c.g / NEUTRAL, 1.15), minf(c.b / NEUTRAL, 1.15))
-	var oci := clampi(int(v.get("oci", 0)), 0, 4)
+	return tint
+
+
+static func _materialy_hraca_tint(zak: Node3D, tint: Dictionary, oci: int) -> void:
 	var hotove := {}
 	for mi in zak.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh

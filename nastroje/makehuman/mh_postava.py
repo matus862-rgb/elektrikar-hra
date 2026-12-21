@@ -652,6 +652,105 @@ def strnisko(dop, v, glb, pridaj_siet, vaha_vrch, kl):
     pridaj_siet('Strnisko', P, uv.tolist(), tris, [vaha_vrch.get(int(o), []) for o in pouz], mat)
 
 
+RUKA_KOSTI = ['hand', 'index_01', 'index_02', 'index_03', 'middle_01', 'middle_02', 'middle_03', 'ring_01', 'ring_02',
+              'ring_03', 'pinky_01', 'pinky_02', 'pinky_03', 'thumb_01', 'thumb_02', 'thumb_03']
+
+
+def rukavica_vrcholy(dop, v, vaha_vrch, ix_kosti, hlava_kosti):
+    """Vrcholy tela pod pracovnou rukavicou: ruka a prsty a kúsok zápästia (manžeta)."""
+    x = dop.get('strana', '_r')
+    hk = {ix_kosti[n + x] for n in RUKA_KOSTI if n + x in ix_kosti}
+    wh = np.zeros(len(v))
+    for vi, z in vaha_vrch.items():
+        wh[vi] = sum(w for k_, w in z if k_ in hk)
+    W = np.array(hlava_kosti['hand' + x])
+    E = np.array(hlava_kosti['lowerarm' + x])
+    os_ = (W - E) / np.linalg.norm(W - E)
+    t = (v - W) @ os_            # kladné = smerom k prstom, záporné = k lakťu
+    blizko = np.linalg.norm(v - W, axis=1) < 1.2
+    return ((wh >= 0.3) | (blizko & (t > -dop.get('manzeta', 0.55)))) & blizko | (wh >= 0.5)
+
+
+def rukavica(dop, v, glb, pridaj_siet, vaha_vrch, ix_kosti, hlava_kosti):
+    """Pracovná rukavica: tvar skutočnej ruky odsunutý o pár milimetrov von, gumená dlaň,
+    tkaný chrbát so žltým pásom a manžeta na zápästí. Textúra v UV priestore kože (výrez)."""
+    b = base()
+    x = dop.get('strana', '_r')
+    vnut = rukavica_vrcholy(dop, v, vaha_vrch, ix_kosti, hlava_kosti)
+    tv = [(fv, ft) for fv, ft, g in b['faces'] if g == 'body' and all(vnut[i] for i in fv)]
+    if not tv:
+        return
+    # normály celého tela (súvislé aj na okrajoch výberu)
+    tri_all = []
+    for fv, ft, g in b['faces']:
+        if g == 'body':
+            for q in range(1, len(fv) - 1):
+                tri_all.append([fv[0], fv[q], fv[q + 1]])
+    Nv = normaly(v, np.array(tri_all), len(v))
+    J = lambda n: np.array(hlava_kosti[n + x])
+    W = J('hand')
+    F = J('middle_01') - W; F /= np.linalg.norm(F)
+    L = J('index_01') - J('pinky_01'); L /= np.linalg.norm(L)
+    D = np.cross(L, F) if x == '_r' else np.cross(F, L)   # dlaň hľadí týmto smerom
+    D /= np.linalg.norm(D)
+    hk = {ix_kosti[n + x] for n in RUKA_KOSTI if n + x in ix_kosti}
+    wh = np.zeros(len(v))
+    for vi, z in vaha_vrch.items():
+        wh[vi] = sum(w for k_, w in z if k_ in hk)
+    E = J('lowerarm')
+    os_ = (W - E) / np.linalg.norm(W - E)
+    # vrcholy podľa (v, vt) kvôli švom UV
+    mapa = {}; src = []; uvs = []; tris = []
+    for fv, ft in tv:
+        ids = []
+        for a, t_ in zip(fv, ft):
+            k = (a, t_)
+            if k not in mapa:
+                mapa[k] = len(src); src.append(a); uvs.append(b['vt'][t_] if t_ >= 0 else (0, 0))
+            ids.append(mapa[k])
+        for q in range(1, len(ids) - 1):
+            tris.append([ids[0], ids[q], ids[q + 1]])
+    src = np.array(src); uvs = np.array(uvs, float); tris = np.array(tris)
+    t = (v[src] - W) @ os_
+    manz = np.clip((-t - 0.05) / 0.12, 0, 1)            # 0 = ruka, 1 = manžeta za zápästím
+    # okraj rukavice prilieha ku koži (inak by bola medzi rukavicou a kožou viditeľná škára)
+    sus = {}
+    for fv, ft, g in b['faces']:
+        if g == 'body':
+            for i in range(len(fv)):
+                a_, c_ = fv[i], fv[(i + 1) % len(fv)]
+                sus.setdefault(a_, set()).add(c_); sus.setdefault(c_, set()).add(a_)
+    kruh = {}
+    okraj = [i for i in set(src.tolist()) if any(not vnut[n_] for n_ in sus.get(i, ()))]
+    for i in okraj:
+        kruh[i] = 0
+    fronta = list(okraj)
+    while fronta:
+        nf_ = []
+        for i in fronta:
+            for n_ in sus.get(i, ()):
+                if vnut[n_] and n_ not in kruh and kruh[i] < 3:
+                    kruh[n_] = kruh[i] + 1; nf_.append(n_)
+        fronta = nf_
+    k_ = np.array([[0.12, 0.5, 0.85, 1.0][min(kruh.get(int(i), 3), 3)] for i in src])
+    P = v[src] + Nv[src] * ((dop.get('hrubka', 0.028) + 0.022 * manz) * k_)[:, None]
+    # farby vo vrcholoch (lineárne): pletený šedý chrbát, máčaná čierna dlaň a končeky prstov,
+    # tmavá manžeta so žltým lemom – ako bežné montérske rukavice
+    lin = lambda c: ((np.array(c, float) / 255.0 + 0.055) / 1.055) ** 2.4
+    dl = np.clip((Nv[src] @ D + 0.05) / 0.3, 0, 1)
+    kon = np.clip((((v[src] - J('middle_01')) @ F) - 0.42) / 0.12, 0, 1)
+    dl = np.maximum(dl, kon)
+    dl = dl * dl * (3 - 2 * dl)
+    col = lin((96, 98, 104))[None, :] * (1 - dl[:, None]) + lin((28, 28, 31))[None, :] * dl[:, None]
+    col = col * (1 - manz[:, None]) + lin((52, 54, 58))[None, :] * manz[:, None]
+    lem = np.array([1.0 if kruh.get(int(i), 3) <= 1 else 0.0 for i in src]) * (manz > 0.5)
+    col = col * (1 - lem[:, None]) + lin((222, 182, 30))[None, :] * lem[:, None]
+    farby = np.concatenate([col, np.ones((len(col), 1))], 1)
+    mat = glb.material('Rukavica', None, (1, 1, 1, 1), None, 0.88)
+    uv_out = [[float(u[0]), float(1 - u[1])] for u in uvs]
+    pridaj_siet('Rukavica', P, uv_out, tris, [vaha_vrch.get(int(o), []) for o in src], mat, farby)
+
+
 # ---------------------------------------------------------------- GLB
 
 class Glb:
@@ -865,8 +964,41 @@ def postav(spec, vystup):
     ibm_acc = glb.acc(np.array(ibm, np.float32), 'MAT4', 5126)
     glb.j['skins'].append({'joints': [uzol_kosti[n] for n in poradie], 'inverseBindMatrices': ibm_acc, 'skeleton': uzol_kosti[poradie[0]]})
 
-    def pridaj_siet(meno, pos_v, uv_v, tris, zoz_vah, mat):
+    lk = spec.get('len_kosti')
+    if lk:
+        lk_ix = {ix_kosti[n_] for n_ in lk['kosti'] if n_ in ix_kosti}
+        lk_ref = np.array(hlava_kosti[lk['ref']]) if lk.get('ref') else None
+
+    def pridaj_siet(meno, pos_v, uv_v, tris, zoz_vah, mat, farby=None):
         n_v = len(pos_v)
+        if lk:
+            # len časť tela, ktorá sa hýbe s vybranými kosťami (napr. predlaktie a ruka)
+            pos_v = np.asarray(pos_v, float)
+            tris = np.asarray(tris, int)
+            ws = np.array([sum(w for k_, w in z if k_ in lk_ix) for z in zoz_vah])
+            okv = ws >= lk.get('min', 0.5)
+            if lk_ref is not None:
+                okv &= np.linalg.norm(pos_v - lk_ref, axis=1) <= lk['max_vzd']
+            if len(tris) == 0:
+                return
+            tk = okv[tris].all(1)
+            if lk.get('rukav_od') is not None and meno not in ('Telo', 'Rukavica'):
+                # rukáv odevu kúsok nad zápästím skončí (z vlastného pohľadu by inak zakryl ruku)
+                x_ = lk['ref'][4:]
+                W_ = np.array(hlava_kosti['hand' + x_]); E_ = np.array(hlava_kosti['lowerarm' + x_])
+                o_ = (W_ - E_) / np.linalg.norm(W_ - E_)
+                tt = (pos_v - W_) @ o_
+                tk &= (tt[tris].max(1) < -lk['rukav_od'])
+            if not tk.any():
+                return
+            tris = tris[tk]
+            pouz = np.unique(tris)
+            mp_ = -np.ones(n_v, int); mp_[pouz] = np.arange(len(pouz))
+            tris = mp_[tris]
+            pos_v = pos_v[pouz]; uv_v = [uv_v[i] for i in pouz]; zoz_vah = [zoz_vah[i] for i in pouz]
+            if farby is not None:
+                farby = np.asarray(farby)[pouz]
+            n_v = len(pouz)
         P = np.array([G(p) for p in pos_v], np.float32) if len(pos_v) < 0 else ((pos_v + posun) * 0.1 * np.array([-1, 1, -1])).astype(np.float32)
         tris_g = tris.astype(np.uint32)   # (-x, y, -z) je otočenie o 180°, poradie ostáva
         N = normaly(P.astype(float), tris_g, n_v).astype(np.float32)
@@ -874,6 +1006,8 @@ def postav(spec, vystup):
         attrs = {'POSITION': glb.acc(P, 'VEC3', 5126, 34962, True), 'NORMAL': glb.acc(N, 'VEC3', 5126, 34962),
                  'TEXCOORD_0': glb.acc(np.array(uv_v, np.float32), 'VEC2', 5126, 34962),
                  'JOINTS_0': glb.acc(J, 'VEC4', 5123, 34962), 'WEIGHTS_0': glb.acc(Wt, 'VEC4', 5126, 34962)}
+        if farby is not None:
+            attrs['COLOR_0'] = glb.acc(np.asarray(farby, np.float32), 'VEC4', 5126, 34962)
         ind = glb.acc(tris_g.flatten(), 'SCALAR', 5125, 34963)
         glb.j['meshes'].append({'name': meno, 'primitives': [{'attributes': attrs, 'indices': ind, 'material': mat}]})
         glb.j['nodes'].append({'name': meno, 'mesh': len(glb.j['meshes']) - 1, 'skin': 0})
@@ -981,6 +1115,9 @@ def postav(spec, vystup):
                     nk[vi] = False
             sm = nk
         kry |= sm
+    ruk_dop = [dp for dp in spec.get('doplnky', []) if dp['typ'] == 'rukavica']
+    for dp in ruk_dop:
+        kry |= rukavica_vrcholy(dp, v, vaha_vrch, ix_kosti, hlava_kosti)
     maska = [not vym[fv].any() and not kry[fv].all() for fv, ft, g in tvare]
     print('telo: skrytých tvárí', sum(1 for m_ in maska if not m_), 'z', len(maska))
     pos_v, uv_v, tris, src = rozdel_uv(tvare, v, b['vt'], maska)
@@ -1192,6 +1329,8 @@ def postav(spec, vystup):
             vesta(dop, hotove_kusy[dop['na']], glb, pridaj_siet, kl, {ix_kosti[n_] for n_ in ix_kosti if 'upperarm' in n_ or 'lowerarm' in n_})
         elif dop['typ'] == 'strnisko':
             strnisko(dop, v, glb, pridaj_siet, vaha_vrch, kl)
+        elif dop['typ'] == 'rukavica':
+            rukavica(dop, v, glb, pridaj_siet, vaha_vrch, ix_kosti, hlava_kosti)
     n = glb.zapis(vystup)
     vyska = (v[telo_ix][:, 1].max() - dno) * 0.1
     print('ULOZENE', vystup, n // 1024, 'kB, výška %.2f m' % vyska, 'kostí', len(poradie))
