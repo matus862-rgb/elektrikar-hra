@@ -26,10 +26,13 @@ def kus(cesta, meno, c=None, vrstva=0, bez_vzoru=False, mx=1024, **kw):
     d.update(kw)
     return d
 SIVE = [0.66, 0.65, 0.63]; BIELE = [0.84, 0.82, 0.78]
+ZLTA = [0.93, 0.84, 0.12]; STRIEBRO = [0.82, 0.83, 0.82]
 P = {}
 # pani Hrušová – vdova, kardigan, dlhá sukňa, drdol, okuliare
 P['h'] = zaklad(False, 72, 0.62, 0.35, 0.42, 0, 3, 0.55, 0.2)
-P['h']['oblecenie'] = [oci(3), obocie(SIVE), vlasy('toigo_curled_under_bob', BIELE),
+P['h']['doplnky'] = [{'typ': 'satka', 'farba': hx(0x7d2b2b, 1.1), 'bodky': [0.9, 0.88, 0.82]},
+                     {'typ': 'zastera', 'na': 'Sukna', 'farba': hx(0x34528a, 0.9)}]
+P['h']['oblecenie'] = [oci(3), obocie(SIVE),
     kus('top/toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo', 'Sveter', hx(0x6b5873, 1.15), 1),
     kus('bottom/toigo_long_full_skirt/toigo_long_full_skirt.mhclo', 'Sukna', hx(0x3a3431, 1.1), bez_vzoru=True, struktura=0.35, vzor_r=24),
     kus('shoes/shoes02/shoes02.mhclo', 'Topanky', hx(0x2b2421)),
@@ -44,7 +47,9 @@ P['k']['oblecenie'] = [oci(0), obocie(SIVE, 'eyebrow006'), vlasy('short02/short0
 # veliteľ Peter – zásahová kombinéza DHZ, čižmy
 P['p'] = zaklad(True, 42, 0.6, 0.65, 0.5, 2, 17)
 P['p']['oblecenie'] = [oci(2), obocie(hx(0x3b2a20), 'eyebrow007'), vlasy('short01/short01.mhclo', hx(0x4a3020)),
-    kus('outfit/male_worksuit01', 'Kombineza', hx(0x1f2b40, 1.15), bez_vzoru=True, struktura=0.6, vzor_r=16),
+    kus('outfit/male_worksuit01', 'Kombineza', hx(0x1f2b40, 1.15), bez_vzoru=True, struktura=0.6, vzor_r=16,
+        pasy=[{'od': 2.9, 'do': 3.35, 'farba': ZLTA}, {'od': 3.02, 'do': 3.2, 'farba': STRIEBRO},
+              {'od': -6.3, 'do': -5.85, 'farba': ZLTA}, {'od': -6.18, 'do': -6.0, 'farba': STRIEBRO}]),
     kus('shoes/toigo_ankle_boots_male', 'Cizmy', hx(0x141414))]
 # pani Gregušová – trvalá, sveter, sukňa, gumáky
 P['g'] = zaklad(False, 70, 0.7, 0.3, 0.35, 0, 23, 0.6, 0.2)
@@ -61,6 +66,7 @@ P['m']['oblecenie'] = [oci(4), obocie(hx(0x4a3020), 'eyebrow001'), vlasy('toigo_
 P['a'] = zaklad(True, 66, 0.45, 0.35, 0.45, 0, 31)
 P['a']['oblecenie'] = [oci(3), obocie(SIVE, 'eyebrow006'), vlasy('short04/short04.mhclo', SIVE),
     kus('outfit/male_elegantsuit01', 'Oblek', [0.1, 0.1, 0.11], bez_vzoru=True, struktura=0.6, vzor_r=16),
+    kus('dress/crude_gown', 'Reverenda', [0.075, 0.075, 0.085], 1, bez_vzoru=True),
     kus('shoes/shoes01', 'Topanky', [0.07, 0.07, 0.07]),
     kus('glasses/spamrakuen_tbm_glasses_frames_01', 'Okuliare', mx=256)]
 # riaditeľka Zuzana – šaty, kardigan (sveter), drdol, okuliare

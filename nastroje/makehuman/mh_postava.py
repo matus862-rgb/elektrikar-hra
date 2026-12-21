@@ -334,6 +334,30 @@ def latka_zrno(shape, seed=1):
     return 1.0 + (n - 0.5) * 0.14 + vazba * 0.025 + (hrube - 0.5) * 0.08
 
 
+def nakresli_pasy(im, pasy, faces, vt, coords, kl):
+    """Vodorovné pásy (reflexné) na odeve: tváre s ťažiskom vo výške od–do (dm od panvy)."""
+    from PIL import ImageDraw
+    im = im.convert('RGBA')
+    W, H = im.size
+    a = np.asarray(im, np.float32).copy()
+    lum = a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) / 255.0
+    y0 = kl['pelvis'][1]
+    for pas in pasy:
+        maska = Image.new('L', (W, H), 0)
+        dr = ImageDraw.Draw(maska)
+        for fv, ft, g in faces:
+            if min(ft) < 0:
+                continue
+            cy = np.mean([coords[i][1] for i in fv]) - y0
+            if pas['od'] <= cy <= pas['do']:
+                dr.polygon([(vt[t][0] * W, (1 - vt[t][1]) * H) for t in ft], fill=255)
+        m = np.asarray(maska, np.float32)[..., None] / 255.0
+        f = np.array(pas['farba'], np.float32) * 255
+        sv = np.clip(0.88 + 0.25 * (lum - lum.mean()), 0.7, 1.1)[..., None]
+        a[..., :3] = a[..., :3] * (1 - m) + f * sv * m
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
+
+
 def prefarbi_casti(im, pravidla, faces, vt, coords, kl):
     """Prefarbí len časť textúry: tváre odevu nad/pod danou výškou (dm od kĺbu panvy)."""
     a = np.asarray(im.convert('RGBA'), np.float32).copy()
@@ -364,6 +388,133 @@ def prefarbi_casti(im, pravidla, faces, vt, coords, kl):
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
+def vzor_bodky(farba, bodka, n=512, hustota=14, r=0.22, seed=5):
+    """Látka s bodkami (šatka, zástera)."""
+    z_ = latka_zrno((n, n), seed)
+    a = np.ones((n, n, 3), np.float32) * np.array(farba, np.float32)
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n * hustota
+    # posunuté riadky
+    xx2 = xx + 0.5 * (np.floor(yy) % 2)
+    d = np.sqrt((xx2 - np.floor(xx2) - 0.5) ** 2 + (yy - np.floor(yy) - 0.5) ** 2)
+    m = np.clip((r - d) / 0.04, 0, 1)[..., None]
+    a = a * (1 - m) + np.array(bodka, np.float32) * m
+    return Image.fromarray(np.clip(a * z_[..., None] * 255, 0, 255).astype(np.uint8))
+
+
+def _okolie(faces):
+    sus = {}
+    for f in faces:
+        for i in range(len(f)):
+            a_, c_ = f[i], f[(i + 1) % len(f)]
+            sus.setdefault(a_, set()).add(c_); sus.setdefault(c_, set()).add(a_)
+    return sus
+
+
+def satka_maska():
+    """Vrcholy hlavy pod šatkou: všetko okrem oválu tváre vpredu, pod bradou uviazaná."""
+    bv0 = base()['v']
+    y, z = bv0[:, 1], bv0[:, 2]
+    tvar_ov = ((bv0[:, 0] / 0.6) ** 2 + ((y - 7.0) / 0.8) ** 2 < 1.0) & (z > 0.35)
+    kryt = (y > 5.98) & ~tvar_ov
+    kryt &= ~((z < -0.25) & (y < 6.6))      # zátylok a krk vzadu voľný
+    kryt &= ~((z > 0.35) & (y < 6.0))        # hrdlo
+    return kryt
+
+
+def satka(dop, v, glb, pridaj_siet, vaha_vrch, kl):  # kl: kĺby (stred hlavy)
+    """Šatka na hlavu: z vrcholov hlavy (nad čelom, za lícami, pod bradou) posunutých von."""
+    b = base()
+    bv0 = b['v']
+    kryt = satka_maska()
+    telo = set(b['groups']['body'].tolist())
+    tvare = [f for f, ft, g in b['faces'] if g == 'body' and all(kryt[i] for i in f)]
+    if not tvare:
+        return
+    pouz = sorted(set(i for f in tvare for i in f))
+    mapa = {o: n for n, o in enumerate(pouz)}
+    tris = []
+    for f in tvare:
+        ids = [mapa[i] for i in f]
+        for q in range(1, len(ids) - 1):
+            tris.append([ids[0], ids[q], ids[q + 1]])
+    tris = np.array(tris)
+    P = v[pouz].copy()
+    sus0 = _okolie([[mapa[i] for i in f] for f in tvare])
+    # vyhladenie: uši a lícne kosti pod šatkou zmiznú, látka je hladká
+    q0 = b['v'][pouz]
+    ucho0 = (np.abs(q0[:, 0]) > 0.55) & (q0[:, 1] > 6.45) & (q0[:, 1] < 7.55) & (np.abs(q0[:, 2]) < 0.5)
+    # tvar šatky: polomer od stredu hlavy vyhladený dolným percentilom okolia – uši (výčnelky) zmiznú
+    from scipy.spatial import cKDTree
+    stred = kl['head'] + np.array([0.0, 0.25, -0.1])
+    smer = P - stred
+    r = np.linalg.norm(smer, axis=1)
+    smer = smer / r[:, None]
+    t_ = cKDTree(P)
+    okol = t_.query_ball_point(P, dop.get('okolie', 0.55))
+    r2 = np.array([np.percentile(r[nn], 35) if len(nn) > 3 else r[i] for i, nn in enumerate(okol)])
+    r2 = np.minimum(r, r2 + 0.02)
+    P = stred + smer * r2[:, None]
+    P0 = P.copy()
+    # Taubinovo vyhladenie (nezmenšuje tvar): uši a lícne kosti pod šatkou zmiznú
+    for it in range(dop.get('vyhladenie', 30)):
+        lam = 0.5 if it % 2 == 0 else -0.53
+        L = np.array([np.mean([P[n] for n in sus0.get(i, (i,))], 0) for i in range(len(P))]) - P
+        P = P + lam * L
+    N = normaly(P, tris, len(P))
+    # látka musí byť nad lebkou (okrem uší, tie sa schovajú pod ňu)
+    q = bv0[pouz]
+    ucho = (np.abs(q[:, 0]) > 0.6) & (q[:, 1] > 6.5) & (q[:, 1] < 7.5) & (np.abs(q[:, 2]) < 0.45)
+    von = np.maximum(0.0, np.einsum('ij,ij->i', P0 - P, N))
+    von[ucho] = 0.0
+    P = P + N * von[:, None]
+    # okraj šatky tenší, stred hrubší (vlasy pod ňou)
+    sus = _okolie([[mapa[i] for i in f] for f in tvare])
+    hrana = np.array([len(sus.get(i, ())) < 4 for i in range(len(P))])
+    hlbka = np.ones(len(P))
+    hlbka[hrana] = 0.0
+    for _ in range(3):
+        hlbka = np.array([min(1.0, np.mean([hlbka[n] for n in sus.get(i, (i,))]) + 0.0) if not hrana[i] else 0.0 for i in range(len(P))])
+    # objem: hore a vzadu najviac (vlasy pod šatkou), na okraji pri tvári tenko
+    objem = dop.get('hrubka', 0.22) * (0.3 + 0.7 * hlbka) * (0.6 + 0.4 * np.clip((P[:, 1] - 6.6) / 1.4, 0, 1))
+    P = P + N * objem[:, None]
+    # šev textúry vpredu (otvor pre tvár), nie vzadu na hlave
+    uv = np.stack([np.arctan2(P[:, 0], -P[:, 2]) / (2 * np.pi) * 3.0 + 0.5, (P[:, 1] - 6.0) / 2.4], 1)
+    tex = glb.obrazok(vzor_bodky(dop.get('farba', [0.62, 0.1, 0.1]), dop.get('bodky', [0.92, 0.9, 0.85]), 512, 10, 0.2), False, 88, True)
+    mat = glb.material('Satka', tex, (1, 1, 1, 1), None, 0.9, None, True)
+    pridaj_siet('Satka', P, uv.tolist(), tris, [vaha_vrch.get(int(o), []) for o in pouz], mat)
+
+
+def zastera(dop, kus, glb, pridaj_siet, kl):
+    """Zástera: predné tváre sukne od pása po kolená, posunuté von."""
+    coords, pf, vahy_p = kus
+    y0 = kl['pelvis'][1]
+    tri_all = []
+    for fv, ft, g in pf:
+        for q in range(1, len(fv) - 1):
+            tri_all.append([fv[0], fv[q], fv[q + 1]])
+    Nn = normaly(coords, np.array(tri_all), len(coords))
+    vyber = []
+    for fv, ft, g in pf:
+        c = coords[fv].mean(0)
+        uhol = np.degrees(np.arctan2(c[0], c[2]))
+        if abs(uhol) < dop.get('uhol', 48) and c[2] > 0 and (y0 + dop.get('od', -4.6)) < c[1] < (y0 + dop.get('do', 0.3)):
+            vyber.append(fv)
+    if not vyber:
+        return
+    pouz = sorted(set(i for f in vyber for i in f))
+    mapa = {o: n for n, o in enumerate(pouz)}
+    tris = []
+    for f in vyber:
+        ids = [mapa[i] for i in f]
+        for q in range(1, len(ids) - 1):
+            tris.append([ids[0], ids[q], ids[q + 1]])
+    P = coords[pouz] + Nn[pouz] * 0.06
+    uv = np.stack([P[:, 0] / 2.0 + 0.5, (P[:, 1] - y0) / 3.0], 1)
+    tex = glb.obrazok(vzor_bodky(dop.get('farba', [0.22, 0.32, 0.55]), dop.get('bodky', [0.9, 0.9, 0.88]), 512, 9, 0.12, 9), False, 88, True)
+    mat = glb.material('Zastera', tex, (1, 1, 1, 1), None, 0.9, None, True)
+    pridaj_siet('Zastera', P, uv.tolist(), np.array(tris), [vahy_p[o] for o in pouz], mat)
+
+
 # ---------------------------------------------------------------- GLB
 
 class Glb:
@@ -371,7 +522,8 @@ class Glb:
         self.j = {'asset': {'version': '2.0', 'generator': 'mh_postava.py'}, 'scenes': [{'nodes': [0]}], 'scene': 0,
                   'nodes': [{'name': 'Postava', 'children': []}], 'meshes': [], 'materials': [], 'accessors': [],
                   'bufferViews': [], 'buffers': [{'byteLength': 0}], 'images': [], 'textures': [],
-                  'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071}], 'skins': []}
+                  'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 33071, 'wrapT': 33071},
+                               {'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}], 'skins': []}
         self.b = bytearray()
 
     def view(self, data, target=None):
@@ -392,7 +544,7 @@ class Glb:
         self.j['accessors'].append(a)
         return len(self.j['accessors']) - 1
 
-    def obrazok(self, img, alfa=False, kvalita=90):
+    def obrazok(self, img, alfa=False, kvalita=90, opakuj=False):
         bio = io.BytesIO()
         if alfa:
             # paletový PNG s priehľadnosťou – vlasy a obočie sú takmer jednofarebné, ušetrí 2/3 miesta
@@ -401,7 +553,7 @@ class Glb:
             img.convert('RGB').save(bio, 'JPEG', quality=kvalita); mime = 'image/jpeg'
         bv = self.view(bio.getvalue())
         self.j['images'].append({'bufferView': bv, 'mimeType': mime})
-        self.j['textures'].append({'sampler': 0, 'source': len(self.j['images']) - 1})
+        self.j['textures'].append({'sampler': 1 if opakuj else 0, 'source': len(self.j['images']) - 1})
         return len(self.j['textures']) - 1
 
     def material(self, meno, tex=None, farba=(1, 1, 1, 1), alfa=None, drsnost=0.8, normal=None, obojstranny=False):
@@ -587,6 +739,7 @@ def postav(spec, vystup):
 
     # --- oblečenie a ďalšie proxy
     vymaz = set()
+    hotove_kusy = {}
     kryte_zoznam = []
     proxy = []
     for polozka in spec.get('oblecenie', []):
@@ -655,6 +808,20 @@ def postav(spec, vystup):
     if kry.any():
         krk_y = kl['neck'][1] - spec.get('krk_rezerva', 0.35)
         kry[v[:, 1] > krk_y] = False
+    if any(dp['typ'] == 'satka' for dp in spec.get('doplnky', [])):
+        sm = satka_maska()
+        sus2 = {}
+        for fv, ft, g in tvare:
+            for i in range(len(fv)):
+                a_, c_ = fv[i], fv[(i + 1) % len(fv)]
+                sus2.setdefault(a_, set()).add(c_); sus2.setdefault(c_, set()).add(a_)
+        for _ in range(3):
+            nk = sm.copy()
+            for vi in np.nonzero(sm)[0]:
+                if not all(sm[n] for n in sus2.get(vi, ())):
+                    nk[vi] = False
+            sm = nk
+        kry |= sm
     maska = [not vym[fv].any() and not kry[fv].all() for fv, ft, g in tvare]
     print('telo: skrytých tvárí', sum(1 for m_ in maska if not m_), 'z', len(maska))
     pos_v, uv_v, tris, src = rozdel_uv(tvare, v, b['vt'], maska)
@@ -754,6 +921,8 @@ def postav(spec, vystup):
                 rgb = np.clip(f[None, None, :] * (lum / max(ref, 0.05))[..., None] * 255, 0, 255)
                 a[..., :3] = rgb
                 im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+            if 'pasy' in polozka:
+                im = nakresli_pasy(im, polozka['pasy'], pf, pvt, coords, kl)
             mx = polozka.get('max_tex', 1024)
             if max(im.size) > mx:
                 im = im.resize((mx, mx * im.size[1] // im.size[0]), Image.LANCZOS)
@@ -811,6 +980,20 @@ def postav(spec, vystup):
                     acc[k_] = acc.get(k_, 0) + w * wk
             zoz.append(list(acc.items()))
         pridaj_siet(polozka.get('meno', d['obj']), ppos, puv, ptris, zoz, mat)
+        vahy_p = []
+        for a in range(len(coords)):
+            acc = {}
+            for r, w in zip(d['refs'][a], d['w'][a]):
+                if w > 0:
+                    for k_, wk in vaha_vrch.get(int(r), []):
+                        acc[k_] = acc.get(k_, 0) + w * wk
+            vahy_p.append(list(acc.items()))
+        hotove_kusy[polozka.get('meno', d['obj'])] = (coords, pf, vahy_p)
+    for dop in spec.get('doplnky', []):
+        if dop['typ'] == 'satka':
+            satka(dop, v, glb, pridaj_siet, vaha_vrch, kl)
+        elif dop['typ'] == 'zastera' and dop.get('na') in hotove_kusy:
+            zastera(dop, hotove_kusy[dop['na']], glb, pridaj_siet, kl)
     n = glb.zapis(vystup)
     vyska = (v[telo_ix][:, 1].max() - dno) * 0.1
     print('ULOZENE', vystup, n // 1024, 'kB, výška %.2f m' % vyska, 'kostí', len(poradie))
