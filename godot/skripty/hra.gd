@@ -5344,6 +5344,49 @@ func _testovacie_kroky() -> void:
 			print("TEST KLIENT %s spodok=%.3f vrch=%.3f sietí=%d%s" % [kto_k, spodok, vrch, siete.size(), "" if ok else " ZLÉ"])
 			q.free()
 		print("TEST KLIENTI_VSETCI zlé=%d najviac sietí=%d" % [zle_k, siete_k])
+		# svetlo v ruke: kým je tma, vec je v dlani; po rozsvietení je sviečka či lampáš na zemi,
+		# baterka a telefón vo vrecku a ruky sú voľné
+		var svietilo := svieti
+		svieti = false
+		var skup: Array = []
+		for kto_k in KLv.VZHLADY:
+			var q = KLv.new()
+			miestnost.add_child(q)
+			q.nastav(self, kto_k, Vector3(skup.size() * 0.1 - 0.6, 0, 0.5))
+			skup.append(q)
+		await get_tree().create_timer(1.0).timeout
+		var zle_s := 0
+		for q in skup:
+			var ch := ""
+			if q.drzi != "" and q.postava.has_meta("mh"):
+				var skq: Skeleton3D = q.postava.get_meta("mh")["sk"]
+				var dl: Vector3 = skq.global_transform * skq.get_bone_global_pose(skq.find_bone("middle_01_l")).origin
+				if not q._v_ruke or q.drzak.global_position.distance_to(dl) > 0.09:
+					ch += " %s nie je v dlani (%.2f m)" % [q.drzi, q.drzak.global_position.distance_to(dl)]
+			q.rozsvietilo(true, Vector3(0, 2.2, 0))
+			if ch != "":
+				zle_s += 1
+				print("TEST SVETLO zlé: ", q.kto, ch)
+		await get_tree().create_timer(6.5).timeout
+		for q in skup:
+			var ch := ""
+			if q.drzi != "":
+				if q._v_ruke or q.svetlo_zapnute or q.svetlo.visible:
+					ch += " %s neodložil" % q.drzi
+				if q.drzi in ["svieca", "lampas"]:
+					var sp := 9.0
+					for mi in q.drzak.find_children("*", "MeshInstance3D", true, false):
+						sp = minf(sp, (mi.global_transform * mi.mesh.get_aabb()).position.y)
+					if absf(sp) > 0.03 or q.drzak.global_position.distance_to(q.global_position) > 0.9:
+						ch += " %s nestojí na zemi (%.2f)" % [q.drzi, sp]
+				elif q.drzak.visible:
+					ch += " %s ostal viditeľný" % q.drzi
+			if ch != "":
+				zle_s += 1
+				print("TEST SVETLO zlé: ", q.kto, ch)
+			q.queue_free()
+		svieti = svietilo
+		print("TEST SVETLO obyvateľov=%d zlé=%d" % [skup.size(), zle_s])
 	if argy.has("postavy_vsetky"):
 		# všetky kombinácie odevu, pokrývky hlavy a účesu (aj s bradou, okuliarmi, stavbou) – bez chýb
 		var PSTv := preload("res://skripty/postava.gd")

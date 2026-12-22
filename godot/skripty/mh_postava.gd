@@ -137,27 +137,42 @@ static func prenes(g: Node3D) -> void:
 		glob["thigh" + x] = (D["Noha" + s] as Basis) * (kor["thigh" + x] as Basis)
 		glob["calf" + x] = (D["Koleno" + s] as Basis) * (kor["calf" + x] as Basis)
 		glob["foot" + x] = glob["calf" + x]
-	# držanie veci: predlaktie a dlaň sa natočia (palcom alebo dlaňou hore), prsty podľa úchopu
+	# ruky: najprv postoj (zložené ruky, barle), potom držaná vec – predlaktie a dlaň sa natočia,
+	# prsty sa zovrú; každá ruka má váhu „w“ (pri odkladaní a gestách klesá k 0)
 	var drz: Dictionary = d.get("drz", {})
 	var prsty: Dictionary = d["prsty"]
-	if not drz.is_empty():
-		prsty = drz["prsty"]
-		for x in drz["ruky"]:
-			var r: Dictionary = drz["ruky"][x]
+	var kopia := false
+	for vrstva in [d.get("postoj", {}), d.get("tlesk", {}), drz]:
+		if (vrstva as Dictionary).is_empty():
+			continue
+		for x in vrstva["ruky"]:
+			var r: Dictionary = vrstva["ruky"][x]
+			var w: float = float(r.get("w", 1.0)) * float(vrstva.get("w", 1.0))
+			if w < 0.005:
+				continue
+			if not kopia:
+				prsty = prsty.duplicate()
+				kopia = true
+			var zov: Dictionary = r["zov"]
+			for i in zov:
+				prsty[i] = zov[i] if w > 0.999 else (prsty.get(i, Quaternion.IDENTITY) as Quaternion).slerp(zov[i], w)
+			if not r.has("hore"):
+				continue   # visiaca ruka (lampáš): len zovreté prsty
+			var smer: Vector3 = r.get("ciel", Vector3.UP)
 			var G: Basis = glob["lowerarm" + x]
 			var os: Vector3 = (G * (r["os"] as Vector3)).normalized()
-			var ciel := Vector3.UP - os * os.y
+			var ciel := smer - os * os.dot(smer)
 			var ma: Vector3 = G * (r["hore"] as Vector3)
 			ma -= os * ma.dot(os)
 			if ciel.length() > 0.25 and ma.length() > 0.1:
-				var uhol := ma.signed_angle_to(ciel, os)
+				var uhol := ma.signed_angle_to(ciel, os) * w
 				glob["lowerarm" + x] = Basis(os, uhol * 0.45) * G
 				var gr: Basis = Basis(os, uhol) * G
-				# zápästie dorovná sklon predlaktia, nech vec nestojí nakrivo (najviac 35°)
-				var q := Quaternion((gr * (r["hore"] as Vector3)).normalized(), Vector3.UP)
+				# zápästie dorovná zvyšok (najviac „zap“ rad), nech vec nestojí nakrivo
+				var q := Quaternion((gr * (r["hore"] as Vector3)).normalized(), smer)
 				var qu := q.get_angle()
 				if qu > 0.001:
-					gr = Basis(Quaternion.IDENTITY.slerp(q, minf(1.0, 0.6 / qu))) * gr
+					gr = Basis(Quaternion.IDENTITY.slerp(q, minf(1.0, float(r.get("zap", 0.6)) / qu) * w)) * gr
 				glob["hand" + x] = gr
 	# lokálne rotácie: G_rodič⁻¹ · G (pokojové rotácie kostí sú nulové)
 	var hotove := {}
@@ -213,6 +228,10 @@ static func prenes(g: Node3D) -> void:
 		var stred: int = b.get(str(PRAVA[meno]).replace("hand", "middle_01"), -1)
 		if kost < 0 or stred < 0:
 			continue
+		var xs: String = str(PRAVA[meno]).trim_prefix("hand")
+		if not drz.is_empty() and (drz["ruky"] as Dictionary).has(xs) and (drz["ruky"][xs] as Dictionary).has("bod"):
+			h.global_position = sk.global_transform * (sk.get_bone_global_pose(kost) * (drz["ruky"][xs]["bod"] as Vector3))
+			continue
 		var a := sk.global_transform * sk.get_bone_global_pose(kost).origin
 		var c := sk.global_transform * sk.get_bone_global_pose(stred).origin
 		h.global_position = a.lerp(c, 0.7)
@@ -242,7 +261,6 @@ static func drz_vec(g: Node3D, t: String, it: Dictionary) -> bool:
 	var RK = load("res://skripty/ruky.gd")
 	var o: Node3D = load("res://skripty/predmety.gd").vytvor(t, it)
 	var obe: bool = t in OBOMA
-	var prsty: Dictionary = (d["prsty"] as Dictionary).duplicate()
 	var ruky := {}
 	var uzly: Array = []
 	var u: Dictionary = RK.UCHOP.get(t, {})
@@ -250,11 +268,11 @@ static func drz_vec(g: Node3D, t: String, it: Dictionary) -> bool:
 	for x in (["_r", "_l"] if obe else ["_r"]):
 		var r := _ruka_os(sk, d["b"], x)
 		var stisk: float = 0.12 if obe else (float(u.get("stisk", 0.85)) if pest else 0.3)
-		_zovri(prsty, r, stisk)
+		r["zov"] = _zovri(r, stisk)
 		r["hore"] = r["L"] if obe or pest else r["D"]
 		r["dlan"] = (r["kost0"] as Vector3) - (r["F"] as Vector3) * 0.03 + (r["D"] as Vector3) * 0.022
 		ruky[x] = r
-	d["drz"] = {"ruky": ruky, "prsty": prsty, "uzly": uzly}
+	d["drz"] = {"ruky": ruky, "uzly": uzly}
 	if obe:
 		var n := Node3D.new()
 		n.name = "VecOboma"
@@ -303,6 +321,107 @@ static func drz_vec(g: Node3D, t: String, it: Dictionary) -> bool:
 	return true
 
 
+## Svetlo v ľavej ruke obyvateľa: sviečka stojí na dlani, lampáš visí v zovretej pästi,
+## baterka je v pästi (palcom k svetlu), telefón leží v dlani obrazovkou k tvári.
+static func drz_svetlo(g: Node3D, druh: String) -> bool:
+	if not g.has_meta("mh"):
+		return false
+	var d: Dictionary = g.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	if not is_instance_valid(sk):
+		return false
+	var r := _ruka_os(sk, d["b"], "_l")
+	var F: Vector3 = r["F"]
+	var D: Vector3 = r["D"]
+	var K: Vector3 = r["kost0"]
+	var stisk := 0.3
+	match druh:
+		"svieca":
+			r["hore"] = D
+			r["bod"] = K - F * 0.02 + D * 0.02
+		"lampas":
+			stisk = 1.0
+			r["bod"] = K + D * 0.02 - F * 0.004
+		"baterka":
+			stisk = 0.85
+			r["hore"] = r["L"]
+			r["zap"] = 0.65
+			r["bod"] = K + D * 0.029 - F * 0.004
+		"mobil":
+			stisk = 0.38
+			r["hore"] = D
+			r["zap"] = 0.95
+			r["bod"] = K + F * 0.012 + D * 0.022
+		_:
+			return false
+	r["zov"] = _zovri(r, stisk)
+	r["dlan"] = r["bod"]
+	d["drz"] = {"ruky": {"_l": r}, "uzly": [], "w": 1.0}
+	return true
+
+
+## Prirodzený postoj rúk: „vpredu“ (dlane zložené na bruchu), „vzadu“ (za chrbtom), „barle“ (päste
+## na rukovätiach). Váhu každej ruky nastavuje volajúci v d["postoj"]["ruky"][x]["w"].
+static func postoj_ruk(g: Node3D, druh: String) -> void:
+	if not g.has_meta("mh"):
+		return
+	var d: Dictionary = g.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	if not is_instance_valid(sk) or not druh in ["vpredu", "vzadu", "barle"]:
+		return
+	var ruky := {}
+	for x in ["_l", "_r"]:
+		var r := _ruka_os(sk, d["b"], x)
+		match druh:
+			"vpredu":
+				# dlane k telu, pravá cez ľavú
+				r["hore"] = r["D"]
+				r["ciel"] = Vector3(0, 0.12, 1).normalized()
+				r["zov"] = _zovri(r, 0.3 if x == "_r" else 0.42)
+			"vzadu":
+				r["hore"] = r["D"]
+				r["ciel"] = Vector3(0, 0.25, 1).normalized()
+				r["zov"] = _zovri(r, 0.55 if x == "_r" else 0.4)
+			"barle":
+				r["hore"] = r["L"]
+				r["ciel"] = Vector3(0, 0.1, -1).normalized()
+				r["zap"] = 0.7
+				r["zov"] = _zovri(r, 0.95)
+		r["w"] = 0.0
+		r["bod"] = (r["kost0"] as Vector3) + (r["D"] as Vector3) * 0.027 - (r["F"] as Vector3) * 0.004
+		ruky[x] = r
+	d["postoj"] = {"ruky": ruky}
+	# tlieskanie: vystreté dlane oproti sebe
+	var tl := {}
+	for x in ["_l", "_r"]:
+		var r := _ruka_os(sk, d["b"], x)
+		r["hore"] = r["D"]
+		r["ciel"] = Vector3(1.0 if x == "_l" else -1.0, 0, 0)
+		r["zap"] = 0.8
+		r["zov"] = _zovri(r, 0.1)
+		r["w"] = 0.0
+		tl[x] = r
+	d["tlesk"] = {"ruky": tl}
+
+
+## Bod v pästi (stred rukoväte) vo svete.
+static func past_bod(g: Node3D, x: String) -> Vector3:
+	var d: Dictionary = g.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	return sk.global_transform * (sk.get_bone_global_pose(d["b"]["hand" + x]) * (d["postoj"]["ruky"][x]["bod"] as Vector3))
+
+
+## Natočenie ľavej dlane vo svete: X = priečne, Y = prsty, Z = z dlane von.
+static func dlan_svet(g: Node3D) -> Basis:
+	var d: Dictionary = g.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	var r: Dictionary = (d["drz"] as Dictionary)["ruky"]["_l"]
+	var b: Basis = (sk.global_transform.basis * sk.get_bone_global_pose(d["b"]["hand_l"]).basis).orthonormalized()
+	var y: Vector3 = b * (r["F"] as Vector3)
+	var z: Vector3 = b * (r["D"] as Vector3)
+	return Basis(y.cross(z), y, z)
+
+
 ## Súradnice ruky v pokoji modelu: F smer prstov, L od malíčka k ukazováku, D von z dlane.
 static func _ruka_os(sk: Skeleton3D, b: Dictionary, x: String) -> Dictionary:
 	var p := func(n: String) -> Vector3: return sk.get_bone_global_rest(b[n + x]).origin
@@ -325,15 +444,17 @@ static func _ruka_os(sk: Skeleton3D, b: Dictionary, x: String) -> Dictionary:
 
 
 ## Zovretie prstov f (0 = rovné, 1 = päsť) – rovnaké uhly ako vlastné ruky hráča.
-static func _zovri(prsty: Dictionary, r: Dictionary, f: float) -> void:
+static func _zovri(r: Dictionary, f: float) -> Dictionary:
+	var zov := {}
 	for k in 4:
 		var pr: Dictionary = r["prsty"][k]
 		var uhly := [f + k * 0.04 * f, 1.3 * f, 0.9 * f]
 		for c in 3:
-			prsty[pr["b"][c]] = Quaternion(pr["os"], uhly[c] * 0.92)
-	prsty[r["palec"][0]] = Quaternion(r["F"], float(r["opoz"]) * (0.05 + 0.22 * f))
-	prsty[r["palec"][1]] = Quaternion(r["pos"], 0.05 + 0.5 * f)
-	prsty[r["palec"][2]] = Quaternion(r["pos"], 0.05 + 0.55 * f)
+			zov[pr["b"][c]] = Quaternion(pr["os"], uhly[c] * 0.92)
+	zov[r["palec"][0]] = Quaternion(r["F"], float(r["opoz"]) * (0.05 + 0.22 * f))
+	zov[r["palec"][1]] = Quaternion(r["pos"], 0.05 + 0.5 * f)
+	zov[r["palec"][2]] = Quaternion(r["pos"], 0.05 + 0.55 * f)
+	return zov
 
 
 ## Svetový bod medzi očami modelu (na zamierenie kamery pri rozhovore), alebo INF.

@@ -82,7 +82,19 @@ const POZY := {
 	"vpredu": [0.12, 0.0, 0.85, -1.05],
 	"vzadu": [-0.4, 0.0, 0.8, -1.4],
 	"volne": [0.0, -0.06, 0.12, 0.0],
+	"poloz": [0.55, 0.12, 0.2, 0.0],
 	"barle": [-0.16, -0.18, 0.64, 0.0],
+}
+
+## Pózy pre realistické postavy (vec je naozaj v dlani): baterka nízko pri boku, telefón vyššie.
+const POZY_MH := {
+	"svieca": [0.3, 0.14, 1.3, 0.15],
+	"mobil": [0.22, 0.1, 1.9, 0.1],
+	"baterka": [0.28, 0.06, 0.4, 0.0],
+	"lampas": [0.12, -0.12, 0.25, 0.0],
+	"vpredu": [0.1, 0.02, 1.0, -0.86],
+	"vzadu": [-0.56, 0.02, 0.82, -1.15],
+	"barle": [-0.12, -0.16, 0.5, 0.0],
 }
 
 ## Čo zákazník povie, keď sa mu elektrikár prihovorí – podľa toho, ktorá úloha je na rade.
@@ -122,7 +134,13 @@ var drzi := ""
 var drzak: Node3D          # vec v ľavej ruke
 var svetlo: Light3D
 var plamen: MeshInstance3D
+var _obrazovka: MeshInstance3D
+var _barly: Array = []
+var _sadra: Node3D
 var svetlo_zapnute := false
+var _mh_drz := false       # vec drží naozaj v dlani realistickej postavy
+var _v_ruke := false       # vec je ešte v ruke (sviečku a lampáš po rozsvietení položí na zem)
+var _odklada := -1.0       # čas od začiatku pokladania na zem
 var _energia := 0.0
 var _telo: StaticBody3D
 var _yaw := 0.0
@@ -173,6 +191,7 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 		var m := Z.model(mh)
 		if m:
 			MHP.nasad(postava, m)
+	MHP.postoj_ruk(postava, str(vz.get("postoj", "vpredu")))
 	if str(vz.get("postoj", "")) == "barle":
 		_barle()
 	hlava = postava.find_child("Hlava", true, false)
@@ -198,6 +217,8 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 	drzi = "" if bez_svetla else str(vz.get("svetlo", ""))
 	var tmavo: bool = not hra.svieti and not bez_svetla
 	if drzi != "":
+		_mh_drz = MHP.drz_svetlo(postava, drzi)
+		_v_ruke = true
 		_svetlo_do_ruky(drzi)
 		svetlo_zapnute = tmavo
 		_drz_s = 1.0 if tmavo else 0.0
@@ -379,7 +400,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			var plech := TV.kov(0x4a4f50, 0.55)
 			var hrdza := TV.mat(0x5c4a3a, 0.8)
 			var l := Node3D.new()
-			l.position = Vector3(0, -0.04, 0)
+			l.position = Vector3(0, -0.005 if _mh_drz else -0.04, 0)
 			drzak.add_child(l)
 			TV.cy(l, 0.012, 0.012, 0.004, plech, Vector3(0, 0.0, 0))
 			var ucho := TV.cy(l, 0.065, 0.065, 0.004, plech, Vector3(0, -0.06, 0), Vector3(0, 0, PI / 2), 18)
@@ -439,12 +460,22 @@ func _svetlo_do_ruky(druh: String) -> void:
 			# mobil s rozsvietenou bleskovkou
 			var tel := TV.rb(drzak, 0.072, 0.148, 0.009, 0.008, TV.mat(0x17181b, 0.25), Vector3(0, 0.05, 0))
 			tel.rotation.x = -PI / 2 + 0.35
+			if _mh_drz:
+				# telefón leží v dlani: obrazovka k tvári (+Z), bleskovka na zadnej strane hore
+				tel.rotation.x = 0.0
+				tel.position = Vector3(0, 0.03, 0)
+				var obr := StandardMaterial3D.new()
+				obr.albedo_color = Color(0.02, 0.025, 0.03)
+				obr.emission_enabled = true
+				obr.emission = Color(0.25, 0.42, 0.6)
+				obr.emission_energy_multiplier = 0.7
+				_obrazovka = TV.rb(drzak, 0.064, 0.134, 0.001, 0.004, obr, Vector3(0, 0.03, 0.005))
 			var led := StandardMaterial3D.new()
 			led.albedo_color = Color(1, 1, 1)
 			led.emission_enabled = true
 			led.emission = Color(0.92, 0.96, 1.0)
 			led.emission_energy_multiplier = 4.0
-			plamen = PST._gula(drzak, 0.0035, led, Vector3(0.022, 0.06, -0.03), Vector3.ONE, false, Vector3.ZERO, 8)
+			plamen = PST._gula(drzak, 0.0035, led, Vector3(0.022, 0.09, -0.006) if _mh_drz else Vector3(0.022, 0.06, -0.03), Vector3.ONE, false, Vector3.ZERO, 8)
 			var s := SpotLight3D.new()
 			s.light_color = Color.hex(0xeef3ffff)
 			s.spot_angle = 48.0
@@ -453,7 +484,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			s.spot_attenuation = 1.4
 			s.light_energy = 0.0
 			s.shadow_enabled = tien
-			s.position = Vector3(0.02, 0.06, -0.04)
+			s.position = Vector3(0.022, 0.09, -0.012) if _mh_drz else Vector3(0.02, 0.06, -0.04)
 			drzak.add_child(s)
 			svetlo = s
 			_energia = 1.5
@@ -467,8 +498,48 @@ func _odloz_hned() -> void:
 		svetlo.visible = false
 	if plamen:
 		plamen.visible = false
-	if drzi == "mobil" and drzak:
-		drzak.visible = false
+	if drzak == null:
+		return
+	if drzi in ["svieca", "lampas"]:
+		_poloz_na_zem(true)
+	else:
+		_do_vrecka()
+
+
+## Baterka alebo telefón: schová do vrecka, ruka je zas voľná.
+func _do_vrecka() -> void:
+	_v_ruke = false
+	drzak.visible = false
+	_pusti_ruku()
+
+
+func _pusti_ruku() -> void:
+	if _mh_drz and postava.has_meta("mh"):
+		(postava.get_meta("mh") as Dictionary)["drz"] = {}
+	_mh_drz = false
+
+
+## Sviečku či lampáš položí na zem vedľa seba (zostane tam stáť).
+func _poloz_na_zem(hned := false) -> void:
+	if not _v_ruke:
+		return
+	_v_ruke = false
+	var vys := 0.273 if drzi == "lampas" and _mh_drz else (0.308 if drzi == "lampas" else 0.009)
+	var p: Vector3 = drzak.global_position if drzak.is_inside_tree() and not hned else Vector3.INF
+	if p == Vector3.INF or Vector2(p.x - global_position.x, p.z - global_position.z).length() > 0.9:
+		# vedľa ľavej nohy
+		p = global_position + Vector3(-cos(_yaw), 0, sin(_yaw)) * 0.4 + Vector3(-sin(_yaw), 0, -cos(_yaw)) * 0.14
+		p.y = global_position.y + vys
+	drzak.get_parent().remove_child(drzak)
+	add_child(drzak)
+	drzak.global_transform = Transform3D(Basis(Vector3.UP, _yaw), p)
+	_pusti_ruku()
+	if hned:
+		return
+	var tw := create_tween()
+	# postaví ju kúsok nabok od topánky
+	var bok := global_position + Vector3(-cos(_yaw), 0, sin(_yaw)) * 0.4 + Vector3(-sin(_yaw), 0, -cos(_yaw)) * 0.14
+	tw.tween_property(drzak, "global_position", Vector3(bok.x, global_position.y + vys, bok.z), 0.28).set_ease(Tween.EASE_IN)
 
 
 ## Izba už svieti (obnovená rozohraná kapitola): svetlo má odložené a nereaguje.
@@ -501,29 +572,50 @@ func _zhasni_svoje() -> void:
 			svetlo.light_energy = 0.0
 			plamen.visible = false
 	tw.tween_callback(func(): svetlo.visible = false)
+	if drzi in ["svieca", "lampas"]:
+		tw.tween_interval(0.7 if drzi == "svieca" else 0.1)
+		tw.tween_callback(func(): _odklada = 0.0)
 
 
 ## Tenký dym zo sfúknutej sviečky.
 func _dym(p: Vector3) -> void:
+	# mäkký obláčik: kruhový prechod do stratena (nie ostrý štvorec)
+	var gr := Gradient.new()
+	gr.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.35), Color(1, 1, 1, 0)])
+	gr.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	gt.width = 32
+	gt.height = 32
 	var dm := StandardMaterial3D.new()
-	dm.albedo_color = Color(0.75, 0.75, 0.75, 0.35)
+	dm.albedo_texture = gt
+	dm.albedo_color = Color(0.72, 0.73, 0.76, 0.0)
 	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	for i in 7:
+	dm.billboard_keep_scale = true
+	for i in 16:
 		var q := MeshInstance3D.new()
 		var qm := QuadMesh.new()
-		qm.size = Vector2(0.03, 0.03)
+		qm.size = Vector2(0.022, 0.03)
 		q.mesh = qm
 		q.material_override = dm.duplicate()
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		hra.miestnost.add_child(q)
-		q.global_position = p + Vector3(0, 0.01, 0)
+		q.global_position = p + Vector3(0, 0.004, 0)
 		var tw := q.create_tween()
-		tw.tween_interval(i * 0.12)
-		tw.tween_property(q, "global_position", p + Vector3(sin(i * 1.7) * 0.05, 0.35 + i * 0.03, cos(i * 2.3) * 0.04), 1.6).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(q, "scale", Vector3.ONE * 3.5, 1.6)
-		tw.parallel().tween_property(q.material_override, "albedo_color:a", 0.0, 1.6)
+		tw.tween_interval(i * 0.07)
+		tw.tween_callback(func(): (q.material_override as StandardMaterial3D).albedo_color.a = 0.32)
+		# stúpa v tenkom vlnitom pramienku
+		var vl := float(i) * 0.55
+		tw.tween_property(q, "global_position", p + Vector3(sin(vl) * 0.012, 0.12, cos(vl) * 0.01), 0.6)
+		tw.parallel().tween_property(q, "scale", Vector3.ONE * 1.9, 0.6)
+		tw.tween_property(q, "global_position", p + Vector3(sin(vl + 1.4) * 0.045, 0.36 + i * 0.012, cos(vl + 1.1) * 0.035), 1.3)
+		tw.parallel().tween_property(q, "scale", Vector3.ONE * 4.6, 1.3)
+		tw.parallel().tween_property(q.material_override, "albedo_color:a", 0.0, 1.3)
 		tw.tween_callback(q.queue_free)
 
 
@@ -615,21 +707,83 @@ func _barle() -> void:
 	var u: Node3D = postava.find_child("Panva", true, false)
 	var hlinik := TV.kov(0xb9c0c6, 0.3)
 	var guma := TV.mat(0x1d1e20, 0.7)
+	var mh: bool = postava.has_meta("mh")
+	_barly = []
 	for s in [-1.0, 1.0]:
-		var spodok := Vector3(s * 0.36, -0.94, -0.2)
-		var drzadlo := Vector3(s * 0.29, -0.05, -0.1)
-		var objimka := Vector3(s * 0.27, 0.14, -0.02)
-		_rurka(u, spodok, drzadlo, 0.012, hlinik)
-		_rurka(u, drzadlo, objimka, 0.011, hlinik)
-		TV.cy(u, 0.016, 0.016, 0.04, guma, spodok + Vector3(0, 0.015, 0))
-		var rd := TV.cy(u, 0.013, 0.013, 0.11, guma, drzadlo + Vector3(0, 0.0, -0.05), Vector3(PI / 2, 0, 0), 10)
+		# barla je samostatný uzol so stredom v rukoväti – pri realistickej postave ide za päsťou
+		var b := Node3D.new()
+		b.name = "Barla"
+		var spodok := Vector3(s * 0.07, -0.89, -0.1)
+		var drzadlo := Vector3.ZERO
+		var objimka := Vector3(s * -0.02, 0.19, 0.08)
+		if mh:
+			add_child(b)
+		else:
+			u.add_child(b)
+			b.position = Vector3(s * 0.29, -0.05, -0.1)
+		_rurka(b, spodok, drzadlo, 0.012, hlinik)
+		TV.cy(b, 0.016, 0.016, 0.04, guma, spodok + Vector3(0, 0.015, 0))
+		var rd := TV.cy(b, 0.0145, 0.0145, 0.115, guma, Vector3(0, 0.0, -0.035), Vector3(PI / 2, 0, 0), 12)
 		rd.name = "Drzadlo"
-		TV.rb(u, 0.07, 0.05, 0.05, 0.015, TV.plast(0x3a5fa8, 0.4), objimka + Vector3(0, 0.02, 0.015))
+		# horná časť s objímkou ide pozdĺž predlaktia (os Y)
+		var h := Node3D.new()
+		h.name = "Horna"
+		b.add_child(h)
+		if not mh:
+			h.basis = _os_y(objimka.normalized())
+		_rurka(h, Vector3.ZERO, Vector3(0, 0.06, 0.05), 0.011, hlinik)
+		_rurka(h, Vector3(0, 0.06, 0.05), Vector3(0, 0.2, 0.052), 0.011, hlinik)
+		var pl := TV.plast(0x3a5fa8, 0.4)
+		TV.rb(h, 0.09, 0.05, 0.014, 0.006, pl, Vector3(0, 0.2, 0.045))
+		for bk in [-1.0, 1.0]:
+			TV.rb(h, 0.012, 0.05, 0.075, 0.005, pl, Vector3(bk * 0.046, 0.2, 0.012))
+		_barly.append(b)
 	# sadra na pravej nohe (holeň aj chodidlo)
 	var kol: Node3D = postava.find_child("NohaP", true, false).get_node("Koleno")
 	var sadra := TV.mat(0xf3f1ec, 0.92)
-	TV.cy(kol, 0.075, 0.068, 0.34, sadra, Vector3(0, -0.2, 0))
-	TV.rb(kol, 0.115, 0.11, 0.27, 0.04, sadra, Vector3(0, -0.385, -0.035))
+	_sadra = Node3D.new()
+	_sadra.name = "Sadra"
+	kol.add_child(_sadra)
+	if mh:
+		# kužeľovitá rúrka od kolena po členok, zaoblené okraje, chodidlo a prsty von
+		TV.cy(_sadra, 0.096, 0.068, 0.4, sadra, Vector3(0, -0.18, 0), Vector3.ZERO, 28)
+		PST._gula(_sadra, 0.07, sadra, Vector3(0, -0.385, 0.005), Vector3(1.0, 0.95, 1.05), false, Vector3.ZERO, 24)
+		PST._gula(_sadra, 0.062, sadra, Vector3(0, -0.405, -0.085), Vector3(0.9, 0.72, 1.75), false, Vector3.ZERO, 24)
+		var koza := StandardMaterial3D.new()
+		koza.albedo_color = Color.hex(0xca9472ff)
+		koza.roughness = 0.6
+		for i in 5:
+			var rr: float = [0.0155, 0.0115, 0.011, 0.0105, 0.0095][i]
+			PST._gula(_sadra, rr, koza, Vector3(-0.026 + i * 0.0135, -0.412, -0.192 + absf(i - 0.8) * 0.007), Vector3(1, 0.9, 1.5), false, Vector3.ZERO, 12)
+	else:
+		TV.cy(_sadra, 0.075, 0.068, 0.34, sadra, Vector3(0, -0.2, 0))
+		TV.rb(_sadra, 0.115, 0.11, 0.27, 0.04, sadra, Vector3(0, -0.385, -0.035))
+
+
+## Báza s osou Y v danom smere a osou Z čo najviac dozadu.
+static func _os_y(y: Vector3, z := Vector3(0, 0, 1)) -> Basis:
+	var x := y.cross(z).normalized()
+	return Basis(x, y, x.cross(y).normalized())
+
+
+## Barle idú za päsťami a stoja na zemi, sadra sedí na skutočnej holeni modelu.
+func _barle_poloha() -> void:
+	var d: Dictionary = postava.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	if not sk.is_inside_tree():
+		return
+	for i in 2:
+		var b: Node3D = _barly[i]
+		var p := MHP.past_bod(postava, "_l" if i == 0 else "_r")
+		var vys := maxf(p.y - global_position.y, 0.3)
+		b.global_transform = Transform3D(Basis(Vector3.UP, _yaw) * Basis.from_scale(Vector3(1, vys / 0.895, 1)), p)
+		# objímka na predlaktí: od päste k lakťu
+		var laket := sk.global_transform * sk.get_bone_global_pose(d["b"]["lowerarm_l" if i == 0 else "lowerarm_r"]).origin
+		var hn: Node3D = b.get_node("Horna")
+		hn.global_transform = Transform3D(_os_y((laket - p).normalized(), Vector3(sin(_yaw), 0, cos(_yaw))), p)
+	var kol: Node3D = _sadra.get_parent()
+	var koleno := sk.global_transform * sk.get_bone_global_pose(d["b"]["calf_r"]).origin
+	_sadra.position = kol.global_transform.affine_inverse() * koleno
 
 
 func _rurka(r: Node3D, a: Vector3, b: Vector3, hr: float, m: Material) -> void:
@@ -673,7 +827,8 @@ func raduj() -> void:
 		return
 	_raduje = true
 	var tw := create_tween()
-	tw.tween_interval(1.6)
+	# najprv odloží sviečku či lampáš, potom tlieska oboma rukami
+	tw.tween_interval(4.4 if _v_ruke and drzi in ["svieca", "lampas"] else 1.6)
 	tw.tween_callback(func():
 		PST.ukon(postava, "radost" if kto in ["p", "j"] else "tlieskaj")
 		_tlesk_t = 0.0)
@@ -734,7 +889,20 @@ func _animuj(dt: float) -> void:
 	var oko: Vector3 = (hlava.global_position if hlava else global_position + Vector3(0, 1.6, 0)) + Vector3(0, 0.1, 0)
 	var dv := ciel - oko
 	var sklon := atan2(dv.y, Vector2(dv.x, dv.z).length())
-	PST.animuj(postava, dt, rychlost, false, clampf(sklon / 0.7, -0.75, 0.75), 0.0)
+	if u != null:
+		# natočenie predlaktí z minulej snímky by sa pri úkone (tlieskanie, ukázanie) nahromadilo
+		for un in ["RukaL", "RukaP", "LaketL", "LaketP"]:
+			u[un].rotation.y = 0.0
+	# pokladanie sviečky či lampáša: čupne si, položí a vstane
+	var cup := 0.0
+	if _odklada >= 0.0:
+		_odklada += dt
+		cup = 0.95 if _odklada < 0.95 else 0.0
+		if _odklada > 0.95 and _v_ruke:
+			_poloz_na_zem()
+		if _odklada > 2.0:
+			_odklada = -1.0
+	PST.animuj(postava, dt, rychlost, false, clampf(sklon / 0.7, -0.75, 0.75), cup)
 	if u == null:
 		u = postava.get_meta("uzly")
 	# hlava sa natočí k cieľu (zvyšok otočenia preberie trup)
@@ -751,23 +919,33 @@ func _animuj(dt: float) -> void:
 	_hovor_s = move_toward(_hovor_s, 1.0 if hovori else 0.0, dt * 3.0)
 	var hs := smoothstep(0.0, 1.0, _hovor_s)
 	# svetlo v ruke: zdvihnuté, kým svieti
-	_drz_s = move_toward(_drz_s, 1.0 if svetlo_zapnute else 0.0, dt * 1.3)
-	_postoj_s = move_toward(_postoj_s, 0.0 if svetlo_zapnute else 1.0, dt * 0.9)
+	var drzim: bool = svetlo_zapnute or (_v_ruke and drzi in ["svieca", "lampas"])
+	_drz_s = move_toward(_drz_s, 1.0 if drzim else 0.0, dt * 1.3)
+	_postoj_s = move_toward(_postoj_s, 0.0 if drzim or _odklada >= 0.0 else 1.0, dt * 0.9)
+	if _v_ruke and not drzim and _drz_s < 0.12:
+		_do_vrecka()
 	var ukon_bezi := str(postava.get_meta("ukon", "")) != ""
 	_ukon_w = move_toward(_ukon_w, 0.0 if ukon_bezi else 1.0, dt * (8.0 if ukon_bezi else 3.0))
 	var w_ukon := smoothstep(0.0, 1.0, _ukon_w)
 	var postoj: String = str(vz.get("postoj", "vpredu"))
 	var t := _cas
+	var mh_ruky: bool = postava.has_meta("mh") and (postava.get_meta("mh") as Dictionary).has("postoj")
 	for s in [-1.0, 1.0]:
 		var r: Node3D = u["RukaL"] if s < 0 else u["RukaP"]
 		var l: Node3D = u["LaketL"] if s < 0 else u["LaketP"]
 		var ciel_p: Array = POZY["volne"]
 		var w := 0.0
 		if s < 0 and drzi != "" and _drz_s > 0.001:
-			ciel_p = POZY[drzi]
+			ciel_p = POZY_MH.get(drzi, POZY[drzi]) if _mh_drz else POZY[drzi]
 			w = smoothstep(0.0, 1.0, _drz_s)
+			if _odklada >= 0.0:
+				var wo := smoothstep(0.0, 0.7, _odklada)
+				ciel_p = [lerpf(ciel_p[0], POZY["poloz"][0], wo), lerpf(ciel_p[1], POZY["poloz"][1], wo),
+					lerpf(ciel_p[2], POZY["poloz"][2], wo), lerpf(ciel_p[3], POZY["poloz"][3], wo)]
 		elif _postoj_s > 0.001:
-			ciel_p = POZY[postoj]
+			ciel_p = POZY_MH.get(postoj, POZY[postoj]) if mh_ruky else POZY[postoj]
+			if mh_ruky and postoj == "vpredu" and s > 0:
+				ciel_p = [ciel_p[0] + 0.07, ciel_p[1], ciel_p[2] + 0.02, ciel_p[3] - 0.02]   # pravá leží cez ľavú
 			w = smoothstep(0.0, 1.0, _postoj_s)
 		# pri reči sa ruky uvoľnia a gestikulujú (ľavá, len keď nedrží svetlo)
 		var gest_w := hs * (1.0 if s > 0 else (0.0 if (drzi != "" and _drz_s > 0.3) else 0.55))
@@ -780,6 +958,14 @@ func _animuj(dt: float) -> void:
 		var plx := lerpf(float(ciel_p[2]), float(gest[2]), gest_w)
 		var ply := lerpf(float(ciel_p[3]), float(gest[3]), gest_w)
 		var ww := maxf(w, gest_w) * w_ukon
+		if mh_ruky:
+			# natočenie dlaní podľa postoja: kým nedrží svetlo, negestikuluje a nerobí úkon
+			var wp := smoothstep(0.0, 1.0, _postoj_s) * w_ukon * (1.0 - clampf(gest_w * 1.3, 0.0, 1.0))
+			if s < 0 and drzi != "" and _drz_s > 0.001:
+				wp = 0.0
+			if postoj == "barle":
+				wp = 1.0
+			postava.get_meta("mh")["postoj"]["ruky"]["_l" if s < 0 else "_r"]["w"] = wp
 		var z_zaklad: float = r.rotation.z if ukon_bezi else s * 0.06
 		r.rotation.x = lerpf(r.rotation.x, px, ww)
 		r.rotation.z = lerpf(z_zaklad, -s * pz, ww)
@@ -804,14 +990,33 @@ func _animuj(dt: float) -> void:
 	postava.set_meta("mh_usta", otv)
 	if _tlesk_t >= 0.0:
 		_tleskanie(dt)
+	if mh_ruky:
+		var wt := (1.0 - w_ukon) if str(postava.get_meta("ukon", "")) == "tlieskaj" else 0.0
+		for x in ["_l", "_r"]:
+			postava.get_meta("mh")["tlesk"]["ruky"][x]["w"] = wt
 	if _rozlucka:
 		_mavanie(dt)
 	# realistická postava: preniesť konečnú pózu (aj gestá a mávanie) na kosti, potom svetlo do dlane
 	if postava.has_meta("mh"):
+		if _mh_drz:
+			var drz: Dictionary = (postava.get_meta("mh") as Dictionary)["drz"]
+			if not drz.is_empty():
+				drz["w"] = smoothstep(0.0, 1.0, _drz_s)
+				if drzi in ["baterka", "mobil"] and _ciel_luca != Vector3.ZERO and drzak.is_inside_tree():
+					# ruka sa natočí za lúčom: baterka palcom k cieľu, telefón obrazovkou od neho
+					var lu := (_ciel_luca - drzak.global_position).normalized()
+					lu = (postava.global_transform.basis.inverse() * lu).normalized()
+					lu.y = clampf(lu.y, -0.75, 0.6)
+					lu.z = minf(lu.z, -0.25)
+					drz["ruky"]["_l"]["ciel"] = (lu if drzi == "baterka" else -lu).normalized()
 		MHP.prenes(postava)
+		if _barly.size() == 2:
+			_barle_poloha()
 	# svetlo v ruke: sviečka a lampáš stoja zvisle, baterka a mobil mieria
-	if drzak:
+	if drzak and _v_ruke:
 		_drzak_poloha(dt)
+	elif svetlo:
+		svetlo.light_energy = 0.0
 
 
 func _drzak_poloha(dt: float) -> void:
@@ -828,7 +1033,13 @@ func _drzak_poloha(dt: float) -> void:
 			var smer := (_ciel_luca - gt.origin)
 			if smer.length() > 0.05:
 				var sn := smer.normalized()
-				drzak.global_transform = Transform3D(Basis.looking_at(sn, Vector3.UP if absf(sn.y) < 0.97 else Vector3.FORWARD), gt.origin)
+				var bl := Basis.looking_at(sn, Vector3.UP if absf(sn.y) < 0.97 else Vector3.FORWARD)
+				if drzi == "mobil" and _mh_drz:
+					# telefón je pevne v dlani, mieri len svetlo bleskovky
+					drzak.global_transform = Transform3D(MHP.dlan_svet(postava), gt.origin)
+					svetlo.global_transform = Transform3D(bl, svetlo.global_position)
+				else:
+					drzak.global_transform = Transform3D(bl, gt.origin)
 	if svetlo and svetlo_zapnute:
 		# plameň sa chveje, svetlo jemne pulzuje
 		var chvej := 1.0

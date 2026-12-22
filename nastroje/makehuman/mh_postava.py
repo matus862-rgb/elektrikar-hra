@@ -375,6 +375,61 @@ def latka_zrno(shape, seed=1):
     return 1.0 + (n - 0.5) * 0.14 + vazba * 0.025 + (hrube - 0.5) * 0.08
 
 
+def uv_polohy(faces, vt, coords, W, H, okraj=4):
+    """Pre každý bod textúry výška a vodorovná poloha na modeli (NaN mimo použitej plochy)."""
+    Y = np.full((H, W), np.nan, np.float32); X = np.full((H, W), np.nan, np.float32)
+    vt = np.asarray(vt, float)
+    for t_ in faces:
+        fv, ft = t_[0], t_[1]
+        if min(ft) < 0:
+            continue
+        for q in range(1, len(fv) - 1):
+            iv = [fv[0], fv[q], fv[q + 1]]; it = [ft[0], ft[q], ft[q + 1]]
+            px = vt[it][:, 0] * W - 0.5; py = (1 - vt[it][:, 1]) * H - 0.5
+            x0, x1 = int(np.floor(px.min())), int(np.ceil(px.max())); y0, y1 = int(np.floor(py.min())), int(np.ceil(py.max()))
+            x0, y0 = max(x0, 0), max(y0, 0); x1, y1 = min(x1, W - 1), min(y1, H - 1)
+            if x1 < x0 or y1 < y0:
+                continue
+            den = (py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2])
+            if abs(den) < 1e-9:
+                continue
+            gy, gx = np.mgrid[y0:y1 + 1, x0:x1 + 1]
+            a = ((py[1] - py[2]) * (gx - px[2]) + (px[2] - px[1]) * (gy - py[2])) / den
+            b = ((py[2] - py[0]) * (gx - px[2]) + (px[0] - px[2]) * (gy - py[2])) / den
+            c = 1 - a - b
+            e = -0.6 / max(abs(den) ** 0.5, 1.0)
+            m = (a >= e) & (b >= e) & (c >= e)
+            if not m.any():
+                continue
+            co = coords[iv]
+            Y[gy[m], gx[m]] = a[m] * co[0][1] + b[m] * co[1][1] + c[m] * co[2][1]
+            X[gy[m], gx[m]] = a[m] * co[0][0] + b[m] * co[1][0] + c[m] * co[2][0]
+    if okraj and np.isnan(Y).any() and not np.isnan(Y).all():
+        # presah za okraj ostrovčekov (mipmapy), hodnoty z najbližšieho bodu
+        from scipy.ndimage import distance_transform_edt
+        dd, (iy, ix) = distance_transform_edt(np.isnan(Y), return_indices=True)
+        bl = dd <= okraj
+        Y = np.where(bl, Y[iy, ix], Y); X = np.where(bl, X[iy, ix], X)
+    return Y, X
+
+
+def suvisle_casti(faces, n_v):
+    """Číslo súvislého kusa siete pre každú tvár (napr. tričko a nohavice v jednom odeve)."""
+    ro = np.arange(n_v)
+    def koren(i):
+        while ro[i] != i:
+            ro[i] = ro[ro[i]]; i = ro[i]
+        return i
+    for t_ in faces:
+        fv = t_[0]
+        a = koren(fv[0])
+        for j in fv[1:]:
+            b = koren(j)
+            if a != b:
+                ro[b] = a
+    return np.array([koren(t_[0][0]) for t_ in faces])
+
+
 def nakresli_pasy(im, pasy, faces, vt, coords, kl):
     """Vodorovné pásy (reflexné) na odeve: tváre s ťažiskom vo výške od–do (dm od panvy)."""
     from PIL import ImageDraw
@@ -383,16 +438,15 @@ def nakresli_pasy(im, pasy, faces, vt, coords, kl):
     a = np.asarray(im, np.float32).copy()
     lum = a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) / 255.0
     y0 = kl['pelvis'][1]
+    Yb, Xb = uv_polohy(faces, vt, coords, W, H)
+    ram = abs(kl['l-shoulder'][0])
     for pas in pasy:
-        maska = Image.new('L', (W, H), 0)
-        dr = ImageDraw.Draw(maska)
-        for fv, ft, g in faces:
-            if min(ft) < 0:
-                continue
-            cy = np.mean([coords[i][1] for i in fv]) - y0
-            if pas['od'] <= cy <= pas['do']:
-                dr.polygon([(vt[t][0] * W, (1 - vt[t][1]) * H) for t in ft], fill=255)
-        m = np.asarray(maska, np.float32)[..., None] / 255.0
+        with np.errstate(invalid='ignore'):
+            hr = 0.02      # mäkký okraj (dm)
+            m = np.clip((Yb - y0 - pas['od']) / hr + 0.5, 0, 1) * np.clip((pas['do'] - Yb + y0) / hr + 0.5, 0, 1)
+            if pas['od'] > 1.0:
+                m = m * (np.abs(Xb) < ram - 0.02)      # hrudný pás nejde cez rukávy
+        m = np.nan_to_num(m, nan=0.0)[..., None].astype(np.float32)
         f = np.array(pas['farba'], np.float32) * 255
         sv = np.clip(0.88 + 0.25 * (lum - lum.mean()), 0.7, 1.1)[..., None]
         a[..., :3] = a[..., :3] * (1 - m) + f * sv * m
@@ -405,18 +459,33 @@ def prefarbi_casti(im, pravidla, faces, vt, coords, kl):
     H, W = a.shape[:2]
     lum = a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32) / 255.0
     y0 = kl['pelvis'][1]
+    Yb, _x = uv_polohy(faces, vt, coords, W, H)
+    kus_ = suvisle_casti(faces, len(coords))
+    # výška kusa: ak sú tričko a nohavice samostatné kusy, farbí sa celý kus aj s lemom
+    stred = {k_: np.mean([coords[t_[0]].mean(0)[1] for t_, q_ in zip(faces, kus_) if q_ == k_]) - y0 for k_ in set(kus_.tolist())}
+    rozs = {k_: np.ptp([coords[t_[0]].mean(0)[1] for t_, q_ in zip(faces, kus_) if q_ == k_]) for k_ in set(kus_.tolist())}
+    from PIL import ImageDraw
     for pr in pravidla:
-        maska = Image.new('L', (W, H), 0)
-        from PIL import ImageDraw
-        dr = ImageDraw.Draw(maska)
-        for fv, ft, g in faces:
+        cele = Image.new('L', (W, H), 0); zvysok = Image.new('L', (W, H), 0)
+        dc_ = ImageDraw.Draw(cele); dz = ImageDraw.Draw(zvysok)
+        for t_, q_ in zip(faces, kus_):
+            ft = t_[1]
             if min(ft) < 0:
                 continue
-            cy = np.mean([coords[i][1] for i in fv]) - y0
-            if ('nad' in pr and cy < pr['nad']) or ('pod' in pr and cy > pr['pod']):
-                continue
-            dr.polygon([(vt[t][0] * W, (1 - vt[t][1]) * H) for t in ft], fill=255)
-        m = np.asarray(maska.filter(ImageFilter.MaxFilter(5)), np.float32)[..., None] / 255.0
+            pol = [(vt[t][0] * W, (1 - vt[t][1]) * H) for t in ft]
+            if rozs[q_] < 7.5:
+                if ('nad' in pr and stred[q_] < pr['nad']) or ('pod' in pr and stred[q_] > pr['pod']):
+                    continue
+                dc_.polygon(pol, fill=255)
+            else:
+                dz.polygon(pol, fill=255)
+        mz = np.asarray(zvysok.filter(ImageFilter.MaxFilter(5)), np.float32) / 255.0
+        with np.errstate(invalid='ignore'):
+            if 'nad' in pr:
+                mz = mz * (Yb - y0 >= pr['nad'])
+            if 'pod' in pr:
+                mz = mz * (Yb - y0 <= pr['pod'])
+        m = np.maximum(np.asarray(cele.filter(ImageFilter.MaxFilter(5)), np.float32) / 255.0, mz)[..., None]
         if m.max() == 0:
             continue
         if pr.get('bez_vzoru'):
@@ -525,35 +594,88 @@ def satka(dop, v, glb, pridaj_siet, vaha_vrch, kl):  # kl: kĺby (stred hlavy)
     pridaj_siet('Satka', P, uv.tolist(), tris, [vaha_vrch.get(int(o), []) for o in pouz], mat)
 
 
-def zastera(dop, kus, glb, pridaj_siet, kl):
-    """Zástera: predné tváre sukne od pása po kolená, posunuté von."""
+def zastera(dop, kus, glb, pridaj_siet, kl, zatlac=None):
+    """Zástera: samostatný kus látky prevesený cez záhyby sukne (výškové pole spredu, vyhladené
+    ako napnutá látka), rovné boky, zaoblené rohy a tmavší lem."""
+    from scipy.ndimage import maximum_filter, gaussian_filter, distance_transform_edt
+    from scipy.spatial import cKDTree
     coords, pf, vahy_p = kus
     y0 = kl['pelvis'][1]
-    tri_all = []
+    od, do = y0 + dop.get('od', -4.6), y0 + dop.get('do', 0.3)
+    sirka = dop.get('sirka', 1.6)
+    kr = 0.05
+    W, H = int(2 * (sirka + 0.5) / kr), int((do - od + 0.6) / kr)
+    Z = np.full((H, W), -9.0)
     for fv, ft, g in pf:
         for q in range(1, len(fv) - 1):
-            tri_all.append([fv[0], fv[q], fv[q + 1]])
-    Nn = normaly(coords, np.array(tri_all), len(coords))
-    vyber = []
-    for fv, ft, g in pf:
-        c = coords[fv].mean(0)
-        uhol = np.degrees(np.arctan2(c[0], c[2]))
-        if abs(uhol) < dop.get('uhol', 48) and c[2] > 0 and (y0 + dop.get('od', -4.6)) < c[1] < (y0 + dop.get('do', 0.3)):
-            vyber.append(fv)
-    if not vyber:
+            c = coords[[fv[0], fv[q], fv[q + 1]]]
+            if c[:, 2].max() < 0:
+                continue
+            px = (c[:, 0] + sirka + 0.5) / kr; py = (c[:, 1] - od + 0.3) / kr
+            x0, x1 = max(int(np.floor(px.min())), 0), min(int(np.ceil(px.max())), W - 1)
+            y0_, y1 = max(int(np.floor(py.min())), 0), min(int(np.ceil(py.max())), H - 1)
+            if x1 < x0 or y1 < y0_:
+                continue
+            den = (py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2])
+            if abs(den) < 1e-9:
+                continue
+            gy, gx = np.mgrid[y0_:y1 + 1, x0:x1 + 1]
+            u = ((py[1] - py[2]) * (gx - px[2]) + (px[2] - px[1]) * (gy - py[2])) / den
+            w = ((py[2] - py[0]) * (gx - px[2]) + (px[0] - px[2]) * (gy - py[2])) / den
+            t = 1 - u - w
+            m = (u >= -0.01) & (w >= -0.01) & (t >= -0.01)
+            z = u * c[0, 2] + w * c[1, 2] + t * c[2, 2]
+            Z[gy[m], gx[m]] = np.maximum(Z[gy[m], gx[m]], z[m])
+    diery = Z < -8
+    if diery.all():
         return
-    pouz = sorted(set(i for f in vyber for i in f))
-    mapa = {o: n for n, o in enumerate(pouz)}
-    tris = []
-    for f in vyber:
-        ids = [mapa[i] for i in f]
-        for q in range(1, len(ids) - 1):
-            tris.append([ids[0], ids[q], ids[q + 1]])
-    P = coords[pouz] + Nn[pouz] * 0.06
-    uv = np.stack([P[:, 0] / 2.0 + 0.5, (P[:, 1] - y0) / 3.0], 1)
+    if diery.any():
+        _, (iy, ix) = distance_transform_edt(diery, return_indices=True)
+        Z = Z[iy, ix]
+    obal = gaussian_filter(maximum_filter(Z, size=(3, 11)), (3.0, 4.0))
+    Z = np.maximum(obal, gaussian_filter(Z, 0.8)) + 0.05
+    # jemné vlastné zvlnenie smerom k spodku
+    nx, ny = 34, 44
+    P, uv, fr, tris = [], [], [], []
+    for j in range(ny):
+        ty = j / (ny - 1.0)
+        for i in range(nx):
+            tx = i / (nx - 1.0) * 2 - 1
+            # dolu sa mierne rozširuje, rohy sú zaoblené
+            r_ = max(0.0, 1 - ty / 0.09)
+            sir = sirka * (0.80 + 0.20 * (1 - ty)) * (1 - 0.16 * r_ * r_)
+            x = tx * sir
+            y = od + (do - od) * ty + 0.05 * (abs(tx) ** 4) * (1 - ty) + 0.03 * np.sin(tx * 7) * (1 - ty) ** 2
+            fx = (x + sirka + 0.5) / kr; fy = (y - od + 0.3) / kr
+            ix0, iy0 = int(np.clip(fx, 0, W - 2)), int(np.clip(fy, 0, H - 2))
+            ax, ay = np.clip(fx - ix0, 0, 1), np.clip(fy - iy0, 0, 1)
+            z = (Z[iy0, ix0] * (1 - ax) + Z[iy0, ix0 + 1] * ax) * (1 - ay) + (Z[iy0 + 1, ix0] * (1 - ax) + Z[iy0 + 1, ix0 + 1] * ax) * ay
+            z += 0.035 * np.sin(tx * 9.0 + 0.6) * (1 - ty)
+            P.append((x, y, z)); uv.append((x / 2.0 + 0.5, (y - y0) / 3.0))
+            lem = abs(tx) > 0.95 or ty < 0.028
+            fr.append([0.55, 0.55, 0.6, 1.0] if lem else [1.0, 1.0, 1.0, 1.0])
+    for j in range(ny - 1):
+        for i in range(nx - 1):
+            q = j * nx + i
+            tris += [[q, q + 1, q + nx], [q + 1, q + nx + 1, q + nx]]
+    P = np.array(P); tris = np.array(tris)
+    if zatlac is not None:
+        P = zatlac(P)      # pás zástery je schovaný pod svetrom
+        uv = [(q[0] / 2.0 + 0.5, (q[1] - y0) / 3.0) for q in P]
+    fn = np.cross(P[tris[:, 1]] - P[tris[:, 0]], P[tris[:, 2]] - P[tris[:, 0]])
+    if fn[:, 2].mean() < 0:
+        tris = tris[:, ::-1]
+    _, bl = cKDTree(coords).query(P, k=3)
+    vahy = []
+    for tr in bl:
+        acc = {}
+        for i in tr:
+            for k_, w_ in vahy_p[i]:
+                acc[k_] = acc.get(k_, 0) + w_ / 3.0
+        vahy.append(list(acc.items()))
     tex = glb.obrazok(vzor_bodky(dop.get('farba', [0.22, 0.32, 0.55]), dop.get('bodky', [0.9, 0.9, 0.88]), 512, 9, 0.12, 9), False, 88, True)
     mat = glb.material('Zastera', tex, (1, 1, 1, 1), None, 0.9, None, True)
-    pridaj_siet('Zastera', P, uv.tolist(), np.array(tris), [vahy_p[o] for o in pouz], mat)
+    pridaj_siet('Zastera', P, [list(q) for q in uv], tris, vahy, mat, fr)
 
 
 def oblasti_tvari(polozka, im, pf, vt, coords, kl):
@@ -1460,7 +1582,35 @@ def postav(spec, vystup):
             vonkajsie_vsetky.append((polozka.get('vrstva', 0), napasuj(d, v)))
             if polozka.get('vrstva', 0) > 0:
                 vonkajsie.append((polozka['vrstva'], vonkajsie_vsetky[-1][1]))
-    for polozka, d, prie in proxy:
+    konecne = {}
+    ODEV = ('top', 'bottom', 'dress', 'outfit')
+    je_odev = lambda po: po['mhclo'].split('/')[0] in ODEV or po.get('vrstva', 0) > 0
+
+    def zatlac_pod(coords, vrstva):
+        """Vrcholy vnútorného kusa, ktoré by trčali cez vonkajší kus, idú tesne pod neho."""
+        from scipy.spatial import cKDTree
+        for (vr, co, no) in konecne.values():
+            if vr <= vrstva:
+                continue
+            dd, ii = cKDTree(co).query(coords, k=6, distance_upper_bound=1.1)
+            for i in np.nonzero(np.isfinite(dd[:, 0]))[0]:
+                nn = ii[i][np.isfinite(dd[i])]
+                r_ = coords[i] - co[nn]
+                sd = (r_ * no[nn]).sum(1)
+                tg = np.linalg.norm(r_ - sd[:, None] * no[nn], axis=1)
+                bl = tg < 0.16
+                if not bl.any():
+                    continue
+                vah = 1.0 / (tg[bl] + 0.02)
+                sm = (sd[bl] * vah).sum() / vah.sum()
+                if sm > -0.05:
+                    n_ = (no[nn][bl] * vah[:, None]).sum(0); n_ /= np.linalg.norm(n_) + 1e-9
+                    coords[i] -= n_ * (sm + 0.06)
+        return coords
+
+    # vonkajšie kusy sa stavajú prvé
+    poradie_pr = sorted(range(len(proxy)), key=lambda i: -proxy[i][0].get('vrstva', 0))
+    for polozka, d, prie in [proxy[i] for i in poradie_pr]:
         pv, pvt, pf = load_obj(os.path.join(prie, d['obj']))
         if len(pv) != len(d['refs']):
             print('POZOR: počet vrcholov nesedí', polozka['mhclo'], len(pv), len(d['refs']))
@@ -1468,7 +1618,7 @@ def postav(spec, vystup):
         coords = napasuj(d, v)
         kat0 = polozka['mhclo'].split('/')[0]
         vnut = [c_ for (vr, c_) in vonkajsie_vsetky if vr < polozka.get('vrstva', 0)] if kat0 in ('top', 'bottom', 'dress', 'outfit') else []
-        if vnut:
+        if vnut and not polozka.get('bez_odsunu'):
             from scipy.spatial import cKDTree
             ptri = []
             for fv, ft, g in pf:
@@ -1500,6 +1650,19 @@ def postav(spec, vystup):
                         ptri.append([fv[0], fv[q], fv[q + 1]])
                 pn = normaly(coords, np.array(ptri), len(coords))
                 coords = coords + pn * 0.04 * vrstva
+        if je_odev(polozka):
+            coords = zatlac_pod(np.array(coords, float), polozka.get('vrstva', 0))
+            ptri = np.array([[fv[0], fv[q], fv[q + 1]] for fv, ft, g in pf for q in range(1, len(fv) - 1)])
+            no_ = normaly(coords, ptri, len(coords))
+            # povrch zahustiť o stredy hrán a trojuholníkov (riedka sieť by nechala vnútorný kus prerážať)
+            pb, nbod = [coords], [no_]
+            for a_, b_, c_ in ((0.5, 0.5, 0), (0, 0.5, 0.5), (0.5, 0, 0.5), (1 / 3, 1 / 3, 1 / 3), (0.67, 0.17, 0.16), (0.17, 0.67, 0.16), (0.16, 0.17, 0.67)):
+                pb.append(coords[ptri[:, 0]] * a_ + coords[ptri[:, 1]] * b_ + coords[ptri[:, 2]] * c_)
+                nn_ = no_[ptri[:, 0]] * a_ + no_[ptri[:, 1]] * b_ + no_[ptri[:, 2]] * c_
+                nbod.append(nn_ / (np.linalg.norm(nn_, axis=1, keepdims=True) + 1e-9))
+            konecne[id(polozka)] = (polozka.get('vrstva', 0), np.concatenate(pb), np.concatenate(nbod))
+        if polozka.get('pod_odev'):
+            coords = zatlac_pod(np.array(coords, float), -1)      # ponožka topánky nesmie trčať cez nohavice
         mm = nacitaj_mhmat(os.path.join(prie, d['mat'])) if d['mat'] else {}
         pvt_cache = pvt; coords_cache = coords
         stitky = None
@@ -1551,6 +1714,17 @@ def postav(spec, vystup):
             if alfa is None:
                 al = np.asarray(im.convert('RGBA'))[..., 3]
                 alfa = 'MASK' if (al < 250).mean() > 0.02 else None
+                if alfa and kat0 in ODEV:
+                    # odev býva nepriehľadný, priehľadné je len okolie textúry – drobné dierky zaplátať
+                    Yp, _x = uv_polohy(pf, pvt, coords, im.size[0], im.size[1], 0)
+                    pouz_ = ~np.isnan(Yp)
+                    if pouz_.any() and (al[pouz_] < 128).mean() < 0.04:
+                        alfa = None
+                        from scipy.ndimage import distance_transform_edt
+                        ar_ = np.array(im.convert('RGBA'))
+                        _d, (iy_, ix_) = distance_transform_edt(ar_[..., 3] < 200, return_indices=True)
+                        ar_ = ar_[iy_, ix_]; ar_[..., 3] = 255
+                        im = Image.fromarray(ar_, 'RGBA')
             if 'oblasti' in polozka:
                 stitky, im = oblasti_tvari(polozka, im, pf, pvt, coords, kl)
             tex = glb.obrazok(im, alfa is not None, 88, False, polozka.get('kluc'))
@@ -1564,7 +1738,7 @@ def postav(spec, vystup):
         obojs = polozka.get('obojstranny', alfa is not None or kat in ('top', 'bottom', 'dress', 'outfit', 'hat'))
         mat = glb.material(polozka.get('meno', d['obj']), tex, farba, alfa, polozka.get('drsnost', 0.85), None, obojs, polozka.get('tint'))
         maska_p = None
-        vonk = [c_ for (vr, c_) in vonkajsie if vr > polozka.get('vrstva', 0)] if kat0 in ('top', 'bottom', 'dress', 'outfit') else []
+        vonk = [co for (vr, co, no) in konecne.values() if vr > polozka.get('vrstva', 0)] if kat0 in ('top', 'bottom', 'dress', 'outfit') else []
         if vonk:
             from scipy.spatial import cKDTree
             ptri = []
@@ -1609,6 +1783,15 @@ def postav(spec, vystup):
             if os.environ.get('OREZ_DBG'):
                 ys = np.array([coords[fv].mean(0)[1] - ry for fv, ft, g in pf]); xs = np.array([abs(coords[fv].mean(0)[0]) for fv, ft, g in pf])
                 print('OREZ', polozka.get('kluc'), 'y-ry rozsah', ys.min(), ys.max(), 'pri x<0.3:', ys[xs < 0.3].min() if (xs < 0.3).any() else None, ys[xs < 0.3].max() if (xs < 0.3).any() else None)
+        if polozka.get('bez_nohy'):
+            # nohavica a topánka pod sadrou preč (sadru dorobí hra)
+            kn = kl[polozka['bez_nohy'] + '-knee']
+            sg = np.sign(kn[0])
+            nm_ = []
+            for fi, (fv, ft, g) in enumerate(pf):
+                c_ = coords[fv].mean(0)
+                nm_.append((c_[0] * sg < 0 or c_[1] > kn[1] - 0.2) and (maska_p is None or maska_p[fi]))
+            maska_p = nm_
         def _vahy(psrc_):
             zz = []
             for a in psrc_:
@@ -1644,7 +1827,7 @@ def postav(spec, vystup):
         if dop['typ'] == 'satka':
             satka(dop, v, glb, pridaj_siet, vaha_vrch, kl)
         elif dop['typ'] == 'zastera' and dop.get('na') in hotove_kusy:
-            zastera(dop, hotove_kusy[dop['na']], glb, pridaj_siet, kl)
+            zastera(dop, hotove_kusy[dop['na']], glb, pridaj_siet, kl, lambda P_: zatlac_pod(P_, 0))
         elif dop['typ'] == 'vesta' and dop.get('na') in hotove_kusy:
             vesta(dop, hotove_kusy[dop['na']], glb, pridaj_siet, kl, {ix_kosti[n_] for n_ in ix_kosti if 'upperarm' in n_ or 'lowerarm' in n_})
         elif dop['typ'] == 'strnisko':

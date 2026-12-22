@@ -55,7 +55,7 @@ P['p']['oblecenie'] = [oci(2), obocie(hx(0x3b2a20), 'eyebrow007'), vlasy('short0
     kus('shoes/toigo_ankle_boots_male', 'Cizmy', hx(0x141414))]
 # pani Gregušová – trvalá, sveter, sukňa, gumáky
 P['g'] = zaklad(False, 70, 0.7, 0.3, 0.35, 0, 23, 0.6, 0.2)
-P['g']['oblecenie'] = [oci(1), obocie(SIVE), vlasy('afro01/afro01.mhclo', BIELE),
+P['g']['oblecenie'] = [oci(1), obocie(SIVE), vlasy('toigo_curled_under_bob/toigo_curled_under_bob.mhclo', BIELE),
     kus('top/toigo_fisherman_sweater', 'Sveter', hx(0x5e3f34), 1),
     kus('bottom/toigo_long_full_skirt', 'Sukna', hx(0x463d3b, 1.2), bez_vzoru=True, struktura=0.35, vzor_r=24),
     kus('shoes/culturalibre_hero_boots_1', 'Gumaky', hx(0x2c4a36, 1.3), bez_vzoru=True)]
@@ -82,20 +82,20 @@ P['z']['oblecenie'] = [oci(2), obocie(hx(0x2a1d16), 'eyebrow001'), vlasy('toigo_
 P['l'] = zaklad(False, 25, 0.4, 0.5, 0.5, 1, 41, 0.5, 0.6)
 P['l']['oblecenie'] = [oci(1), obocie(hx(0x8c6a40), 'eyebrow001'), vlasy('ponytail01/ponytail01.mhclo', hx(0xcfa75c)),
     kus('outfit/female_casualsuit01', 'Suprava', None, prefarbi=[{'nad': 0.4, 'farba': hx(0xc79aa2), 'bez_vzoru': True}]),
-    kus('shoes/shoes03', 'Tenisky', hx(0xeeeeea))]
+    kus('shoes/shoes03', 'Tenisky', hx(0xeeeeea), pod_odev=True)]
 # gazda Jano – poľovnícka bunda, košeľa, rifle, baretka, gumáky, fúzy
 P['j'] = zaklad(True, 62, 0.65, 0.6, 0.5, 2, 43)
 P['j']['oblecenie'] = [oci(0), obocie(SIVE, 'eyebrow006'), vlasy('short04/short04.mhclo', SIVE),
     kus('facial_hair/moustache_viking', 'Fuzy', SIVE, mx=512),
     kus('hat/fedora01', 'Klobuk', hx(0x4c4641, 0.8), mx=512),
     kus('outfit/male_casualsuit05', 'Odev', None, prefarbi=[{'pod': 0.4, 'farba': hx(0x4a4136, 1.1)}]),
-    kus('shoes/culturalibre_hero_boots_1', 'Gumaky', hx(0x1c1c1c, 1.5), bez_vzoru=True)]
+    kus('shoes/toigo_ankle_boots_male', 'Cizmy', hx(0x2b2520, 1.2))]
 # majster Ondrej – montérky
 P['O'] = zaklad(True, 70, 0.6, 0.45, 0.5, 1, 47)
 P['O']['oblecenie'] = [oci(0), obocie(SIVE, 'eyebrow006'), vlasy('short02/short02.mhclo', SIVE),
     kus('facial_hair/moustache_viking', 'Fuzy', SIVE, mx=512),
-    kus('outfit/male_worksuit01', 'Monterky'),
-    kus('shoes/toigo_ankle_boots_male', 'Topanky', hx(0x2a211c))]
+    kus('outfit/male_worksuit01', 'Monterky', bez_nohy='r'),
+    kus('shoes/toigo_ankle_boots_male', 'Topanky', hx(0x2a211c), bez_nohy='r')]
 # deti zo škôlky
 for k_, muz, roky, plet, seed, c_h, c_v, vl in [('d1', False, 7, 0, 53, 0xd94b5a, 0xcfa75c, 'ponytail01/ponytail01.mhclo'),
                                               ('d2', True, 7, 1, 59, 0x2f7fd6, 0x5b3b22, 'short02/short02.mhclo'),
