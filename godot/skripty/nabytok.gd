@@ -1198,36 +1198,47 @@ func notice(a: float, y: float) -> void:
 
 ## Balík slamy: hranatý, ale nerovný; povrch zo stebiel (tisíce tenkých pásikov) a motúzy zarezané do slamy.
 func hay(x: float, z: float, st: float) -> void:
-	var NAD = preload("res://skripty/nadoby.gd").new(m)
-	var TV = preload("res://skripty/tvary.gd")
-	var sl = f("withered_grass", Vector2(1, 1), Color(0.9, 0.78, 0.54))
-	if sl is StandardMaterial3D:
-		sl = sl.duplicate()
-		sl.uv1_triplanar = true
-		sl.uv1_scale = Vector3(2.6, 2.6, 2.6)
-		sl.roughness = 1.0
-		sl.metallic_specular = 0.2
-	var spag := TV.mat(0x5f3a1c, 0.9)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(x * 100 + z * 10)
+	var koren = m.skupina(Vector3(x, 0, z))
 	for k in int(st):
-		var g = m.skupina(Vector3(x, k * 0.46, z), rng.randf_range(-0.1, 0.1))
-		var mi := MeshInstance3D.new()
-		mi.mesh = _balik_siet(rng.randi() % 1000)
-		mi.material_override = sl
-		g.add_child(mi)
-		_stebla_balika(g, rng)
-		var mot := Node3D.new()
-		g.add_child(mot)
-		for sx in [-0.25, 0.25]:
-			NAD.rurka(mot, [Vector3(sx, 0.018, 0.225), Vector3(sx, 0.415, 0.232), Vector3(sx, 0.44, 0.205), Vector3(sx, 0.442, -0.205), Vector3(sx, 0.415, -0.232), Vector3(sx, 0.018, -0.225)], 0.0055, spag, 7)
-			# uzol
-			TV.lathe(mot, [[0.0, -0.014], [0.011, -0.006], [0.011, 0.006], [0.0, 0.014]], spag, Vector3(sx, 0.448, 0.06), Vector3(0, 0, PI / 2), 8)
-		NAD._hotovo(mot)
-		m.pevny(g)
+		m.pevny(balik(koren, Vector3(0, k * 0.46, 0), rng.randf_range(-0.1, 0.1), rng.randi() % 1000))
 
 
-var _baliky := {}
+## Jeden balík na danom mieste v rodičovskom uzle.
+func balik(rodic: Node3D, p: Vector3, ry: float, seed_: int) -> Node3D:
+	var NAD = preload("res://skripty/nadoby.gd").new(m)
+	var TV = preload("res://skripty/tvary.gd")
+	if _slama_povrch == null:
+		var sl = f("withered_grass", Vector2(1, 1), Color(0.9, 0.78, 0.54))
+		if sl is StandardMaterial3D:
+			sl = sl.duplicate()
+			sl.uv1_triplanar = true
+			sl.uv1_scale = Vector3(2.6, 2.6, 2.6)
+			sl.roughness = 1.0
+			sl.metallic_specular = 0.2
+		_slama_povrch = sl
+	var spag := TV.mat(0x5f3a1c, 0.9)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var g = m.skupina(p, ry, rodic)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _balik_siet(seed_)
+	mi.material_override = _slama_povrch
+	g.add_child(mi)
+	_stebla_balika(g, rng)
+	var mot := Node3D.new()
+	g.add_child(mot)
+	for sx in [-0.25, 0.25]:
+		NAD.rurka(mot, [Vector3(sx, 0.018, 0.225), Vector3(sx, 0.415, 0.232), Vector3(sx, 0.44, 0.205), Vector3(sx, 0.442, -0.205), Vector3(sx, 0.415, -0.232), Vector3(sx, 0.018, -0.225)], 0.0055, spag, 7)
+		# uzol
+		TV.lathe(mot, [[0.0, -0.014], [0.011, -0.006], [0.011, 0.006], [0.0, 0.014]], spag, Vector3(sx, 0.448, 0.06), Vector3(0, 0, PI / 2), 8)
+	NAD._hotovo(mot)
+	return g
+
+
+static var _slama_povrch: Material = null
+static var _baliky := {}
 
 
 ## Teleso balíka 1,0 × 0,45 × 0,5 m so zvlneným povrchom, priehlbinami pod motúzmi a mäkkými hranami.

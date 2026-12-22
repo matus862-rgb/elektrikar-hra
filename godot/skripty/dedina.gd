@@ -6,6 +6,7 @@ extends "res://skripty/miestnost.gd"
 
 const TVD := preload("res://skripty/tvary.gd")
 const KBL := preload("res://skripty/kable.gd")
+const FASADY := preload("res://skripty/fasady.gd")
 const PISMO := preload("res://pisma/BarlowCondensed-SemiBold.ttf")
 const PISMO_T := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
 
@@ -15,21 +16,21 @@ const PISMO_T := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
 const BUDOVY := [
 	{"id": "jano", "kap": 10, "x": -52.0, "z": -17.5, "ry": 0.0, "w": 15.0, "d": 10.0, "h": 4.0, "typ": "stodola", "stena": 0xb9a58a, "strecha": 0x7d4a33, "dv": 0.0, "okna": [-5.0, 5.0]},
 	{"id": "hrusova", "kap": 0, "x": -36.0, "z": -14.0, "ry": 0.0, "w": 8.5, "d": 10.0, "h": 2.9, "typ": "stary", "stit": true, "stena": 0xe9dfc8, "strecha": 0x9a5238, "dv": 2.3, "okna": [-2.2, 0.0]},
-	{"id": "kovac", "kap": 1, "x": -22.0, "z": -13.5, "ry": 0.0, "w": 10.5, "d": 8.5, "h": 3.0, "typ": "dom", "stena": 0xf2e4b6, "strecha": 0x6b4436, "dv": -2.6, "okna": [-4.2, 0.4, 3.4]},
+	{"id": "kovac", "kap": 1, "x": -22.0, "z": -13.5, "ry": 0.0, "w": 10.5, "d": 8.5, "h": 3.0, "typ": "dom", "stena": 0xf0d28c, "strecha": 0x6b4436, "dv": -2.6, "okna": [-4.2, 0.4, 3.4]},
 	{"id": "dielna", "kap": 7, "x": -11.5, "z": -17.0, "ry": 0.0, "w": 7.0, "d": 7.0, "h": 3.1, "typ": "dielna", "stena": 0xcdc8bf, "strecha": 0x50555c, "dv": 2.4, "okna": []},
-	{"id": "kulturny", "kap": 5, "x": 4.0, "z": -28.0, "ry": 0.0, "w": 16.0, "d": 11.0, "h": 5.2, "typ": "kulturny", "stena": 0xe7d7b0, "strecha": 0x5b3a2e, "dv": 0.0, "okna": [-6.0, -3.2, 3.2, 6.0], "sklon": 0.42},
+	{"id": "kulturny", "kap": 5, "x": 4.0, "z": -28.0, "ry": 0.0, "w": 16.0, "d": 11.0, "h": 5.2, "typ": "kulturny", "stena": 0xe9cc92, "strecha": 0x5b3a2e, "dv": 0.0, "okna": [-6.0, -3.2, 3.2, 6.0], "sklon": 0.42},
 	{"id": "kostol", "kap": -1, "x": 19.5, "z": -34.0, "ry": 0.0, "w": 9.0, "d": 18.0, "h": 7.5, "typ": "kostol", "stit": true, "stena": 0xf1ede2, "strecha": 0x4a3029, "dv": 0.0, "okna": [], "sklon": 0.85},
-	{"id": "fara", "kap": 6, "x": 33.0, "z": -17.0, "ry": -PI / 2, "w": 10.0, "d": 8.5, "h": 3.2, "typ": "fara", "stena": 0xf0e6cf, "strecha": 0x7a4030, "dv": 0.0, "okna": [-3.4, 3.4]},
-	{"id": "skola", "kap": 8, "x": 47.0, "z": -16.0, "ry": 0.0, "w": 19.0, "d": 10.0, "h": 6.6, "typ": "skola", "stena": 0xeadfc2, "strecha": 0x6e3a2c, "dv": 0.0, "okna": [-7.8, -5.2, -2.6, 2.6, 5.2, 7.8], "okna2": [-7.8, -5.2, -2.6, 0.0, 2.6, 5.2, 7.8], "sklon": 0.5},
+	{"id": "fara", "kap": 6, "x": 33.0, "z": -17.0, "ry": -PI / 2, "w": 10.0, "d": 8.5, "h": 3.2, "typ": "fara", "stena": 0xf0d9a8, "strecha": 0x7a4030, "dv": 0.0, "okna": [-3.4, 3.4]},
+	{"id": "skola", "kap": 8, "x": 47.0, "z": -16.0, "ry": 0.0, "w": 19.0, "d": 10.0, "h": 6.6, "typ": "skola", "stena": 0xecd498, "strecha": 0x6e3a2c, "dv": 0.0, "okna": [-7.8, -5.2, -2.6, 2.6, 5.2, 7.8], "okna2": [-7.8, -5.2, -2.6, 0.0, 2.6, 5.2, 7.8], "sklon": 0.5},
 	{"id": "skolka", "kap": 11, "x": 66.0, "z": -14.5, "ry": 0.0, "w": 12.0, "d": 9.0, "h": 3.4, "typ": "skolka", "stena": 0xf3d56a, "strecha": 0x3f7a4a, "dv": -2.0, "okna": [-4.4, 1.2, 4.2]},
-	{"id": "gregusova", "kap": 3, "x": -52.0, "z": 14.0, "ry": PI, "w": 8.5, "d": 9.5, "h": 2.9, "typ": "pivnica", "stit": true, "stena": 0xdfe0d6, "strecha": 0x8d4b35, "dv": -2.2, "okna": [0.2, 2.4]},
+	{"id": "gregusova", "kap": 3, "x": -52.0, "z": 14.0, "ry": PI, "w": 8.5, "d": 9.5, "h": 2.9, "typ": "pivnica", "stit": true, "stena": 0xcfdcb8, "strecha": 0x8d4b35, "dv": -2.2, "okna": [0.2, 2.4]},
 	{"id": "novy", "kap": 9, "x": -35.0, "z": 14.0, "ry": PI, "w": 11.0, "d": 9.0, "h": 3.0, "typ": "novy", "stena": 0xf4f3ef, "strecha": 0x36393e, "dv": 1.6, "okna": [-3.8, -1.2, 4.2], "sklon": 0.38},
-	{"id": "zbrojnica", "kap": 2, "x": -13.0, "z": 15.0, "ry": PI, "w": 13.0, "d": 11.0, "h": 4.4, "typ": "zbrojnica", "stena": 0xe9e2d2, "strecha": 0x6a3a2d, "dv": 4.9, "okna": [], "sklon": 0.45},
-	{"id": "urad", "kap": 4, "x": 6.0, "z": 14.0, "ry": PI, "w": 11.0, "d": 9.0, "h": 3.4, "typ": "urad", "stena": 0xeee2c4, "strecha": 0x7b3f2f, "dv": 0.0, "okna": [-3.6, -1.8, 1.8, 3.6]},
-	{"id": "dom_a", "kap": -1, "x": 31.0, "z": 13.5, "ry": PI, "w": 9.0, "d": 8.5, "h": 2.9, "typ": "dom", "stena": 0xe6d6c0, "strecha": 0x8a4632, "dv": 2.4, "okna": [-2.4, 0.0], "svieti": [true, false]},
-	{"id": "dom_b", "kap": -1, "x": 50.0, "z": 13.5, "ry": PI, "w": 8.0, "d": 9.5, "h": 2.9, "typ": "stary", "stit": true, "stena": 0xd9e2e6, "strecha": 0x96513a, "dv": -2.0, "okna": [0.3, 2.3], "svieti": [false, true]},
-	{"id": "dom_c", "kap": -1, "x": 66.0, "z": 13.5, "ry": PI, "w": 10.0, "d": 8.5, "h": 3.0, "typ": "dom", "stena": 0xf1e9d6, "strecha": 0x5d3d32, "dv": -2.8, "okna": [-0.4, 2.6], "svieti": [true, true]},
-	{"id": "dom_d", "kap": -1, "x": -68.0, "z": 13.5, "ry": PI, "w": 9.0, "d": 9.0, "h": 2.9, "typ": "stary", "stit": true, "stena": 0xe4d5bd, "strecha": 0x8f4a34, "dv": 2.2, "okna": [-2.2, 0.0], "svieti": [false, false]},
+	{"id": "zbrojnica", "kap": 2, "x": -13.0, "z": 15.0, "ry": PI, "w": 13.0, "d": 11.0, "h": 4.4, "typ": "zbrojnica", "stena": 0xefe2c4, "strecha": 0x6a3a2d, "dv": 4.9, "okna": [], "sklon": 0.45},
+	{"id": "urad", "kap": 4, "x": 6.0, "z": 14.0, "ry": PI, "w": 11.0, "d": 9.0, "h": 3.4, "typ": "urad", "stena": 0xecc98c, "strecha": 0x7b3f2f, "dv": 0.0, "okna": [-3.6, -1.8, 1.8, 3.6]},
+	{"id": "dom_a", "kap": -1, "x": 31.0, "z": 13.5, "ry": PI, "w": 9.0, "d": 8.5, "h": 2.9, "typ": "dom", "stena": 0xecc19c, "strecha": 0x8a4632, "dv": 2.4, "okna": [-2.4, 0.0], "svieti": [true, false]},
+	{"id": "dom_b", "kap": -1, "x": 50.0, "z": 13.5, "ry": PI, "w": 8.0, "d": 9.5, "h": 2.9, "typ": "stary", "stit": true, "stena": 0xbcd3e2, "strecha": 0x96513a, "dv": -2.0, "okna": [0.3, 2.3], "svieti": [false, true]},
+	{"id": "dom_c", "kap": -1, "x": 66.0, "z": 13.5, "ry": PI, "w": 10.0, "d": 8.5, "h": 3.0, "typ": "dom", "stena": 0xf2e0b0, "strecha": 0x5d3d32, "dv": -2.8, "okna": [-0.4, 2.6], "svieti": [true, true]},
+	{"id": "dom_d", "kap": -1, "x": -68.0, "z": 13.5, "ry": PI, "w": 9.0, "d": 9.0, "h": 2.9, "typ": "stary", "stit": true, "stena": 0xe8c79e, "strecha": 0x8f4a34, "dv": 2.2, "okna": [-2.2, 0.0], "svieti": [false, false]},
 ]
 
 const ULICA_X := Vector2(-90.0, 95.0)
@@ -37,6 +38,7 @@ const NAMESTIE := Rect2(-3.0, -24.5, 31.0, 20.0)   # x, z, šírka, hĺbka (nám
 const LAMPY := [-66.0, -42.0, -18.0, 6.0, 30.0, 54.0, 78.0]
 const STLPY_NAMESTIE := [Vector2(9.0, -21.0), Vector2(26.0, -21.0)]
 
+var _fas = null            # staviteľ priečelí (okná, dvere, rímsy, kostol)
 var dvere := []            # [{uzol, kap, id, spawn, yaw}]
 var budovy_mapa := []      # pre mapu: obrysy budov
 var stav_kapitol := {}     # kap → "hotovo" | "nova" | "zamknute"
@@ -113,10 +115,35 @@ func _svet(id: String, mierka: float, farba := Color.WHITE, drsnost := -1.0) -> 
 
 
 ## Omietka fasády: hrubá vápenná omietka z fotky (svetlejšia, preto trochu stlmená farba).
+## Fotka má veľké sivé mapy (dom potom vyzerá opustene), preto sa jej kontrast stlmí – ostane
+## zrnitosť omietky a len náznak nerovnej farby.
 func _omietka(mierka: float, farba: Color) -> Material:
-	if Z.ma_sadu("white_plaster_rough_01"):
-		return _svet("white_plaster_rough_01", mierka * 0.8, Color(farba.r * 0.8, farba.g * 0.8, farba.b * 0.8))
-	return _svet("painted_plaster_wall", mierka, farba)
+	if not Z.ma_sadu("white_plaster_rough_01"):
+		return _svet("painted_plaster_wall", mierka, farba)
+	return _m("omietka|%s|%s" % [mierka, farba.to_html()], func():
+		var m: StandardMaterial3D = _svet("white_plaster_rough_01", mierka * 0.8, farba).duplicate()
+		m.albedo_texture = _jemna_omietka()
+		m.albedo_color = Color(farba.r * 0.92, farba.g * 0.92, farba.b * 0.92)
+		return m)
+
+
+static var _om_tex: Texture2D = null
+
+
+static func _jemna_omietka() -> Texture2D:
+	if _om_tex == null:
+		var t: Texture2D = Z.textura("materialy/white_plaster_rough_01_diff.jpg", true, 1024)
+		var img: Image = t.get_image() if t else null
+		if img == null or img.is_empty():
+			return t
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.adjust_bcs(1.0, 0.38, 0.0)
+		img.adjust_bcs(1.28, 1.0, 1.0)
+		img.generate_mipmaps()
+		_om_tex = ImageTexture.create_from_image(img)
+	return _om_tex
 
 
 func _farba(c: int) -> Color:
@@ -248,6 +275,8 @@ func pouzi_kvalitu() -> void:
 
 func _zem() -> void:
 	var trava := _svet("withered_grass" if Z.ma_sadu("withered_grass") else "leafy_grass", 3.0, Color(0.62, 0.66, 0.55))
+	# steblá sa proti mesiacu neligocú ako hladina (bez toho vyzerala lúka ako modré jazero)
+	(trava as StandardMaterial3D).metallic_specular = 0.06
 	var pl := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(320, 160)
@@ -312,7 +341,13 @@ func _bod(b: Dictionary, lx: float, ly: float, lz: float) -> Vector3:
 	return Vector3(b["x"], 0, b["z"]) + o
 
 
+var _fas_dom := {}
+
+
 func _budova(b: Dictionary) -> void:
+	if _fas == null:
+		_fas = FASADY.new(self)
+	_fas_dom = FASADY.dom(str(b["id"]))
 	var g := skupina(Vector3(b["x"], 0, b["z"]), b["ry"])
 	g.name = "Budova_" + str(b["id"])
 	var w: float = b["w"]
@@ -328,7 +363,8 @@ func _budova(b: Dictionary) -> void:
 		_:
 			stena = _omietka(2.5, _farba(b["stena"]))
 	# múry (pevný kváder) a sokel
-	kvader(w, h, d, stena, Vector3(0, h * 0.5, 0), g)
+	# (bez zrazených hrán – na styku so štítom by zostala viditeľná ryha)
+	TVD.bx(g, Vector3(w, h, d), stena, Vector3(0, h * 0.5, 0))
 	var sokel := _svet("rustic_stone_wall_02", 1.2, Color(0.62, 0.6, 0.57)) if typ in ["stary", "pivnica", "kostol", "fara", "stodola"] else _omietka(2.0, _farba(b["stena"]).darkened(0.35))
 	kvader(w + 0.08, 0.55, d + 0.08, sokel, Vector3(0, 0.275, 0), g)
 	# strecha
@@ -337,6 +373,7 @@ func _budova(b: Dictionary) -> void:
 		_strecha_pultova(g, w, d, h)
 	else:
 		_strecha(g, w, d, h, sklon, bool(b.get("stit", false)), _farba(b["strecha"]))
+	_fas.priecelie(g, b, _mat_cache.get("strecha|%s" % _farba(b["strecha"]).to_html(), _svet("planks_037a", 1.0)))
 	# komín
 	if typ in ["stary", "dom", "pivnica", "novy", "fara", "urad"]:
 		var vrch: float = h + (d if b.get("stit", false) else d) * 0.5 * tan(sklon) * 0.55
@@ -366,7 +403,8 @@ func _budova(b: Dictionary) -> void:
 			bo.position = Vector3(sx * w * 0.5, 0, 0)
 			bo.rotation.y = sx * PI / 2
 			_okno_von(bo, -d * 0.12, 1.55, 0.0, svieti and sx > 0.0, typ)
-	_dvere_von(g, b, svieti)
+	if typ != "kostol":
+		_dvere_von(g, b, svieti)
 	match typ:
 		"stodola":
 			_stodola(g, b)
@@ -377,17 +415,19 @@ func _budova(b: Dictionary) -> void:
 		"kostol":
 			_kostol(g, b)
 		"skola":
-			_napis(g, "ZÁKLADNÁ ŠKOLA", Vector3(0, h - 0.45, d * 0.5 + 0.06), 0.55, Color(0.2, 0.22, 0.26))
+			_fas.tabula(g, "ZÁKLADNÁ ŠKOLA LIPOVEC", Vector3(0, 3.02, d * 0.5), 3.4, 0.42, 0.28, 0xf4f3ec, Color(0.12, 0.18, 0.34), 0x1d3a78)
 		"skolka":
-			_napis(g, "MATERSKÁ ŠKOLA", Vector3(0, h - 0.4, d * 0.5 + 0.06), 0.45, Color(0.16, 0.36, 0.6))
+			_fas.tabula(g, "MATERSKÁ ŠKOLA", Vector3(2.7, 2.56, d * 0.5), 1.8, 0.29, 0.2, 0xf7f7f2, Color(0.16, 0.36, 0.6), 0x3f8fc4)
 			_ihrisko(b)
 		"kulturny":
 			_napis(g, "KULTÚRNY DOM", Vector3(0, h - 0.6, d * 0.5 + 0.06), 0.7, Color(0.36, 0.16, 0.12))
 		"urad":
-			_napis(g, "OBECNÝ ÚRAD LIPOVEC", Vector3(0, h - 0.4, d * 0.5 + 0.06), 0.36, Color(0.18, 0.2, 0.24))
+			_fas.tabula(g, "OBECNÝ ÚRAD LIPOVEC", Vector3(0, 2.63, d * 0.5), 2.3, 0.32, 0.2, 0xf4f3ec, Color(0.12, 0.18, 0.34), 0x1d3a78)
+			_fas.uradna_tabula(g, Vector3(-4.4, 0, d * 0.5 + 2.3))
+			pevne.append(_aabb_sveta(b, Vector3(-4.4, 1.0, d * 0.5 + 2.3), Vector3(2.1, 2.0, 0.25)))
 			_dvor_jarmok(b)
 		"pivnica":
-			for ox in [-2.6, 1.8]:
+			for ox in [0.2, 2.4]:
 				# pivničné okienka tesne nad zemou
 				kvader(0.7, 0.32, 0.06, _jednofarebny(0x16181c, 0.3), Vector3(ox, 0.3, d * 0.5 + 0.04), g)
 				kvader(0.82, 0.06, 0.1, _jednofarebny(0xbfbcb4), Vector3(ox, 0.13, d * 0.5 + 0.06), g)
@@ -575,17 +615,8 @@ func _strecha_pultova(g: Node3D, w: float, d: float, h: float) -> void:
 
 ## Okno zvonku: rám, parapet, sklo – rozsvietené (teplé svetlo, záclona) alebo tmavé so odrazom oblohy.
 func _okno_von(g: Node3D, x: float, y: float, z: float, svieti: bool, typ: String) -> void:
-	var sirka := 1.1 if typ != "kostol" else 1.0
+	var sirka := 1.1
 	var vyska := 1.3 if typ not in ["skola", "kulturny"] else 1.6
-	var ram := _jednofarebny(0xf3f1ea if typ != "stary" else 0x6b4a32, 0.5)
-	if typ == "novy":
-		ram = _jednofarebny(0x3a3d42, 0.45)
-	kvader(sirka + 0.14, 0.08, 0.08, ram, Vector3(x, y + vyska * 0.5 + 0.03, z + 0.04), g, false)
-	kvader(sirka + 0.14, 0.08, 0.08, ram, Vector3(x, y - vyska * 0.5 - 0.03, z + 0.04), g, false)
-	kvader(0.08, vyska, 0.08, ram, Vector3(x - sirka * 0.5 - 0.03, y, z + 0.04), g, false)
-	kvader(0.08, vyska, 0.08, ram, Vector3(x + sirka * 0.5 + 0.03, y, z + 0.04), g, false)
-	kvader(0.06, vyska, 0.06, ram, Vector3(x, y, z + 0.035), g, false)
-	kvader(sirka + 0.3, 0.05, 0.22, _jednofarebny(0x8c8b86, 0.6, 0.3), Vector3(x, y - vyska * 0.5 - 0.09, z + 0.1), g, false)
 	var sklo: Material
 	var hsh := int(absf(x * 13.0 + z * 5.0 + g.position.x * 3.1 + g.position.z * 1.3))
 	if svieti:
@@ -622,14 +653,7 @@ func _okno_von(g: Node3D, x: float, y: float, z: float, svieti: bool, typ: Strin
 			m.roughness = 0.06
 			m.metallic = 0.6
 			return m)
-	var q := MeshInstance3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(sirka, vyska)
-	q.mesh = qm
-	q.material_override = sklo
-	q.position = Vector3(x, y, z + 0.02)
-	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	g.add_child(q)
+	_fas.okno(g, x, y, z, sirka, vyska, sklo, _fas_dom)
 
 
 ## Rozsvietené okno zvnútra: teplé svetlo lampy pod stropom, záclona hore a závesy po stranách
@@ -707,37 +731,30 @@ func _dvere_von(g: Node3D, b: Dictionary, svieti: bool) -> void:
 	var siroke := typ in ["stodola"]
 	var sirka := 2.8 if siroke else 1.05
 	var vyska := 3.0 if siroke else 2.15
-	var zaruben := _jednofarebny(0xe9e6df if typ != "stary" else 0x5a3d28, 0.5)
-	kvader(sirka + 0.24, 0.12, 0.12, zaruben, Vector3(x, vyska + 0.06, d * 0.5 + 0.05), g)
-	kvader(0.12, vyska, 0.12, zaruben, Vector3(x - sirka * 0.5 - 0.06, vyska * 0.5, d * 0.5 + 0.05), g)
-	kvader(0.12, vyska, 0.12, zaruben, Vector3(x + sirka * 0.5 + 0.06, vyska * 0.5, d * 0.5 + 0.05), g)
 	# krídlo dverí na pántoch (otvorí sa, keď hráč vchádza)
 	var pant := Node3D.new()
 	pant.name = "Pant"
 	pant.position = Vector3(x - sirka * 0.5, 0, d * 0.5 + 0.04)
 	g.add_child(pant)
-	var drevo := _svet("oak_veneer_01" if typ != "stodola" else "weathered_brown_planks", 1.2, Color(0.72, 0.56, 0.42) if typ != "novy" else Color(0.32, 0.33, 0.36))
-	if typ == "zbrojnica":
-		drevo = _jednofarebny(0xb3261e, 0.5)
 	# dvere stoja na prahu (8 cm) – pri otváraní von tak krídlo neprejde cez podestu
 	var prah := 0.0 if siroke else 0.08
-	kvader(sirka, vyska - prah, 0.06, drevo, Vector3(sirka * 0.5, (vyska + prah) * 0.5, 0), pant)
-	if not siroke:
-		var kov := _jednofarebny(0xc9ced3, 0.25, 0.9)
-		kvader(0.04, 0.2, 0.02, kov, Vector3(sirka - 0.12, 1.0, 0.04), pant)
-		kvader(0.14, 0.025, 0.03, kov, Vector3(sirka - 0.17, 1.04, 0.07), pant)
-		kvader(sirka - 0.3, 0.5, 0.01, _jednofarebny(0x1a1d22, 0.1, 0.4), Vector3(sirka * 0.5, 1.6, 0.035), pant)
-	else:
-		kvader(0.08, vyska - 0.2, 0.04, _jednofarebny(0x3a3027), Vector3(sirka * 0.5, vyska * 0.5, 0.05), pant)
+	if siroke:
+		_fas.vrata(pant, sirka, vyska)
+		var tram := _svet("rough_wood", 1.0, Color(0.42, 0.31, 0.23))
+		kvader(sirka + 0.6, 0.24, 0.2, tram, Vector3(x, vyska + 0.12, d * 0.5 + 0.08), g)
+		for s2 in [-1.0, 1.0]:
+			kvader(0.2, vyska, 0.16, tram, Vector3(x + s2 * (sirka * 0.5 + 0.1), vyska * 0.5, d * 0.5 + 0.07), g)
+	elif typ != "kostol":
+		_fas.dvere(g, b, pant, x, sirka, vyska, d * 0.5, svieti)
 	# prah, podesta pred dverami a rohožka (podesta je o kúsok vyššie ako chodníček, nech sa neprekrývajú)
 	if not siroke:
 		kvader(sirka, prah, 0.12, _jednofarebny(0x6f6c67, 0.7), Vector3(x, prah * 0.5, d * 0.5 + 0.04), g, false)
 		kvader(sirka + 0.7, prah, 0.85, _jednofarebny(0x8d8a84, 0.85), Vector3(x, prah * 0.5, d * 0.5 + 0.525), g, false)
 		kvader(0.85, 0.015, 0.5, _jednofarebny(0x3b2f26, 0.95), Vector3(x, prah + 0.0075, d * 0.5 + 0.45), g, false)
-	# striežka a svetlo nad dverami (svieti, keď je zákazka hotová)
-	kvader(sirka + 0.6, 0.08, 0.7, _jednofarebny(0x4a3a30, 0.7), Vector3(x, vyska + 0.32, d * 0.5 + 0.35), g)
-	var lampa := Vector3(x + sirka * 0.5 + 0.35, vyska - 0.15, d * 0.5 + 0.1)
-	kvader(0.14, 0.2, 0.14, _ziari(Color(1.0, 0.85, 0.6), 4.0) if svieti else _jednofarebny(0x2a2b2e, 0.4), lampa, g, false)
+	# striežka a lampáš nad dverami (svieti, keď je zákazka hotová)
+	_fas.strieska(g, b, x, vyska + 0.3, d * 0.5, sirka, _mat_cache.get("strecha|%s" % _farba(b["strecha"]).to_html(), _svet("planks_037a", 1.0)))
+	var lampa := Vector3(x + sirka * 0.5 + 0.42, vyska - 0.22, d * 0.5 + 0.1)
+	_fas.lampas(g, lampa, svieti)
 	if svieti:
 		var l := OmniLight3D.new()
 		l.light_color = Color.hex(0xffd29aff)
@@ -825,19 +842,16 @@ func _stodola(g: Node3D, b: Dictionary) -> void:
 	# balíky sena a ohrada pred maštaľou
 	for i in 4:
 		var p := Vector3(-6.0 + i * 1.3, 0, d * 0.5 + 2.2 + (i % 2) * 0.4)
-		var s := skupina(p, randf() * 0.4, g)
-		if not model_do("balik_sena", s, Vector3(1.2, 0.8, 0.9)):
-			kvader(1.2, 0.8, 0.9, _jednofarebny(0xc9a55a, 0.95), Vector3(0, 0.4, 0), s)
+		var nab := preload("res://skripty/nabytok.gd").new(self)
+		var sg := skupina(p, 0.12 * (i - 1.5), g)
+		for poschodie in (2 if i == 1 else 1):
+			nab.balik(sg, Vector3(0, poschodie * 0.46, 0), 0.1 * poschodie, i * 7 + poschodie)
 
 
 func _dielna(g: Node3D, b: Dictionary) -> void:
 	var d: float = b["d"]
-	# sekčná garážová brána
-	var brana := _jednofarebny(0xb9bdc2, 0.45, 0.6)
-	kvader(3.2, 2.5, 0.06, brana, Vector3(-1.2, 1.25, d * 0.5 + 0.04), g)
-	for i in 5:
-		kvader(3.2, 0.03, 0.03, _jednofarebny(0x8d9196, 0.5, 0.6), Vector3(-1.2, 0.3 + i * 0.5, d * 0.5 + 0.08), g)
-	_napis(g, "KOVÁČ · OPRAVY", Vector3(-1.2, 2.85, d * 0.5 + 0.06), 0.32, Color(0.15, 0.16, 0.18))
+	_fas.brana(g, -1.2, d * 0.5, 3.2, 2.4, 0x8f979b, true, false)
+	_fas.tabula(g, "KOVÁČ · OPRAVY", Vector3(1.0, 2.86, d * 0.5), 1.9, 0.34, 0.24, 0x23262b, Color(0.95, 0.9, 0.78), 0x8a5a2a)
 	var s := skupina(Vector3(1.6, 0, d * 0.5 + 0.9), 0.3, g)
 	if not model_do("old_tyre", s, Vector3(0.65, 0.22, 0.65)):
 		valec(0.32, 0.2, _jednofarebny(0x1b1b1c, 0.9), Vector3(0, 0.1, 0), s)
@@ -847,12 +861,9 @@ func _zbrojnica(g: Node3D, b: Dictionary) -> void:
 	var w: float = b["w"]
 	var d: float = b["d"]
 	var h: float = b["h"]
-	var cervena := _jednofarebny(0xb3261e, 0.45, 0.2)
 	for x in [-3.6, 0.4]:
-		kvader(3.4, 3.2, 0.06, cervena, Vector3(x, 1.6, d * 0.5 + 0.04), g)
-		for i in 6:
-			kvader(3.4, 0.03, 0.03, _jednofarebny(0x8a1d17), Vector3(x, 0.3 + i * 0.5, d * 0.5 + 0.08), g)
-	_napis(g, "HASIČSKÁ ZBROJNICA", Vector3(-1.6, h - 0.35, d * 0.5 + 0.06), 0.42, Color(0.55, 0.1, 0.08))
+		_fas.brana(g, x, d * 0.5, 3.4, 3.1, 0xa8231b, true, stav_kapitol.get(int(b["kap"]), "") == "hotovo")
+	_fas.tabula(g, "HASIČSKÁ ZBROJNICA", Vector3(-1.6, h - 0.62, d * 0.5), 4.2, 0.46, 0.34, 0xf4f3ec, Color(0.66, 0.1, 0.08), 0xb3261e)
 	# sušiaca veža hadíc s malou strieškou a sirénou
 	var vez := _omietka(2.5, _farba(b["stena"]))
 	kvader(2.6, 11.0, 2.6, vez, Vector3(w * 0.5 + 1.3, 5.5, -d * 0.25), g)
@@ -875,29 +886,16 @@ func _kostol(g: Node3D, b: Dictionary) -> void:
 	var d: float = b["d"]
 	var h: float = b["h"]
 	var biela := _omietka(3.0, _farba(b["stena"]))
-	# veža pred loďou, s hodinami a ihlanom
 	var vz := d * 0.5 + 1.6
-	kvader(4.4, 19.0, 4.4, biela, Vector3(0, 9.5, vz), g)
-	kvader(4.6, 0.35, 4.6, _jednofarebny(0xd9d4c6), Vector3(0, 13.5, vz), g)
-	var hodiny := _ziari(Color(1.0, 0.92, 0.7), 1.6)
+	_fas.kostol(g, b, biela)
 	for s in [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
-		var c := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.85
-		cm.bottom_radius = 0.85
-		cm.height = 0.05
-		cm.radial_segments = 28
-		c.mesh = cm
-		c.material_override = hodiny
-		c.position = Vector3(0, 15.6, vz) + s * 2.22
-		c.rotation = Vector3(PI / 2, 0, 0) if s.z != 0.0 else Vector3(0, 0, PI / 2)
-		g.add_child(c)
+		_fas.cifernik(g, Vector3(0, 15.9, vz) + s * 2.2, Vector3(0, atan2(s.x, s.z), 0), 1.05)
 		# ručičky ukazujú skutočný čas (otáčajú sa okolo osi kolmej na ciferník)
 		var ruc := _jednofarebny(0x1a1a1a, 0.5)
 		var os := Node3D.new()
 		os.name = "Hodiny"
 		g.add_child(os)
-		os.position = Vector3(0, 15.6, vz) + s * 2.255
+		os.position = Vector3(0, 15.9, vz) + s * 2.25
 		os.basis = Basis(Vector3.UP.cross(s), Vector3.UP, s)
 		var hod := Node3D.new()
 		os.add_child(hod)
@@ -907,27 +905,6 @@ func _kostol(g: Node3D, b: Dictionary) -> void:
 		kvader(0.05, 0.68, 0.02, ruc, Vector3(0, 0.27, 0.014), mn, false)
 		kvader(0.11, 0.11, 0.03, ruc, Vector3(0, 0, 0.01), os, false)
 		_hodiny.append([hod, mn])
-	var ihlan := MeshInstance3D.new()
-	var im := CylinderMesh.new()
-	im.top_radius = 0.0
-	im.bottom_radius = 3.3
-	im.height = 8.0
-	im.radial_segments = 8
-	ihlan.mesh = im
-	ihlan.material_override = _jednofarebny(0x3d5a4e, 0.45, 0.5)
-	ihlan.position = Vector3(0, 23.0, vz)
-	ihlan.rotation.y = PI / 8
-	g.add_child(ihlan)
-	kvader(0.12, 1.4, 0.12, _ziari(Color(1.0, 0.85, 0.45), 0.6), Vector3(0, 27.6, vz), g)
-	kvader(0.7, 0.12, 0.12, _ziari(Color(1.0, 0.85, 0.45), 0.6), Vector3(0, 27.8, vz), g)
-	# vysoké oblúkové okná lode (slabé svetlo zvnútra)
-	var vitraz := _ziari(Color(0.55, 0.45, 0.7), 0.8)
-	for s in [-1.0, 1.0]:
-		for i in 3:
-			var o := kvader(0.08, 3.0, 1.2, vitraz, Vector3(s * 4.52, 4.2, -5.0 + i * 4.0), g, false)
-			o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# vchod do veže
-	kvader(1.5, 2.8, 0.1, _svet("oak_veneer_01", 1.2, Color(0.5, 0.36, 0.26)), Vector3(0, 1.4, vz + 2.22), g)
 
 
 func _ihrisko(b: Dictionary) -> void:
@@ -950,16 +927,22 @@ func _ihrisko(b: Dictionary) -> void:
 func _dvor_jarmok(b: Dictionary) -> void:
 	# dvor pri úrade: stánky na jarmok so pruhovanými strieškami
 	var g := skupina(_bod(b, -10.0, 0, 0.5), b["ry"])
-	var farby := [0xc8372d, 0x2f6fd6, 0x3a9a4a]
+	var farby := [0xb8302a, 0x2a5fae, 0x2f7f45]
 	for i in 3:
 		var s := skupina(Vector3(-2.6 + i * 2.6, 0, -1.0 + (i % 2) * 0.6), 0.0, g)
-		var drevo := _svet("planks_037a", 1.0, Color(0.7, 0.55, 0.4))
-		kvader(2.0, 0.9, 0.8, drevo, Vector3(0, 0.45, 0), s)
-		for sx in [-0.95, 0.95]:
-			kvader(0.07, 2.2, 0.07, drevo, Vector3(sx, 1.1, -0.35), s)
-			kvader(0.07, 2.0, 0.07, drevo, Vector3(sx, 1.0, 0.35), s)
-		var st := kvader(2.3, 0.05, 1.3, _jednofarebny(farby[i], 0.7), Vector3(0, 2.15, 0), s)
-		st.rotation.x = 0.18
+		_fas.stanok(s, farby[i], i)
+	# svetielka natiahnuté nad stánkami
+	_svetielka_odkvap(g, 8.2, 2.86, 0.35, true, 3)
+	var tyc := _jednofarebny(0x4a3a2c, 0.85)
+	for sx in [-4.05, 4.05]:
+		valec(0.035, 3.0, tyc, Vector3(sx, 1.5, 0.35), g)
+	var predch := Vector3(-4.05, 2.88, 0.35)
+	for i in range(1, 29):
+		var xd := lerpf(-4.05, 4.05, i / 28.0)
+		var td := fposmod(xd + 3.9, 1.15) / 1.15
+		var bd := Vector3(xd, 2.88 - 0.4 * td * (1.0 - td), 0.35)
+		_rura(predch, bd, 0.005, tyc, g)
+		predch = bd
 
 
 ## Predzáhradka: drevený plot s bránkou oproti dverám a dláždený chodník k dverám.
@@ -982,9 +965,7 @@ func _predzahradka(b: Dictionary) -> void:
 	# laty v dvoch častiach (vľavo a vpravo od bránky)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var lat := BoxMesh.new()
-	lat.size = Vector3(0.09, 1.0, 0.025)
-	mm.mesh = lat
+	mm.mesh = _fas.latka(0.09, 1.0, 0.025, b["typ"] in ["stary", "pivnica"])
 	var pozicie := []
 	var x := -dlzka * 0.5
 	while x <= dlzka * 0.5:
@@ -1056,8 +1037,7 @@ func _predzahradka(b: Dictionary) -> void:
 func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 	var t := skupina(p, 0.0, g)
 	var drevo := _svet("planks_037a", 1.0, Color(0.55, 0.42, 0.32))
-	kvader(0.08, 1.5, 0.08, drevo, Vector3(0, 0.75, 0), t)
-	kvader(1.2, 0.8, 0.05, drevo, Vector3(0, 1.45, 0.05), t)
+	_fas.stlpik_tabule(t)
 	var kap_i: int = b["kap"]
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")
 	var h = get_meta("hra", null)
@@ -1569,34 +1549,25 @@ func _valcek(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, seg 
 # --- okolie: kopce za dedinou, zastávka ---------------------------------------------
 
 func _okolie() -> void:
-	# kopce na obzore (rovnaký obrázok ako za oknami v kapitolách)
-	var kt := _tex("res://textury/vyhlad_kopce.png")
-	if kt:
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = kt
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		m.alpha_scissor_threshold = 0.5
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(2.1, 2.1, 2.0)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		# plášť valca má v UV len hornú polovicu textúry (v = 0 … 0,5) – kopce sú v dolnej časti,
-		# preto mierka 2 (inak by kopce nebolo vôbec vidieť)
-		m.uv1_scale = Vector3(3, 2, 1)
-		# tmavé kopce sa odrážajú od svetlejšej oblohy pri obzore (s hmlou by v nej zanikli)
-		m.disable_fog = true
-		var c := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 190.0
-		cm.bottom_radius = 190.0
-		cm.height = 46.0
-		cm.radial_segments = 48
-		cm.cap_top = false
-		cm.cap_bottom = false
-		c.mesh = cm
-		c.material_override = m
-		c.position = Vector3(5, 18.0, 0)
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(c)
+	# polia až po obzor a za nimi kopce (rovnaký obrázok ako za oknami v kapitolách); kopce siahajú
+	# pod úroveň zeme, aby medzi nimi a poľom nepresvital svetlý pás oblohy
+	var pole := MeshInstance3D.new()
+	var pc := CylinderMesh.new()
+	pc.top_radius = 192.0
+	pc.bottom_radius = 192.0
+	pc.height = 0.02
+	pc.radial_segments = 48
+	pc.rings = 1
+	pole.mesh = pc
+	var lan := StandardMaterial3D.new()
+	lan.albedo_color = _farba(0x3d4030)
+	lan.roughness = 1.0
+	lan.metallic_specular = 0.06
+	pole.material_override = lan
+	pole.position = Vector3(0, -0.12, 2)
+	pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pole)
+	_obzor("res://textury/vyhlad_kopce.png", 188.0, 6, 0.14, Color(2.1, 2.1, 2.0), 0.4)
 	# autobusová zastávka na južnej strane
 	var p := Vector3(40.0, 0, 5.4)
 	var g := skupina(p, 0.0)
@@ -1946,13 +1917,10 @@ func _zlep() -> void:
 		var drobnost := maxf(obrys.size.x, maxf(obrys.size.y, obrys.size.z)) < 1.6
 		var stvrt := int(floor((gp.x + 100.0) / (25.0 if drobnost else 50.0)))
 		var pas := int(floor((gp.z + 60.0) / 30.0))
-		# jednofarebné materiály s podobnou drsnosťou a kovovosťou sa zlepia spolu (farba ide do
-		# vrcholov) – menej samostatných kreslení pre grafickú kartu
+		# všetky jednofarebné materiály sa zlepia do jedného: farba ide do vrcholov, drsnosť a kovovosť
+		# sa čítajú z maličkej tabuľky (_tabulka_povrchov) – menej samostatných kreslení
 		var mat: Material = mi.material_override
-		var kl_mat := str(mat.get_instance_id())
-		if mat.has_meta("jf"):
-			var sm := mat as StandardMaterial3D
-			kl_mat = "jf|%.2f|%.1f" % [snappedf(sm.roughness, 0.15), snappedf(sm.metallic, 0.3)]
+		var kl_mat := "jf" if mat.has_meta("jf") else _kluc_textury(mat)
 		for si in mi.mesh.get_surface_count():
 			var k := "%s|%d|%d|%d|%s" % [kl_mat, mi.cast_shadow, stvrt, pas, drobnost]
 			if not skupiny.has(k):
@@ -1969,14 +1937,18 @@ func _zlep() -> void:
 			continue
 		var novy := MeshInstance3D.new()
 		if (k as String).begins_with("jf|"):
+			novy.mesh = _zlep_farebne(zoznam, inv, true)
+			novy.material_override = _m("zlep|jf", _material_zlepeny)
+			for e in zoznam:
+				zmazat[e[0]] = true
+		elif _viac_farieb(zoznam):
+			# tá istá textúra v rôznych farbách (omietky, nátery, drevo) – farba ide do vrcholov
 			novy.mesh = _zlep_farebne(zoznam, inv)
-			var vm := StandardMaterial3D.new()
-			vm.vertex_color_use_as_albedo = true
-			vm.vertex_color_is_srgb = true
-			var cast := (k as String).split("|")
-			vm.roughness = float(cast[1])
-			vm.metallic = float(cast[2])
-			novy.material_override = vm
+			var tm: StandardMaterial3D = zoznam[0][0].material_override.duplicate()
+			tm.albedo_color = Color.WHITE
+			tm.vertex_color_use_as_albedo = true
+			tm.vertex_color_is_srgb = true
+			novy.material_override = _m("zlep|" + str(k).get_slice("|", 0), func(): return tm)
 			for e in zoznam:
 				zmazat[e[0]] = true
 		else:
@@ -2004,6 +1976,62 @@ func _zlep() -> void:
 
 
 
+const TAB_R := 32   # stĺpce tabuľky: drsnosť 0 – 1
+const TAB_K := 16   # riadky tabuľky: kovovosť 0 – 1
+
+func _material_zlepeny() -> Material:
+	var img := Image.create_empty(TAB_R, TAB_K, false, Image.FORMAT_RGB8)
+	for x in TAB_R:
+		for y in TAB_K:
+			img.set_pixel(x, y, Color(1.0, x / float(TAB_R - 1), y / float(TAB_K - 1)))
+	var t := ImageTexture.create_from_image(img)
+	var vm := StandardMaterial3D.new()
+	vm.vertex_color_use_as_albedo = true
+	vm.vertex_color_is_srgb = true
+	vm.roughness = 1.0
+	vm.roughness_texture = t
+	vm.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	vm.metallic = 1.0
+	vm.metallic_texture = t
+	vm.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	vm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return vm
+
+
+var _kluce_textur := {}
+
+## Materiály, ktoré sa líšia len farbou, dostanú rovnaký kľúč – dajú sa zlepiť do jednej siete.
+## (Priesvitné a svietiace sa nemiešajú.)
+func _kluc_textury(m: Material) -> String:
+	var id := m.get_instance_id()
+	if _kluce_textur.has(id):
+		return _kluce_textur[id]
+	var k := str(id)
+	var sm := m as StandardMaterial3D
+	if sm != null and sm.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and not sm.emission_enabled \
+			and not sm.vertex_color_use_as_albedo and sm.next_pass == null \
+			and maxf(sm.albedo_color.r, maxf(sm.albedo_color.g, sm.albedo_color.b)) <= 1.0:
+		var cast := PackedStringArray()
+		for p in sm.get_property_list():
+			var meno: String = p["name"]
+			if not (int(p["usage"]) & PROPERTY_USAGE_STORAGE) or meno.begins_with("metadata/") \
+					or meno in ["albedo_color", "resource_name", "resource_path", "resource_local_to_scene", "script"]:
+				continue
+			var v = sm.get(meno)
+			cast.append(str((v as Object).get_instance_id()) if v is Object else var_to_str(v))
+		k = "tx%d" % "|".join(cast).hash()
+	_kluce_textur[id] = k
+	return k
+
+
+func _viac_farieb(zoznam: Array) -> bool:
+	var prvy: Material = zoznam[0][0].material_override
+	for e in zoznam:
+		if e[0].material_override != prvy:
+			return true
+	return false
+
+
 ## Povrch siete s indexmi: ak ich nemá, vráti kópiu s indexmi 0, 1, 2… ([sieť, povrch]).
 static func _s_indexom(mesh: Mesh, si: int) -> Array:
 	var a: Array = mesh.surface_get_arrays(si)
@@ -2022,17 +2050,24 @@ static func _s_indexom(mesh: Mesh, si: int) -> Array:
 
 
 ## Zlepí jednofarebné siete do jednej – farba každej ide do farby jej vrcholov.
-func _zlep_farebne(zoznam: Array, inv: Transform3D) -> ArrayMesh:
+## S tabulka=true smerujú súradnice textúry do tabuľky povrchov (drsnosť, kovovosť).
+func _zlep_farebne(zoznam: Array, inv: Transform3D, tabulka := false) -> ArrayMesh:
+	var prvy: StandardMaterial3D = zoznam[0][0].material_override
+	var dotyc := prvy.normal_enabled and not prvy.uv1_triplanar   # reliéf podľa UV potrebuje dotyčnice
+	var tang := PackedFloat32Array()
+	var maju_tang := true
 	var vrcholy := PackedVector3Array()
 	var normaly := PackedVector3Array()
 	var farby := PackedColorArray()
+	var uv := PackedVector2Array()
 	var indexy := PackedInt32Array()
 	for e in zoznam:
 		var mi: MeshInstance3D = e[0]
 		var arr: Array = mi.mesh.surface_get_arrays(e[1])
 		var t: Transform3D = inv * mi.global_transform
 		var nb: Basis = t.basis.inverse().transposed()
-		var c: Color = (mi.material_override as StandardMaterial3D).albedo_color
+		var mm := mi.material_override as StandardMaterial3D
+		var c := mm.albedo_color
 		var zaklad := vrcholy.size()
 		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -2040,6 +2075,25 @@ func _zlep_farebne(zoznam: Array, inv: Transform3D) -> ArrayMesh:
 			vrcholy.append(t * vv[i])
 			normaly.append((nb * nn[i]).normalized() if i < nn.size() else Vector3.UP)
 			farby.append(c)
+		if dotyc:
+			var tt = arr[Mesh.ARRAY_TANGENT]
+			if tt != null and (tt as PackedFloat32Array).size() == vv.size() * 4:
+				for i in vv.size():
+					var tv := (t.basis * Vector3(tt[i * 4], tt[i * 4 + 1], tt[i * 4 + 2])).normalized()
+					tang.append_array([tv.x, tv.y, tv.z, tt[i * 4 + 3]])
+			else:
+				maju_tang = false
+		var uu = arr[Mesh.ARRAY_TEX_UV]
+		if tabulka:
+			uv.resize(vrcholy.size())
+			var bod := Vector2((roundf(clampf(mm.roughness, 0.0, 1.0) * (TAB_R - 1)) + 0.5) / TAB_R,
+				(roundf(clampf(mm.metallic, 0.0, 1.0) * (TAB_K - 1)) + 0.5) / TAB_K)
+			for i in range(zaklad, uv.size()):
+				uv[i] = bod
+		elif uu != null and (uu as PackedVector2Array).size() == vv.size():
+			uv.append_array(uu)
+		else:
+			uv.resize(vrcholy.size())
 		var ii = arr[Mesh.ARRAY_INDEX]
 		if ii == null or (ii as PackedInt32Array).is_empty():
 			for i in vv.size():
@@ -2052,9 +2106,17 @@ func _zlep_farebne(zoznam: Array, inv: Transform3D) -> ArrayMesh:
 	polia[Mesh.ARRAY_VERTEX] = vrcholy
 	polia[Mesh.ARRAY_NORMAL] = normaly
 	polia[Mesh.ARRAY_COLOR] = farby
+	polia[Mesh.ARRAY_TEX_UV] = uv
 	polia[Mesh.ARRAY_INDEX] = indexy
+	if dotyc and maju_tang:
+		polia[Mesh.ARRAY_TANGENT] = tang
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, polia)
+	if dotyc and not maju_tang:
+		var st := SurfaceTool.new()
+		st.create_from(am, 0)
+		st.generate_tangents()
+		return st.commit()
 	return am
 
 
