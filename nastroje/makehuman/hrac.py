@@ -16,6 +16,7 @@ STAVBY = [(0.36, 0.42), (0.5, 0.5), (0.72, 0.62)]    # (váha, svaly)
 def telo(zena, stavba):
     v_, s_ = STAVBY[stavba]
     sp = V.zaklad(not zena, 32, v_, s_, 0.5, 5, 7 if zena else 9, 0.5, 0.55)
+    sp['koza'] = V.hx(V.PLET[5], 0.92)      # základ na prefarbenie, odtieň dodá hra
     sp['tint_koza'] = 'plet'
     sp['kluc_koza'] = 'koza_' + ('z' if zena else 'm')
     sp['koza_raz'] = True
@@ -35,7 +36,7 @@ def odev(i, zena):
         return [{'mhclo': 'outfit/male_worksuit01', 'meno': 'Odev', 'oblasti': 'lacle', 'kluc': 'odev1'}, dict(TOPANKY)], []
     # reflexná vesta cez tričko, pracovné nohavice
     tr = 'top/crude_female_tshirt' if zena else 'top/male_crude_tshirt'
-    return [{'mhclo': tr, 'meno': 'Tricko', 'farba': NEUTR, 'bez_vzoru': True, 'tint': 'tricko', 'kluc': 'tricko_' + ('z' if zena else 'm'), 'vrstva': 1},
+    return [{'mhclo': tr, 'meno': 'Tricko', 'farba': NEUTR, 'bez_vzoru': True, 'tint': 'tricko', 'kluc': 'tricko_' + ('z' if zena else 'm'), 'vrstva': 2.2 if zena else 1, 'bez_mazania': True},
             {'mhclo': 'bottom/cortu_cargo_pants', 'meno': 'Nohavice', 'farba': NEUTR, 'bez_vzoru': True, 'tint': 'nohavice', 'kluc': 'nohavice'},
             dict(TOPANKY)], [{'typ': 'vesta', 'na': 'Tricko', 'kluc': 'vesta', 'farba': [0.8, 0.9, 0.24]}]
 
@@ -101,7 +102,13 @@ if __name__ == '__main__':
                     sp = telo(zena, st)
                     ob, dop = odev(od, zena)
                     sp['oblecenie'] = oci_obocie(zena) + ob
-                    sp['doplnky'] = dop
+                    if od == 2:
+                        sp['krk_rezerva'] = 1.25   # koža pri výstrihu trička ostáva (inak by v ňom bola diera)
+                        sp['erozia'] = 4
+                        sp['zatlac'] = 0.11
+                    # montérske rukavice ako z vlastného pohľadu (pod rukávom bundy kratšia manžeta)
+                    sp['doplnky'] = list(dop) + [{'typ': 'rukavica', 'strana': x, 'kluc': 'rukavica', 'hrubka': 0.024,
+                                                  'manzeta': 0.35 if od == 0 else 0.55} for x in ('_r', '_l')]
                     M.postav(sp, OUT + '/zaklad_%s%d_%d.glb' % ('z' if zena else 'm', st, od))
     if 'ruky' in co:
         # ruky z vlastného pohľadu: predlaktie + ruka v rukavici, s rukávom bundy alebo holé (tričko)
@@ -112,10 +119,18 @@ if __name__ == '__main__':
                     sp = telo(zena, 1)
                     sp['riasy'] = False
                     sp['viecka'] = False
-                    sp['oblecenie'] = [{'mhclo': 'outfit/male_casualsuit05', 'meno': 'Odev', 'oblasti': 'bunda', 'kluc': 'odev0', 'pas': 0.3}] if rukav == 0 else []
-                    sp['doplnky'] = [{'typ': 'rukavica', 'strana': x, 'kluc': 'rukavica_%s%s' % (g, st)}]
+                    sp['oblecenie'] = []
+                    if rukav == 0:
+                        # rukáv montérkovej bundy s manžetou
+                        ruk = {'typ': 'rukav', 'strana': x, 'od': 0.40, 'do': 6.2, 'manzeta': 0.5, 'tint': 'bunda',
+                               'volno_s': [0.4, 0.9, 1.3, 2.4, 3.2, 6.2], 'volno': [0.075, 0.08, 0.14, 0.15, 0.17, 0.24], 'min_r': 0.36}
+                    else:
+                        # krátky rukáv trička nad lakťom
+                        ruk = {'typ': 'rukav', 'strana': x, 'od': 3.55, 'do': 6.2, 'manzeta': 0.0, 'tint': 'tricko', 'prstence': 40,
+                               'volno_s': [3.5, 6.2], 'volno': [0.10, 0.22], 'presah': 0.5, 'merat_do': 4.4}
+                    sp['doplnky'] = [{'typ': 'rukavica', 'strana': x, 'kluc': 'rukavica_%s%s' % (g, st)}, ruk]
                     sp['len_kosti'] = {'kosti': ['upperarm' + x, 'lowerarm' + x] + [n + x for n in M.RUKA_KOSTI], 'min': 0.6,
-                                       'ref': 'hand' + x, 'max_vzd': 4.6, 'rukav_od': 0.42}
+                                       'ref': 'hand' + x, 'max_vzd': 4.6}
                     M.postav(sp, OUT + '/ruky_%s_%d_%s.glb' % (g, rukav, st))
     if 'kusy' in co:
         for zena in (False, True):

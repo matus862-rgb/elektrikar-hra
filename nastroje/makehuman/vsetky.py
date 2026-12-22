@@ -5,12 +5,14 @@ EYE = '/home/claude/makehumancommunity/makehuman/makehuman/data/eyes/materials/b
 def hx(c, k=1.0):
     return [round(((c >> 16) & 255) / 255 * k, 3), round(((c >> 8) & 255) / 255 * k, 3), round((c & 255) / 255 * k, 3)]
 PLET = [0xf3d3bf, 0xe2b598, 0xc98f6b, 0x9b6646, 0x65412c, 0xf8e3d6, 0xd9a77e]
+# obyvatelia: teplejšia a o kúsok tmavšia pleť (svetlé odtiene na svetle vybledli do biela), ako PLET_MH v hre
+PLET_MH = [0xdaab8f, 0xca9472, 0xb27a56, 0x8a583c, 0x593826, 0xe2b8a1, 0xc08d64]
 def vek(r):
     return round((r - 1) / 48 if r < 25 else (r - 25) / 130 + 0.5, 4)
 def zaklad(muz, roky, vaha, svaly, vyska, plet, seed, cup=0.5, pevnost=0.5):
     return {'mh': {'gender': 1.0 if muz else 0.0, 'age': vek(roky), 'weight': vaha, 'muscle': svaly, 'height': vyska,
                    'proportions': 0.5, 'cup': cup, 'firmness': pevnost},
-            'koza': hx(PLET[plet], 0.92), 'seed': seed, 'pery': 0.35 if muz else 0.5}
+            'koza': hx(PLET_MH[plet], 0.98), 'seed': seed, 'pery': 0.35 if muz else 0.5}
 OCI = {0: [0.33, 0.22, 0.13], 1: [0.36, 0.5, 0.62], 2: [0.36, 0.42, 0.3], 3: [0.42, 0.47, 0.52], 4: [0.25, 0.17, 0.1]}
 def oci(c=0):
     return {'mhclo': 'eyes/high-poly/high-poly.mhclo', 'meno': 'Oci', 'textura': EYE, 'alfa': 'MASK', 'drsnost': 0.15, 'max_tex': 512, 'duhovka': OCI[c]}

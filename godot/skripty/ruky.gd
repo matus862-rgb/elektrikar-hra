@@ -273,6 +273,19 @@ func _ruka_mh(s: int) -> Node3D:
 					sm.set_shader_parameter("ma_texturu", true)
 					sm.set_shader_parameter("mierka", 26.0)
 					c = Color(1.25, 1.25, 1.25)
+			elif meno.begins_with("Rukav"):
+				# rukáv: tieň v záhyboch a švy vo vrcholoch, neutrálna tkanina a jemné pokrčenie z rifľoviny
+				sm.set_shader_parameter("farby_vrcholov", true)
+				sm.set_shader_parameter("drsnost", 0.92)
+				if Z.existuje("materialy/fabric_086_diff.jpg"):
+					sm.set_shader_parameter("textura", Z.textura("materialy/fabric_086_diff.jpg", true, 1024))
+					sm.set_shader_parameter("ma_texturu", true)
+					# textúra má priemerný jas 0,41 (lineárne) a farba z ponuky už je násobok 1/0,85
+					c = Color(c.srgb_to_linear().r * 1.75, c.srgb_to_linear().g * 1.75, c.srgb_to_linear().b * 1.75).linear_to_srgb()
+				if Z.existuje("materialy/denim_fabric_nor.jpg"):
+					sm.set_shader_parameter("normala", Z.textura("materialy/denim_fabric_nor.jpg", false))
+					sm.set_shader_parameter("ma_normalu", true)
+					sm.set_shader_parameter("sila_normaly", 0.9)
 			elif meno.begins_with("koza"):
 				sm.set_shader_parameter("drsnost", 0.6)
 			sm.set_shader_parameter("farba", c)
@@ -340,22 +353,8 @@ func _uchop_mh(t: String, o: Node3D) -> void:
 	# spodnú hranu ("hrana"); vec ostane natočená ako doteraz (lícom k hráčovi)
 	var na_dlani: bool = not u.get("hrana", false)
 	var otoc: float = u.get("otoc", -2.75 if na_dlani else -0.35)
-	var V: Basis = o.basis
-	var bb := _aabb_lok(o)
-	var dol := INF
-	var lo := Vector3.INF
-	var hi := -Vector3.INF
-	for k in 8:
-		var c: Vector3 = V * bb.get_endpoint(k)
-		lo = lo.min(c)
-		hi = hi.max(c)
-	dol = lo.y
-	var hlbka: float = hi.z - lo.z
+	var hlbka := poloz_na_dlan(o, d["os_pred"], otoc, float(u.get("zasun", 0.0 if na_dlani else 0.012)), u.get("posun", Vector3.ZERO))
 	var r: float = clampf(u.get("r", hlbka * 0.5), 0.008, 0.032)
-	var bod_v := Vector3((lo.x + hi.x) * 0.5, dol + float(u.get("zasun", 0.0 if na_dlani else 0.012)), (lo.z + hi.z) * 0.5) + (u.get("posun", Vector3.ZERO) as Vector3)
-	var Rr := Basis(-(d["os_pred"] as Vector3), otoc)
-	o.basis = Rr.inverse() * V
-	o.position = -(Rr.inverse() * bod_v)
 	d["otoc_ciel"] = otoc
 	d["dev_ciel"] = u.get("dev", 0.0)
 	if na_dlani:
@@ -365,6 +364,24 @@ func _uchop_mh(t: String, o: Node3D) -> void:
 		_cielovy_stisk = u.get("stisk", lerpf(0.98, 0.62, clampf((r - 0.008) / 0.024, 0.0, 1.0)))
 		_uchop_polomer(prava, r)
 	_zapamataj_uchop()
+
+
+## Položí vec spodnou hranou do úchopu ruky natočenej o otoc okolo osi predlaktia; vec ostane
+## natočená tak, ako bola (lícom k hráčovi). Vráti hĺbku veci.
+static func poloz_na_dlan(o: Node3D, os_pred: Vector3, otoc: float, zasun := 0.0, posun := Vector3.ZERO) -> float:
+	var V: Basis = o.basis
+	var bb := _aabb_lok(o)
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for k in 8:
+		var c: Vector3 = V * bb.get_endpoint(k)
+		lo = lo.min(c)
+		hi = hi.max(c)
+	var bod_v := Vector3((lo.x + hi.x) * 0.5, lo.y + zasun, (lo.z + hi.z) * 0.5) + posun
+	var Rr := Basis(-os_pred, otoc)
+	o.basis = Rr.inverse() * V
+	o.position = -(Rr.inverse() * bod_v)
+	return hi.z - lo.z
 
 
 ## Úchop držanej veci (pravá ruka) – po montáži skrutkovačom sa k nemu ruka vráti.
@@ -576,11 +593,21 @@ func _nastav(t, it: Dictionary) -> void:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mesh)
 			_kab = [o, p2, mesh, Vector3.INF, Vector3.INF]
-	elif t == "lamp":
+	else:
+		velkost_v_ruke(t, o, prava.has_meta("mh"))
+	if prava.has_meta("mh"):
+		_uchop_mh(t, o)
+	prevod(o)
+	prevod(lslot)
+
+
+## Mierka a natočenie veci v ruke (spoločné pre vlastné ruky aj pre kamaráta).
+static func velkost_v_ruke(t: String, o: Node3D, mh: bool) -> void:
+	if t == "lamp":
 		o.rotation = Vector3(-PI / 2, 0, 0)
 		o.scale = Vector3.ONE * 0.3
 	elif t == "ledp":
-		o.rotation = Vector3(PI / 2 if prava.has_meta("mh") else -PI / 2, 0, 0)
+		o.rotation = Vector3(PI / 2 if mh else -PI / 2, 0, 0)
 		o.scale = Vector3.ONE * 0.32
 	elif t == "siren":
 		o.scale = Vector3.ONE * 0.45
@@ -609,10 +636,6 @@ func _nastav(t, it: Dictionary) -> void:
 	else:
 		o.scale = Vector3.ONE * 1.4
 		o.rotation = Vector3(-0.3, 0, 0)
-	if prava.has_meta("mh"):
-		_uchop_mh(t, o)
-	prevod(o)
-	prevod(lslot)
 
 
 ## Tenký káblik medzi hrotmi skúšačky (prevesený oblúk), rýchla stavba bez SurfaceTool.

@@ -5431,6 +5431,45 @@ func _testovacie_kroky() -> void:
 							q.free()
 							n_mh += 1
 			print("TEST POSTAVY_MH postáv=%d zlé=%d priemer=%.0f ms" % [n_mh, zle_mh, cas_mh / 1000.0 / maxf(1.0, n_mh)])
+			# držanie vecí: kamarát dostane do ruky každú vec, tá musí byť pri dlani a nie v zemi
+			var n_dr := 0
+			var zle_dr := 0
+			for zena in [true, false]:
+				var q := PSTv.postav_hraca(PSTv.vzhlad({"zena": zena, "vzhlad": {"odev": 0}}))
+				add_child(q)
+				for t in IT.keys() + [""]:
+					var ok: bool = MHP.drz_vec(q, t, IT)
+					for j in 40:
+						PSTv.animuj(q, 0.05, 0.0, t != "", 0.0, 0.0)
+					var ch := "" if ok else " nedrží"
+					var dr: Dictionary = (q.get_meta("mh") as Dictionary)["drz"]
+					if t == "":
+						if not dr.is_empty():
+							ch += " nepustil"
+					elif ok:
+						var skd: Skeleton3D = (q.get_meta("mh") as Dictionary)["sk"]
+						var ruka: Vector3 = skd.global_transform * (skd.get_bone_global_pose(skd.find_bone("hand_r")) * (dr["ruky"]["_r"]["dlan"] as Vector3))
+						var uz: Node3D = dr["uzly"][0]
+						if uz is BoneAttachment3D:
+							# úchyt na kosti sa inak posunie až v ďalšej snímke
+							uz.transform = skd.get_bone_global_pose(skd.find_bone("hand_r"))
+						var naj := INF
+						var spod := INF
+						for mi in uz.find_children("*", "MeshInstance3D", true, false):
+							if (mi as MeshInstance3D).mesh:
+								var bb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_aabb()
+								spod = minf(spod, bb.position.y)
+								naj = minf(naj, ruka.distance_to(ruka.clamp(bb.position, bb.end)))
+						if naj > 0.06:
+							ch += " vec je %.2f m od dlane" % naj
+						if spod < 0.5 or ruka.y < 0.8:
+							ch += " nízko (vec %.2f, ruka %.2f)" % [spod, ruka.y]
+					n_dr += 1
+					if ch != "":
+						zle_dr += 1
+						print("TEST DRZANIE zlé: ", t, " žena=", zena, ch)
+				q.free()
+			print("TEST DRZANIE vecí=%d zlé=%d" % [n_dr, zle_dr])
 	if argy.has("stlac_e"):
 		for i in 30:
 			await get_tree().process_frame

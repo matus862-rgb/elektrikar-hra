@@ -323,6 +323,46 @@ def textura_koze(spec, v, velkost=2048):
     return Image.fromarray(out)
 
 
+def pramene(lum, alfa, tvare, uv):
+    """Jas vlasov na prefarbenie (priemer okolo 0,8): jemné pramene ostanú, veľké tmavé a svetlé
+    fľaky sa vyrovnajú. Počíta sa len z miest, ktoré model naozaj používa (nie z okolia textúry)."""
+    from PIL import ImageDraw
+    from scipy.ndimage import gaussian_filter
+    H, W = lum.shape
+    mi = Image.new('L', (W, H), 0)
+    dr = ImageDraw.Draw(mi)
+    uv = np.asarray(uv, float)
+    for t in tvare:
+        ft = t[1]
+        if min(ft) < 0:
+            continue
+        dr.polygon([(float(uv[i][0] % 1.0001) * W, float(1 - uv[i][1] % 1.0001) * H) for i in ft], fill=255)
+    m = (np.asarray(mi) > 0) & (alfa > 0.25)
+    if m.sum() < 500:
+        m = alfa > 0.25
+    mf = m.astype(np.float32)
+    # mimo použitej plochy rozleje priemer, aby na okrajoch neboli tmavé lemy
+    l = np.maximum(lum, 0.04)
+    sig = max(H, W) / 40.0
+    vaha = gaussian_filter(mf, sig) + 1e-4
+    blur = gaussian_filter(l * mf, sig) / vaha
+    pr = float((l * mf).sum() / max(mf.sum(), 1))
+    det = np.clip(l / np.maximum(blur, 0.02), 0.35, 1.7) ** 0.8
+    velke = np.clip((blur / max(pr, 0.02)) ** 0.22, 0.84, 1.12)
+    out = 0.8 * det * velke
+    # strop kontrastu: účesy s nakreslenými tmavými korienkami (vrkoč, chvost) by inak boli fľakaté
+    lg = np.log(np.maximum(out, 0.05))
+    pl = float((lg * mf).sum() / max(mf.sum(), 1))
+    od_ = float(np.sqrt((((lg - pl) ** 2) * mf).sum() / max(mf.sum(), 1)))
+    # stredne veľké fľaky (oproti jemným prameňom) stlačiť viac
+    hr = gaussian_filter((lg - pl) * mf, sig / 5) / (gaussian_filter(mf, sig / 5) + 1e-3)
+    jem = (lg - pl) - hr
+    out = np.exp(pl + jem * min(1.0, 0.2 / max(od_, 0.05)) ** 0.5 + hr * min(1.0, 0.12 / max(od_, 0.05)))
+    # rovnaký priemer pri každom účese
+    out *= 0.8 / max(float((out * mf).sum() / max(mf.sum(), 1)), 0.05)
+    return np.clip(np.where(m, out, 0.72), 0.16, 1.0)
+
+
 def latka_zrno(shape, seed=1):
     """Jemná štruktúra látky (zrno + väzba) okolo 1.0."""
     rng = np.random.default_rng(seed)
@@ -582,22 +622,86 @@ def vesta(dop, kus, glb, pridaj_siet, kl, ruky=None):
         for q in range(1, len(fv) - 1):
             tri_all.append([fv[0], fv[q], fv[q + 1]])
     Nn = normaly(coords, np.array(tri_all), len(coords))
-    def rukav(fv):
-        if ruky is None:
-            return abs(coords[fv].mean(0)[0]) >= ram
-        return np.mean([sum(w for k_, w in vahy_p[i] if k_ in ruky) for i in fv]) > 0.35
-    vyber = [fv for fv, ft, g in pf if not rukav(fv) and coords[fv].mean(0)[1] - y0 > dop.get('od', -0.6)
-             and coords[fv].mean(0)[1] < kl['neck'][1] - 0.45]
-    if not vyber:
+    # hladký strih: pole „vnútri vesty“ vo vrcholoch (kladné = látka, približne v dm od okraja) a
+    # presné rozrezanie trojuholníkov po jeho nulovej čiare – nie výber celých plôšok (boli by zúbky)
+    nv_ = len(coords)
+    if ruky is None:
+        wr = np.clip((np.abs(coords[:, 0]) - ram) + 0.35, 0, 1)
+    else:
+        wr = np.array([sum(w for k_, w in vahy_p[i] if k_ in ruky) for i in range(nv_)])
+    hr = np.array([[f[i], f[(i + 1) % len(f)]] for f, ft, g in pf for i in range(len(f))])
+    st_ = np.zeros(nv_); np.add.at(st_, hr[:, 0], 1); np.add.at(st_, hr[:, 1], 1); st_[st_ == 0] = 1
+    for _ in range(3):
+        so = np.zeros(nv_); np.add.at(so, hr[:, 0], wr[hr[:, 1]]); np.add.at(so, hr[:, 1], wr[hr[:, 0]])
+        wr = 0.45 * wr + 0.55 * so / st_
+    kr = kl['neck']
+    x_, y_, z__ = coords[:, 0], coords[:, 1], coords[:, 2]
+    f_ruk = (dop.get('prah_ruky', 0.52) - wr) * 1.7
+    # na pleci ostane ramienko aspoň po polovicu pleca, aj keď tam už váhy patria ruke
+    f_ruk = np.where(y_ > kr[1] - 1.1, np.maximum(f_ruk, (1.32 * ram / 1.5 - np.abs(x_)) ), f_ruk)
+    # lem rukáva niektorých tričiek má zmiešané váhy – ďaleko od trupu vesta nikdy nie je
+    f_ruk = np.where(y_ > y0 + 1.2, np.minimum(f_ruk, 1.25 * ram + 0.3 - np.abs(x_)), f_ruk)
+    f_dol = y_ - (y0 + dop.get('od', -0.6))
+    f_krk = (np.sqrt((x_ / 0.8) ** 2 + ((z__ - kr[2]) / 0.85) ** 2) - 1.0) * 0.8 + np.clip((kr[1] - 0.95 - y_) * 1.2, 0, 9)
+    vyst = np.sqrt(x_ ** 2 + 0.05) - 0.22                                     # výstrih do V (vpredu), mierne zaoblený
+    f_v = (kr[1] - 2.35 + 3.2 * vyst - y_) / 3.3 + np.clip((kr[2] + 0.25 - z__) * 2.0, 0, 9)
+    pole = np.minimum(np.minimum(f_ruk, f_dol), np.minimum(f_krk, f_v))
+    Pv = coords + Nn * dop.get('odsun', 0.1)
+    vaz = [dict(v_l) for v_l in vahy_p]
+    tr = [list(t) for t in tri_all]
+    Pv = [q for q in Pv]; pole = list(pole)
+    for iso in (0.0, dop.get('lem', 0.13)):
+        hrany = {}
+        def rez(i, j):
+            k_ = (min(i, j), max(i, j))
+            if k_ not in hrany:
+                t = (iso - pole[i]) / (pole[j] - pole[i])
+                hrany[k_] = len(Pv)
+                Pv.append(Pv[i] * (1 - t) + Pv[j] * t); pole.append(iso)
+                d_ = {}
+                for zd, w0 in ((vaz[i], 1 - t), (vaz[j], t)):
+                    for kk, ww in zd.items():
+                        d_[kk] = d_.get(kk, 0.0) + ww * w0
+                vaz.append(d_)
+            return hrany[k_]
+        nt = []
+        for t3 in tr:
+            sg = [pole[i] >= iso for i in t3]
+            if all(sg) or not any(sg):
+                if iso > 0 or all(sg):
+                    nt.append(t3)
+                continue
+            # otočiť tak, aby prvý vrchol bol na opačnej strane ako ostatné dva
+            q0 = sg.index(True) if sum(sg) == 1 else sg.index(False)
+            A, B_, C_ = t3[q0], t3[(q0 + 1) % 3], t3[(q0 + 2) % 3]
+            if abs(pole[A] - iso) < 1e-6:
+                if iso > 0 or sum(sg) == 2:
+                    nt.append(t3)
+                continue
+            m1, m2 = rez(A, B_), rez(A, C_)
+            sam = [[A, m1, m2]]; dva = [[m1, B_, C_], [m1, C_, m2]]
+            if iso > 0:
+                nt += sam + dva
+            else:
+                nt += sam if sg[q0] else dva
+        tr = nt
+    if not tr:
         return
-    pouz = sorted(set(i for f in vyber for i in f))
-    mapa = {o: n for n, o in enumerate(pouz)}
-    tris = []
-    for f in vyber:
-        ids = [mapa[i] for i in f]
-        for q in range(1, len(ids) - 1):
-            tris.append([ids[0], ids[q], ids[q + 1]])
-    P = coords[pouz] + Nn[pouz] * dop.get('odsun', 0.1)
+    tr = np.array(tr); pole = np.array(pole)
+    # lem je samostatná plocha vrcholov (ostrá hranica farby)
+    je_lem = pole[tr].max(1) <= dop.get('lem', 0.13) + 1e-6
+    P0 = np.array(Pv); P = []; vz = []; fr = []; tris = []
+    mapa = {}
+    for t3, lm in zip(tr, je_lem):
+        ids = []
+        for i in t3:
+            k_ = (int(i), bool(lm))
+            if k_ not in mapa:
+                mapa[k_] = len(P); P.append(P0[i]); vz.append(list(vaz[i].items()))
+                fr.append([0.10, 0.11, 0.12, 1.0] if lm else [1.0, 1.0, 1.0, 1.0])
+            ids.append(mapa[k_])
+        tris.append(ids)
+    P = np.array(P); tris = np.array(tris)
     v_ = (P[:, 1] - y0) / 6.0
     uv = np.stack([P[:, 0] / 4.0 + 0.5, v_], 1)
     # textúra: farba vesty, dva vodorovné reflexné pásy (v = výška od panvy / 6 dm)
@@ -610,7 +714,7 @@ def vesta(dop, kus, glb, pridaj_siet, kl, ruky=None):
         img = img * (1 - m) + np.array([0.82, 0.83, 0.82], np.float32) * m
     tex = glb.obrazok(Image.fromarray(np.clip(img * z_[..., None] * 255, 0, 255).astype(np.uint8)), False, 88, False, dop.get('kluc'))
     mat = glb.material('Vesta', tex, (1, 1, 1, 1), None, 0.75, None, True)
-    pridaj_siet('Vesta', P, uv.tolist(), np.array(tris), [vahy_p[o] for o in pouz], mat)
+    pridaj_siet('Vesta', P, uv.tolist(), tris, vz, mat, fr)
 
 
 def strnisko(dop, v, glb, pridaj_siet, vaha_vrch, kl):
@@ -749,6 +853,195 @@ def rukavica(dop, v, glb, pridaj_siet, vaha_vrch, ix_kosti, hlava_kosti):
     mat = glb.material('Rukavica', None, (1, 1, 1, 1), None, 0.88)
     uv_out = [[float(u[0]), float(1 - u[1])] for u in uvs]
     pridaj_siet('Rukavica', P, uv_out, tris, [vaha_vrch.get(int(o), []) for o in src], mat, farby)
+
+
+def _os_ruky(x, hlava_kosti):
+    """Vystretá ruka: lakeť E, smer od ramena k zápästiu u, dĺžka predlaktia a otočenie predlaktia R."""
+    S = np.array(hlava_kosti['upperarm' + x]); E = np.array(hlava_kosti['lowerarm' + x]); W = np.array(hlava_kosti['hand' + x])
+    u = (E - S) / np.linalg.norm(E - S)
+    lf = np.linalg.norm(W - E)
+    a = (W - E) / lf
+    k = np.cross(a, u); c = float(a @ u)
+    K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]])
+    R = np.eye(3) + K + K @ K / (1 + c)          # najkratšie otočenie a -> u (ako v hre pri vyrovnaní lakťa)
+    return S, E, u, lf, R
+
+
+def _vystri(v, x, vaha_vrch, ix_kosti, hlava_kosti):
+    """Vrcholy tela s vystretou rukou, vzdialenosť od zápästia po osi (kladná k ramenu) a váha ruky."""
+    S, E, u, lf, R = _os_ruky(x, hlava_kosti)
+    dolne = {ix_kosti[n + x] for n in ['lowerarm'] + RUKA_KOSTI if n + x in ix_kosti}
+    cela = dolne | {ix_kosti['upperarm' + x]}
+    wl = np.zeros(len(v)); wc = np.zeros(len(v))
+    for vi, z in vaha_vrch.items():
+        wl[vi] = sum(w for k_, w in z if k_ in dolne)
+        wc[vi] = sum(w for k_, w in z if k_ in cela)
+    q = v - E
+    vs = E + wl[:, None] * (q @ R.T) + (1 - wl[:, None]) * q
+    s = lf - (vs - E) @ u
+    return vs, s, wc
+
+
+def rukav_vrcholy(dop, v, vaha_vrch, ix_kosti, hlava_kosti):
+    """Koža schovaná hlboko v rukáve (kúsok pri okraji ostáva, aby do rukáva nebolo vidieť dieru)."""
+    vs, s, wc = _vystri(v, dop['strana'], vaha_vrch, ix_kosti, hlava_kosti)
+    return (wc > 0.3) & (s > dop['od'] + dop.get('presah', 0.9))
+
+
+def rukav(dop, v, glb, pridaj_siet, vaha_vrch, ix_kosti, hlava_kosti):
+    """Rukáv ušitý na mieru ruky (pohľad z vlastných očí): hladká rúrka okolo vystretej ruky so
+    záhybmi, manžetou, lemom a tmavým vnútrom. od/do = vzdialenosť od zápästia k ramenu."""
+    x = dop['strana']
+    S, E, u, lf, R = _os_ruky(x, hlava_kosti)
+    vs, sv, wc = _vystri(v, x, vaha_vrch, ix_kosti, hlava_kosti)
+    b = base()
+    tri = []
+    for fv, ft, g in b['faces']:
+        if g == 'body' and wc[fv].min() > 0.5:
+            for q in range(1, len(fv) - 1):
+                tri.append([fv[0], fv[q], fv[q + 1]])
+    T = vs[np.array(tri)]
+    # priečne osi: e1 smerom k palcu, e2 kolmo
+    Lp = np.array(hlava_kosti['index_01' + x]) - np.array(hlava_kosti['pinky_01' + x])
+    Lp = R @ Lp
+    e1 = Lp - u * (Lp @ u); e1 /= np.linalg.norm(e1)
+    e2 = np.cross(u, e1)
+    od, do = dop['od'], dop['do']
+    mer = dop.get('merat_do', lf + 1.7)            # ďalej je už podpazušie – tam drží posledný prierez
+    nu = 48
+    th = np.arange(nu) / nu * 2 * np.pi
+    sm = np.linspace(od - 0.1, mer, 40)
+    # polomer kože po lúčoch zo stredu prierezu
+    st = np.zeros((len(sm), 3)); rk = np.zeros((len(sm), nu))
+    for i, s0 in enumerate(sm):
+        c0 = E + u * (lf - s0)
+        m = np.abs(sv - s0) < 0.12
+        m &= wc > 0.5
+        if m.any():
+            d = vs[m] - c0
+            c0 = c0 + e1 * (d @ e1).mean() + e2 * (d @ e2).mean()
+        st[i] = c0
+        dirs = np.cos(th)[:, None] * e1 + np.sin(th)[:, None] * e2
+        A = T[:, 0]; e_a = T[:, 1] - A; e_b = T[:, 2] - A
+        for j, dd in enumerate(dirs):
+            h = np.cross(dd, e_b); a_ = (e_a * h).sum(1)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                f_ = 1 / a_
+                sv_ = c0 - A
+                uu = f_ * (sv_ * h).sum(1)
+                q_ = np.cross(sv_, e_a)
+                vv = f_ * (q_ @ dd)
+                tt = f_ * (e_b * q_).sum(1)
+            ok = (np.abs(a_) > 1e-9) & (uu >= -1e-4) & (vv >= -1e-4) & (uu + vv <= 1.0001) & (tt > 0.02)
+            rk[i, j] = tt[ok].max() if ok.any() else np.nan
+    med = np.nanmedian(rk, 1, keepdims=True)
+    rk = np.where(np.isnan(rk), med, np.minimum(rk, med * 1.5))
+    from scipy.ndimage import gaussian_filter
+    rk = gaussian_filter(rk, (2.0, 2.0), mode=('nearest', 'wrap'))
+    st = gaussian_filter(st, (3.0, 0), mode='nearest')
+    # prstence rukáva: hustejšie pri manžete a lakti
+    ns = dop.get('prstence', 76)
+    t_ = np.linspace(0, 1, ns)
+    s_ = od + (do - od) * t_ ** 1.15
+    if dop.get('manzeta', 0.0) > 0:
+        # husté prstence na švoch manžety, inak by sa prešitie medzi riadkami siete stratilo
+        kon = od + dop['manzeta']
+        s_ = np.concatenate([s_[s_ > kon + 0.09], [od, od + 0.025, od + 0.04, od + 0.05, od + 0.06, od + 0.075, od + 0.2, od + 0.33],
+                             kon + np.array([-0.075, -0.06, -0.047, -0.034, -0.02, -0.008, 0.004, 0.018, 0.04, 0.07])])
+    else:
+        s_ = np.concatenate([s_[s_ > od + 0.2], [od, od + 0.05, od + 0.09, od + 0.105, od + 0.12, od + 0.135, od + 0.15]])
+    s_ = np.sort(s_)
+    ns = len(s_)
+    ix = np.interp(s_, sm, np.arange(len(sm)))
+    i0 = np.floor(ix).astype(int); i1 = np.minimum(i0 + 1, len(sm) - 1); fr = (ix - i0)[:, None]
+    koza = rk[i0] * (1 - fr) + rk[i1] * fr
+    stred = st[i0] * (1 - fr) + st[i1] * fr
+    stred = stred - u * ((stred - E) @ u)[:, None] + u * (lf - s_)[:, None]
+    okr = koza.mean(1, keepdims=True)
+    volno = np.interp(s_, dop['volno_s'], dop['volno'])[:, None]
+    r = np.maximum(koza * 0.45 + okr * 0.55, koza + 0.02) + volno
+    r = np.maximum(r, dop.get('min_r', 0.0))
+    # záhyby látky: šikmé hrebene, najviac pri lakti a nad manžetou
+    rng = np.random.default_rng(dop.get('seed', 5) + (0 if x == '_r' else 50))
+    rel = np.zeros_like(r)
+    man = dop.get('manzeta', 0.0)
+    skup = [(lf + 0.05, 0.75, 13, 0.050), (od + man + 0.45, 0.4, 7, 0.030), (lf - 1.2, 0.6, 5, 0.022), (lf + 1.6, 0.7, 6, 0.035)]
+    for s0, roz, n_z, amp in skup:
+        if s0 < od + man or s0 > do:
+            continue
+        for _ in range(n_z):
+            sc = s0 + rng.normal() * roz * 0.55; tc = rng.uniform(0, 2 * np.pi)
+            naklon = rng.uniform(-0.38, 0.38); sir = rng.uniform(0.055, 0.12); dlz = rng.uniform(0.7, 1.5)
+            dt = (th[None, :] - tc + np.pi) % (2 * np.pi) - np.pi
+            ds = s_[:, None] - sc - naklon * dt - 0.10 * dt * dt * rng.choice([-1, 1])
+            okno = np.clip(1 - np.abs(dt) / dlz, 0, 1); okno = okno * okno * (3 - 2 * okno)
+            prof = np.exp(-(ds / sir) ** 2) - 0.55 * np.exp(-((ds - 1.7 * sir) / (1.2 * sir)) ** 2)
+            rel += amp * rng.uniform(0.6, 1.2) * prof * okno
+    tlm = np.clip((s_ - od - man) / 0.12, 0, 1)[:, None]           # manžeta a lem bez záhybov
+    rel *= tlm
+    # manžeta: pás látky navrch, na konci zošitý
+    if man > 0:
+        pas = np.clip((od + man - s_) / 0.03, 0, 1)[:, None]
+        r = r + 0.026 * pas
+        nab = np.exp(-((s_ - od - man - 0.05) / 0.07) ** 2)[:, None]
+        rel += 0.012 * nab * (0.5 + 0.5 * np.cos(9 * th[None, :] + 1.0))   # drobné naberanie nad manžetou
+    r = r + rel
+    # farba vo vrcholoch: tieň v záhyboch, tmavšie švy, vnútro
+    tien = np.clip(1.0 + 3.2 * np.minimum(rel, 0) + 1.0 * np.maximum(rel, 0), 0.72, 1.06)
+    for sx in ([od + 0.05, od + man - 0.045, od + man - 0.012] if man > 0 else [od + 0.12]):
+        tien = tien * (1 - 0.42 * np.exp(-((s_ - sx) / 0.012) ** 2))[:, None]
+        r = r - 0.006 * np.exp(-((s_ - sx) / 0.014) ** 2)[:, None]      # prešitie sa zarezáva do látky
+    # vonkajšia plocha + zahnutý lem + vnútro
+    def prst(sr, rr, stred_r):
+        dirs = np.cos(th)[:, None] * e1 + np.sin(th)[:, None] * e2
+        return stred_r + dirs * rr[:, None]
+    P = []; C = []; Sr = []
+    vnutro = [(od + 0.5, -0.075, 0.30), (od + 0.2, -0.065, 0.42), (od + 0.03, -0.05, 0.6), (od - 0.012, -0.03, 0.85), (od - 0.018, -0.012, 0.97)]
+    for sx, dr, ti in vnutro:
+        P.append(prst(sx, r[0] + dr, stred[0] + u * (s_[0] - sx))); C.append(np.full(nu, ti)); Sr.append(sx if sx > od else od - 0.02)
+    for i in range(ns):
+        P.append(prst(s_[i], r[i], stred[i])); C.append(tien[i]); Sr.append(s_[i])
+    P = np.array(P); C = np.array(C); Sr = np.array(Sr)
+    nr = len(P)
+    # normály z mriežky (spojito cez šev)
+    dth = np.roll(P, -1, 1) - np.roll(P, 1, 1)
+    dsr = np.gradient(P, axis=0)
+    N = np.cross(dsr, dth); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12
+    # orientácia von na vonkajšej ploche
+    von = (N[len(vnutro) + 10] * (P[len(vnutro) + 10] - stred[10])).sum(1).mean()
+    if von < 0:
+        N = -N
+    Tg = dth / (np.linalg.norm(dth, axis=2, keepdims=True) + 1e-12)
+    # vystretá -> pokojová póza MakeHuman (inverzia váženia v lakti)
+    osd = lf - Sr
+    w = np.clip(0.5 + osd / 0.9, 0, 1); w = w * w * (3 - 2 * w)
+    pos = np.zeros_like(P)
+    for i in range(nr):
+        M_ = w[i] * R + (1 - w[i]) * np.eye(3)
+        Mi = np.linalg.inv(M_)
+        pos[i] = E + (P[i] - E) @ Mi.T
+        N[i] = N[i] @ np.linalg.inv(Mi).T.T if False else N[i] @ M_
+        Tg[i] = Tg[i] @ Mi.T
+    N /= np.linalg.norm(N, axis=2, keepdims=True); Tg /= np.linalg.norm(Tg, axis=2, keepdims=True)
+    # sieť so zdvojeným švom UV
+    k_ = np.arange(nu + 1) % nu
+    pv = pos[:, k_].reshape(-1, 3); nv = N[:, k_].reshape(-1, 3); tv_ = Tg[:, k_].reshape(-1, 3)
+    cv = C[:, k_].reshape(-1)
+    uv = np.stack(np.meshgrid(np.arange(nu + 1) / nu * dop.get('opak', 2), Sr / dop.get('dlazdica', 1.6)), 2).reshape(-1, 2)
+    m1 = nu + 1
+    a = (np.arange(nr - 1)[:, None] * m1 + np.arange(nu)[None, :]).reshape(-1)
+    tr = np.concatenate([np.stack([a, a + 1, a + m1], 1), np.stack([a + 1, a + m1 + 1, a + m1], 1)])
+    # poradie trojuholníkov podľa normál
+    fn = np.cross(pv[tr[:, 1]] - pv[tr[:, 0]], pv[tr[:, 2]] - pv[tr[:, 0]])
+    if (fn * nv[tr[:, 0]]).sum(1).mean() < 0:
+        tr = tr[:, ::-1]
+    il, iu = ix_kosti['lowerarm' + x], ix_kosti['upperarm' + x]
+    wv = np.repeat(w, m1)
+    vahy = [[(il, float(q)), (iu, float(1 - q))] if 0 < q < 1 else [(il if q >= 1 else iu, 1.0)] for q in wv]
+    farby = np.stack([cv, cv, cv, np.ones_like(cv)], 1)
+    mat = glb.material('Rukav', None, (1, 1, 1, 1), None, 0.9, tint=dop.get('tint', 'bunda'))
+    print('rukav %s: dĺžka %.2f–%.2f, predlaktie %.2f, polomer pri zápästí %.3f, lakeť %.3f' % (x, od, do, lf, r[0].mean(), r[np.argmin(np.abs(s_ - lf))].mean()))
+    pridaj_siet('Rukav', pv, uv.tolist(), tr, vahy, mat, farby, nv, np.concatenate([tv_, np.ones((len(tv_), 1))], 1))
 
 
 # ---------------------------------------------------------------- GLB
@@ -969,9 +1262,9 @@ def postav(spec, vystup):
         lk_ix = {ix_kosti[n_] for n_ in lk['kosti'] if n_ in ix_kosti}
         lk_ref = np.array(hlava_kosti[lk['ref']]) if lk.get('ref') else None
 
-    def pridaj_siet(meno, pos_v, uv_v, tris, zoz_vah, mat, farby=None):
+    def pridaj_siet(meno, pos_v, uv_v, tris, zoz_vah, mat, farby=None, normy=None, tang=None):
         n_v = len(pos_v)
-        if lk:
+        if lk and normy is None:
             # len časť tela, ktorá sa hýbe s vybranými kosťami (napr. predlaktie a ruka)
             pos_v = np.asarray(pos_v, float)
             tris = np.asarray(tris, int)
@@ -1001,13 +1294,19 @@ def postav(spec, vystup):
             n_v = len(pouz)
         P = np.array([G(p) for p in pos_v], np.float32) if len(pos_v) < 0 else ((pos_v + posun) * 0.1 * np.array([-1, 1, -1])).astype(np.float32)
         tris_g = tris.astype(np.uint32)   # (-x, y, -z) je otočenie o 180°, poradie ostáva
-        N = normaly(P.astype(float), tris_g, n_v).astype(np.float32)
+        if normy is not None:
+            N = (np.asarray(normy) * np.array([-1, 1, -1])).astype(np.float32)
+        else:
+            N = normaly(P.astype(float), tris_g, n_v).astype(np.float32)
         J, Wt = vahy_top4(zoz_vah, len(poradie))
         attrs = {'POSITION': glb.acc(P, 'VEC3', 5126, 34962, True), 'NORMAL': glb.acc(N, 'VEC3', 5126, 34962),
                  'TEXCOORD_0': glb.acc(np.array(uv_v, np.float32), 'VEC2', 5126, 34962),
                  'JOINTS_0': glb.acc(J, 'VEC4', 5123, 34962), 'WEIGHTS_0': glb.acc(Wt, 'VEC4', 5126, 34962)}
         if farby is not None:
             attrs['COLOR_0'] = glb.acc(np.asarray(farby, np.float32), 'VEC4', 5126, 34962)
+        if tang is not None:
+            T4 = np.concatenate([np.asarray(tang)[:, :3] * np.array([-1, 1, -1]), np.asarray(tang)[:, 3:]], 1)
+            attrs['TANGENT'] = glb.acc(T4.astype(np.float32), 'VEC4', 5126, 34962)
         ind = glb.acc(tris_g.flatten(), 'SCALAR', 5125, 34963)
         glb.j['meshes'].append({'name': meno, 'primitives': [{'attributes': attrs, 'indices': ind, 'material': mat}]})
         glb.j['nodes'].append({'name': meno, 'mesh': len(glb.j['meshes']) - 1, 'skin': 0})
@@ -1041,7 +1340,8 @@ def postav(spec, vystup):
             pr_ = cesta if os.path.isdir(cesta) else os.path.dirname(cesta)
             cesta = os.path.join(pr_, [f for f in os.listdir(pr_) if f.endswith('.mhclo')][0])
         d = nacitaj_mhclo(cesta)
-        vymaz |= d['delete']
+        if not polozka.get('bez_mazania'):
+            vymaz |= d['delete']
         kat = polozka['mhclo'].split('/')[0]
         if polozka.get('skryva_telo', kat in ('top', 'bottom', 'dress', 'outfit', 'shoes', 'socks')):
             kryte_zoznam.append((napasuj(d, v), polozka.get('kryt_dosah', 0.35)))
@@ -1052,6 +1352,7 @@ def postav(spec, vystup):
     if vymaz:
         vym[list(vymaz)] = True
     kry = np.zeros(len(v), bool)
+    pod_latkou = np.zeros(len(v))
     if kryte_zoznam:
         from scipy.spatial import cKDTree
         tv = [f for f in b['faces'] if f[2] == 'body']
@@ -1072,6 +1373,8 @@ def postav(spec, vystup):
                 # látka leží von od kože (v smere normály), alebo koža trčí cez látku tesne pod ňou
                 if ((d_ @ nb[i]) / l > 0.35).sum() >= 2 or l.min() < 0.22:
                     kry[i] = True
+                    if ((d_ @ nb[i]) / l > 0.35).sum() >= 2 or l.min() < 0.1:
+                        pod_latkou[i] = 1.0
     # okraj zakrytej oblasti necháme viditeľný (výstrih, rukávy): erózia o niekoľko krúžkov
     if kry.any():
         sus = {}
@@ -1118,9 +1421,20 @@ def postav(spec, vystup):
     ruk_dop = [dp for dp in spec.get('doplnky', []) if dp['typ'] == 'rukavica']
     for dp in ruk_dop:
         kry |= rukavica_vrcholy(dp, v, vaha_vrch, ix_kosti, hlava_kosti)
+    for dp in spec.get('doplnky', []):
+        if dp['typ'] == 'rukav':
+            kry |= rukav_vrcholy(dp, v, vaha_vrch, ix_kosti, hlava_kosti)
     maska = [not vym[fv].any() and not kry[fv].all() for fv, ft, g in tvare]
     print('telo: skrytých tvárí', sum(1 for m_ in maska if not m_), 'z', len(maska))
-    pos_v, uv_v, tris, src = rozdel_uv(tvare, v, b['vt'], maska)
+    v_tela = v
+    if spec.get('zatlac') and pod_latkou.any():
+        # koža tesne pod okrajom odevu sa jemne zatlačí dovnútra, aby pri výstrihu nepresvitala cez látku
+        hr_ = np.array([[fv[i], fv[(i + 1) % len(fv)]] for fv, ft, g in tvare for i in range(len(fv))])
+        poc = np.zeros(len(v)); np.add.at(poc, hr_[:, 0], 1); np.add.at(poc, hr_[:, 1], 1); poc[poc == 0] = 1
+        so = np.zeros(len(v)); np.add.at(so, hr_[:, 0], pod_latkou[hr_[:, 1]]); np.add.at(so, hr_[:, 1], pod_latkou[hr_[:, 0]])
+        miera = np.minimum(pod_latkou, so / poc) ** 1.5
+        v_tela = v - nb * (spec['zatlac'] * miera)[:, None]
+    pos_v, uv_v, tris, src = rozdel_uv(tvare, v_tela, b['vt'], maska)
     if not spec.get('bez_tela'):
         kk_ = spec.get('kluc_koza')
         if kk_ and Glb.zdielane and os.path.exists(os.path.join(Glb.zdielane, kk_ + '.jpg')) and spec.get('koza_raz'):
@@ -1192,6 +1506,7 @@ def postav(spec, vystup):
         tex_meno = (mm.get('diffuseTexture') or [None])[0]
         obr = polozka.get('textura') or najdi_obrazok(prie, tex_meno)
         alfa = polozka.get('alfa')
+        d_vlasy = polozka['mhclo'].startswith(('hair/', 'facial_hair/'))   # vlasy a brady: zachovať pramene
         tex = None
         if obr:
             im = Image.open(obr)
@@ -1217,12 +1532,17 @@ def postav(spec, vystup):
                 im = prefarbi_casti(im, polozka['prefarbi'], pf, pvt_cache, coords_cache, kl)
             if 'farba' in polozka:   # prefarbenie (vlasy, látka)
                 f = np.array(polozka['farba'], np.float32)
-                a = np.asarray(im.convert('RGBA'), np.float32)
+                a = np.array(im.convert('RGBA'), np.float32)
                 lum = (a[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32)) / 255.0
-                ref = lum.mean() if lum.size else 0.5
-                rgb = np.clip(f[None, None, :] * (lum / max(ref, 0.05))[..., None] * 255, 0, 255)
-                a[..., :3] = rgb
-                im = Image.fromarray(a.astype(np.uint8), 'RGBA')
+                if polozka.get('pramene', d_vlasy):
+                    a[..., :3] = pramene(lum, a[..., 3] / 255.0, pf, pvt_cache)[..., None] * f[None, None, :] / f.max() * min(1.0, f.max() * 1.18) * 255
+                    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
+                    lum = None
+                if lum is not None:
+                    ref = lum.mean() if lum.size else 0.5
+                    rgb = np.clip(f[None, None, :] * (lum / max(ref, 0.05))[..., None] * 255, 0, 255)
+                    a[..., :3] = rgb
+                    im = Image.fromarray(a.astype(np.uint8), 'RGBA')
             if 'pasy' in polozka:
                 im = nakresli_pasy(im, polozka['pasy'], pf, pvt, coords, kl)
             mx = polozka.get('max_tex', 1024)
@@ -1331,6 +1651,8 @@ def postav(spec, vystup):
             strnisko(dop, v, glb, pridaj_siet, vaha_vrch, kl)
         elif dop['typ'] == 'rukavica':
             rukavica(dop, v, glb, pridaj_siet, vaha_vrch, ix_kosti, hlava_kosti)
+        elif dop['typ'] == 'rukav':
+            rukav(dop, v, glb, pridaj_siet, vaha_vrch, ix_kosti, hlava_kosti)
     n = glb.zapis(vystup)
     vyska = (v[telo_ix][:, 1].max() - dno) * 0.1
     print('ULOZENE', vystup, n // 1024, 'kB, výška %.2f m' % vyska, 'kostí', len(poradie))

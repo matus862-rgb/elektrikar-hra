@@ -1283,6 +1283,15 @@ static func animuj(g: Node3D, dt: float, rychlost: float, drzi: bool, sklon := 0
 	var cr: float = 0.7 if drzi else lerp(s * 0.45 * amp + sin(t * 1.1 + 1.3) * 0.02 * stoj, 0.75, c)
 	u["RukaP"].rotation.x = lerp_angle(u["RukaP"].rotation.x, cr, min(1.0, dt * 10.0))
 	u["LaketP"].rotation.x = 0.55 if drzi else lerp(0.12 + 0.25 * amp + 0.1 * max(0.0, s) * amp, 0.45, c)
+	# veľká vec v oboch rukách pred telom
+	var ob: float = lerpf(float(g.get_meta("obe_s", 0.0)), 1.0 if drzi and bool(g.get_meta("drz_obe", false)) else 0.0, minf(1.0, dt * 8.0))
+	g.set_meta("obe_s", ob)
+	if ob > 0.01:
+		for str2 in ["L", "P"]:
+			u["Ruka" + str2].rotation.x = lerpf(u["Ruka" + str2].rotation.x, 0.42, ob)
+			u["Laket" + str2].rotation.x = lerpf(u["Laket" + str2].rotation.x, 1.1, ob)
+			# predlaktia sa privrú k sebe podľa šírky veci (uhol dolaďuje MHP.prenes)
+			u["Laket" + str2].rotation.y = float(g.get_meta("obe_uhol", 0.0)) * ob * (1.0 if str2 == "P" else -1.0)
 	_ukon_postavy(g, u, dt, sklon)
 	var y0: float = float(u["Panva"].get_meta("y0"))
 	u["Panva"].position.y = y0 + absf(cos(f)) * 0.022 * ka - 0.36 * (y0 / 0.95) * c

@@ -321,14 +321,23 @@ func _poloha(d: Dictionary) -> void:
 	avatar.set_meta("cup", clampf(cis.call(d.get("c"), 0.0), 0.0, 1.0))   # staršia verzia kamaráta „c“ neposiela
 	var s: String = d.get("s") if d.get("s") is String and hra.IT.has(d.get("s")) else ""
 	if avatar.get_meta("drzi", "") != s:
-		avatar.set_meta("drzi", s)
-		var ruka: Node3D = avatar.find_child("Ruka", true, false)
-		for c in ruka.get_children():
-			c.queue_free()
-		if s != "":
-			var o := preload("res://skripty/predmety.gd").vytvor(s, hra.IT)
-			o.scale = Vector3.ONE * 0.8
-			ruka.add_child(o)
+		_daj_do_ruky(avatar, s, hra.IT)
+
+
+## Vec, ktorú kamarát práve drží (realistická postava ju drží naozaj v ruke).
+func _daj_do_ruky(g: Node3D, t: String, it: Dictionary) -> void:
+	g.set_meta("drzi", t)
+	if preload("res://skripty/mh_postava.gd").drz_vec(g, t, it):
+		return
+	var ruka: Node3D = g.find_child("Ruka", true, false)
+	for c in ruka.get_children():
+		c.queue_free()
+	if t != "":
+		var o := preload("res://skripty/predmety.gd").vytvor(t, it)
+		o.scale = Vector3.ONE * 0.8
+		if t in preload("res://skripty/mh_postava.gd").OBOMA:
+			preload("res://skripty/ruky.gd").velkost_v_ruke(t, o, false)
+		ruka.add_child(o)
 
 
 func _postava() -> Node3D:

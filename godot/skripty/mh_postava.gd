@@ -137,6 +137,28 @@ static func prenes(g: Node3D) -> void:
 		glob["thigh" + x] = (D["Noha" + s] as Basis) * (kor["thigh" + x] as Basis)
 		glob["calf" + x] = (D["Koleno" + s] as Basis) * (kor["calf" + x] as Basis)
 		glob["foot" + x] = glob["calf" + x]
+	# držanie veci: predlaktie a dlaň sa natočia (palcom alebo dlaňou hore), prsty podľa úchopu
+	var drz: Dictionary = d.get("drz", {})
+	var prsty: Dictionary = d["prsty"]
+	if not drz.is_empty():
+		prsty = drz["prsty"]
+		for x in drz["ruky"]:
+			var r: Dictionary = drz["ruky"][x]
+			var G: Basis = glob["lowerarm" + x]
+			var os: Vector3 = (G * (r["os"] as Vector3)).normalized()
+			var ciel := Vector3.UP - os * os.y
+			var ma: Vector3 = G * (r["hore"] as Vector3)
+			ma -= os * ma.dot(os)
+			if ciel.length() > 0.25 and ma.length() > 0.1:
+				var uhol := ma.signed_angle_to(ciel, os)
+				glob["lowerarm" + x] = Basis(os, uhol * 0.45) * G
+				var gr: Basis = Basis(os, uhol) * G
+				# zápästie dorovná sklon predlaktia, nech vec nestojí nakrivo (najviac 35°)
+				var q := Quaternion((gr * (r["hore"] as Vector3)).normalized(), Vector3.UP)
+				var qu := q.get_angle()
+				if qu > 0.001:
+					gr = Basis(Quaternion.IDENTITY.slerp(q, minf(1.0, 0.6 / qu))) * gr
+				glob["hand" + x] = gr
 	# lokálne rotácie: G_rodič⁻¹ · G (pokojové rotácie kostí sú nulové)
 	var hotove := {}
 	for i in sk.get_bone_count():
@@ -144,8 +166,8 @@ static func prenes(g: Node3D) -> void:
 		var p := sk.get_bone_parent(i)
 		var gp: Basis = hotove.get(p, Basis.IDENTITY) if p >= 0 else Basis.IDENTITY
 		var gb: Basis = glob.get(nm, gp)
-		if (d["prsty"] as Dictionary).has(i):
-			gb = gp * Basis(d["prsty"][i])
+		if prsty.has(i):
+			gb = gp * Basis(prsty[i])
 		hotove[i] = gb
 		sk.set_bone_pose_rotation(i, Quaternion((gp.inverse() * gb).orthonormalized()))
 	# žmurkanie: každé 2 – 6 s sa viečka na chvíľu zatvoria
@@ -170,6 +192,16 @@ static func prenes(g: Node3D) -> void:
 	# panva: výška (chôdza, podrep) v mierke modelu
 	var dpos: Vector3 = _model_t(g, u["Panva"]).origin - (d["panva0"] as Vector3)
 	sk.set_bone_pose_position(b["pelvis"], (d["pelvis0"] as Vector3) + dpos * float(d["mierka"]))
+	# veľká vec v oboch rukách: visí medzi dlaňami, rovno pred telom
+	if drz.has("obe") and is_instance_valid(drz["obe"]):
+		var st := Vector3.ZERO
+		var dl: Array = []
+		for x in drz["ruky"]:
+			dl.append(_model_t(g, sk) * (sk.get_bone_global_pose(b["hand" + x]) * (drz["ruky"][x]["dlan"] as Vector3)))
+		st = ((dl[0] as Vector3) + (dl[1] as Vector3)) * 0.5
+		var rozdiel: float = absf((dl[0] as Vector3).x - (dl[1] as Vector3).x) - float(drz["sirka"])
+		g.set_meta("obe_uhol", clampf(float(g.get_meta("obe_uhol", 0.0)) + rozdiel * 0.5, -0.3, 0.7))
+		(drz["obe"] as Node3D).position = st
 	# úchyty predmetov v rukách na skutočné dlane modelu
 	if not sk.is_inside_tree():
 		return
@@ -184,6 +216,124 @@ static func prenes(g: Node3D) -> void:
 		var a := sk.global_transform * sk.get_bone_global_pose(kost).origin
 		var c := sk.global_transform * sk.get_bone_global_pose(stred).origin
 		h.global_position = a.lerp(c, 0.7)
+
+
+## Veľké veci sa nosia v oboch rukách (mierku určí šírka medzi dlaňami a výška, nech nezakryjú tvár).
+const OBOMA := ["boiler", "stove", "motor", "ledp"]
+
+
+## Dá postave do ruky vec t ("" = nič): skúšačku do päste palcom hore, malé veci na dlaň,
+## veľké do oboch rúk pred telo. Vráti false, ak postava nemá realistický model.
+static func drz_vec(g: Node3D, t: String, it: Dictionary) -> bool:
+	if not g.has_meta("mh"):
+		return false
+	var d: Dictionary = g.get_meta("mh")
+	var sk: Skeleton3D = d["sk"]
+	if not is_instance_valid(sk):
+		return false
+	for n in (d.get("drz", {}) as Dictionary).get("uzly", []):
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	d["drz"] = {}
+	g.set_meta("drz_obe", false)
+	g.set_meta("obe_uhol", 0.0)
+	if t == "":
+		return true
+	var RK = load("res://skripty/ruky.gd")
+	var o: Node3D = load("res://skripty/predmety.gd").vytvor(t, it)
+	var obe: bool = t in OBOMA
+	var prsty: Dictionary = (d["prsty"] as Dictionary).duplicate()
+	var ruky := {}
+	var uzly: Array = []
+	var u: Dictionary = RK.UCHOP.get(t, {})
+	var pest: bool = u.has("os")
+	for x in (["_r", "_l"] if obe else ["_r"]):
+		var r := _ruka_os(sk, d["b"], x)
+		var stisk: float = 0.12 if obe else (float(u.get("stisk", 0.85)) if pest else 0.3)
+		_zovri(prsty, r, stisk)
+		r["hore"] = r["L"] if obe or pest else r["D"]
+		r["dlan"] = (r["kost0"] as Vector3) - (r["F"] as Vector3) * 0.03 + (r["D"] as Vector3) * 0.022
+		ruky[x] = r
+	d["drz"] = {"ruky": ruky, "prsty": prsty, "uzly": uzly}
+	if obe:
+		var n := Node3D.new()
+		n.name = "VecOboma"
+		g.add_child(n)
+		n.add_child(o)
+		uzly.append(n)
+		if t == "ledp":
+			o.rotation = Vector3(PI / 2, PI, 0)
+		else:
+			o.rotation = Vector3(0, PI, 0)
+		var bb: AABB = Transform3D(o.basis, Vector3.ZERO) * (RK._aabb_lok(o) as AABB)
+		var m: float = minf(minf(0.33 / maxf(bb.size.x, 0.05), 0.8), 0.5 / maxf(bb.size.y, 0.05))
+		o.basis = o.basis.scaled(Vector3.ONE * m)
+		# stred veci medzi dlane, ťažisko trochu nad nimi, zadná strana kúsok od brucha
+		var c := bb.get_center() * m
+		o.position = Vector3(-c.x, -c.y + bb.size.y * m * 0.18, -c.z - maxf(0.0, bb.size.z * m * 0.5 - 0.16))
+		(d["drz"] as Dictionary)["obe"] = n
+		(d["drz"] as Dictionary)["sirka"] = bb.size.x * m
+		g.set_meta("drz_obe", true)
+		return true
+	var rp: Dictionary = ruky["_r"]
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "hand_r"
+	sk.add_child(ba)
+	uzly.append(ba)
+	# osi úchopu ako pri vlastných rukách: X vpravo, Y chrbát ruky, Z od prstov k lakťu
+	var uch := Node3D.new()
+	ba.add_child(uch)
+	var F: Vector3 = rp["F"]
+	var D: Vector3 = rp["D"]
+	uch.basis = Basis((-D).cross(-F).normalized(), -D, -F)
+	uch.add_child(o)
+	if pest:
+		var bz: Basis = RK._zarovnaj(u["os"][0], u["os"][1], u["tvar"][0], u["tvar"][1])
+		o.basis = bz * Basis().scaled(Vector3.ONE * float(u.get("mierka", 1.0)))
+		o.position = -(o.basis * (u["bod"] as Vector3))
+		uch.position = (rp["kost0"] as Vector3) + D * (float(u.get("r", 0.012)) + 0.013) - F * 0.004
+	else:
+		if int((it.get(t, {}) as Dictionary).get("cable", 0)) > 0:
+			o.rotation = Vector3(PI / 2, 0, 0)
+			o.scale = Vector3.ONE * 0.6
+		else:
+			RK.velkost_v_ruke(t, o, true)
+		RK.poloz_na_dlan(o, Vector3(0, 0, -1), -PI)
+		uch.position = (rp["kost0"] as Vector3) - F * 0.035 + D * 0.016
+	return true
+
+
+## Súradnice ruky v pokoji modelu: F smer prstov, L od malíčka k ukazováku, D von z dlane.
+static func _ruka_os(sk: Skeleton3D, b: Dictionary, x: String) -> Dictionary:
+	var p := func(n: String) -> Vector3: return sk.get_bone_global_rest(b[n + x]).origin
+	var W: Vector3 = p.call("hand")
+	var F: Vector3 = ((p.call("middle_01") as Vector3) - W).normalized()
+	var L: Vector3 = ((p.call("index_01") as Vector3) - (p.call("pinky_01") as Vector3)).normalized()
+	var D: Vector3 = (L.cross(F) if x == "_r" else F.cross(L)).normalized()
+	D = (D - F * F.dot(D)).normalized()
+	var prsty: Array = []
+	for f in ["index", "middle", "ring", "pinky"]:
+		var smer: Vector3 = ((p.call(f + "_02") as Vector3) - (p.call(f + "_01") as Vector3)).normalized()
+		prsty.append({"b": [b[f + "_01" + x], b[f + "_02" + x], b[f + "_03" + x]], "os": smer.cross(D).normalized()})
+	var t3: Vector3 = p.call("thumb_03")
+	var tsmer: Vector3 = (t3 - (p.call("thumb_02") as Vector3)).normalized()
+	return {"F": F, "L": L, "D": D, "os": (W - (p.call("lowerarm") as Vector3)).normalized(), "prsty": prsty,
+		"palec": [b["thumb_01" + x], b["thumb_02" + x], b["thumb_03" + x]],
+		"pos": tsmer.cross((-L * 0.75 + D * 0.65).normalized()).normalized(),
+		"opoz": signf(F.cross(t3 - (p.call("thumb_01") as Vector3)).dot(D)),
+		"kost0": ((p.call("index_01") as Vector3) + (p.call("pinky_01") as Vector3)) * 0.5 - W}
+
+
+## Zovretie prstov f (0 = rovné, 1 = päsť) – rovnaké uhly ako vlastné ruky hráča.
+static func _zovri(prsty: Dictionary, r: Dictionary, f: float) -> void:
+	for k in 4:
+		var pr: Dictionary = r["prsty"][k]
+		var uhly := [f + k * 0.04 * f, 1.3 * f, 0.9 * f]
+		for c in 3:
+			prsty[pr["b"][c]] = Quaternion(pr["os"], uhly[c] * 0.92)
+	prsty[r["palec"][0]] = Quaternion(r["F"], float(r["opoz"]) * (0.05 + 0.22 * f))
+	prsty[r["palec"][1]] = Quaternion(r["pos"], 0.05 + 0.5 * f)
+	prsty[r["palec"][2]] = Quaternion(r["pos"], 0.05 + 0.55 * f)
 
 
 ## Svetový bod medzi očami modelu (na zamierenie kamery pri rozhovore), alebo INF.
@@ -286,13 +436,15 @@ static func _materialy_hraca(zak: Node3D, v: Dictionary) -> void:
 	_materialy_hraca_tint(zak, tint, oci)
 
 
+## Pleť realistickej postavy (rovnaké poradie ako PLET). Farby z ponuky boli pre kreslenú postavu;
+## na skutočnej koži by svetlé odtiene na svetle vybledli do biela, preto sú o kúsok tmavšie a teplejšie.
+const PLET_MH := [0xdaab8f, 0xca9472, 0xb27a56, 0x8a583c, 0x593826, 0xe2b8a1, 0xc08d64]
+
+
 ## Farby (násobky textúr) pre postavu hráča podľa vzhľadu: pleť, vlasy, bunda, tričko, nohavice.
 static func farby_hraca(v: Dictionary) -> Dictionary:
-	var pl: Color = _farba(PLET[clampi(int(v.get("plet", 1)), 0, PLET.size() - 1)])
+	var pl: Color = _farba(PLET_MH[clampi(int(v.get("plet", 1)), 0, PLET_MH.size() - 1)])
 	var zakl: Color = _farba(PLET[5])
-	# svetlá pleť: na upečenej koži by vyšla bledá až sivastá – pridá jej trochu tepla
-	var w := clampf((pl.get_luminance() - 0.6) / 0.3, 0.0, 1.0)
-	pl = Color(pl.r, pl.g * lerpf(1.0, 0.955, w), pl.b * lerpf(1.0, 0.91, w))
 	var tint := {
 		"plet": Color(pl.r / zakl.r, pl.g / zakl.g, pl.b / zakl.b),
 		"vlasy": _farba(VLASY[clampi(int(v.get("fv", 1)), 0, VLASY.size() - 1)]),
@@ -316,13 +468,24 @@ static func _materialy_hraca_tint(zak: Node3D, tint: Dictionary, oci: int) -> vo
 		for i in mesh.get_surface_count():
 			var stary = mesh.surface_get_material(i)
 			var meno: String = stary.resource_name if stary else ""
-			if not meno.contains(";"):
+			if meno.begins_with("Rukavica") and not hotove.has(meno):
+				# montérske rukavice: farby vo vrcholoch a pletenina, rovnako ako z vlastného pohľadu
+				var mr := StandardMaterial3D.new()
+				mr.vertex_color_use_as_albedo = true
+				mr.albedo_color = Color(1.25, 1.25, 1.25)
+				mr.roughness = 0.88
+				mr.albedo_texture = Z.textura("materialy/knitted_fleece_diff.jpg", true, 512)
+				mr.uv1_scale = Vector3(26, 26, 26)
+				mr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				hotove[meno] = mr
+			elif not meno.contains(";"):
 				continue
 			if hotove.has(meno):
 				(mi as MeshInstance3D).set_surface_override_material(i, hotove[meno])
 				continue
 			var m := StandardMaterial3D.new()
 			m.roughness = 0.8
+			m.vertex_color_use_as_albedo = meno.begins_with("Vesta")   # tmavý lem vesty
 			for cast in meno.split(";"):
 				var kv := cast.split("=", true, 1)
 				match kv[0]:
