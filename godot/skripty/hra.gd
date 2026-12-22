@@ -974,12 +974,53 @@ func _predmety() -> void:
 			miestnost.add_child(o)
 			var a: Array = it["at"]
 			o.position = Vector3(a[0], a[1], a[2])
+			if float(a[1]) < 0.03:
+				_tien_pod(o)
 			klik.append({"uzol": o, "druh": "predmet", "t": it["t"], "extra": it.get("extra")})
 	for d in k.get("decoys", []):
 		var o := P.vytvor(d["t"], IT)
 		miestnost.add_child(o)
 		o.position = Vector3(d["at"][0], d["at"][1], d["at"][2])
 		klik.append({"uzol": o, "druh": "navnada", "msg": d["msg"]})
+
+
+## Mäkký tieň v mieste dotyku so zemou (bez neho sa zdá, že cievka či motor visia nad podlahou).
+## Nie je dieťaťom predmetu, aby sa nezväčšil jeho obrys; zmizne spolu s ním.
+func _tien_pod(o: Node3D) -> void:
+	var bb := _obrys_spocitaj(o)
+	if bb.size.y < 0.05 or maxf(bb.size.x, bb.size.z) > 1.6:
+		return
+	if _tien_mat == null:
+		var gt := GradientTexture2D.new()
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		var gg := Gradient.new()
+		gg.set_color(0, Color(0, 0, 0, 0.78))
+		gg.set_color(1, Color(0, 0, 0, 0))
+		gg.add_point(0.45, Color(0, 0, 0, 0.42))
+		gt.gradient = gg
+		_tien_mat = StandardMaterial3D.new()
+		_tien_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tien_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_tien_mat.albedo_texture = gt
+	var pm := PlaneMesh.new()
+	# kotúč sa zeme dotýka len úzkym pásikom, tieň je preto užší ako predmet
+	var guly := bb.size.y > 0.25 and bb.size.x < 0.4 and bb.size.z < 0.4
+	pm.size = Vector2(bb.size.x * (0.85 if guly else 1.25), bb.size.z * 1.35)
+	var mi := MeshInstance3D.new()
+	mi.name = "Tien"
+	mi.mesh = pm
+	mi.material_override = _tien_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	miestnost.add_child(mi)
+	mi.global_position = Vector3(bb.get_center().x, 0.0065, bb.get_center().z)
+	o.tree_exiting.connect(func():
+		if is_instance_valid(mi) and not mi.is_queued_for_deletion():
+			mi.queue_free())
+
+
+var _tien_mat: StandardMaterial3D
 
 
 func potrebne() -> Dictionary:
@@ -1461,7 +1502,7 @@ func _meno_ciela(c: Dictionary) -> String:
 			return _meno_klienta()
 		"kont":
 			var dr: String = miestnost.kontajnery[c["id"]]["druh"]
-			return "Debna" if dr == "crate" else (JZ.t("Kufrík") if dr == "tool" else "Skrinka")
+			return JZ.t(preload("res://skripty/nadoby.gd").meno(k)) if dr == "crate" else (JZ.t("Kufrík") if dr == "tool" else "Skrinka")
 		"miesto":
 			return JZ.t("Miesto: ") + nazov(str(c["m"].get("id", ""))) if c["m"].has("id") else JZ.t("Miesto: ") + IT[c["m"]["acc"]]["s"]
 		"svorka":
@@ -3257,6 +3298,23 @@ func _rk(tag: String) -> void:
 		print("TEST RK [", tag, "] ", _rada()[0])
 
 
+## --rad_snimok=počet:krok – snímky zákazníka po rozsvietení, tak ako ich vidí hráč (spolu s --vyries a --cakaj).
+func _rad_snimok() -> void:
+	var p: PackedStringArray = str(argy["rad_snimok"]).split(":")
+	while not _posledne_svieti or klient == null:
+		await get_tree().process_frame
+	print("TEST RAD svieti")
+	for i in int(p[0]):
+		if not is_instance_valid(klient):
+			break
+		_pozri_na(klient.global_position + Vector3(0, 1.0, 0), 0.0)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_r%d.png" % [str(argy["snimka"]).trim_suffix(".png"), i])
+		for f in int(p[1]):
+			await get_tree().process_frame
+	print("TEST RAD hotovo")
+
+
 func _vyries() -> void:
 	_rk("zaciatok")
 	# 1. vypnúť hlavný vypínač a overiť skúšačkou
@@ -3735,6 +3793,8 @@ func _testovacie_kroky() -> void:
 					await _montuj(c["m"])
 		print("TEST montaz hotova")
 		print("TEST inv=", inv, " namontovane=", namontovane.keys(), " potrebne=", potrebne(), " ziskane=", ziskane)
+	if argy.has("rad_snimok"):
+		_rad_snimok()
 	if argy.has("vyries"):
 		await _vyries()
 	if argy.has("vychod_test"):
@@ -6243,6 +6303,7 @@ func _poloz_na_zem(t: String, x: float, z: float, extra, id: String) -> void:
 	miestnost.add_child(o)
 	o.position = Vector3(x, 0, z)
 	o.rotation.y = randf() * TAU
+	_tien_pod(o)
 	o.set_meta("info", {"t": t, "extra": extra, "idx": -1, "zem": id})
 	klik.append({"uzol": o, "druh": "predmet", "t": t, "extra": extra})
 

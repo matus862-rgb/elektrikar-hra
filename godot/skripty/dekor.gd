@@ -17,17 +17,17 @@ const START := Vector2(0, 1.8)
 
 ## Čo pribudne do ktorej kapitoly: [druh, …] – poradie je zároveň priorita.
 const PLANY := {
-	"Tma u pani Hrušovej": ["kachle", "kredenc", "stolik_radio", "hojdacie_kreslo", "televizor", "kreslo", "skrina_modra",
+	"Tma u pani Hrušovej": ["regal_obsah", "kachle", "kredenc", "stolik_radio", "hojdacie_kreslo", "televizor", "kreslo", "skrina_modra",
 		"kos_drevo", "stolicka", "kvetina", "kriz", "oval_foto", "fotky", "taniere", "vesiak", "kalendar", "muskaty"],
-	"Zásuvky u Kováčovcov": ["obrus", "stolicky_stol", "sporak", "propan", "dzban", "kuchynska_skrinka", "metla", "kos_odpadky", "vesiak", "kalendar", "taniere", "misa_ovocie",
+	"Zásuvky u Kováčovcov": ["regal_obsah", "obrus", "stolicky_stol", "sporak", "propan", "dzban", "kuchynska_skrinka", "metla", "kos_odpadky", "vesiak", "kalendar", "taniere", "misa_ovocie",
 		"hrnce", "nastenka", "polica_korenie", "muskaty", "kvetina"],
 	"Kuchyňa pre novomanželov": ["obrus", "stolicky_stol", "kvetina", "kytica", "dzban", "darceky", "kos_odpadky", "svadba_foto", "nastenka",
 		"polica_korenie", "hrnce", "kalendar"],
-	"Voda v pivnici": ["zavaraniny", "zemiaky", "vrecia", "demizon", "debna_stara", "kade", "kos_prutie", "vedro"],
+	"Voda v pivnici": ["regal_obsah", "zavaraniny", "zemiaky", "vrecia", "demizon", "debna_stara", "kade", "kos_prutie", "vedro"],
 	"Maštaľ u gazdu Jana": ["kurin", "konvy", "furik", "vidly_stena", "lano_lampas", "vedro_dreveny", "dojacia_stolicka", "vrecia",
 		"gumaky", "lopata", "metla"],
-	"Zbrojnica pred polnocou": ["cizmy", "kuzele", "pohare", "vesiak_bundy", "pec_sud", "kanister_zeleny", "kalendar"],
-	"Kompresor v dielni": ["skrina_naradie", "vozik_naradie", "vrtacka_stojan", "kanistre", "bateria", "pec_sud", "disk",
+	"Zbrojnica pred polnocou": ["regal_obsah", "cizmy", "kuzele", "pohare", "vesiak_bundy", "pec_sud", "kanister_zeleny", "kalendar"],
+	"Kompresor v dielni": ["regal_obsah", "skrina_naradie", "vozik_naradie", "vrtacka_stojan", "kanistre", "bateria", "pec_sud", "disk",
 		"pila", "metla", "stolicka", "kalendar", "kos_odpadky"],
 	"Nová škôlka": ["hracky", "kocky", "lopta", "macko", "vesiak_detsky", "kvetina"],
 	"Chodba v škole": ["aktovky", "kvetina", "pohare", "kos_odpadky"],
@@ -151,8 +151,7 @@ func _obsadenost() -> void:
 				var b: AABB = bb
 				var r := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
 				if r.grow(0.05).has_point(bod) and b.size.y > 0.4 and b.size.y < 1.2 and b.size.x < 2.0:
-					# okrúhly stôl má navrchu ešte dosku s obrusom (nie je v kolízii)
-					stoly_v.append([r, b.end.y + (0.04 if str(f[0]) == "rtable" else 0.0), str(f[0])])
+					stoly_v.append([r, b.end.y, str(f[0])])
 					break
 	for rg in m.radiatory:
 		if is_instance_valid(rg) and rg.visible:
@@ -2977,3 +2976,162 @@ func _p_stolicky_zahradne() -> void:
 	for i in 2:
 		if _model_pri_stene("plastic_monobloc_chair_01", ["back", "left", "right"], false, _rng.randf_range(-0.3, 0.3), 1.0) == null:
 			return
+
+
+# --- čo leží na regáli --------------------------------------------------------------------------
+
+const POLICE := [0.111, 0.538, 0.95, 1.389, 1.8]
+
+## Obsah regála podľa miesta. Okolo vecí, ktoré hráč hľadá, ostáva voľno.
+func _p_regal_obsah() -> void:
+	for f in kap.get("furn", []):
+		if str(f[0]) != "shelf":
+			continue
+		var x0 := float(f[1])
+		var z0 := float(f[2])
+		var g: Node3D = m.skupina(Vector3(x0, 0, z0), PI / 2 if str(f[3]) == "L" else -PI / 2)
+		g.name = "Obsah_regala"
+		var druhy: Array = {
+			"Tma u pani Hrušovej": ["deka", "knihy", "zavaranina", "skatula", "zavaranina", "kosik"],
+			"Zásuvky u Kováčovcov": ["hrniec", "zavaranina", "misky", "kosik", "zavaranina", "doza"],
+			"Zbrojnica pred polnocou": ["hadica", "skatula", "hadica", "kanister", "deka"],
+			"Voda v pivnici": ["zavaranina", "kosik", "skatula", "zavaranina", "kanister"],
+			"Kompresor v dielni": ["farba", "skrutky", "olej", "skatula", "farba", "skrutky", "kanister"],
+		}.get(str(kap.get("short", "")), ["skatula", "zavaranina"])
+		var poradie := 0
+		for vi in POLICE.size():
+			var y: float = POLICE[vi]
+			# obsadené miesta na tejto polici (veci na zber, prilby, fľaše)
+			var obs := []
+			for it in kap.get("items", []) + kap.get("decoys", []):
+				if it.has("at") and absf(float(it["at"][0]) - x0) < 0.3 and absf(float(it["at"][1]) - y) < 0.3:
+					var dz := float(it["at"][2]) - z0
+					obs.append([dz - 0.27, dz + 0.27])
+			for q in kap.get("furn", []):
+				if str(q[0]) == "helmets" and absf(float(q[2]) - y) < 0.35 and absf(float(q[3]) - z0) < 0.5:
+					obs.append([-0.9, 0.9])
+				if str(q[0]) == "bottles" and absf(float(q[2]) - y) < 0.3:
+					obs.append([-0.9, 0.9])
+			var u := -0.72 + _rng.randf_range(0.0, 0.08)
+			while u < 0.6:
+				var druh: String = druhy[poradie % druhy.size()]
+				var sir: float = {"deka": 0.36, "knihy": 0.26, "zavaranina": 0.2, "skatula": 0.32, "kosik": 0.34, "hrniec": 0.28, "misky": 0.24,
+					"doza": 0.2, "hadica": 0.34, "kanister": 0.2, "farba": 0.3, "skrutky": 0.3, "olej": 0.17}[druh]
+				if u + sir > 0.74:
+					break
+				var a := u
+				var b := u + sir
+				var volne := true
+				for o in obs:
+					# skupina je otočená: lokálna os x smeruje na opačnú stranu podľa steny
+					var lo: float = -o[1] if str(f[3]) == "L" else o[0]
+					var hi: float = -o[0] if str(f[3]) == "L" else o[1]
+					if a < hi and b > lo:
+						volne = false
+						u = maxf(hi, u + 0.05)
+						break
+				if not volne:
+					continue
+				poradie += 1
+				if _rng.randf() < 0.86 and (y < 1.7 or druh in ["skatula", "deka", "kosik", "hadica"]):
+					_na_policu(druh, g, Vector3((a + b) / 2.0, y, _rng.randf_range(-0.03, 0.03)), sir)
+				u = b + _rng.randf_range(0.02, 0.07)
+		PST._zluc_uzol(g)
+
+
+func _na_policu(druh: String, g: Node3D, p: Vector3, sir: float) -> void:
+	match druh:
+		"zavaranina":
+			for k in 4:
+				var q := p + Vector3((k % 2 - 0.5) * 0.098, 0, (k / 2 - 0.5) * 0.12)
+				var r := 0.042
+				var v := _rng.randf_range(0.105, 0.125)
+				TV.cy(g, r - 0.003, r - 0.003, v * 0.84, TV.plast([0x3d5a1e, 0xd98a1c, 0x5a0d1a, 0xb8401a, 0xc9952a][_rng.randi() % 5], 0.3, 0.6), q + Vector3(0, v * 0.42 + 0.004, 0), Vector3.ZERO, 16)
+				TV.lathe(g, [[0.0, 0.0], [r - 0.005, 0.0], [r, 0.007], [r, v * 0.82], [r * 0.87, v * 0.92], [r * 0.87, v]], _sklo(Color(0.85, 0.95, 0.9, 0.18)), q, Vector3.ZERO, 18)
+				TV.cy(g, r * 0.92, r * 0.92, 0.014, TV.kov([0xc9a43a, 0xb32a22][_rng.randi() % 2], 0.32), q + Vector3(0, v + 0.005, 0), Vector3.ZERO, 18)
+		"skatula":
+			var h := _rng.randf_range(0.14, 0.2)
+			var n := Node3D.new()
+			n.position = p
+			n.rotation.y = _rng.randf_range(-0.12, 0.12)
+			g.add_child(n)
+			var ka := TV.mat([0xa98458, 0x9c7a50, 0xb39063][_rng.randi() % 3], 0.95)
+			TV.rb(n, sir - 0.05, h, 0.28, 0.005, ka, Vector3(0, h / 2, 0))
+			TV.bx(n, Vector3(0.045, 0.0015, 0.282), TV.mat(0xc49a5a, 0.35), Vector3(0, h + 0.0005, 0))
+			TV.bx(n, Vector3(0.045, 0.05, 0.0015), TV.mat(0xc49a5a, 0.35), Vector3(0, h - 0.025, 0.141))
+			TV.bx(n, Vector3(0.09, 0.055, 0.0012), TV.mat(0xeeeae0, 0.85), Vector3(-0.06, h * 0.5, 0.1412))
+		"deka":
+			for k in 3:
+				var c: int = [0x7a3b34, 0x4a5f6e, 0x8a7a55, 0x5c6b4a][_rng.randi() % 4]
+				TV.rb(g, sir - 0.04 - k * 0.012, 0.05, 0.3 - k * 0.01, 0.022, _latka(c, "poly_wool_herringbone" if Z.ma_sadu("poly_wool_herringbone") else "fabric_086", 3.0), p + Vector3(_rng.randf_range(-0.006, 0.006), 0.026 + k * 0.05, 0))
+		"knihy":
+			var y := 0.0
+			for k in 5:
+				var hr := _rng.randf_range(0.02, 0.04)
+				var n := Node3D.new()
+				n.position = p + Vector3(0, y + hr / 2, 0)
+				n.rotation.y = _rng.randf_range(-0.2, 0.2)
+				g.add_child(n)
+				TV.rb(n, 0.2, hr, 0.14, 0.003, _nater([0x6b2620, 0x24405a, 0x2f4a34, 0x5a4326, 0x3a2c3f][_rng.randi() % 5], 0.7), Vector3.ZERO)
+				TV.bx(n, Vector3(0.194, hr - 0.008, 0.142), TV.mat(0xe6dcc2, 0.95), Vector3(0.002, 0, 0.001))
+				y += hr
+		"kosik":
+			if _model_do("wicker_basket_02", g, p, _rng.randf_range(-0.2, 0.2), 0.62) == null:
+				TV.rb(g, sir - 0.06, 0.16, 0.24, 0.04, _prutie(), p + Vector3(0, 0.08, 0))
+		"hrniec":
+			var c: int = [0x274a7a, 0x8a241c, 0xe8e2d2][_rng.randi() % 3]
+			var sm := _smalt(c)
+			TV.lathe(g, [[0.0, 0.0], [0.1, 0.0], [0.108, 0.01], [0.11, 0.13], [0.116, 0.134], [0.116, 0.14], [0.0, 0.14]], sm, p, Vector3.ZERO, 30)
+			TV.lathe(g, [[0.118, 0.14], [0.112, 0.15], [0.06, 0.168], [0.0, 0.172]], sm, p, Vector3.ZERO, 30)
+			TV.cy(g, 0.014, 0.01, 0.02, TV.plast(0x141414, 0.4), p + Vector3(0, 0.182, 0), Vector3.ZERO, 14)
+			for s in [-1, 1]:
+				TV.rb(g, 0.03, 0.012, 0.07, 0.005, sm, p + Vector3(s * 0.122, 0.11, 0))
+		"misky":
+			for k in 4:
+				TV.lathe(g, [[0.0, 0.006], [0.035, 0.0], [0.045, 0.012], [0.085, 0.05], [0.09, 0.056], [0.083, 0.054], [0.04, 0.018], [0.0, 0.014]], _glazura([0xf1ede0, 0xc9d8dc, 0xf1ede0, 0xe6c98a][k]), p + Vector3(0, k * 0.018, 0), Vector3.ZERO, 30)
+		"doza":
+			for s in [-1, 1]:
+				var q := p + Vector3(s * 0.05, 0, 0)
+				TV.cy(g, 0.044, 0.044, 0.14, _glazura(0xe9e4d4 if s < 0 else 0x7f9f8a), q + Vector3(0, 0.07, 0), Vector3.ZERO, 24)
+				TV.lathe(g, [[0.047, 0.14], [0.047, 0.155], [0.02, 0.168], [0.0, 0.17]], _glazura(0xb3261e), q, Vector3.ZERO, 24)
+		"hadica":
+			# zvinutá požiarna hadica so spojkou
+			var bl := _latka(0xd9d0bd, "rough_linen" if Z.ma_sadu("rough_linen") else "fabric_086", 6.0)
+			for k in 6:
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.028 + k * 0.02
+				tm.outer_radius = 0.0475 + k * 0.02
+				tm.rings = 30
+				tm.ring_segments = 8
+				TV.mi(g, tm, bl, p + Vector3(0, 0.045, 0)).scale = Vector3(1, 4.2, 1)
+			TV.lathe(g, [[0.0, 0.0], [0.03, 0.0], [0.03, 0.03], [0.036, 0.032], [0.036, 0.05], [0.0, 0.052]], TV.kov(0xc3c8cc, 0.25), p + Vector3(0.15, 0.045, 0.05), Vector3(0, 0, -PI / 2), 22)
+		"kanister":
+			if _model_do("metal_jerrycan_green", g, p, _rng.randf_range(-0.2, 0.2), 0.62) == null:
+				TV.rb(g, 0.13, 0.26, 0.24, 0.02, TV.plast(0x3f5a3a, 0.45), p + Vector3(0, 0.13, 0))
+		"farba":
+			for s in [-1, 1]:
+				var q := p + Vector3(s * 0.074, 0, _rng.randf_range(-0.02, 0.02))
+				var c: int = [0xc8481c, 0x2f6fa8, 0x4f8a3a, 0xe0b52a, 0xe9e6dc][_rng.randi() % 5]
+				TV.cy(g, 0.064, 0.064, 0.13, TV.kov(0xb4b8bb, 0.35), q + Vector3(0, 0.066, 0), Vector3.ZERO, 28)
+				TV.cy(g, 0.0648, 0.0648, 0.09, TV.plast(c, 0.4, 0.3), q + Vector3(0, 0.066, 0), Vector3.ZERO, 28)
+				TV.lathe(g, [[0.067, 0.128], [0.067, 0.136], [0.056, 0.136], [0.054, 0.131], [0.0, 0.131]], TV.kov(0xc3c8cc, 0.3), q, Vector3.ZERO, 28)
+				# stečená farba na boku
+				TV.rb(g, 0.012, 0.05, 0.004, 0.004, TV.plast(c, 0.3, 0.5), q + Vector3(0.02, 0.108, 0.0655))
+		"skrutky":
+			# zásobníky na spojovací materiál
+			for r in 2:
+				for k in 3:
+					var c: int = [0xc8341f, 0xe0b52a, 0x2f6fa8][(k + r) % 3]
+					var q := p + Vector3((k - 1) * 0.094, r * 0.082, 0.02 - r * 0.02)
+					var mt := TV.plast(c, 0.45, 0.2)
+					TV.bx(g, Vector3(0.088, 0.004, 0.15), mt, q + Vector3(0, 0.003, 0))
+					TV.bx(g, Vector3(0.088, 0.072, 0.004), mt, q + Vector3(0, 0.038, -0.074))
+					TV.bx(g, Vector3(0.088, 0.034, 0.004), mt, q + Vector3(0, 0.019, 0.074))
+					for s in [-1, 1]:
+						TV.bx(g, Vector3(0.003, 0.05, 0.15), mt, q + Vector3(s * 0.0425, 0.027, 0))
+					TV.bx(g, Vector3(0.08, 0.012, 0.14), TV.kov([0xb08a45, 0x9a9ea2, 0x5a5d60][(k * 2 + r) % 3], 0.5), q + Vector3(0, 0.018, 0))
+		"olej":
+			var q := p
+			TV.rb(g, 0.11, 0.2, 0.07, 0.014, TV.plast([0x1f4f8a, 0x8a1c1c, 0x2a2c30][_rng.randi() % 3], 0.35, 0.4), q + Vector3(0, 0.1, 0))
+			TV.cy(g, 0.016, 0.016, 0.03, TV.plast(0xe0b52a, 0.4), q + Vector3(-0.03, 0.212, 0), Vector3.ZERO, 14)
+			TV.bx(g, Vector3(0.085, 0.09, 0.0012), TV.mat(0xe9e4d4, 0.6), q + Vector3(0, 0.09, 0.0356))

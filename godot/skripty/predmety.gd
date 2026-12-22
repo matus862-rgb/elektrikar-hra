@@ -5,6 +5,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 
 const Z := preload("res://skripty/zdroje.gd")
 const TV := preload("res://skripty/tvary.gd")
+const EL := preload("res://skripty/elektrina.gd")
 const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan", "boiler", "stove", "motor", "wago", "mcb16", "mcb10", "rcd", "rcd3", "flood", "ip44", "siren"]
 const STENOVE := ["switch", "sw6", "socket", "box", "mcb16", "rcd", "siren", "flood", "ip44", "mcb10", "rcd3", "fan"]
 const VELKE := ["boiler", "stove", "motor"]
@@ -332,18 +333,7 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 			z.position = Vector3(0, 0.36, 0)
 		return g
 	if it.get(t, {}).get("cable", 0):
-		# kotúč kábla na drevenej cievke (os pozdĺž Z, stred vo výške 0,15 m)
-		var farba: int = it[t].get("col", 0xd9d8d0)
-		var km := m(farba, 0.45, 0.0, 0.3)
-		var drevo := Z.material_sady("planks_037a", Vector2(0.5, 0.5), Color.hex(0xc8a888ff)) if Z.ma_sadu("planks_037a") else m(0x8a6a48, 0.8)
-		var os := Vector3(PI / 2, 0, 0)
-		valec(g, 0.065, 0.065, 0.1, drevo, Vector3(0, 0.15, 0), os)
-		for vrstva in 4:
-			for z in [-0.033, 0.0, 0.033]:
-				var r := 0.065 + 0.012 * vrstva
-				prstenec(g, r, r + 0.016, km, Vector3(0, 0.15, z + (vrstva % 2) * 0.004), os)
-		for s in [-0.056, 0.056]:
-			valec(g, 0.15, 0.15, 0.012, drevo, Vector3(0, 0.15, s), os)
+		_cievka(g, t, it[t])
 		return g
 	match t:
 		"tester":
@@ -384,6 +374,116 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 		_:
 			kvader(g, Vector3(0.12, 0.1, 0.1), plast(0x9aa0a6), Vector3(0, 0.05, 0))
 	return g
+
+
+const STITKY := {"c15": 0, "c15o": 1, "c25": 2, "c525": 3}
+static var _cievky := {}
+
+
+## Kábel na cievke z preglejky (os pozdĺž Z, stred vo výške 0,15 m): čelá so stredovým otvorom,
+## skrutkami a štítkom, závity uložené tesne vedľa seba v troch vrstvách a voľný koniec zastrčený do čela.
+static func _cievka(g: Node3D, t: String, udaj: Dictionary) -> void:
+	var farba: int = udaj.get("col", 0xd9d8d0)
+	var NAD := preload("res://skripty/nadoby.gd")
+	var drevo: StandardMaterial3D
+	if _cievky.has("drevo"):
+		drevo = _cievky["drevo"]
+	else:
+		drevo = StandardMaterial3D.new()
+		if Z.ma_sadu("oak_veneer_01"):
+			drevo = Z.material_sady("oak_veneer_01", Vector2(1.6, 1.6), Color(0.92, 0.8, 0.64)).duplicate()
+		else:
+			drevo.albedo_color = Color(0.72, 0.56, 0.38)
+		drevo.uv1_triplanar = true
+		drevo.uv1_scale = Vector3.ONE * 2.2
+		_cievky["drevo"] = drevo
+	var hrana := m(0xb08d5e, 0.85)
+	var os := Vector3(PI / 2, 0, 0)
+	var s := Vector3(0, 0.15, 0)
+	var kab: StandardMaterial3D = m(farba, 0.42, 0.0, 0.3)
+	TV.cy(g, 0.055, 0.055, 0.1, hrana, s, os, 28)
+	# závity: tri vrstvy tesne vedľa seba (vrchná trochu neporiadna)
+	var tenky: bool = t in ["c15", "c15o"]
+	var rk := 0.0052 if tenky else (0.0062 if t == "c25" else 0.0078)
+	var siet: ArrayMesh = _cievky.get("s%s" % rk)
+	if siet == null:
+		siet = _zavity(0.058, 0.128, 0.096, rk)
+		_cievky["s%s" % rk] = siet
+	TV.mi(g, siet, kab, s, os)
+	for q in [-1, 1]:
+		# čelo: 9 mm preglejka so zrazenou hranou, vrstvy vidno na obvode
+		TV.lathe(g, [[0.022, -0.0045], [0.147, -0.0045], [0.15, -0.0025], [0.15, 0.0025], [0.147, 0.0045], [0.022, 0.0045]], drevo, s + Vector3(0, 0, q * 0.0545), os, 44)
+		TV.lathe(g, [[0.1502, -0.0014], [0.1502, 0.0014]], hrana, s + Vector3(0, 0, q * 0.0545), os, 44)
+		TV.cy(g, 0.0225, 0.0225, 0.004, m(0x0d0b09, 0.95), s + Vector3(0, 0, q * 0.0565), os, 22)
+		for k in 3:
+			var u := k * TAU / 3 + 0.5
+			TV.cy(g, 0.0065, 0.0065, 0.004, TV.kov(0xb4babf, 0.3), s + Vector3(cos(u) * 0.047, sin(u) * 0.047, q * 0.06), os, 6)
+	# štítok s typom kábla na oboch čelách
+	if STITKY.has(t):
+		var i: int = STITKY[t]
+		var r := Rect2(514 + (i % 2) * 256, 770 + (i / 2) * 128, 252, 124)
+		if not _cievky.has(t):
+			var x := StandardMaterial3D.new()
+			x.albedo_texture = NAD.ATLAS
+			x.uv1_scale = Vector3(r.size.x / 1024.0, r.size.y / 1024.0, 1)
+			x.uv1_offset = Vector3(r.position.x / 1024.0, r.position.y / 1024.0, 0)
+			x.roughness = 0.5
+			x.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			_cievky[t] = x
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.13, 0.064)
+		TV.mi(g, qm, _cievky[t], s + Vector3(0, 0.09, 0.0594))
+		TV.mi(g, qm, _cievky[t], s + Vector3(0, 0.09, -0.0594), Vector3(0, PI, 0))
+	# voľný koniec: vychádza z návinu, prehnutý cez okraj čela, na konci odizolované žily
+	var konc := [Vector3(0.09, 0.093, 0.03), Vector3(0.108, 0.112, 0.045), Vector3(0.112, 0.118, 0.062), Vector3(0.104, 0.1, 0.069), Vector3(0.09, 0.075, 0.07)]
+	for k in konc.size() - 1:
+		_rurka_medzi(g, s + konc[k], s + konc[k + 1], rk, kab)
+	var zily: Array = EL.CORES.get(t, EL.CORES["c15"])
+	for k in zily.size():
+		var a1: Vector3 = s + konc[-1] + Vector3((k - (zily.size() - 1) / 2.0) * rk * 1.6 / zily.size(), 0, 0)
+		var f := Color(EL.FARBA_ZILY[zily[k][0]])
+		_rurka_medzi(g, a1, a1 + Vector3((k - (zily.size() - 1) / 2.0) * 0.0055, -0.026, 0.001), rk * 0.32, m(f.to_rgba32() >> 8, 0.5))
+
+
+static func _rurka_medzi(g: Node3D, a: Vector3, b: Vector3, r: float, mt: Material) -> void:
+	var c := TV.cy(g, r, r, a.distance_to(b) + r * 0.6, mt, (a + b) * 0.5, Vector3.ZERO, 8)
+	c.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
+
+
+## Závity kábla ako jedna sieť: prstence vedľa seba po vrstvách (nahrádza desiatky samostatných prstencov).
+static func _zavity(r1: float, r2: float, sirka: float, rk: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seg := 40
+	var pr := 8
+	var n := int(floor(sirka / (rk * 2.0)))
+	# viditeľné sú len vrchné dve vrstvy, spodok vyplní valec
+	for v in 2:
+		var rr := r2 - rk - (1 - v) * rk * 1.75
+		var nn := n - (v % 2)
+		for i in nn:
+			var y := (i - (nn - 1) / 2.0) * rk * 2.0
+			var dr := rng.randf_range(-0.0009, 0.0012) if v == 1 else 0.0
+			var fz := rng.randf() * TAU
+			for a in seg:
+				for b in pr:
+					var q := []
+					for h in [[a, b], [a + 1, b], [a + 1, b + 1], [a, b + 1]]:
+						var u: float = TAU * h[0] / seg
+						var w: float = TAU * h[1] / pr
+						var yy: float = y + sin(u + fz) * rk * 0.18
+						var stred := Vector3(cos(u) * (rr + dr), yy, sin(u) * (rr + dr))
+						var nor := Vector3(cos(u) * cos(w), sin(w), sin(u) * cos(w))
+						q.append([stred + nor * rk, nor, Vector2(u, w)])
+					for h in [0, 1, 2, 0, 2, 3]:
+						st.set_normal(q[h][1])
+						st.set_uv(q[h][2])
+						st.add_vertex(q[h][0])
+	st.index()
+	return st.commit()
 
 
 ## Namontované zariadenie: stred na stene, predná strana +Z (pre strop dole).

@@ -185,35 +185,113 @@ func helmets(x: float, y: float, z: float) -> void:
 		st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Prenosná motorová striekačka: rúrkový rám so sklopnými držadlami, motor, nádrž, čerpadlo s hrdlami.
 func pump(x: float, z: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
-	var g = m.skupina(Vector3(x, 0, z), 0.3)
-	var rd := TV.plast(0xc8282a, 0.3, 0.6)
-	var ram := TV.kov(0x2a2c30, 0.4)
-	var chrom := TV.kov(0xd8dde2, 0.15)
-	# rúrkový rám s madlami
-	for sz in [-0.3, 0.3]:
-		TV.cy(g, 0.02, 0.02, 1.0, ram, Vector3(0, 0.05, sz), Vector3(0, 0, PI / 2), 10)
-		TV.cy(g, 0.02, 0.02, 1.0, ram, Vector3(0, 0.7, sz), Vector3(0, 0, PI / 2), 10)
-		for sx in [-0.5, 0.5]:
-			TV.cy(g, 0.02, 0.02, 0.65, ram, Vector3(sx, 0.375, sz), Vector3.ZERO, 10)
-			TV.cy(g, 0.022, 0.022, 0.25, TV.mat(0x1d1f22, 0.8), Vector3(sx + 0.15 * sign(sx), 0.7, sz), Vector3(0, 0, PI / 2), 10)
-	# motor s nádržou
-	TV.rb(g, 0.45, 0.35, 0.42, 0.05, rd, Vector3(-0.15, 0.3, 0))
-	TV.rb(g, 0.4, 0.14, 0.36, 0.06, rd, Vector3(-0.15, 0.56, 0))
-	TV.cy(g, 0.035, 0.035, 0.04, TV.mat(0x1d1f22, 0.6), Vector3(-0.05, 0.65, 0.05), Vector3.ZERO, 14)
-	for k in 6:
-		TV.rb(g, 0.012, 0.25, 0.4, 0.004, TV.kov(0x5a5f66, 0.4), Vector3(-0.35 + k * 0.02, 0.32, 0))
-	# výfuk a čerpadlo
-	TV.cy(g, 0.04, 0.04, 0.18, TV.kov(0x6a6056, 0.5), Vector3(-0.42, 0.45, 0.2), Vector3(0, 0, PI / 2), 12)
-	TV.lathe(g, [[0.0, -0.12], [0.16, -0.12], [0.19, -0.06], [0.19, 0.06], [0.16, 0.12], [0.0, 0.12]], rd, Vector3(0.28, 0.3, 0), Vector3(0, 0, PI / 2), 28)
-	# spojky B (sací a výtlačný hrdlo)
-	TV.cy(g, 0.06, 0.06, 0.1, chrom, Vector3(0.47, 0.3, 0), Vector3(0, 0, PI / 2), 20)
-	TV.cy(g, 0.05, 0.05, 0.12, chrom, Vector3(0.28, 0.5, 0), Vector3.ZERO, 20)
+	var NAD = preload("res://skripty/nadoby.gd").new(m)
+	var g0 = m.skupina(Vector3(x, 0, z), 0.3)
+	var g := Node3D.new()
+	g0.add_child(g)
+	var cer: Material = NAD.lak(0xb3221c, 0.34)
+	var ram := TV.kov(0x2b2d31, 0.42)
+	var guma := TV.mat(0x141517, 0.85)
+	var chrom := TV.kov(0xdde1e4, 0.14)
+	var hlinik := TV.kov(0xa4a8ab, 0.42)
+	var liatina := TV.kov(0x55585b, 0.6)
+	var mosadz := TV.kov(0xb99148, 0.3)
+	# rám: dve sánky, stĺpiky a horné rúry s ohybmi
+	for sz in [-0.27, 0.27]:
+		NAD.rurka(g, [Vector3(-0.5, 0.13, sz), Vector3(-0.46, 0.05, sz), Vector3(-0.4, 0.028, sz), Vector3(0.4, 0.028, sz), Vector3(0.46, 0.05, sz), Vector3(0.5, 0.13, sz)], 0.019, ram, 12)
+		NAD.rurka(g, [Vector3(-0.36, 0.03, sz), Vector3(-0.36, 0.56, sz), Vector3(-0.32, 0.6, sz), Vector3(0.32, 0.6, sz), Vector3(0.36, 0.56, sz), Vector3(0.36, 0.03, sz)], 0.017, ram, 12)
+		# štyri držadlá vysunuté dopredu a dozadu, gumené rukoväte
+		for sx in [-1, 1]:
+			NAD.rurka(g, [Vector3(sx * 0.3, 0.565, sz * 1.09), Vector3(sx * 0.62, 0.565, sz * 1.09)], 0.013, ram, 12)
+			TV.lathe(g, [[0.0, -0.075], [0.02, -0.075], [0.019, -0.05], [0.021, 0.0], [0.019, 0.05], [0.021, 0.07], [0.0, 0.076]], guma, Vector3(sx * 0.615, 0.565, sz * 1.09), Vector3(0, 0, PI / 2), 16)
+			TV.rb(g, 0.045, 0.05, 0.03, 0.008, ram, Vector3(sx * 0.33, 0.58, sz * 1.045))
+	for sx in [-0.36, 0.36]:
+		for y in [0.1, 0.56]:
+			NAD.rurka(g, [Vector3(sx, y, -0.27), Vector3(sx, y, 0.27)], 0.014, ram, 10)
+	TV.rb(g, 0.66, 0.012, 0.46, 0.004, ram, Vector3(-0.02, 0.105, 0))
+	# blok motora: kľuková skriňa, rebrovaný valec, hlava so sviečkami
+	TV.rb(g, 0.36, 0.15, 0.27, 0.03, liatina, Vector3(-0.14, 0.19, 0))
+	for k in 7:
+		TV.rb(g, 0.345, 0.008, 0.245, 0.003, hlinik, Vector3(-0.14, 0.275 + k * 0.0165, 0))
+	TV.rb(g, 0.3, 0.13, 0.2, 0.01, liatina, Vector3(-0.14, 0.32, 0))
+	TV.rb(g, 0.33, 0.05, 0.19, 0.02, hlinik, Vector3(-0.14, 0.41, 0))
+	for k in 4:
+		var xk := -0.245 + k * 0.07
+		TV.cy(g, 0.011, 0.013, 0.035, TV.plast(0xf1efe8, 0.3, 0.5), Vector3(xk, 0.395, 0.107), Vector3(PI / 2 - 0.5, 0, 0), 12)
+		NAD.rurka(g, [Vector3(xk, 0.405, 0.125), Vector3(xk + 0.01, 0.44, 0.13), Vector3(-0.02 + k * 0.008, 0.45, 0.1), Vector3(0.04, 0.4, 0.09)], 0.0035, guma, 6)
+		TV.cy(g, 0.007, 0.007, 0.006, chrom, Vector3(xk, 0.437, 0), Vector3.ZERO, 6)
+	TV.cy(g, 0.03, 0.03, 0.05, guma, Vector3(0.045, 0.385, 0.085), Vector3.ZERO, 18)
+	# zotrvačník s ochranným krytom a štartovacou kľukou
+	TV.lathe(g, [[0.0, 0.0], [0.13, 0.0], [0.15, 0.012], [0.15, 0.05], [0.1, 0.062], [0.0, 0.062]], cer, Vector3(-0.325, 0.27, 0), Vector3(0, 0, PI / 2), 32)
+	for k in 8:
+		var u := k * TAU / 8
+		TV.rb(g, 0.012, 0.05, 0.004, 0.003, guma, Vector3(-0.3885, 0.27 + cos(u) * 0.085, sin(u) * 0.085)).rotation = Vector3(u, 0, 0)
+	TV.cy(g, 0.016, 0.016, 0.05, chrom, Vector3(-0.4, 0.27, 0), Vector3(0, 0, PI / 2), 14)
+	# nasávanie: okrúhly filter, karburátor
+	TV.cy(g, 0.062, 0.062, 0.055, guma, Vector3(-0.2, 0.36, -0.185), Vector3(PI / 2, 0, 0), 26)
+	TV.cy(g, 0.052, 0.052, 0.06, chrom, Vector3(-0.2, 0.36, -0.187), Vector3(PI / 2, 0, 0), 26)
+	TV.rb(g, 0.06, 0.07, 0.05, 0.01, hlinik, Vector3(-0.2, 0.36, -0.13))
+	# výfuk: ohnuté zvody do tlmiča, zhrdzavené od tepla
+	var hr = f("rust_coarse_01", Vector2(1, 1), Color(0.72, 0.62, 0.55), true)
+	for k in 3:
+		NAD.rurka(g, [Vector3(-0.22 + k * 0.08, 0.3, 0.12), Vector3(-0.22 + k * 0.08, 0.27, 0.165), Vector3(-0.12, 0.215, 0.18)], 0.014, hr, 10)
+	TV.lathe(g, [[0.0, -0.13], [0.03, -0.13], [0.045, -0.115], [0.045, 0.115], [0.03, 0.13], [0.0, 0.13]], hr, Vector3(-0.17, 0.2, 0.19), Vector3(0, 0, PI / 2), 22)
+	NAD.rurka(g, [Vector3(-0.3, 0.2, 0.19), Vector3(-0.36, 0.2, 0.19), Vector3(-0.42, 0.23, 0.2)], 0.015, hr, 12)
+	# palivová nádrž v popruhoch
+	TV.lathe(g, [[0.0, -0.2], [0.055, -0.198], [0.088, -0.18], [0.1, -0.15], [0.1, 0.15], [0.088, 0.18], [0.055, 0.198], [0.0, 0.2]], cer, Vector3(-0.1, 0.555, 0), Vector3(0, 0, PI / 2), 34)
+	for sx in [-0.21, 0.01]:
+		TV.cy(g, 0.1025, 0.1025, 0.022, TV.kov(0x3a3d42, 0.5), Vector3(sx, 0.555, 0), Vector3(0, 0, PI / 2), 34)
+	TV.lathe(g, [[0.0, 0.0], [0.026, 0.0], [0.026, 0.008], [0.033, 0.01], [0.033, 0.026], [0.0, 0.03]], chrom, Vector3(-0.1, 0.65, 0), Vector3.ZERO, 20)
+	# čerpadlo: špirálová skriňa s prírubou a skrutkami
+	TV.lathe(g, [[0.0, -0.075], [0.1, -0.075], [0.15, -0.06], [0.165, -0.03], [0.165, 0.03], [0.15, 0.06], [0.08, 0.085], [0.0, 0.085]], cer, Vector3(0.2, 0.27, 0), Vector3(0, 0, PI / 2 * -1.0), 40)
+	for k in 10:
+		var u := k * TAU / 10
+		TV.cy(g, 0.008, 0.008, 0.012, chrom, Vector3(0.262, 0.27 + cos(u) * 0.128, sin(u) * 0.128), Vector3(0, 0, PI / 2), 6)
+	# sacie hrdlo s viečkom na retiazke
+	TV.lathe(g, [[0.0, 0.0], [0.058, 0.0], [0.058, 0.05], [0.068, 0.052], [0.068, 0.075], [0.056, 0.078], [0.056, 0.1], [0.0, 0.1]], hlinik, Vector3(0.275, 0.27, 0), Vector3(0, 0, -PI / 2), 28)
 	for k in 2:
-		TV.rb(g, 0.02, 0.03, 0.15, 0.006, chrom, Vector3(0.53, 0.3, 0)).rotation.x = k * PI / 2
-	TV.napis(g, "PS 12", 0.2, 0.05, Color(0, 0, 0, 0), Color.WHITE, Vector3(-0.15, 0.32, 0.212), 30)
-	m.pevny(g)
+		TV.rb(g, 0.03, 0.03, 0.02, 0.006, hlinik, Vector3(0.345, 0.27 + (0.072 if k == 0 else -0.072), 0))
+	NAD.rurka(g, [Vector3(0.34, 0.2, 0.03), Vector3(0.35, 0.15, 0.06), Vector3(0.33, 0.13, 0.11)], 0.0025, chrom, 6)
+	# dva výtlačné hrdlá s ventilmi a ručnými kolieskami
+	for s in [-1, 1]:
+		var sm := Vector3(0.35, 0.72, s * 0.6).normalized()
+		var od := Vector3(0.2, 0.39, s * 0.05)
+		var pr := TV.cy(g, 0.034, 0.04, 0.14, hlinik, od + sm * 0.07, Vector3.ZERO, 22)
+		pr.basis = Basis(Quaternion(Vector3.UP, sm))
+		var sp := TV.lathe(g, [[0.0, 0.0], [0.044, 0.0], [0.044, 0.018], [0.05, 0.02], [0.05, 0.042], [0.038, 0.045], [0.038, 0.052], [0.0, 0.054]], hlinik, od + sm * 0.14, Vector3.ZERO, 24)
+		sp.basis = Basis(Quaternion(Vector3.UP, sm))
+		var vr := od + sm * 0.075
+		var hr2 := Vector3(1, 0.35, 0).normalized()
+		var ty := TV.cy(g, 0.007, 0.007, 0.08, chrom, vr + hr2 * 0.055, Vector3.ZERO, 10)
+		ty.basis = Basis(Quaternion(Vector3.UP, hr2))
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.026
+		tm.outer_radius = 0.036
+		tm.rings = 22
+		tm.ring_segments = 8
+		var ko := TV.mi(g, tm, cer, vr + hr2 * 0.095)
+		ko.basis = Basis(Quaternion(Vector3.UP, hr2))
+		for q in 2:
+			var lu := TV.cy(g, 0.004, 0.004, 0.06, cer, vr + hr2 * 0.095, Vector3.ZERO, 6)
+			var a1 := hr2.cross(Vector3.BACK).normalized() if q == 0 else Vector3.BACK
+			lu.basis = Basis(Quaternion(Vector3.UP, a1))
+	# prístrojová doska s dvoma tlakomermi
+	var pd := Node3D.new()
+	pd.position = Vector3(0.12, 0.52, 0.17)
+	pd.rotation = Vector3(-0.35, 0, 0)
+	g.add_child(pd)
+	TV.rb(pd, 0.19, 0.105, 0.012, 0.01, TV.kov(0x3a3d42, 0.45), Vector3.ZERO)
+	for s in [-1, 1]:
+		TV.lathe(pd, [[0.0, 0.0], [0.041, 0.0], [0.041, 0.018], [0.036, 0.021], [0.034, 0.014], [0.0, 0.014]], mosadz if s < 0 else chrom, Vector3(s * 0.046, 0, 0.005), Vector3(PI / 2, 0, 0), 28)
+		NAD.obrazok(pd, 0.068, 0.068, NAD.kresba(Rect2(0, 768, 256, 256), true, 0.3), Vector3(s * 0.046, 0, 0.0205))
+	NAD.rurka(g, [Vector3(0.14, 0.47, 0.16), Vector3(0.17, 0.44, 0.12), Vector3(0.19, 0.4, 0.08)], 0.004, mosadz, 6)
+	# štítok výrobcu na nádrži
+	TV.napis(g, "PS 12", 0.2, 0.05, Color(0, 0, 0, 0), Color(0.96, 0.94, 0.88), Vector3(-0.1, 0.555, 0.1015), 30)
+	NAD._hotovo(g)
+	m.pevny(g0)
 
 
 func hose(a: float, y: float) -> void:
@@ -341,19 +419,59 @@ func puddle(x: float, z: float, r: float) -> void:
 		tm.wait_time = randf_range(1.8, 4.5))
 
 
+## Šachta s ponorným kalovým čerpadlom: rošt, plavákový spínač na kábli, výtlačná hadica hore po stene.
 func sump(x: float, z: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
+	var NAD = preload("res://skripty/nadoby.gd").new(m)
 	m.kvader(0.7, 0.01, 0.7, c(0x050505), Vector3(x, 0.003, z))
-	var g = m.skupina(Vector3(x, 0, z))
+	var g0 = m.skupina(Vector3(x, 0, z))
+	var g := Node3D.new()
+	g0.add_child(g)
 	var ram := TV.kov(0x5a5f66, 0.5)
 	for k in 2:
-		TV.bx(g, Vector3(0.72, 0.02, 0.03), ram, Vector3(0, 0.012, -0.35 + k * 0.7))
-		TV.bx(g, Vector3(0.03, 0.02, 0.72), ram, Vector3(-0.35 + k * 0.7, 0.012, 0))
-	# kalové čerpadlo s rukoväťou a káblom
-	TV.lathe(g, [[0.0, 0.0], [0.13, 0.0], [0.14, 0.05], [0.13, 0.3], [0.1, 0.34], [0.0, 0.34]], TV.plast(0x2f6fd6, 0.35, 0.4), Vector3(0.05, 0.01, 0.0), Vector3.ZERO, 28)
-	TV.rb(g, 0.2, 0.08, 0.03, 0.015, TV.plast(0x1d1f22, 0.4, 0.2), Vector3(0.05, 0.4, 0))
-	TV.cy(g, 0.03, 0.03, 0.12, TV.mat(0x1d1f22, 0.6), Vector3(0.18, 0.2, 0), Vector3(0, 0, PI / 2), 12)
-	TV.cy(g, 0.008, 0.008, 0.5, TV.mat(0x1d1f22, 0.6), Vector3(-0.1, 0.32, 0.2), Vector3(1.1, 0, 0.4), 8)
+		TV.bx(g, Vector3(0.74, 0.024, 0.035), ram, Vector3(0, 0.014, -0.352 + k * 0.704))
+		TV.bx(g, Vector3(0.035, 0.024, 0.74), ram, Vector3(-0.352 + k * 0.704, 0.014, 0))
+	# oceľový rošt cez šachtu
+	for k in 13:
+		TV.bx(g, Vector3(0.008, 0.02, 0.67), ram, Vector3(-0.3 + k * 0.05, 0.014, 0))
+	for k in 3:
+		TV.bx(g, Vector3(0.67, 0.012, 0.008), ram, Vector3(0, 0.012, -0.2 + k * 0.2))
+	var modra: Material = NAD.lak(0x1f5fb8, 0.32)
+	var nerez := TV.kov(0xb4babf, 0.24)
+	var cierna := TV.plast(0x1b1d20, 0.5, 0.2)
+	var p := Vector3(0.04, 0.024, -0.02)
+	# telo čerpadla: sitko, nerezový plášť, modrá hlava s rebrami
+	TV.lathe(g, [[0.0, 0.0], [0.105, 0.0], [0.115, 0.012], [0.115, 0.06], [0.0, 0.06]], cierna, p, Vector3.ZERO, 30)
+	for k in 16:
+		var u := k * TAU / 16
+		TV.bx(g, Vector3(0.012, 0.034, 0.008), TV.mat(0x050505, 0.95), p + Vector3(cos(u) * 0.1135, 0.034, sin(u) * 0.1135)).rotation.y = -u + PI / 2
+	TV.lathe(g, [[0.0, 0.06], [0.1, 0.06], [0.1, 0.21], [0.0, 0.21]], nerez, p, Vector3.ZERO, 34)
+	TV.lathe(g, [[0.0, 0.2], [0.112, 0.2], [0.116, 0.21], [0.116, 0.235], [0.105, 0.265], [0.075, 0.285], [0.0, 0.29]], modra, p, Vector3.ZERO, 34)
+	for k in 4:
+		TV.cy(g, 0.007, 0.007, 0.012, nerez, p + Vector3(cos(k * PI / 2 + 0.4) * 0.085, 0.283, sin(k * PI / 2 + 0.4) * 0.085), Vector3.ZERO, 6)
+	NAD.rurka(g, [p + Vector3(-0.07, 0.27, 0), p + Vector3(-0.07, 0.34, 0), p + Vector3(-0.05, 0.365, 0), p + Vector3(0.05, 0.365, 0), p + Vector3(0.07, 0.34, 0), p + Vector3(0.07, 0.27, 0)], 0.012, cierna, 12)
+	# výtlačné koleno a hadica k stene a hore
+	var had := TV.plast(0x20242a, 0.6, 0.15)
+	NAD.rurka(g, [p + Vector3(0.09, 0.16, 0), p + Vector3(0.15, 0.16, 0), p + Vector3(0.175, 0.185, 0), p + Vector3(0.175, 0.25, 0)], 0.022, cierna, 14)
+	TV.cy(g, 0.029, 0.029, 0.018, nerez, p + Vector3(0.175, 0.245, 0), Vector3.ZERO, 20)
+	var hb := []
+	for k in 13:
+		var t := k / 12.0
+		hb.append(p + Vector3(0.175 + 0.05 * sin(t * PI), 0.25 + 1.75 * t, -0.02 - 0.46 * pow(sin(minf(t * 1.9, 1.0) * PI / 2), 2.0)))
+	NAD.rurka(g, hb, 0.019, had, 12)
+	# hore hadica prechádza kolenom cez stenu von na dvor
+	var hv: Vector3 = hb[-1]
+	NAD.rurka(g, [hv, hv + Vector3(0, 0.05, 0), hv + Vector3(0, 0.075, -0.025), hv + Vector3(0, 0.075, -0.06)], 0.024, cierna, 14)
+	TV.cy(g, 0.027, 0.027, 0.022, nerez, hv, Vector3.ZERO, 20)
+	TV.cy(g, 0.055, 0.055, 0.012, nerez, Vector3(hv.x, hv.y + 0.075, -0.542), Vector3(PI / 2, 0, 0), 26)
+	for y in [1.3, 1.8]:
+		TV.rb(g, 0.075, 0.024, 0.01, 0.004, nerez, Vector3(p.x + 0.2, y, -0.505))
+	# plavákový spínač na kábli
+	var kab := [p + Vector3(-0.05, 0.285, 0.06), p + Vector3(-0.09, 0.33, 0.13), p + Vector3(-0.17, 0.25, 0.2), p + Vector3(-0.23, 0.09, 0.22), p + Vector3(-0.24, 0.05, 0.2)]
+	NAD.rurka(g, kab, 0.0055, cierna, 8)
+	TV.rb(g, 0.075, 0.105, 0.045, 0.018, TV.plast(0xe0701c, 0.4, 0.4), p + Vector3(-0.245, 0.035, 0.15)).rotation = Vector3(PI / 2 - 0.12, 0.35, 0)
+	NAD.rurka(g, [p + Vector3(-0.03, 0.288, -0.05), p + Vector3(-0.06, 0.36, -0.2), p + Vector3(-0.1, 0.25, -0.42), p + Vector3(-0.14, 0.02, -0.5)], 0.0055, cierna, 8)
+	NAD._hotovo(g)
 
 
 # --- záhrada ----------------------------------------------------------------------
@@ -384,40 +502,20 @@ func _hrca(r: float, lis: Material, pos: Vector3, rodic: Node3D) -> void:
 	rodic.add_child(mi)
 
 
+## Stromy za plotom: rovnaké holé stromy a smreky ako v dedine (je december).
 func trees() -> void:
-	var TV = preload("res://skripty/tvary.gd")
-	var kora = f("bark_brown_02", Vector2(1, 2), Color(0.8, 0.75, 0.7))
-	if kora is StandardMaterial3D:
-		kora = kora.duplicate()
-		kora.uv1_triplanar = true
-		kora.uv1_scale = Vector3(1.5, 1.5, 1.5)
-	var tony := [Color(0.5, 0.66, 0.45), Color(0.42, 0.58, 0.4), Color(0.58, 0.7, 0.48)]
+	var ded = load("res://skripty/dedina.gd").new()
+	ded.name = "Stromy"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for p in [Vector3(-3.2, 0, 6.5), Vector3(3.6, 0, 7.5), Vector3(-1.0, 0, 9.0), Vector3(5.5, 0, 4.0)]:
-		var g = m.skupina(p, rng.randf() * TAU)
-		var vys := rng.randf_range(2.6, 3.2)
-		TV.cy(g, 0.11, 0.22, vys, kora, Vector3(0, vys / 2, 0), Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05)), 12)
-		# rozšírená päta kmeňa
-		TV.cy(g, 0.2, 0.34, 0.35, kora, Vector3(0, 0.17, 0), Vector3.ZERO, 12)
-		# konáre
-		var konce := []
-		for k in 4:
-			var u := k * TAU / 4 + rng.randf_range(-0.4, 0.4)
-			var dl := rng.randf_range(0.8, 1.2)
-			var y0 := vys * rng.randf_range(0.6, 0.85)
-			var smer := Vector3(cos(u) * 0.7, 0.7, sin(u) * 0.7).normalized()
-			var kon := TV.cy(g, 0.035, 0.08, dl, kora, Vector3(0, y0, 0) + smer * dl / 2, Vector3.ZERO, 8)
-			kon.basis = Basis(Quaternion(Vector3.UP, smer))
-			konce.append(Vector3(0, y0, 0) + smer * dl)
-		# koruna z niekoľkých chumáčov
-		var lis := _listie(tony[rng.randi() % 3], 1.4)
-		_hrca(1.05, lis, Vector3(0, vys + 0.55, 0), g)
-		for kk in konce:
-			_hrca(rng.randf_range(0.7, 0.9), lis, kk + Vector3(0, 0.25, 0), g)
-		for k in 3:
-			var u := rng.randf() * TAU
-			_hrca(rng.randf_range(0.55, 0.75), _listie(tony[(k + 1) % 3], 1.6), Vector3(cos(u) * 0.6, vys + rng.randf_range(0.9, 1.3), sin(u) * 0.6), g)
+	for p in [[-3.4, 7.2, 0], [3.4, 8.2, 0], [-0.9, 10.5, 1], [6.8, 4.4, 1], [-8.0, 3.5, 0], [-7.0, 9.0, 1], [7.5, 9.5, 0], [9.5, 1.0, 0]]:
+		var kde := Vector3(p[0], 0, p[1])
+		if int(p[2]) == 0:
+			ded._listnaty_holy(kde, rng.randf_range(5.0, 6.8), rng)
+		else:
+			ded._smrek(kde, rng.randf_range(5.5, 7.5), rng.randf_range(1.6, 2.1), rng)
+	ded.set_script(null)      # ostanú len hotové siete, dedina tu nebeží
+	m.add_child(ded)
 
 
 func hedge() -> void:
@@ -483,103 +581,13 @@ func pristresok(hlbka: float) -> void:
 		m.pevne.append(AABB(Vector3(xx - 0.12, 0, zv - 0.12) + Vector3(0, 0, -D), Vector3(0.24, 2.4, 0.24)))
 
 
-## Osobné auto (červené kombi) zaparkované pod prístreškom: karoséria a kabína sú
-## vytiahnuté z bočného profilu (kapota, šikmé čelné sklo, strecha, zadné dvere).
+## Osobné auto (kombi) zaparkované pod prístreškom alebo v dedine; tvar je v skripty/auto.gd.
 func auto(x: float, z: float, ry: float, farba := 0x8e1b1b, staticke := true) -> Node3D:
-	var TV = preload("res://skripty/tvary.gd")
 	var g = m.skupina(Vector3(x, 0, z), ry)
-	var lak := StandardMaterial3D.new()
-	lak.albedo_color = Color.hex((farba << 8) | 0xff)
-	lak.metallic = 0.55
-	lak.roughness = 0.22
-	lak.clearcoat_enabled = true
-	lak.clearcoat = 0.8
-	lak.clearcoat_roughness = 0.1
-	var sklo := StandardMaterial3D.new()
-	sklo.albedo_color = Color(0.07, 0.09, 0.11, 0.92)
-	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sklo.metallic = 0.5
-	sklo.roughness = 0.04
-	sklo.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var guma := c(0x151516, 0.85)
-	var plast := c(0x1d1e20, 0.6)
-	var chrom := c(0xcfd3d6, 0.15, 1.0)
-	var spara := c(0x0b0b0c, 0.9)
-	# profil karosérie (z dopredu = predok k domu, y hore)
-	var spodok := PackedVector2Array([Vector2(-2.12, 0.3), Vector2(-2.2, 0.52), Vector2(-2.14, 0.74), Vector2(-1.85, 0.82), Vector2(-1.0, 0.9), Vector2(1.9, 0.95), Vector2(2.14, 0.88), Vector2(2.2, 0.5), Vector2(2.12, 0.3)])
-	var kabina := PackedVector2Array([Vector2(-0.98, 0.89), Vector2(-0.3, 1.33), Vector2(1.62, 1.37), Vector2(2.02, 0.96), Vector2(1.9, 0.94)])
-	var strecha := PackedVector2Array([Vector2(-0.34, 1.33), Vector2(1.64, 1.37), Vector2(1.6, 1.41), Vector2(-0.3, 1.37)])
-	_profil(g, spodok, 1.78, lak)
-	_profil(g, kabina, 1.6, sklo)
-	_profil(g, strecha, 1.62, lak)
-	# stĺpiky medzi oknami a rám okien
-	for sx in [-0.79, 0.79]:
-		m.kvader(0.04, 0.46, 0.09, lak, Vector3(sx, 1.12, 0.55), g)
-		TV.rb(g, 0.025, 0.02, 2.7, 0.008, chrom, Vector3(sx * 1.003, 0.905, 0.5))
-	# škáry dverí a línia pod oknami (tenké tmavé čiary na boku)
-	for sx in [-0.892, 0.892]:
-		for zz in [-0.98, 0.18, 1.32]:
-			m.kvader(0.006, 0.44, 0.012, spara, Vector3(sx, 0.66, zz), g, false)
-		m.kvader(0.006, 0.012, 2.3, spara, Vector3(sx, 0.86, 0.17), g, false)
-		m.kvader(0.006, 0.012, 2.3, spara, Vector3(sx, 0.45, 0.17), g, false)
-	# nárazníky, maska so znakom, svetlá, ŠPZ, výfuk
-	TV.rb(g, 1.82, 0.22, 0.16, 0.06, plast, Vector3(0, 0.4, -2.14))
-	TV.rb(g, 1.82, 0.22, 0.16, 0.06, plast, Vector3(0, 0.4, 2.14))
-	TV.rb(g, 0.8, 0.14, 0.04, 0.03, plast, Vector3(0, 0.64, -2.2))
-	for i in 3:
-		m.kvader(0.74, 0.012, 0.01, chrom, Vector3(0, 0.6 + i * 0.035, -2.222), g, false)
-	TV.cy(g, 0.045, 0.045, 0.012, chrom, Vector3(0, 0.64, -2.226), Vector3(PI / 2, 0, 0), 16)
-	for sx in [-0.62, 0.62]:
-		TV.rb(g, 0.34, 0.12, 0.05, 0.03, c(0xe8eef2, 0.1), Vector3(sx, 0.7, -2.18))
-		var zl = TV.rb(g, 0.3, 0.14, 0.05, 0.03, c(0x7a0d0d, 0.2), Vector3(sx, 0.78, 2.19))
-		zl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	TV.rb(g, 0.52, 0.12, 0.02, 0.01, c(0xf2f2ee, 0.4), Vector3(0, 0.5, 2.235))
-	TV.napis(g, "LP 284 ZK", 0.5, 0.1, Color(0, 0, 0, 0), Color(0.08, 0.08, 0.1), Vector3(0, 0.5, 2.247), 26)
-	TV.cy(g, 0.035, 0.035, 0.16, chrom, Vector3(0.55, 0.25, 2.12), Vector3(PI / 2, 0, 0), 12)
-	# kolesá s diskami – zarovno s bokom karosérie, nad nimi tmavé lemy podbehov
-	for sx in [-0.78, 0.78]:
-		for sz in [-1.38, 1.36]:
-			var k := Node3D.new()
-			k.name = "Koleso"
-			g.add_child(k)
-			k.position = Vector3(sx, 0.33, sz)
-			TV.cy(k, 0.33, 0.33, 0.21, guma, Vector3.ZERO, Vector3(0, 0, PI / 2), 22)
-			TV.cy(k, 0.2, 0.2, 0.22, chrom, Vector3.ZERO, Vector3(0, 0, PI / 2), 16)
-			for j in 5:
-				var lu := TV.rb(k, 0.035, 0.16, 0.02, 0.008, c(0x8d9297, 0.3, 0.8), Vector3(signf(sx) * 0.112, 0, 0))
-				lu.rotation.x = j * TAU / 5.0
-				lu.position = Vector3(signf(sx) * 0.112, 0, 0)
-			_lem_podbehu(g, Vector3(signf(sx) * 0.893, 0.33, sz), signf(sx), spara)
-	# spätné zrkadlá a kľučky
-	for sx in [-0.93, 0.93]:
-		TV.rb(g, 0.07, 0.1, 0.16, 0.03, lak, Vector3(sx, 0.98, -0.72))
-		for sz in [-0.1, 0.95]:
-			TV.rb(g, 0.02, 0.03, 0.16, 0.01, chrom, Vector3(sx * 0.99, 0.84, sz))
+	preload("res://skripty/auto.gd").postav(g, farba)
 	if staticke:
 		m.pevny(g)
 	return g
-
-
-## Lem podbehu: tmavý polkruh nad kolesom na boku karosérie.
-func _lem_podbehu(g: Node3D, stred: Vector3, strana: float, mt: Material) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r0 := 0.345
-	var r1 := 0.41
-	var n := 14
-	for i in n:
-		var a0 := PI * i / n
-		var a1 := PI * (i + 1) / n
-		var p := [Vector3(0, sin(a0) * r0, cos(a0) * r0), Vector3(0, sin(a0) * r1, cos(a0) * r1), Vector3(0, sin(a1) * r1, cos(a1) * r1), Vector3(0, sin(a1) * r0, cos(a1) * r0)]
-		var poradie := [0, 1, 2, 0, 2, 3] if strana > 0.0 else [0, 2, 1, 0, 3, 2]
-		for j in poradie:
-			st.set_normal(Vector3(strana, 0, 0))
-			st.add_vertex(stred + p[j])
-	st.index()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = mt
-	g.add_child(mi)
 
 
 ## Teleso vytiahnuté z bočného profilu (body v rovine z–y) do šírky v osi x.
@@ -663,6 +671,17 @@ func gazebo(x: float, z: float) -> void:
 		m.kvader(0.04, 0.85, 0.04, w, Vector3(-1.2, 0.45, zz), g)
 		m.kvader(0.04, 0.85, 0.04, w, Vector3(1.2, 0.45, zz), g)
 		zz += 0.15
+	# okrúhly záhradný stôl uprostred (na ňom stojí kufrík s náradím)
+	var NAD = preload("res://skripty/nadoby.gd").new(m)
+	var st0 = m.skupina(Vector3(0, 0.06, 0), 0.0, g)
+	var ze: Material = NAD.nater(0x3f5a46, 0.45)
+	TV.lathe(st0, [[0.0, 0.672], [0.4, 0.672], [0.415, 0.68], [0.415, 0.696], [0.405, 0.704], [0.0, 0.704]], ze, Vector3.ZERO, Vector3.ZERO, 44)
+	TV.cy(st0, 0.03, 0.036, 0.64, ze, Vector3(0, 0.35, 0), Vector3.ZERO, 18)
+	for q in 3:
+		var u := q * TAU / 3 + 0.5
+		NAD.rurka(st0, [Vector3(0, 0.2, 0), Vector3(cos(u) * 0.14, 0.12, sin(u) * 0.14), Vector3(cos(u) * 0.3, 0.02, sin(u) * 0.3)], 0.018, ze, 10)
+	NAD._hotovo(st0)
+	m.pevny(st0)
 
 
 func lavicka(x: float, z: float, r: float) -> void:
@@ -716,12 +735,10 @@ func curtain(x0: float, x1: float) -> void:
 
 func rtable(x: float, z: float) -> void:
 	var g = m.skupina(Vector3(x, 0, z))
-	var cl := f("fabric_086", Vector2(1.5, 1.5), Color(0.95, 0.94, 0.9))
-	var v = m.valec(0.54, 0.72, cl, Vector3(0, 0.37, 0), g)
-	(v.mesh as CylinderMesh).top_radius = 0.52
-	(v.mesh as CylinderMesh).radial_segments = 48
-	var v2 = m.valec(0.5, 0.04, cl, Vector3(0, 0.75, 0), g)
-	(v2.mesh as CylinderMesh).radial_segments = 48
+	var v := _obrus(g, 0.5, 0.77, 0.16, 13, int(absf(x * 7.0 + z * 3.0)))
+	# stredová noha stola (vidno ju pod obrusom)
+	var TV = preload("res://skripty/tvary.gd")
+	TV.lathe(g, [[0.0, 0.0], [0.26, 0.0], [0.26, 0.02], [0.05, 0.07], [0.04, 0.5], [0.0, 0.5]], TV.mat(0x3a281c, 0.5), Vector3.ZERO, Vector3.ZERO, 26)
 	var dk = preload("res://skripty/dekor.gd").new(m)
 	for i in 4:
 		var u := i * TAU / 4 + 0.35
@@ -731,6 +748,105 @@ func rtable(x: float, z: float) -> void:
 		preload("res://skripty/postava.gd")._zluc_uzol(st)
 		m.pevny(st)   # každá stolička zvlášť, aby sa dalo prejsť pomedzi ne
 	m.pevny(v)
+
+
+## Obrus na okrúhlom stole: hladká doska, zaoblený prehyb cez hranu a riasenie, ktoré dolu hustne.
+## Pri spodnom leme sú dva červené pruhy (farba vo vrcholoch).
+func _obrus(g: Node3D, r0: float, y0: float, spodok: float, zahybov: int, seed_: int) -> MeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_ + 3
+	var seg := 208
+	# riadky: [polomer, výška, riasenie 0–1, farba]
+	var biela := Color(0.97, 0.955, 0.92)
+	var cerv := Color(0.66, 0.1, 0.11)
+	var riadky := []
+	for k in 6:
+		riadky.append([r0 * k / 5.6, y0, 0.0, biela])
+	for k in 5:
+		var u := PI / 2 * (k + 1) / 5.0
+		riadky.append([r0 - 0.02 + sin(u) * 0.028, y0 - 0.028 + cos(u) * 0.028, 0.0, biela])
+	var dl := y0 - 0.028 - spodok
+	for t in [0.06, 0.14, 0.24, 0.36, 0.48, 0.6, 0.7, 0.78, 0.8, 0.8001, 0.822, 0.8221, 0.85, 0.8501, 0.925, 0.9251, 0.96, 1.0]:
+		var pruh: bool = (t > 0.80005 and t < 0.82205) or (t > 0.85005 and t < 0.92505)
+		riadky.append([r0 + 0.008 + 0.03 * t, y0 - 0.028 - dl * t, pow(t, 0.75), cerv if pruh else biela])
+	# nepravidelné záhyby: šírka aj hĺbka sa mierne menia
+	var fazy := []
+	for k in zahybov:
+		fazy.append([rng.randf_range(-0.16, 0.16), rng.randf_range(0.7, 1.2)])
+	var vlna := func(u: float) -> float:
+		var q: float = u / TAU * zahybov
+		var i0 := int(floor(q)) % zahybov
+		var i1 := (i0 + 1) % zahybov
+		var fr: float = q - floor(q)
+		var e := fr * fr * (3.0 - 2.0 * fr)
+		var fz: float = lerpf(fazy[i0][0], fazy[i1][0], e)
+		var am: float = lerpf(fazy[i0][1], fazy[i1][1], e)
+		return (pow(0.5 + 0.5 * cos(TAU * (q + fz)), 1.5) - 0.42) * am
+	var body := PackedVector3Array()
+	var farby := PackedColorArray()
+	var uv := PackedVector2Array()
+	for r in riadky:
+		for i in seg + 1:
+			var u := TAU * (i % seg) / seg
+			var w: float = vlna.call(u)
+			var rr: float = r[0] + w * 0.075 * r[2]
+			var yy: float = r[1] + (0.012 * w * r[2] if r[2] > 0.0 else 0.0)
+			body.append(Vector3(cos(u) * rr, yy, sin(u) * rr))
+			farby.append(r[3])
+			uv.append(Vector2(TAU * i / seg * 0.55, r[0] if r[2] == 0.0 else r0 + (y0 - r[1])))
+	var n := PackedVector3Array()
+	n.resize(body.size())
+	var ind := PackedInt32Array()
+	var sirka := seg + 1
+	for j in riadky.size() - 1:
+		for i in seg:
+			var a := j * sirka + i
+			for q in [[a, a + 1, a + sirka + 1], [a, a + sirka + 1, a + sirka]]:
+				ind.append_array(PackedInt32Array(q))
+				var nn: Vector3 = (body[q[2]] - body[q[0]]).cross(body[q[1]] - body[q[0]])
+				for h in q:
+					n[h] += nn
+	# spoločné normály na šve a na zdvojených riadkoch (hrana farby nesmie urobiť zlom)
+	for j in riadky.size():
+		var s0 := n[j * sirka] + n[j * sirka + seg]
+		n[j * sirka] = s0
+		n[j * sirka + seg] = s0
+	for j in riadky.size() - 1:
+		if absf(riadky[j][1] - riadky[j + 1][1]) < 0.0005 and riadky[j][2] > 0.0:
+			for i in sirka:
+				var s1 := n[j * sirka + i] + n[(j + 1) * sirka + i]
+				n[j * sirka + i] = s1
+				n[(j + 1) * sirka + i] = s1
+	for i in n.size():
+		n[i] = n[i].normalized() if n[i].length_squared() > 1e-12 else Vector3.UP
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = body
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = farby
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = ind
+	var am2 := ArrayMesh.new()
+	am2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mt: StandardMaterial3D
+	var zak = f("rough_linen", Vector2(1, 1), Color.WHITE)
+	if zak is StandardMaterial3D:
+		mt = zak.duplicate()
+		mt.uv1_triplanar = true
+		mt.uv1_scale = Vector3.ONE * 3.2
+	else:
+		mt = StandardMaterial3D.new()
+	mt.vertex_color_use_as_albedo = true
+	mt.vertex_color_is_srgb = true
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.roughness = 1.0
+	mt.backlight_enabled = true
+	mt.backlight = Color(0.1, 0.095, 0.085)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am2
+	mi.material_override = mt
+	g.add_child(mi)
+	return mi
 
 
 func disco(x: float, y: float, z: float) -> void:
@@ -782,26 +898,97 @@ func disco(x: float, y: float, z: float) -> void:
 
 # --- kúpeľňa -------------------------------------------------------------------------
 
+## Sieť z vrstiev zaoblených obdĺžnikov nad sebou (vaňa, umývadlo): [šírka, hĺbka, polomer rohu, výška, posun x].
+func _vrstvy(vr: Array, mt: Material, g: Node3D, uzavri_dno := true) -> MeshInstance3D:
+	var seg := 9
+	var body := PackedVector3Array()
+	var rad := (seg + 1) * 4
+	for v in vr:
+		var hx: float = v[0] / 2.0
+		var hz: float = v[1] / 2.0
+		var r: float = minf(v[2], minf(hx, hz))
+		for q in 4:
+			var cx: float = (hx - r) * (1 if q in [0, 3] else -1)
+			var cz: float = (hz - r) * (1 if q in [0, 1] else -1)
+			for k in seg + 1:
+				var u: float = q * PI / 2 + PI / 2 * k / seg
+				body.append(Vector3(cx + cos(u) * r + (v[4] if v.size() > 4 else 0.0), v[3], cz + sin(u) * r))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	for p in body:
+		st.set_uv(Vector2(p.x + p.y, p.z + p.y))
+		st.add_vertex(p)
+	for j in vr.size() - 1:
+		for i in rad:
+			var a := j * rad + i
+			var b := j * rad + (i + 1) % rad
+			for h in [a, b, b + rad, a, b + rad, a + rad]:
+				st.add_index(h)
+	if uzavri_dno:
+		var posl := (vr.size() - 1) * rad
+		st.set_uv(Vector2.ZERO)
+		st.add_vertex(Vector3((vr[-1][4] if vr[-1].size() > 4 else 0.0), vr[-1][3], 0))
+		var str_ := body.size()
+		for i in rad:
+			for h in [posl + i, posl + (i + 1) % rad, str_]:
+				st.add_index(h)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	g.add_child(mi)
+	return mi
+
+
 func bathtub(x: float, z: float) -> void:
 	var TV = preload("res://skripty/tvary.gd")
-	var g = m.skupina(Vector3(x, 0, z))
-	var sm := TV.plast(0xf7f6f2, 0.15, 0.8)
-	var vn := TV.plast(0xeef2f3, 0.1, 0.8)
-	# dutá vaňa: steny so zaoblenou hranou, dno a vnútro
-	TV.rb(g, 1.7, 0.58, 0.1, 0.045, sm, Vector3(0, 0.29, 0.33))
-	TV.rb(g, 1.7, 0.58, 0.1, 0.045, sm, Vector3(0, 0.29, -0.33))
-	TV.rb(g, 0.12, 0.58, 0.58, 0.045, sm, Vector3(0.79, 0.29, 0))
-	TV.rb(g, 0.12, 0.58, 0.58, 0.045, sm, Vector3(-0.79, 0.29, 0))
-	TV.rb(g, 1.5, 0.2, 0.58, 0.08, vn, Vector3(0, 0.12, 0))
-	# odtok a batéria
-	TV.cy(g, 0.03, 0.03, 0.006, TV.kov(0xd8dde2, 0.15), Vector3(0.6, 0.222, 0), Vector3.ZERO, 20)
-	TV.cy(g, 0.022, 0.026, 0.14, TV.kov(0xd8dde2, 0.15), Vector3(-0.79, 0.65, -0.24))
-	TV.cy(g, 0.013, 0.013, 0.14, TV.kov(0xd8dde2, 0.15), Vector3(-0.73, 0.71, -0.24), Vector3(0, 0, PI / 2))
-	TV.rb(g, 0.05, 0.03, 0.08, 0.012, TV.kov(0xd8dde2, 0.15), Vector3(-0.79, 0.735, -0.24))
-	# sprcha v držiaku
-	TV.cy(g, 0.02, 0.028, 0.22, TV.plast(0xe9e9e6, 0.3, 0.3), Vector3(-0.79, 0.86, -0.3), Vector3(0.25, 0, 0))
-	TV.cy(g, 0.04, 0.04, 0.03, TV.kov(0xc3c9ce, 0.2), Vector3(-0.79, 0.98, -0.27), Vector3(0.25, 0, 0))
-	m.pevny(g)
+	var NAD = preload("res://skripty/nadoby.gd").new(m)
+	var g0 = m.skupina(Vector3(x, 0, z))
+	var g := Node3D.new()
+	g0.add_child(g)
+	var sm: Material = TV.plast(0xf6f5f0, 0.15, 0.8)
+	var ch := TV.kov(0xdfe3e6, 0.12)
+	# smaltovaná vaňa: zužujúci sa plášť, zaoblený okraj a hladké vnútro so šikmým opretím
+	_vrstvy([[1.42, 0.5, 0.2, 0.09], [1.5, 0.56, 0.24, 0.13], [1.6, 0.66, 0.28, 0.35], [1.64, 0.7, 0.3, 0.53], [1.69, 0.75, 0.32, 0.555], [1.71, 0.77, 0.33, 0.57], [1.7, 0.76, 0.33, 0.586], [1.66, 0.72, 0.31, 0.592], [1.61, 0.67, 0.28, 0.588], [1.575, 0.635, 0.27, 0.572],
+		[1.52, 0.6, 0.26, 0.46, 0.012], [1.43, 0.55, 0.24, 0.3, 0.035], [1.33, 0.5, 0.22, 0.2, 0.06], [1.2, 0.42, 0.19, 0.165, 0.08], [0.6, 0.2, 0.1, 0.158, 0.1]], sm, g)
+	# liatinové nôžky
+	for sx in [-0.55, 0.55]:
+		for sz in [-0.2, 0.2]:
+			TV.lathe(g, [[0.0, 0.0], [0.026, 0.0], [0.031, 0.012], [0.027, 0.026], [0.015, 0.042], [0.022, 0.08], [0.036, 0.125], [0.03, 0.15], [0.0, 0.15]], ch, Vector3(sx, 0.0, sz), Vector3.ZERO, 20)
+	# odtok, prepad a retiazka so zátkou
+	TV.cy(g, 0.032, 0.032, 0.006, ch, Vector3(0.45, 0.166, 0), Vector3.ZERO, 22)
+	TV.cy(g, 0.03, 0.03, 0.01, ch, Vector3(0.745, 0.47, 0), Vector3(0, 0, PI / 2 - 0.15), 22)
+	NAD.rurka(g, [Vector3(0.735, 0.465, 0.0), Vector3(0.7, 0.35, 0.03), Vector3(0.62, 0.2, 0.05), Vector3(0.5, 0.172, 0.03)], 0.0025, ch, 6)
+	# nástenná batéria s kohútikmi, výtokom a ručnou sprchou v držiaku
+	var by := 0.8
+	TV.cy(g, 0.02, 0.02, 0.2, ch, Vector3(-0.42, by, -0.34), Vector3(0, 0, PI / 2), 18)
+	for s in [-1, 1]:
+		TV.cy(g, 0.03, 0.03, 0.012, ch, Vector3(-0.42 + s * 0.075, by, -0.372), Vector3(PI / 2, 0, 0), 22)
+		TV.cy(g, 0.012, 0.012, 0.05, ch, Vector3(-0.42 + s * 0.075, by, -0.355), Vector3(PI / 2, 0, 0), 12)
+		for q in 2:
+			TV.cy(g, 0.0075, 0.0075, 0.06, TV.plast(0xf1efe8, 0.25, 0.6), Vector3(-0.42 + s * 0.075, by, -0.305), Vector3(0, 0, q * PI / 2 + 0.4), 10)
+		TV.cy(g, 0.01, 0.01, 0.04, ch, Vector3(-0.42 + s * 0.075, by, -0.32), Vector3(PI / 2, 0, 0), 12)
+	NAD.rurka(g, [Vector3(-0.42, by, -0.33), Vector3(-0.42, by - 0.005, -0.24), Vector3(-0.42, by - 0.03, -0.19), Vector3(-0.42, by - 0.055, -0.18)], 0.0125, ch, 14)
+	NAD.rurka(g, [Vector3(-0.42, by + 0.015, -0.34), Vector3(-0.42, by + 0.07, -0.34)], 0.007, ch, 10)
+	NAD.rurka(g, [Vector3(-0.5, by + 0.09, -0.3), Vector3(-0.38, by + 0.1, -0.29), Vector3(-0.3, by + 0.1, -0.28)], 0.012, TV.plast(0xf1efe8, 0.25, 0.6), 14)
+	TV.lathe(g, [[0.0, 0.0], [0.034, 0.0], [0.04, 0.01], [0.018, 0.035], [0.0, 0.035]], ch, Vector3(-0.285, by + 0.075, -0.275), Vector3(0.1, 0, 0), 24)
+	var hb := []
+	for k in 15:
+		var t := k / 14.0
+		hb.append(Vector3(-0.5 - 0.1 * sin(t * PI), by + 0.09 - 0.42 * sin(t * PI) - 0.09 * t, -0.31 - 0.02 * t).lerp(Vector3(-0.42, by - 0.02, -0.33), pow(t, 4.0)))
+	NAD.rurka(g, hb, 0.0065, ch, 8)
+	NAD._hotovo(g)
+	m.pevny(g0)
+	# froté predložka pri vani
+	var pr = m.skupina(Vector3(x + 0.1, 0, z + 0.72), 0.06)
+	var fr = f("terry_cloth", Vector2(1, 1), Color(0.55, 0.72, 0.78))
+	if fr is StandardMaterial3D:
+		fr = fr.duplicate()
+		fr.uv1_triplanar = true
+		fr.uv1_scale = Vector3.ONE * 3.0
+	TV.rb(pr, 0.95, 0.55, 0.016, 0.05, fr, Vector3(0, 0.008, 0)).rotation.x = PI / 2
 
 
 func sink(x: float, z: float) -> void:
@@ -1009,30 +1196,199 @@ func notice(a: float, y: float) -> void:
 
 # --- stajňa ------------------------------------------------------------------------
 
+## Balík slamy: hranatý, ale nerovný; povrch zo stebiel (tisíce tenkých pásikov) a motúzy zarezané do slamy.
 func hay(x: float, z: float, st: float) -> void:
+	var NAD = preload("res://skripty/nadoby.gd").new(m)
 	var TV = preload("res://skripty/tvary.gd")
-	var sl = f("withered_grass", Vector2(1, 1), Color(1, 0.9, 0.6))
+	var sl = f("withered_grass", Vector2(1, 1), Color(0.9, 0.78, 0.54))
 	if sl is StandardMaterial3D:
 		sl = sl.duplicate()
 		sl.uv1_triplanar = true
-		sl.uv1_scale = Vector3(1.6, 1.6, 1.6)
+		sl.uv1_scale = Vector3(2.6, 2.6, 2.6)
 		sl.roughness = 1.0
-	var spag := TV.mat(0x8a5a2a, 0.8)
+		sl.metallic_specular = 0.2
+	var spag := TV.mat(0x5f3a1c, 0.9)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(x * 100 + z * 10)
 	for k in int(st):
 		var g = m.skupina(Vector3(x, k * 0.46, z), rng.randf_range(-0.1, 0.1))
-		TV.rb(g, 1.0, 0.45, 0.5, 0.06, sl, Vector3(0, 0.225, 0))
-		# motúzy okolo balíka
+		var mi := MeshInstance3D.new()
+		mi.mesh = _balik_siet(rng.randi() % 1000)
+		mi.material_override = sl
+		g.add_child(mi)
+		_stebla_balika(g, rng)
+		var mot := Node3D.new()
+		g.add_child(mot)
 		for sx in [-0.25, 0.25]:
-			TV.bx(g, Vector3(0.012, 0.462, 0.012), spag, Vector3(sx, 0.225, 0.252))
-			TV.bx(g, Vector3(0.012, 0.462, 0.012), spag, Vector3(sx, 0.225, -0.252))
-			TV.bx(g, Vector3(0.012, 0.012, 0.51), spag, Vector3(sx, 0.457, 0))
-		# vytŕčajúce steblá
-		for i in 10:
-			var st2 := TV.bx(g, Vector3(0.006, 0.006, rng.randf_range(0.06, 0.14)), TV.mat(0xd9be6a, 0.9), Vector3(rng.randf_range(-0.48, 0.48), rng.randf_range(0.05, 0.44), 0.26 * (1 if i % 2 == 0 else -1)))
-			st2.rotation = Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.8, 0.8), 0)
+			NAD.rurka(mot, [Vector3(sx, 0.018, 0.225), Vector3(sx, 0.415, 0.232), Vector3(sx, 0.44, 0.205), Vector3(sx, 0.442, -0.205), Vector3(sx, 0.415, -0.232), Vector3(sx, 0.018, -0.225)], 0.0055, spag, 7)
+			# uzol
+			TV.lathe(mot, [[0.0, -0.014], [0.011, -0.006], [0.011, 0.006], [0.0, 0.014]], spag, Vector3(sx, 0.448, 0.06), Vector3(0, 0, PI / 2), 8)
+		NAD._hotovo(mot)
 		m.pevny(g)
+
+
+var _baliky := {}
+
+
+## Teleso balíka 1,0 × 0,45 × 0,5 m so zvlneným povrchom, priehlbinami pod motúzmi a mäkkými hranami.
+func _balik_siet(seed_: int) -> ArrayMesh:
+	var var_ := seed_ % 3
+	if _baliky.has(var_):
+		return _baliky[var_]
+	var fn := FastNoiseLite.new()
+	fn.seed = 11 + var_
+	fn.frequency = 5.0
+	fn.fractal_octaves = 3
+	var v := Vector3(1.0, 0.45, 0.5)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var posun := func(p: Vector3) -> Vector3:
+		# zaoblenie hrán: bod sa pritiahne k zmenšenému jadru
+		var r := 0.035
+		var h := v * 0.5
+		var j := Vector3(clampf(p.x, -h.x + r, h.x - r), clampf(p.y, -h.y + r, h.y - r), clampf(p.z, -h.z + r, h.z - r))
+		var d := p - j
+		var n := d.normalized() if d.length() > 1e-5 else Vector3.UP
+		var q := j + n * r
+		var hr := fn.get_noise_3dv(q * 3.0) * 0.022
+		# zárezy pod motúzmi
+		for sx in [-0.25, 0.25]:
+			hr -= 0.016 * exp(-pow((q.x - sx) / 0.028, 2.0)) * (1.0 if absf(q.x) < 0.45 else 0.0)
+		q += n * hr
+		q.y = maxf(q.y, -h.y + 0.002)
+		return q + Vector3(0, h.y, 0)
+	for os in 3:
+		var a1 := (os + 1) % 3
+		var a2 := (os + 2) % 3
+		var n1 := int(ceil(v[a1] / 0.028))
+		var n2 := int(ceil(v[a2] / 0.028))
+		for s in [-1, 1]:
+			for i in n1:
+				for j in n2:
+					var r4 := []
+					for q in [[0, 0], [1, 0], [1, 1], [0, 1]]:
+						var p := Vector3.ZERO
+						p[os] = s * v[os] / 2
+						p[a1] = (float(i + q[0]) / n1 - 0.5) * v[a1]
+						p[a2] = (float(j + q[1]) / n2 - 0.5) * v[a2]
+						r4.append(posun.call(p))
+					for h in ([0, 2, 1, 0, 3, 2] if s > 0 else [0, 1, 2, 0, 2, 3]):
+						st.add_vertex(r4[h])
+	st.index()
+	st.generate_normals()
+	_baliky[var_] = st.commit()
+	return _baliky[var_]
+
+
+static var _steblo_siet: ArrayMesh
+
+
+## Tenké steblo (dva trojuholníky) – kreslí sa hromadne cez MultiMesh.
+static func _steblo() -> ArrayMesh:
+	if _steblo_siet == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector3(-0.0016, 0, -0.5), Vector3(0.0016, 0, -0.5), Vector3(0.0012, 0, 0.5), Vector3(-0.0016, 0, -0.5), Vector3(0.0012, 0, 0.5), Vector3(-0.0012, 0, 0.5)]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(v.x * 100.0, v.z))
+			st.add_vertex(v)
+		_steblo_siet = st.commit()
+	return _steblo_siet
+
+
+static var _slama_m: StandardMaterial3D
+
+
+static func _slama_mat() -> StandardMaterial3D:
+	if _slama_m == null:
+		_slama_m = StandardMaterial3D.new()
+		_slama_m.vertex_color_use_as_albedo = true
+		_slama_m.vertex_color_is_srgb = true
+		_slama_m.roughness = 0.8
+		_slama_m.metallic_specular = 0.3
+		_slama_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _slama_m
+
+
+static func _farba_stebla(rng: RandomNumberGenerator) -> Color:
+	return Color(0.62, 0.47, 0.22).lerp(Color(0.95, 0.82, 0.5), rng.randf()) * rng.randf_range(0.75, 1.05)
+
+
+func _stebla_balika(g: Node3D, rng: RandomNumberGenerator) -> void:
+	var n := 1500 if m.kvalita >= 1 else 500
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _steblo()
+	mm.instance_count = n
+	var h := Vector3(0.5, 0.225, 0.25)
+	for i in n:
+		# náhodná stena podľa plochy: vrch, boky, čelá
+		var q := rng.randf()
+		var os := 1 if q < 0.36 else (2 if q < 0.8 else 0)
+		var s := 1.0 if (os == 1 or rng.randf() < 0.5) else -1.0
+		var p := Vector3(rng.randf_range(-h.x, h.x), rng.randf_range(-h.y, h.y), rng.randf_range(-h.z, h.z)) * 0.97
+		p[os] = s * (h[os] + rng.randf_range(-0.004, 0.012))
+		var nor := Vector3.ZERO
+		nor[os] = s
+		# steblo leží v ploche (väčšinou pozdĺž balíka), každé desiate trčí von
+		var smer := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.6, 0.6), rng.randf_range(-1, 1))
+		smer[os] = rng.randf_range(0.25, 0.9) * s if rng.randf() < 0.12 else rng.randf_range(-0.08, 0.14) * s
+		smer = smer.normalized()
+		var x := nor.cross(smer).normalized()
+		if x.length() < 0.5:
+			x = Vector3.RIGHT
+		var y := smer.cross(x).normalized()
+		var dl := rng.randf_range(0.05, 0.19)
+		mm.set_instance_transform(i, Transform3D(Basis(x * rng.randf_range(0.8, 1.7), y, smer * dl), p + Vector3(0, h.y, 0)))
+		mm.set_instance_color(i, _farba_stebla(rng))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _slama_mat()
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mmi.visibility_range_end = 9.0
+	g.add_child(mmi)
+
+
+## Rozsypaná slama na zemi maštale: hustejšie chumáče pri stenách a balíkoch, riedko v strede.
+func slama_na_zemi() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var n := 5200 if m.kvalita >= 1 else 1600
+	var fn := FastNoiseLite.new()
+	fn.seed = 4
+	fn.frequency = 0.55
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _steblo()
+	mm.instance_count = n
+	var i := 0
+	var pokusy := 0
+	while i < n and pokusy < n * 12:
+		pokusy += 1
+		var p := Vector3(rng.randf_range(-W + 0.05, W - 0.05), 0, rng.randf_range(-D + 0.05, D - 0.05))
+		var kraj := minf(W - absf(p.x), D - absf(p.z))
+		var hust := 0.22 + 0.6 * clampf(1.0 - kraj / 0.9, 0.0, 1.0) + 0.75 * maxf(0.0, fn.get_noise_2d(p.x, p.z))
+		if rng.randf() > hust:
+			continue
+		var u := rng.randf() * TAU
+		var sk := rng.randf_range(-0.1, 0.1)
+		var smer := Vector3(cos(u) * cos(sk), sin(sk), sin(u) * cos(sk))
+		var x := Vector3.UP.cross(smer).normalized()
+		var y := smer.cross(x).normalized()
+		var dl := rng.randf_range(0.05, 0.22)
+		p.y = 0.004 + absf(sin(sk)) * dl * 0.5 + rng.randf() * 0.006
+		mm.set_instance_transform(i, Transform3D(Basis(x * rng.randf_range(0.8, 1.6), y, smer * dl), p))
+		mm.set_instance_color(i, _farba_stebla(rng) * 0.9)
+		i += 1
+	mm.visible_instance_count = i
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = _slama_mat()
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(mmi)
 
 
 func trough(x: float, z: float) -> void:

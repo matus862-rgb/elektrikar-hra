@@ -152,11 +152,15 @@ func _ziari(c: Color, sila: float) -> StandardMaterial3D:
 func _prostredie() -> void:
 	env = Environment.new()
 	var sky := Sky.new()
-	var pm := PanoramaSkyMaterial.new()
 	var ob := _tex("res://textury/dedina_obloha.hdr")
-	pm.panorama = ob
-	pm.energy_multiplier = 1.0
+	var pm := ShaderMaterial.new()
+	pm.shader = preload("res://shadery/obloha_dedina.gdshader")
+	pm.set_shader_parameter("panorama", ob)
+	# hviezda má mať na každej obrazovke asi dva body (zvislé zorné pole 55°)
+	var vyska := float(DisplayServer.window_get_size().y) if DisplayServer.window_get_size().y > 200 else 1080.0
+	pm.set_shader_parameter("bod", clampf(0.72 / vyska, 0.0003, 0.0012))
 	sky.sky_material = pm
+	sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY if ob else Environment.BG_COLOR
 	env.background_color = Color.hex(0x070910ff)
@@ -1573,7 +1577,7 @@ func _okolie() -> void:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold = 0.5
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(0.42, 0.47, 0.56)
+		m.albedo_color = Color(2.1, 2.1, 2.0)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		# plášť valca má v UV len hornú polovicu textúry (v = 0 … 0,5) – kopce sú v dolnej časti,
 		# preto mierka 2 (inak by kopce nebolo vôbec vidieť)
@@ -1712,8 +1716,8 @@ func _auto_vytvor() -> void:
 	zadne.emission = Color(1.0, 0.08, 0.05)
 	zadne.emission_energy_multiplier = 3.0
 	for sx in [-0.62, 0.62]:
-		kvader(0.3, 0.09, 0.02, predne, Vector3(sx, 0.7, -2.207), g, false)
-		kvader(0.26, 0.1, 0.02, zadne, Vector3(sx, 0.78, 2.217), g, false)
+		kvader(0.22, 0.09, 0.012, predne, Vector3(sx * 0.766, 0.612, -2.198), g, false)
+		kvader(0.15, 0.075, 0.012, zadne, Vector3(sx * 0.95, 0.752, 2.19), g, false)
 		if kvalita >= 1:
 			var l := SpotLight3D.new()
 			l.light_color = Color(1.0, 0.94, 0.82)
@@ -1722,7 +1726,7 @@ func _auto_vytvor() -> void:
 			l.spot_angle = 26.0
 			l.spot_angle_attenuation = 1.2
 			l.shadow_enabled = false
-			l.position = Vector3(sx, 0.72, -2.3)
+			l.position = Vector3(sx * 0.766, 0.62, -2.3)
 			l.rotation.x = -0.09
 			g.add_child(l)
 	if kvalita >= 1:

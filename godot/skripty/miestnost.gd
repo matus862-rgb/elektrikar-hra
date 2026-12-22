@@ -6,6 +6,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 const Z := preload("res://skripty/zdroje.gd")
 const TVARY := preload("res://skripty/tvary.gd")
 const VEDENIE := preload("res://skripty/kable.gd")
+const NADOBY := preload("res://skripty/nadoby.gd")
 const W := 4.0
 const D := 3.0
 const H := 3.0
@@ -265,7 +266,6 @@ const ZAVESY := {
 	"Nová škôlka": ["gingham_check", Color(1, 1, 1), Vector2(1.2, 5.2)],
 	"Chodba v škole": ["rough_linen", Color(0.8, 0.72, 0.58), Vector2(0.8, 3.5)],
 	"Katarínska zábava": ["quatrefoil_jacquard_fabric", Color(0.72, 0.2, 0.18), Vector2(1.0, 4.4)],
-	"Maštaľ u gazdu Jana": ["hessian_230", Color(0.9, 0.85, 0.78), Vector2(0.8, 3.5)],
 }
 
 
@@ -348,19 +348,10 @@ func _povrchy() -> void:
 		_ostenia(Z.povrch_izby("plaster" if obklad else stena, 1, Color(0.9, 0.89, 0.85) if obklad else cw, nsr))
 	if kap.get("short", "") == "Tma u pani Hrušovej":
 		var gs := skupina(Vector3(-2.55, 0, 2.66), PI)
-		if model_do("satnik", gs, Vector3(1.22, 2.0, 0.62)):
-			# biely model by v starej izbe pôsobil ako z obchodu: starý orechový šatník
-			var sada := "wood_cabinet_worn_long" if Z.ma_sadu("wood_cabinet_worn_long") else "oak_veneer_01"
-			var dyha := Z.material_sady(sada, Vector2.ONE, Color(1.0, 0.92, 0.85) if sada != "oak_veneer_01" else Color(0.62, 0.45, 0.3)).duplicate() if Z.ma_sadu(sada) else mat(0x7a5a3c)
-			if dyha is StandardMaterial3D:
-				(dyha as StandardMaterial3D).uv1_triplanar = true
-				(dyha as StandardMaterial3D).uv1_world_triplanar = true
-				(dyha as StandardMaterial3D).uv1_scale = Vector3.ONE * 0.8
-			for mi in gs.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = dyha
-			pevny(gs)
-			# na šatníku staré kufre
-			preload("res://skripty/dekor.gd").new(self)._model_do("vintage_suitcase", gs, Vector3(0, 2.0, 0.02), 0.0, 0.7)
+		NADOBY.new(self).satnik(gs)
+		pevny(gs)
+		# na šatníku staré kufre
+		preload("res://skripty/dekor.gd").new(self)._model_do("vintage_suitcase", gs, Vector3(0, 1.988, 0.02), 0.0, 0.7)
 		var gl := skupina(Vector3(1.68, 0.9, -2.74), 0.3)
 		model_do("stolova_lampa", gl, Vector3(0.22, 0.43, 0.22))
 		_koberec(Vector3(0.3, 0, 0.2), Vector2(2.2, 1.5), Color(0.45, 0.09, 0.08), Color(0.12, 0.14, 0.26), Color(0.82, 0.68, 0.42))
@@ -378,6 +369,8 @@ func _povrchy() -> void:
 			plocha(sir, z1 - z0 - sir, zl, Vector3(x, 0.002, (z0 + z1) / 2), 0, -PI / 2)
 	if kap.get("short", "") == "Nová škôlka":
 		_skolka_steny(ns)
+	if fl_druh == "straw":
+		preload("res://skripty/nabytok.gd").new(self).slama_na_zemi()
 	if kap.get("short", "") == "Chodba v škole":
 		# školská chodba: spodok steny natretý olejovou farbou, navrchu tmavá linka
 		var vn := 1.45
@@ -419,14 +412,17 @@ func _povrchy() -> void:
 		mat_drazky.append(mstrop)
 	plocha(2 * W, 6, mstrop, Vector3(0, H, 0), 0, PI / 2)
 	nastav_drazky([])
-	if (stena == "plaster" or stena == "wtile") and strop == "plaster":
+	var dielna: bool = kap.get("short", "") in ["Zbrojnica pred polnocou", "Kompresor v dielni"]
+	if (stena == "plaster" or stena == "wtile") and strop == "plaster" and not dielna:
 		_rimsa(cs.lerp(cw, 0.25).lerp(Color.WHITE, 0.15))
-		if kap.get("short", "") in ["Tma u pani Hrušovej", JZ.t("Katarínska zábava"), JZ.t("Bojler na fare")]:
+		if kap.get("short", "") in ["Tma u pani Hrušovej", "Katarínska zábava", "Bojler na fare"]:
 			_rozety(cs.lerp(Color(0.86, 0.84, 0.8), 0.5))
 	if not stena in ["planks", "stone"]:
 		var lis := foto("oak_veneer_01", Vector2(4, 0.1), Color(0.75, 0.62, 0.5))
 		if stena == "wtile":
 			lis = mat(0xdfe6e9, 0.3)
+		elif dielna:
+			lis = mat(0x5a5d5f, 0.85)   # v dielni a zbrojnici betónový sokel, nie izbová lišta
 		kvader(2 * W, 0.09, 0.022, lis, Vector3(0, 0.045, -D + 0.011))
 		kvader(0.022, 0.09, 6, lis, Vector3(-W + 0.011, 0.045, 0))
 		kvader(0.022, 0.09, 6, lis, Vector3(W - 0.011, 0.045, 0))
@@ -599,48 +595,41 @@ func _izba_za_oknom() -> ImageTexture:
 
 ## Nočná obloha nad dvorom: hviezdy, jemný pás Mliečnej dráhy a mesiac.
 func _obloha() -> void:
-	var w := 1024
-	var h := 512
-	var im := Image.create(w, h, false, Image.FORMAT_RGB8)
-	im.fill(Color(0.012, 0.016, 0.03))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
 	var fn := FastNoiseLite.new()
 	fn.frequency = 0.02
 	fn.seed = 3
-	# pás Mliečnej dráhy (len horná polovica oblohy)
-	for y in range(0, h / 2):
-		for x in w:
-			var pas: float = exp(-pow((float(y) - 90.0 - 60.0 * sin(x * TAU / w)) / 38.0, 2))
-			if pas > 0.03:
-				var n: float = fn.get_noise_2d(x, y) * 0.5 + 0.5
-				var b: float = pas * n * 0.11
-				im.set_pixel(x, y, Color(0.012 + b * 0.8, 0.016 + b * 0.85, 0.03 + b))
-	for i in 4200:
-		var x := rng.randi() % w
-		var y := int(pow(rng.randf(), 1.4) * h * 0.55)
-		var j := pow(rng.randf(), 6.0)
-		# pod prahom žiary – inak by z hviezd boli veľké rozmazané fľaky
-		var c := Color(0.5 + j * 0.3, 0.52 + j * 0.3, 0.62 + j * 0.25) * (0.3 + 0.45 * rng.randf())
-		im.set_pixel(x, y, c)
-	im.generate_mipmaps()
-	var mt := StandardMaterial3D.new()
-	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mt.albedo_texture = ImageTexture.create_from_image(im)
-	mt.cull_mode = BaseMaterial3D.CULL_FRONT
-	mt.disable_fog = true
-	mt.disable_receive_shadows = true
+	var mt := ShaderMaterial.new()
+	mt.shader = preload("res://shadery/nocna_obloha.gdshader")
 	var sf := SphereMesh.new()
-	sf.radius = 80.0
-	sf.height = 160.0
-	sf.radial_segments = 32
-	sf.rings = 16
+	sf.radius = 90.0
+	sf.height = 180.0
+	sf.radial_segments = 48
+	sf.rings = 24
 	var mi := MeshInstance3D.new()
 	mi.mesh = sf
 	mi.material_override = mt
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, 0, 2)
 	add_child(mi)
+	# tmavé polia za dvorom až po obzor, za nimi dedina a kopce (tie isté obrázky ako za oknami)
+	var pole := CylinderMesh.new()
+	pole.top_radius = 86.0
+	pole.bottom_radius = 86.0
+	pole.height = 0.02
+	pole.radial_segments = 48
+	pole.rings = 1
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.11, 0.13, 0.08)
+	pm.roughness = 1.0
+	pm.metallic_specular = 0.05
+	var po := MeshInstance3D.new()
+	po.mesh = pole
+	po.material_override = pm
+	po.position = Vector3(0, -0.06, 2)
+	po.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(po)
+	_obzor("res://textury/vyhlad_kopce.png", 82.0, 3, 0.12, Color(1.7, 1.85, 2.3), 0.35)
+	_obzor("res://textury/vyhlad_dedina.png", 74.0, 1, 0.185, Color(1.5, 1.55, 1.75), 1.9)
 	# mesiac v smere mesačného svetla, so svätožiarou
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -670,6 +659,42 @@ func _obloha() -> void:
 	mo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mo.position = Vector3(2, 5, 6).normalized() * 70.0 + Vector3(0, 0, 2)
 	add_child(mo)
+
+
+## Pás obrázka okolo dvora (kopce, dedina): `zem` = podiel obrázka pod čiarou zeme, `opak` = koľkokrát sa zopakuje.
+func _obzor(cesta: String, r: float, opak: int, zem: float, jas: Color, otoc: float) -> void:
+	var tex: Texture2D = load(cesta)
+	if tex == null:
+		return
+	var vys := TAU * r / opak * float(tex.get_height()) / float(tex.get_width())
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 64
+	for i in seg:
+		var q := []
+		for k in [i, i + 1]:
+			var u: float = TAU * k / seg + otoc
+			for y in [-zem * vys, (1.0 - zem) * vys]:
+				q.append([Vector3(cos(u) * r, y, sin(u) * r), Vector2(float(k) / seg * opak, 1.0 if y < 0.0 else 0.0)])
+		for h in [0, 1, 3, 0, 3, 2]:
+			st.set_uv(q[h][1])
+			st.set_normal(Vector3.UP)
+			st.add_vertex(q[h][0])
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.albedo_texture = tex
+	mt.albedo_color = jas
+	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mt.alpha_scissor_threshold = 0.5
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.disable_fog = true
+	mt.disable_receive_shadows = true
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	mi.position = Vector3(0, 0, 2)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 ## Tkaný koberec so strapcami na kratších koncoch.
@@ -1310,14 +1335,7 @@ var vychod_pant: Node3D
 
 
 func _dvere(stena: String, a: float) -> void:
-	var TV = preload("res://skripty/tvary.gd")
 	var g := na_stenu(stena, a, 0)
-	var drevo := foto("oak_veneer_01", Vector2(1, 2), Color(0.85, 0.72, 0.6))
-	if drevo is StandardMaterial3D:
-		drevo = drevo.duplicate()
-		drevo.uv1_triplanar = true
-		drevo.uv1_scale = Vector3(1.4, 1.4, 1.4)
-	var ram = TV.plast(0xe9e6df, 0.4)
 	# krídlo dverí visí na pántoch vľavo – otvorí sa dovnútra izby
 	var pant := Node3D.new()
 	pant.name = "Pant"
@@ -1326,37 +1344,9 @@ func _dvere(stena: String, a: float) -> void:
 	var kr := Node3D.new()
 	kr.position = Vector3(0.45, 0, 0)
 	pant.add_child(kr)
-	TV.rb(kr, 0.9, 2.02, 0.045, 0.008, drevo, Vector3(0, 1.01, 0.022))
-	var tmavsie := foto("oak_veneer_01", Vector2(1, 2), Color(0.68, 0.55, 0.44))
-	for yh in [[1.48, 0.72], [0.5, 0.72]]:
-		for x in [-0.2, 0.2]:
-			# kazeta: zapustené pole, okolo neho profilová lišta
-			TV.rb(kr, 0.3, yh[1] - 0.02, 0.008, 0.004, tmavsie, Vector3(x, yh[0], 0.047))
-			TV.rb(kr, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] + yh[1] / 2, 0.05))
-			TV.rb(kr, 0.32, 0.016, 0.016, 0.006, drevo, Vector3(x, yh[0] - yh[1] / 2, 0.05))
-			TV.rb(kr, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x - 0.152, yh[0], 0.05))
-			TV.rb(kr, 0.016, yh[1], 0.016, 0.006, drevo, Vector3(x + 0.152, yh[0], 0.05))
-			# vypuklý stred kazety
-			TV.rb(kr, 0.2, yh[1] - 0.14, 0.012, 0.012, drevo, Vector3(x, yh[0], 0.05))
-	# prah na podlahe
-	TV.rb(g, 0.98, 0.014, 0.12, 0.005, tmavsie, Vector3(0, 0.007, 0.03))
-	# obložky na stene okolo zárubne (široké, ploché)
-	TV.rb(g, 0.1, 2.14, 0.014, 0.004, ram, Vector3(-0.52, 1.07, 0.007))
-	TV.rb(g, 0.1, 2.14, 0.014, 0.004, ram, Vector3(0.52, 1.07, 0.007))
-	TV.rb(g, 1.14, 0.1, 0.014, 0.004, ram, Vector3(0, 2.1, 0.007))
-	TV.rb(g, 1.02, 0.07, 0.07, 0.01, ram, Vector3(0, 2.055, 0.035))
-	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(-0.48, 1.045, 0.035))
-	TV.rb(g, 0.06, 2.09, 0.07, 0.01, ram, Vector3(0.48, 1.045, 0.035))
-	var kov = TV.kov(0xc9ced3, 0.22)
-	TV.rb(kr, 0.04, 0.2, 0.012, 0.006, kov, Vector3(0.36, 1.0, 0.052))
-	TV.rb(kr, 0.13, 0.02, 0.022, 0.008, kov, Vector3(0.3, 1.04, 0.075))
-	TV.cy(kr, 0.009, 0.009, 0.03, kov, Vector3(0.36, 1.04, 0.062), Vector3(PI / 2, 0, 0), 10)
-	# kľúčová dierka
-	var cierna := TV.mat(0x0c0c0c, 0.8)
-	TV.cy(kr, 0.006, 0.006, 0.004, cierna, Vector3(0.36, 0.95, 0.058), Vector3(PI / 2, 0, 0), 10)
-	TV.bx(kr, Vector3(0.005, 0.014, 0.004), cierna, Vector3(0.36, 0.94, 0.058))
-	for y in [0.25, 1.75]:
-		TV.cy(g, 0.009, 0.009, 0.1, kov, Vector3(-0.445, y, 0.05), Vector3.ZERO, 10)
+	# vzhľad dverí podľa miesta (kazetové, doskové, oceľové, školské, domové)
+	var nad := NADOBY.new(self)
+	nad.dvere(NADOBY.styl(kap, 2), g, kr)
 	if vychod == null:
 		vychod = g
 		vychod_pant = pant
@@ -1464,7 +1454,7 @@ func _okno(a: float, y: float, stena: String) -> void:
 		# vnútorný parapet od rámu cez celé ostenie, kúsok prečnieva do izby
 		var hl := OKNO_ZAPUST + 0.06
 		TV.rb(g, 1.26, 0.03, hl, 0.008, TV.plast(0xe9e6df, 0.4), Vector3(0, -0.465, 0.05 - hl / 2 + 0.0))
-	if not zahrada:
+	if not zahrada and kap.get("short", "") != "Maštaľ u gazdu Jana":
 		# závesy z látky s vlnami a tyč
 		var zv: Array = ZAVESY.get(kap.get("short", ""), [])
 		var lat := foto("fabric_086", Vector2(0.6, 2.0), Color.hex(0x8a6a5aff))
@@ -1740,26 +1730,7 @@ func _kontajner(cd: Dictionary) -> void:
 	var veko := Node3D.new()
 	var k: String = cd.get("k", "crate")
 	if k == "crate":
-		var w: Material = Z.material_sady("planks_037a", Vector2(1, 1), Color.hex(0xe8dccbff)) if Z.ma_sadu("planks_037a") else mat(0x9b7650)
-		var dk: Material = Z.material_sady("planks_037a", Vector2(1, 1), Color.hex(0x9a8a74ff)) if Z.ma_sadu("planks_037a") else mat(0x6e5236)
-		kvader(0.8, 0.04, 0.55, w, Vector3(0, 0.02, 0), g)
-		kvader(0.8, 0.5, 0.04, w, Vector3(0, 0.27, 0.255), g)
-		kvader(0.8, 0.5, 0.04, w, Vector3(0, 0.27, -0.255), g)
-		kvader(0.04, 0.5, 0.55, w, Vector3(0.38, 0.27, 0), g)
-		kvader(0.04, 0.5, 0.55, w, Vector3(-0.38, 0.27, 0), g)
-		# výstuž: štyri lišty dookola (plná doska by vnútri spravila falošné dno)
-		for vy in [0.14, 0.42]:
-			for sz in [-0.285, 0.285]:
-				kvader(0.82, 0.05, 0.02, dk, Vector3(0, vy, sz), g)
-			for sx in [-0.41, 0.41]:
-				kvader(0.02, 0.05, 0.57, dk, Vector3(sx, vy, 0), g)
-		# drevitá vlna ako výplň (vidno ju po otvorení)
-		var vlna = Z.material_sady("withered_grass", Vector2(1, 1), Color(0.95, 0.85, 0.62)) if Z.ma_sadu("withered_grass") else mat(0xc9b07a, 0.95)
-		kvader(0.72, 0.06, 0.47, vlna, Vector3(0, 0.33, 0), g)
-		veko.position = Vector3(0, 0.52, -0.275)
-		g.add_child(veko)
-		kvader(0.82, 0.04, 0.57, w, Vector3(0, 0.02, 0.275), veko)
-		kvader(0.84, 0.05, 0.06, dk, Vector3(0, 0.02, 0.52), veko)
+		NADOBY.new(self).debna(NADOBY.styl(kap, 0), g, veko, str(cd["id"]))
 		pevny(g)
 	elif k == "tool":
 		var tr: Material = Z.material_sady("toolbox_paint", Vector2(1, 1), Color.WHITE, true) if Z.ma_sadu("toolbox_paint") else mat(0xa8241b, 0.5)
@@ -1800,36 +1771,7 @@ func _kontajner(cd: Dictionary) -> void:
 		rukovat.scale = Vector3(1, 1, 0.5)
 		veko.add_child(rukovat)
 	else:
-		# korpus a čelá z dubovej dyhy (natretá drevotrieska vyzerala ako maskáč)
-		var bm := foto("oak_veneer_01", Vector2(1, 1), Color(0.74, 0.58, 0.42))
-		var dm := foto("oak_veneer_01", Vector2(1, 0.4), Color(0.84, 0.68, 0.5))
-		if kap.get("env", "") == "garden":
-			# vonku je to záhradná skrinka z hoblín natretá na zeleno, nie izbová komoda
-			var zs := "distressed_painted_planks" if Z.ma_sadu("distressed_painted_planks") else "weathered_brown_planks"
-			bm = foto(zs, Vector2(1, 1), Color(0.55, 0.72, 0.58))
-			dm = foto(zs, Vector2(1, 0.5), Color(0.6, 0.78, 0.62))
-		var km := foto("metal_009", Vector2(0.2, 0.2), Color(0.85, 0.87, 0.9), true)
-		# korpus: bočnice, vrch, sokel, chrbát a plná spodná časť; hore je otvor pre vysúvací šuflík
-		kvader(0.02, 0.9, 0.5, bm, Vector3(-0.39, 0.45, 0), g)
-		kvader(0.02, 0.9, 0.5, bm, Vector3(0.39, 0.45, 0), g)
-		kvader(0.8, 0.02, 0.5, bm, Vector3(0, 0.89, 0), g)
-		kvader(0.76, 0.9, 0.02, bm, Vector3(0, 0.45, -0.24), g)
-		kvader(0.76, 0.62, 0.48, bm, Vector3(0, 0.31, 0.0), g)
-		var vnutro := mat(0x2a2724, 0.9)   # tmavé vnútro, aby bol otvor po vysunutí šuflíka vidno
-		kvader(0.74, 0.004, 0.46, vnutro, Vector3(0, 0.623, 0.0), g)
-		kvader(0.74, 0.26, 0.004, vnutro, Vector3(0, 0.755, -0.228), g)
-		for y in [0.2, 0.48]:
-			kvader(0.74, 0.26, 0.02, dm, Vector3(0, y, 0.26), g)
-			kvader(0.2, 0.025, 0.03, km, Vector3(0, y, 0.28), g)
-		g.add_child(veko)
-		# šuflík: čelo s úchytkou, dno, bočnice a zadná stena – po vysunutí je to naozajstný šuflík
-		var sm := foto("chipboard_004", Vector2(1, 1), Color(0.85, 0.82, 0.76))
-		kvader(0.74, 0.24, 0.03, dm, Vector3(0, 0.76, 0.265), veko)
-		kvader(0.2, 0.025, 0.03, km, Vector3(0, 0.76, 0.295), veko)
-		kvader(0.7, 0.012, 0.42, sm, Vector3(0, 0.652, 0.04), veko)
-		for sx in [-0.344, 0.344]:
-			kvader(0.012, 0.17, 0.42, sm, Vector3(sx, 0.733, 0.04), veko)
-		kvader(0.7, 0.17, 0.012, sm, Vector3(0, 0.733, -0.164), veko)
+		NADOBY.new(self).skrinka(NADOBY.styl(kap, 1), g, veko, str(cd["id"]))
 		pevny(g)
 	g.set_meta("kontajner", cd)
 	var slot: Node3D = veko if k == "cab" else g
