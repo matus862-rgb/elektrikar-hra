@@ -48,15 +48,35 @@ static func smat(c: int, sada := "", mierka := 1.0, drs := 0.8, sila := 1.0, zia
 
 ## Prevedie bežné materiály predmetu na materiál pre ruky (aby neprechádzal stenou).
 static func prevod(n: Node) -> void:
+	var hotove := {}
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm = mi.material_override
 		if sm is StandardMaterial3D:
+			mi.material_override = _prevod_mat(sm)
+		elif mi.material_override == null and mi.mesh:
+			# modely z balíka majú materiály na plochách siete – aj tie kresliť pred scénou
+			for i in mi.mesh.get_surface_count():
+				var mt: Material = mi.get_surface_override_material(i)
+				if mt == null:
+					mt = mi.mesh.surface_get_material(i)
+				if mt is BaseMaterial3D and (mt as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+					if not hotove.has(mt):
+						hotove[mt] = _prevod_mat(mt)
+					mi.set_surface_override_material(i, hotove[mt])
+	for l in n.find_children("*", "Label3D", true, false):
+		l.no_depth_test = true
+		l.render_priority = 10
+
+
+static func _prevod_mat(sm: BaseMaterial3D) -> ShaderMaterial:
+	if true:
+		if true:
 			var m := ShaderMaterial.new()
 			m.shader = SHADER
 			m.set_shader_parameter("farba", sm.albedo_color)
 			m.set_shader_parameter("drsnost", sm.roughness)
-			m.set_shader_parameter("kovovost", sm.metallic)
+			m.set_shader_parameter("kovovost", minf(sm.metallic, 0.45))   # bez odrazov okolia by plný kov vyšiel čierny
 			if sm.albedo_texture:
 				m.set_shader_parameter("textura", sm.albedo_texture)
 				m.set_shader_parameter("ma_texturu", true)
@@ -67,10 +87,8 @@ static func prevod(n: Node) -> void:
 				m.set_shader_parameter("sila_normaly", sm.normal_scale)
 			if sm.emission_enabled:
 				m.set_shader_parameter("ziara", Vector3(sm.emission.r, sm.emission.g, sm.emission.b) * sm.emission_energy_multiplier)
-			mi.material_override = m
-	for l in n.find_children("*", "Label3D", true, false):
-		l.no_depth_test = true
-		l.render_priority = 10
+			return m
+	return null
 
 
 func _ready() -> void:
@@ -85,6 +103,13 @@ func _ready() -> void:
 	lslot = Node3D.new()
 	lslot.position = Vector3(0, 0, -0.34)
 	lava.add_child(lslot)
+	# realistické ruky: veci sa držia v dutine dlane (uzol na kosti ruky)
+	for r in [[prava, slot], [lava, lslot]]:
+		if (r[0] as Node3D).has_meta("mh"):
+			var sl: Node3D = r[1]
+			sl.get_parent().remove_child(sl)
+			sl.position = Vector3.ZERO
+			(r[0].get_meta("mh")["uch"] as Node3D).add_child(sl)
 
 
 func _cy(r: Node3D, r1: float, r2: float, h: float, m: Material, p: Vector3, rotx := PI / 2, seg := 18) -> MeshInstance3D:
@@ -208,8 +233,13 @@ func _ruka_mh(s: int) -> Node3D:
 	var B := Basis(xb, yb, zb).transposed()
 	var a := Node3D.new()
 	add_child(a)
-	a.add_child(m)
+	# zápästie: predlaktie sa otáča okolo vlastnej osi (ruka palcom hore pri držaní rukoväte)
+	var zp := Node3D.new()
+	zp.name = "Zapastie"
+	a.add_child(zp)
+	zp.add_child(m)
 	m.transform = Transform3D(B, MH_ZAPASTIE - B * (po.call(zap) as Vector3))
+	var os_pred: Vector3 = (B * (R * (zap - laket))).normalized()
 	# materiály: farby hráča, kresliť pred scénou ako ostatné ruky
 	var tint := MHP.farby_hraca(vzhlad)
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
@@ -258,10 +288,157 @@ func _ruka_mh(s: int) -> Node3D:
 	var tsmer: Vector3 = (t3 - poz.call("thumb_02")).normalized()
 	var opoz := signf(F0.cross(t3 - t1).dot(D0))
 	var roz := signf(D0.cross(F0).dot(L0))
-	a.set_meta("mh", {"sk": sk, "prsty": prsty, "D": D0, "F": F0, "roz": roz, "laket": [bi.call("lowerarm"), R],
-		"palec": [bi.call("thumb_01"), bi.call("thumb_02"), bi.call("thumb_03")], "pos": tsmer.cross(D0).normalized(), "opoz": opoz})
+	# palec sa pri zovretí ohýba ponad prsty k malíčku a k dlani
+	var u_pal: Vector3 = (-L0 * 0.75 + D0 * 0.65).normalized()
+	# úchop: uzol na kosti dlane v dutine zovretej ruky, osi ako rameno (X vpravo, Y hore, Z dozadu)
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "hand" + x
+	sk.add_child(ba)
+	var uch := Node3D.new()
+	uch.name = "Uchop"
+	ba.add_child(uch)
+	var B0: Basis = B * Basis(R)
+	uch.basis = B0.inverse()
+	var kost0: Vector3 = (poz.call("index_01") + poz.call("pinky_01")) * 0.5 - W0
+	a.set_meta("mh", {"sk": sk, "prsty": prsty, "D": D0, "F": F0, "L": L0, "roz": roz, "laket": [bi.call("lowerarm"), R],
+		"palec": [bi.call("thumb_01"), bi.call("thumb_02"), bi.call("thumb_03")], "pos": tsmer.cross(u_pal).normalized(), "opoz": opoz,
+		"zap": zp, "os_pred": os_pred, "otoc": 0.0, "otoc_ciel": 0.0, "dev": 0.0, "dev_ciel": 0.0,
+		"ruka": bi.call("hand"), "uch": uch, "kost0": kost0})
+	_uchop_polomer(a, 0.012)
 	a.set_meta("s", s)
 	return a
+
+
+## Úchopy pre realistickú ruku. Súradnice úchopu: X vpravo, Y hore, Z dozadu (ako rameno pri
+## ruke dlaňou dolu), stred v dutine zovretej ruky; os úchopu ide naprieč dlaňou (ukazovák = -X).
+## bod = miesto predmetu, ktoré je v päsťi; os = [os predmetu, kam mieri]; tvar = [druhá os, kam];
+## otoc = natočenie predlaktia (záporné = palcom hore), dev = ohyb zápästia, r = polomer rukoväte.
+const UCHOP := {
+	"tester": {"bod": Vector3(0, 0.02, 0.035), "os": [Vector3(0, 0, -1), Vector3(-1, 0, -0.45)], "tvar": [Vector3(0, 1, 0), Vector3(0, 0, 1)],
+		"r": 0.016, "stisk": 0.85, "otoc": -1.45, "dev": 0.0, "mierka": 1.1},
+}
+## Skrutkovač pri montáži: rukoväť v päsťi, hrot medzi palcom a ukazovákom dopredu.
+const UCHOP_SKR := {"bod": Vector3(0, 0, -0.055), "os": [Vector3(0, 0, -1), Vector3(-1, 0, -1.0)], "tvar": [Vector3(0, 1, 0), Vector3(0, 0, 1)],
+	"r": 0.0165, "otoc": -1.45, "dev": 0.3}
+
+
+func _uchop_mh(t: String, o: Node3D) -> void:
+	var d: Dictionary = prava.get_meta("mh")
+	var u: Dictionary = UCHOP.get(t, {})
+	if u.has("os"):
+		# vec s rukoväťou: rukoväť naprieč dlaňou, natočenie podľa osí predmetu
+		var b := _zarovnaj(u["os"][0], u["os"][1], u["tvar"][0], u["tvar"][1])
+		o.basis = b * Basis().scaled(Vector3.ONE * float(u.get("mierka", 1.0)))
+		o.position = -(o.basis * (u["bod"] as Vector3))
+		_cielovy_stisk = u.get("stisk", 1.0)
+		d["otoc_ciel"] = u.get("otoc", 0.0)
+		d["dev_ciel"] = u.get("dev", 0.0)
+		_uchop_polomer(prava, u.get("r", 0.012))
+		_zapamataj_uchop()
+		return
+	# ostatné veci: nesie ich na dlani (dlaň hore, prsty mierne pokrčené okolo), alebo drží za
+	# spodnú hranu ("hrana"); vec ostane natočená ako doteraz (lícom k hráčovi)
+	var na_dlani: bool = not u.get("hrana", false)
+	var otoc: float = u.get("otoc", -2.75 if na_dlani else -0.35)
+	var V: Basis = o.basis
+	var bb := _aabb_lok(o)
+	var dol := INF
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for k in 8:
+		var c: Vector3 = V * bb.get_endpoint(k)
+		lo = lo.min(c)
+		hi = hi.max(c)
+	dol = lo.y
+	var hlbka: float = hi.z - lo.z
+	var r: float = clampf(u.get("r", hlbka * 0.5), 0.008, 0.032)
+	var bod_v := Vector3((lo.x + hi.x) * 0.5, dol + float(u.get("zasun", 0.0 if na_dlani else 0.012)), (lo.z + hi.z) * 0.5) + (u.get("posun", Vector3.ZERO) as Vector3)
+	var Rr := Basis(-(d["os_pred"] as Vector3), otoc)
+	o.basis = Rr.inverse() * V
+	o.position = -(Rr.inverse() * bod_v)
+	d["otoc_ciel"] = otoc
+	d["dev_ciel"] = u.get("dev", 0.0)
+	if na_dlani:
+		_cielovy_stisk = u.get("stisk", 0.3)
+		_uchop_dlan(prava)
+	else:
+		_cielovy_stisk = u.get("stisk", lerpf(0.98, 0.62, clampf((r - 0.008) / 0.024, 0.0, 1.0)))
+		_uchop_polomer(prava, r)
+	_zapamataj_uchop()
+
+
+## Úchop držanej veci (pravá ruka) – po montáži skrutkovačom sa k nemu ruka vráti.
+func _zapamataj_uchop() -> void:
+	var d: Dictionary = prava.get_meta("mh")
+	d["vec"] = [d["otoc_ciel"], d["dev_ciel"], (d["uch"] as Node3D).position]
+	d["skr"] = false
+
+
+## Pravá ruka prepne medzi skrutkovačom a držanou vecou.
+func _uchop_skrutkovac(zapni: bool) -> void:
+	if not prava.has_meta("mh"):
+		return
+	var d: Dictionary = prava.get_meta("mh")
+	if bool(d.get("skr", false)) == zapni:
+		return
+	d["skr"] = zapni
+	if zapni:
+		d["otoc_ciel"] = UCHOP_SKR["otoc"]
+		d["dev_ciel"] = UCHOP_SKR["dev"]
+		_uchop_polomer(prava, UCHOP_SKR["r"])
+	elif d.has("vec"):
+		d["otoc_ciel"] = d["vec"][0]
+		d["dev_ciel"] = d["vec"][1]
+		(d["uch"] as Node3D).position = d["vec"][2]
+
+
+## Stred dlane (na nej leží nesená vec).
+func _uchop_dlan(a: Node3D) -> void:
+	var d: Dictionary = a.get_meta("mh")
+	var D: Vector3 = d["D"]
+	var F: Vector3 = d["F"]
+	(d["uch"] as Node3D).position = (d["kost0"] as Vector3) - F * 0.035 + D * 0.016
+
+
+## AABB všetkých sietí veci v jej vlastných súradniciach (aj mimo scény).
+static func _aabb_lok(o: Node3D) -> AABB:
+	var bb := AABB()
+	var prvy := true
+	for mi in o.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or not m.visible:
+			continue
+		var x := Transform3D.IDENTITY
+		var n: Node = m
+		while n != o and n is Node3D:
+			x = (n as Node3D).transform * x
+			n = n.get_parent()
+		var b := x * m.mesh.get_aabb()
+		bb = b if prvy else bb.merge(b)
+		prvy = false
+	return bb
+
+
+## Dutina zovretej ruky pre rukoväť s polomerom r (os úchopu ide naprieč dlaňou).
+func _uchop_polomer(a: Node3D, r: float) -> void:
+	var d: Dictionary = a.get_meta("mh")
+	var D: Vector3 = d["D"]
+	var F: Vector3 = d["F"]
+	(d["uch"] as Node3D).position = (d["kost0"] as Vector3) + D * (r + 0.013) - F * 0.004
+
+
+## Natočenie predmetu: os predmetu os_a má mieriť na cieľ ciel_a, druhá os os_b čo najviac na ciel_b.
+static func _zarovnaj(os_a: Vector3, ciel_a: Vector3, os_b: Vector3, ciel_b: Vector3) -> Basis:
+	var bi := _baza(os_a, os_b)
+	var bc := _baza(ciel_a, ciel_b)
+	return bc * bi.inverse()
+
+
+static func _baza(a: Vector3, b: Vector3) -> Basis:
+	var x := a.normalized()
+	var z := x.cross(b).normalized()
+	var y := z.cross(x)
+	return Basis(x, y, z)
 
 
 ## Prsty realistickej ruky: rovnaké zovretie ako pri pôvodnej rukavici, ale cez kosti.
@@ -290,9 +467,17 @@ func _prsty_mh(a: Node3D, f: float, u: float, sila: float) -> void:
 	var fp: float = clampf(lerp(f, 0.95, u), -0.3, 1.1)
 	var pal: Array = d["palec"]
 	var F: Vector3 = d["F"]
-	sk.set_bone_pose_rotation(pal[0], Quaternion(F, float(d["opoz"]) * (0.1 + 0.55 * fp)))
-	sk.set_bone_pose_rotation(pal[1], Quaternion(d["pos"], 0.05 + 0.45 * fp))
-	sk.set_bone_pose_rotation(pal[2], Quaternion(d["pos"], 0.05 + 0.6 * fp))
+	sk.set_bone_pose_rotation(pal[0], Quaternion(F, float(d["opoz"]) * (0.05 + 0.22 * fp)))
+	sk.set_bone_pose_rotation(pal[1], Quaternion(d["pos"], 0.05 + 0.5 * fp))
+	sk.set_bone_pose_rotation(pal[2], Quaternion(d["pos"], 0.05 + 0.55 * fp))
+	# natočenie predlaktia a ohyb zápästia plynulo k cieľu (podľa držanej veci)
+	var dt := get_process_delta_time() if is_inside_tree() else 0.016
+	d["otoc"] = lerpf(d["otoc"], d["otoc_ciel"], minf(1.0, dt * 9.0))
+	d["dev"] = lerpf(d["dev"], d["dev_ciel"], minf(1.0, dt * 9.0))
+	var zp: Node3D = d["zap"]
+	var bo := Basis(-(d["os_pred"] as Vector3), d["otoc"])   # záporné otoc = pravá ruka palcom hore
+	zp.transform = Transform3D(bo, MH_ZAPASTIE - bo * MH_ZAPASTIE)
+	sk.set_bone_pose_rotation(d["ruka"], Quaternion(D, d["dev"]))
 
 
 ## Nastaví predmet v pravej ruke (null = prázdna ruka).
@@ -335,6 +520,14 @@ func _nastav(t, it: Dictionary) -> void:
 	_kotuc = null
 	_kotuc_cas = 0.0
 	_cielovy_stisk = 0.22   # prázdna ruka: prsty uvoľnene pokrčené
+	for r in [prava, lava]:
+		if r.has_meta("mh"):
+			var d: Dictionary = r.get_meta("mh")
+			d["otoc_ciel"] = -0.2 * float(r.get_meta("s"))
+			d["dev_ciel"] = 0.0
+			_uchop_polomer(r, 0.012)
+	if prava.has_meta("mh"):
+		_zapamataj_uchop()
 	if t == null:
 		return
 	var o := P.vytvor(t, it)
@@ -370,6 +563,14 @@ func _nastav(t, it: Dictionary) -> void:
 			p2.position = Vector3.ZERO
 			p2.rotation = Vector3(0.35, 0.1, 0)
 			p2.scale = Vector3.ONE * 1.25
+			if lava.has_meta("mh"):
+				# ľavá ruka drží hrot v päsťi palcom hore, špička mieri hore a dopredu
+				var b := _zarovnaj(Vector3(0, 0, -1), Vector3(1, 0, -0.45), Vector3(0, 1, 0), Vector3(0, 0, 1))
+				p2.basis = b * Basis().scaled(Vector3.ONE * 1.1)
+				p2.position = -(p2.basis * Vector3(0, 0, 0.008))
+				var dl: Dictionary = lava.get_meta("mh")
+				dl["otoc_ciel"] = 1.45
+				_uchop_polomer(lava, 0.0105)
 			var mesh := MeshInstance3D.new()
 			mesh.material_override = smat(0x141517, "", 1.0, 0.4)
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -379,7 +580,7 @@ func _nastav(t, it: Dictionary) -> void:
 		o.rotation = Vector3(-PI / 2, 0, 0)
 		o.scale = Vector3.ONE * 0.3
 	elif t == "ledp":
-		o.rotation = Vector3(-PI / 2, 0, 0)
+		o.rotation = Vector3(PI / 2 if prava.has_meta("mh") else -PI / 2, 0, 0)
 		o.scale = Vector3.ONE * 0.32
 	elif t == "siren":
 		o.scale = Vector3.ONE * 0.45
@@ -408,6 +609,8 @@ func _nastav(t, it: Dictionary) -> void:
 	else:
 		o.scale = Vector3.ONE * 1.4
 		o.rotation = Vector3(-0.3, 0, 0)
+	if prava.has_meta("mh"):
+		_uchop_mh(t, o)
 	prevod(o)
 	prevod(lslot)
 
@@ -618,6 +821,7 @@ func _ukonci_montaz() -> void:
 		_skr.visible = false
 	if slot:
 		slot.visible = true
+	_uchop_skrutkovac(false)
 
 
 ## Kde je dlaň ruky vo svete (sem priletí zdvihnutá vec).
@@ -667,6 +871,13 @@ func _skrutkovac_uzol() -> Node3D:
 	TV.lathe(_skr, [[0, 0.016], [0.0169, 0.016], [0.0174, 0.024], [0.0174, 0.054], [0.0167, 0.062], [0, 0.062]], guma, Vector3.ZERO, dopredu, 20)
 	TV.cy(_skr, 0.0032, 0.0032, 0.12, ocel, Vector3(0, 0, -0.16), Vector3(PI / 2, 0, 0), 10)
 	TV.cy(_skr, 0.0032, 0.0009, 0.012, ocel, Vector3(0, 0, -0.226), dopredu, 10)
+	if prava.has_meta("mh"):
+		# realistická ruka: skrutkovač v skutočnej veľkosti v päsťi
+		prava.remove_child(_skr)
+		(prava.get_meta("mh")["uch"] as Node3D).add_child(_skr)
+		var u := UCHOP_SKR
+		_skr.basis = _zarovnaj(u["os"][0], u["os"][1], u["tvar"][0], u["tvar"][1])
+		_skr.position = -(_skr.basis * (u["bod"] as Vector3))
 	prevod(_skr)
 	_skr.visible = false
 	return _skr
@@ -756,6 +967,7 @@ func _ukon(dt: float, pohyb: float) -> Array:
 				if is_instance_valid(_skr):
 					_skr.visible = tau > 0.03 and tau < 0.97
 					slot.visible = not _skr.visible
+					_uchop_skrutkovac(_skr.visible)
 			if _ak_lava:
 				out = [_zrk(q), _zrk_r(s), _zrk(p), _zrk_r(r), h, g, 0.0, u]
 			else:
@@ -846,7 +1058,8 @@ func _process(dt: float) -> void:
 	prava.rotation = Vector3(0.12 - 0.08 * f - 0.2 * _nizsie, -0.18, 0.05 - 0.12 * f) + A[1]
 	lava.position = Vector3(-0.31 - ox * 0.7, -0.37 + oy * 0.8 - _dip - 0.05 * _lnizsie, -0.36 + 0.03 * _lnizsie) + A[2]
 	lava.rotation = Vector3(0.25 - 0.22 * _lnizsie, 0.25, -0.1) + A[3]
-	slot.position = Vector3(-0.006 * f, 0.04 - 0.05 * f, -0.33 - 0.085 * f)
+	if not prava.has_meta("mh"):
+		slot.position = Vector3(-0.006 * f, 0.04 - 0.05 * f, -0.33 - 0.085 * f)
 	_prsty(prava, A[4], A[6])
 	_prsty(lava, A[5], A[7], 1.05)
 	if is_instance_valid(_kotuc) and _kotuc_cas > 0.0:
