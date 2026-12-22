@@ -13,6 +13,7 @@ const MH_ZAPASTIE := Vector3(0, 0.0, -0.255)
 const P := preload("res://skripty/predmety.gd")
 const TV := preload("res://skripty/tvary.gd")
 const SHADER := preload("res://shadery/ruky.gdshader")
+const SHADER_POTLAC := preload("res://shadery/ruky_potlac.gdshader")
 
 var prava: Node3D
 var lava: Node3D
@@ -36,7 +37,7 @@ static func smat(c: int, sada := "", mierka := 1.0, drs := 0.8, sila := 1.0, zia
 	m.shader = SHADER
 	m.set_shader_parameter("farba", Z.farba(c))
 	m.set_shader_parameter("drsnost", drs)
-	m.set_shader_parameter("mierka", mierka)
+	m.set_shader_parameter("mierka", Vector2(mierka, mierka))
 	m.set_shader_parameter("ziara", Vector3(ziara.r, ziara.g, ziara.b))
 	if sada != "" and Z.ma_sadu(sada):
 		m.set_shader_parameter("normala", Z.textura("materialy/%s_nor.jpg" % sada, false))
@@ -53,6 +54,9 @@ static func prevod(n: Node) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm = mi.material_override
 		if sm is StandardMaterial3D:
+			if sm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and sm.albedo_color.a < 0.3:
+				mi.visible = false   # číre sklo: v ruke ho netreba, zakrylo by to, čo je za ním
+				continue
 			mi.material_override = _prevod_mat(sm)
 		elif mi.material_override == null and mi.mesh:
 			# modely z balíka majú materiály na plochách siete – aj tie kresliť pred scénou
@@ -73,14 +77,15 @@ static func _prevod_mat(sm: BaseMaterial3D) -> ShaderMaterial:
 	if true:
 		if true:
 			var m := ShaderMaterial.new()
-			m.shader = SHADER
+			m.shader = SHADER_POTLAC if sm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else SHADER
 			m.set_shader_parameter("farba", sm.albedo_color)
 			m.set_shader_parameter("drsnost", sm.roughness)
 			m.set_shader_parameter("kovovost", minf(sm.metallic, 0.45))   # bez odrazov okolia by plný kov vyšiel čierny
 			if sm.albedo_texture:
 				m.set_shader_parameter("textura", sm.albedo_texture)
 				m.set_shader_parameter("ma_texturu", true)
-				m.set_shader_parameter("mierka", sm.uv1_scale.x)
+				m.set_shader_parameter("mierka", Vector2(sm.uv1_scale.x, sm.uv1_scale.y))
+				m.set_shader_parameter("posun", Vector2(sm.uv1_offset.x, sm.uv1_offset.y))
 			if sm.normal_enabled and sm.normal_texture:
 				m.set_shader_parameter("normala", sm.normal_texture)
 				m.set_shader_parameter("ma_normalu", true)
@@ -271,7 +276,7 @@ func _ruka_mh(s: int) -> Node3D:
 				if Z.existuje("materialy/knitted_fleece_diff.jpg"):
 					sm.set_shader_parameter("textura", Z.textura("materialy/knitted_fleece_diff.jpg"))
 					sm.set_shader_parameter("ma_texturu", true)
-					sm.set_shader_parameter("mierka", 26.0)
+					sm.set_shader_parameter("mierka", Vector2(26.0, 26.0))
 					c = Color(1.25, 1.25, 1.25)
 			elif meno.begins_with("Rukav"):
 				# rukáv: tieň v záhyboch a švy vo vrcholoch, neutrálna tkanina a jemné pokrčenie z rifľoviny

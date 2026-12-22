@@ -360,6 +360,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	for j in di.size():
 		var d: Dictionary = di[j]
 		mods.append({"id": "p%d" % j, "t": d["t"], "slot": d["slot"], "in": d["in"].duplicate(), "on": d.get("on", true) != false, "pre": d.get("pre"), "lbl": d.get("lbl", ""), "nin": true})
+	P.PR.miesto = str(k.get("short", ""))
 	miestnost = Miestnost.new()
 	miestnost.name = "Miestnost"
 	add_child(miestnost)
@@ -388,6 +389,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	var pp: Vector3 = Miestnost.wpos(pd)
 	svorky["panel"] = {"p": pp + Vector3(0, 0.42, 0) + pn * 0.06, "e": pp + Vector3(0, 0.43, 0) + pn * 0.035, "wall": pd.get("wall", "back")}
 	klik.append({"uzol": miestnost.get_node("Rozvadzac"), "druh": "svorka", "id": "panel"})
+	_panel_3d()
 	if not hrac:
 		hrac = Hrac.new()
 		add_child(hrac)
@@ -1783,6 +1785,7 @@ func prepni_istic(id: String) -> void:
 		else:
 			ui.oznam(JZ.t("%s na pozícii %d vypnutý. Teraz over skúšačkou, že je bez napätia.") % [lab, m["slot"] + 1], 4.2)
 	miestnost.panel_stav(hlavny)
+	_panel_3d()
 	uloz()
 	var r: String = el.vyhodnot()
 	if r == "fin":
@@ -2156,7 +2159,8 @@ func _aktualizuj_svetla() -> void:
 				var kopia: StandardMaterial3D = z.material_override.duplicate()
 				kopia.emission_enabled = on
 				kopia.emission = Color(1, 0.86, 0.62)
-				kopia.emission_energy_multiplier = 3.0
+				# reflektor svieti len čipmi (násobí sa textúrou), sklo lampy celé – nech mu ostane tvar
+				kopia.emission_energy_multiplier = 5.0 if kopia.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY else 1.5
 				z.material_override = kopia
 	var nieco := false
 	for x in svietidla():
@@ -5871,7 +5875,14 @@ func zapis_postup(kluc: String, hodnota) -> void:
 var _over_n := 0
 
 
+## Rozvádzač v miestnosti ukáže to, čo je naozaj osadené a zapojené.
+func _panel_3d() -> void:
+	if miestnost and is_instance_valid(miestnost) and el:
+		miestnost.panel_moduly(mods, hlavny, el.panel_droty())
+
+
 func uloz() -> void:
+	_panel_3d()
 	if argy.has("over_stav") and miestnost:
 		# test: každý uložený stav (po ceste cez JSON ako v súbore) musí prejsť kontrolou načítania
 		_over_n += 1
@@ -6256,6 +6267,7 @@ func zluc_stav(st: Dictionary) -> void:
 		stat = st["stat"]
 	ui.obnov_zivoty()
 	miestnost.panel_stav(hlavny)
+	_panel_3d()
 	_aktualizuj_svetla()
 	ui.obnov()
 	if ui.obr.visible:

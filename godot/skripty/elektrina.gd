@@ -10,6 +10,7 @@ const CORES := {
 	"c15o": [["hnedá", "L"], ["čierna", "Lsw"], ["sivá", "X"]],
 }
 const FARBA_ZILY := {"hnedá": "#7a4a24", "modrá": "#2f6fd6", "čierna": "#1c1c1c", "sivá": "#9b9b9b", "zelenožltá": "#9bc53d"}
+const FARBY_3D := {"hnedá": 0x7a4a24, "modrá": 0x2f6fd6, "čierna": 0x1b1c1e, "sivá": 0x868d93, "zelenožltá": 0x2fa84a}
 const ROLE := {"L": "fáza L", "Lsw": "spínaná fáza", "N": "nulák N", "PE": "ochranný PE", "L1": "fáza L1", "L2": "fáza L2", "L3": "fáza L3", "X": "rezerva", "T1": "prepínací vodič 1", "T2": "prepínací vodič 2"}
 const MT := {
 	"main": {"n": "Hlavný vypínač", "w": 3, "ph": 3, "lab": "0/1"},
@@ -172,6 +173,19 @@ func zily(id: String) -> Array:
 		for i in cc.size():
 			out.append({"k": kluc(w) + "#" + str(i), "ci": ob["id"] if ob else "", "kabel": w[2], "farba": cc[i][0], "rola": roly[i], "od": h.nazov(druhy)})
 	return out
+
+
+## Žily zapojené v rozvádzači: {svorka: [farba žily, …]} – podľa nich sa kreslia vodiče v skrini.
+func panel_droty() -> Dictionary:
+	var o := {}
+	var p := tp("panel")
+	for z in zily("panel"):
+		if p.has(z["k"]):
+			var sv := str(p[z["k"]])
+			if not o.has(sv):
+				o[sv] = []
+			o[sv].append(FARBY_3D.get(str(z["farba"]), 0x1b1c1e))
+	return o
 
 
 func tp(id: String) -> Dictionary:

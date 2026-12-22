@@ -1122,94 +1122,52 @@ func zablesk(drzat := false) -> void:
 
 # --- rozvádzač a montážne miesta ---------------------------------------------
 
-var panel_paka: MeshInstance3D
 var panel_led: StandardMaterial3D
 
 
 func _rozvadzac(p: Dictionary) -> void:
-	# podľa pôvodnej hry: plastová skriňa, tmavý vnútrajšok, priehľadné dvierka, DIN lišty s ističmi
-	var TV = preload("res://skripty/tvary.gd")
+	var PR = preload("res://skripty/pristroje.gd")
 	var g := na_stenu(p.get("wall", "back"), p.get("a", 0.0), p.get("y", 1.5))
 	g.name = "Rozvadzac"
-	TV.rb(g, 0.64, 0.84, 0.14, 0.03, TV.plast(0xe3e5e7, 0.42, 0.2), Vector3(0, 0, 0.07))
-	TV.rb(g, 0.58, 0.76, 0.012, 0.02, mat(0x2a2d31, 0.7), Vector3(0, 0, 0.138))
-	var sklo := StandardMaterial3D.new()
-	sklo.albedo_color = Color(0.62, 0.7, 0.76, 0.04)
-	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sklo.roughness = 0.2
-	sklo.metallic_specular = 0.08
-	# dvierka na pántoch vľavo – otvoria sa, keď hráč pracuje v rozvádzači
-	var pant := Node3D.new()
-	pant.name = "Dvierka"
-	pant.position = Vector3(-0.3, 0, 0.2)
-	g.add_child(pant)
-	var dv: MeshInstance3D = TV.rb(pant, 0.6, 0.78, 0.008, 0.025, sklo, Vector3(0.3, 0, 0))
-	dv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var ram_dv = TV.plast(0xd5d8db, 0.4, 0.3)
-	for r in [[0.6, 0.03, 0.3, 0.375], [0.6, 0.03, 0.3, -0.375], [0.03, 0.78, 0.015, 0], [0.03, 0.78, 0.585, 0]]:
-		TV.rb(pant, r[0], r[1], 0.014, 0.006, ram_dv, Vector3(r[2], r[3], 0.002))
-	for y in [0.3, -0.3]:
-		TV.bx(g, Vector3(0.014, 0.07, 0.02), TV.plast(0x9aa0a6), Vector3(-0.315, y, 0.15))
-	TV.bx(pant, Vector3(0.02, 0.09, 0.03), TV.plast(0x5f646a), Vector3(0.6, 0, -0.03))
-	# DIN lišta 35 mm s profilom „klobúk“: ustúpené príruby a vystúpený stred s otvormi,
-	# pozinkovaný plech (pod čelovkou sa neleskne ako biela žiarivka)
-	var lista = TV.kov(0x7d858c, 0.5)
-	var otvor := mat(0x1d1f22, 0.9)
-	for ly in [0.1, -0.17]:
-		for sy in [-1.0, 1.0]:
-			TV.bx(g, Vector3(0.5, 0.006, 0.002), lista, Vector3(0, ly + sy * 0.0145, 0.1455))
-			TV.bx(g, Vector3(0.5, 0.0015, 0.0075), lista, Vector3(0, ly + sy * 0.0115, 0.1485))
-		TV.bx(g, Vector3(0.5, 0.024, 0.0015), lista, Vector3(0, ly, 0.152))
-		for k in 9:
-			TV.bx(g, Vector3(0.016, 0.0062, 0.0005), otvor, Vector3(-0.22 + k * 0.055, ly, 0.153))
-	var scM = TV.kov(0x9aa1a8, 0.35)
-	var diera := mat(0x1a1b1d, 0.9)
-	var dk = TV.plast(0x2b2d31, 0.5)
-	var din := func(x: float, y: float, w: float, h: float, z: float, farba: int, napis: String):
-		TV.rb(g, w, h, 0.06, 0.006, TV.plast(0xf4f2ec, 0.45), Vector3(x, y, z))
-		for sy in [h / 2 - 0.012, -h / 2 + 0.012]:
-			TV.cy(g, 0.0085, 0.0085, 0.004, diera, Vector3(x, y + sy, z + 0.031), Vector3(PI / 2, 0, 0), 14)
-			TV.cy(g, 0.0055, 0.0055, 0.004, scM, Vector3(x, y + sy, z + 0.033), Vector3(PI / 2, 0, 0), 10)
-			TV.bx(g, Vector3(0.008, 0.0015, 0.002), diera, Vector3(x, y + sy, z + 0.0355))
-			var c := Label3D.new()
-			c.text = "1" if sy > 0 else "2"
-			c.font_size = 32
-			c.pixel_size = 0.0004
-			c.modulate = Color.hex(0x1b1c1eff)
-			c.position = Vector3(x + 0.02, y + sy, z + 0.0315)
-			g.add_child(c)
-		var l := Label3D.new()
-		l.text = napis
-		l.font_size = 32
-		l.pixel_size = 0.00045
-		l.modulate = Color.hex(0x1b1c1eff)
-		l.position = Vector3(x, y - h * 0.22, z + 0.0315)
-		g.add_child(l)
-		TV.bx(g, Vector3(w * 0.3, 0.004, 0.002), TV.plast(farba), Vector3(x, y - h * 0.22 - 0.011, z + 0.0315))
-		TV.bx(g, Vector3(w * 0.55, 0.05, 0.004), dk, Vector3(x, y + h * 0.04, z + 0.03))
-	for x in [-0.18, -0.1, -0.02, 0.06]:
-		din.call(x, -0.17, 0.07, 0.11, 0.175, 0x2f6fd6, "B16")
-		TV.bx(g, Vector3(0.014, 0.03, 0.02), TV.plast(0x151515), Vector3(x, -0.16, 0.21))
-	din.call(-0.18, 0.1, 0.08, 0.12, 0.18, 0xc8372d, "0/1")
-	panel_paka = TV.bx(g, Vector3(0.026, 0.04, 0.026), mat(0xc8372d, 0.5), Vector3(-0.18, 0.13, 0.22))
+	PR.rozvadzac(g)
 	panel_led = StandardMaterial3D.new()
 	panel_led.albedo_color = Color.hex(0x3bd35aff)
 	panel_led.emission_enabled = true
 	panel_led.emission = Color.hex(0x3bd35aff)
 	panel_led.emission_energy_multiplier = 3.0
 	var sm := SphereMesh.new()
-	sm.radius = 0.018
-	sm.height = 0.036
-	TV.mi(g, sm, panel_led, Vector3(0.21, 0.28, 0.15))
-	# výstražný trojuholník s bleskom
-	var tri := Label3D.new()
-	tri.text = "⚡"
-	tri.font_size = 64
-	tri.pixel_size = 0.0012
-	tri.modulate = Color.hex(0xf1d220ff)
-	tri.position = Vector3(-0.02, 0.28, 0.151)
-	g.add_child(tri)
+	sm.radius = 0.0092
+	sm.height = 0.012
+	sm.is_hemisphere = false
+	var mk := MeshInstance3D.new()
+	mk.mesh = sm
+	mk.material_override = panel_led
+	mk.rotation.x = PI / 2
+	mk.position = Vector3(PR.slot_x(12.6), PR.LISTA_Y + 0.0065, PR.ZAD + 0.012 + 0.0668 * PR.MER)
+	g.add_child(mk)
 	pevny(g)
+
+
+var _panel_podpis := ""
+
+## Lišta v skutočnom rozvádzači ukazuje presne to, čo je osadené a zapojené na obrazovke rozvádzača.
+## Pri zmene polohy páčok sa len preklopia, inak sa moduly a vodiče postavia nanovo.
+func panel_moduly(mods: Array, zap: bool, droty: Dictionary) -> void:
+	var g: Node3D = get_node_or_null("Rozvadzac")
+	if g == null:
+		return
+	var PR = preload("res://skripty/pristroje.gd")
+	var tvar := str(mods.map(func(m): return [m["id"], m["t"], int(m["slot"]), m.get("in", []).map(func(x): return int(x))])) + str(droty)
+	if tvar != _panel_podpis:
+		_panel_podpis = tvar
+		PR.moduly(g, mods, zap, droty)
+	else:
+		for m in mods:
+			var d: Node3D = g.get_node_or_null("Moduly/Modul_" + str(m["id"]))
+			var on: bool = zap if m["t"] == "main" else bool(m["on"])
+			if d and bool(d.get_meta("zap", not on)) != on:
+				PR.paka(d, on, create_tween() if is_inside_tree() else null)
+				d.set_meta("zap", on)
 
 
 func panel_stav(zap: bool) -> void:
@@ -1232,9 +1190,7 @@ func panel_stav(zap: bool) -> void:
 			bz.play()
 		elif not zap:
 			bz.stop()
-	if panel_paka:
-		# páčka hlavného vypínača preskočí do novej polohy (s malým odskokom)
-		create_tween().tween_property(panel_paka, "position:y", 0.13 if zap else 0.07, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if panel_led:
 		var c := Color.hex(0x3bd35aff) if zap else Color.hex(0xff3b30ff)
 		panel_led.albedo_color = c
 		panel_led.emission = c

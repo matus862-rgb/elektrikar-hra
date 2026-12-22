@@ -9,7 +9,8 @@ uniform bool ma_texturu = false;
 uniform sampler2D normala : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool ma_normalu = false;
 uniform float sila_normaly = 1.0;
-uniform float mierka = 1.0;
+uniform vec2 mierka = vec2(1.0);
+uniform vec2 posun = vec2(0.0);   // výrez z atlasu (štítky, potlač)
 uniform float drsnost = 0.8;
 uniform float kovovost = 0.0;
 uniform vec3 ziara = vec3(0.0);
@@ -22,7 +23,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 uv = UV * mierka;
+	vec2 uv = UV * mierka + posun;
 	vec3 c = farba.rgb;
 	if (ma_texturu) { c *= texture(textura, uv).rgb; }
 	if (farby_vrcholov) { c *= COLOR.rgb; }
