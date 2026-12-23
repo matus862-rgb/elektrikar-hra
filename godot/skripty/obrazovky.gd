@@ -542,17 +542,8 @@ func _mriezka(vb: Vector2) -> Array:
 	okraj.add_child(riadok)
 	var lava := PanelContainer.new()
 	lava.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var gr := GradientTexture2D.new()
-	gr.fill = GradientTexture2D.FILL_RADIAL
-	gr.fill_from = Vector2(0.5, 0.3)
-	gr.fill_to = Vector2(1.1, 0.9)
-	var gg := Gradient.new()
-	gg.set_color(0, Color.hex(0x2a2e35ff))
-	gg.set_color(1, Color.hex(0x16181cff))
-	gr.gradient = gg
-	var sbt := StyleBoxTexture.new()
-	sbt.texture = gr
-	lava.add_theme_stylebox_override("panel", sbt)
+	lava.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	lava.add_child(_stena_v_pozadi())
 	lava.clip_contents = true
 	riadok.add_child(lava)
 	var cc := CenterContainer.new()
@@ -565,6 +556,26 @@ func _mriezka(vb: Vector2) -> Array:
 	var sirka := vs.x - 32.0 - 16.0 - 300.0
 	var mierka: float = min(vyska / vb.y, sirka / vb.x)
 	return [cc, prava, mierka]
+
+
+## Za prístrojom je stena z miestnosti (omietka, tehla, kameň, dosky) vo farbe kapitoly, osvetlená čelovkou.
+func _stena_v_pozadi() -> Control:
+	var Z := preload("res://skripty/zdroje.gd")
+	var r := ColorRect.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.color = Color.hex(0x1c1f24ff)
+	var typ := str(h.k.get("wtex", "plaster"))
+	var mt: StandardMaterial3D = Z.povrch(typ if typ != "wtile" else "plaster", 1.0, 1.0, Z.farba(h.k.get("wall", 0xd8c6a6)))
+	if mt.albedo_texture == null or mt.normal_texture == null:
+		return r   # bez balíka s textúrami ostane tmavé pozadie
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shadery/stena_2d.gdshader")
+	sm.set_shader_parameter("tex", mt.albedo_texture)
+	sm.set_shader_parameter("nor", mt.normal_texture)
+	sm.set_shader_parameter("farba", Vector3(mt.albedo_color.r, mt.albedo_color.g, mt.albedo_color.b))
+	r.material = sm
+	r.resized.connect(func(): sm.set_shader_parameter("pomer", r.size.x / maxf(r.size.y, 1.0)))
+	return r
 
 
 func _nadpis_listy(prava: VBoxContainer, text: String) -> void:

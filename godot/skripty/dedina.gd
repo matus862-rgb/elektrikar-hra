@@ -797,6 +797,7 @@ func _dvere_von(g: Node3D, b: Dictionary, svieti: bool) -> void:
 	g.add_child(zn)
 	zn.position = Vector3(x, vyska + 1.25, d * 0.5 + 0.45)
 	_znacky_dveri.append(zn)
+	zn.add_to_group("znacky_dveri")
 
 
 func _znacka_dveri(stav: String) -> Node3D:
@@ -1035,6 +1036,8 @@ func _predzahradka(b: Dictionary) -> void:
 
 ## Tabuľa s číslom a menom zákazky (a hviezdičkami, keď je hotová).
 func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
+	if "--bez_tabul" in OS.get_cmdline_user_args():
+		return   # snímky do menu: bez nápisov kapitol
 	var t := skupina(p, 0.0, g)
 	var drevo := _svet("planks_037a", 1.0, Color(0.55, 0.42, 0.32))
 	_fas.stlpik_tabule(t)
@@ -2191,7 +2194,7 @@ func _svetielka_mat() -> Material:
 
 
 ## Reťaz vianočných svetielok pod odkvapom: medzi úchytmi sa jemne prevesí.
-func _svetielka_odkvap(g: Node3D, w: float, y: float, z: float, farebne: bool, seed_: int) -> void:
+func _svetielka_odkvap(g: Node3D, w: float, y: float, z: float, farebne: bool, seed_: int, svieti := true) -> void:
 	var body := []
 	var x := -w * 0.5 + 0.2
 	var rozpatie := 1.15
@@ -2216,7 +2219,16 @@ func _svetielka_odkvap(g: Node3D, w: float, y: float, z: float, farebne: bool, s
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	# menší jas než na stromčeku – malé žiarovky by inak splynuli do bielej a farby by sa stratili
-	mmi.material_override = _m("svetielka_odkvap", func(): return _svetielka_shader_mat(1.05, 0.0))
+	if svieti:
+		mmi.material_override = _m("svetielka_odkvap", func(): return _svetielka_shader_mat(1.05, 0.0))
+	else:
+		mmi.material_override = _m("svetielka_zhasnute", func():
+			var zh := StandardMaterial3D.new()
+			zh.vertex_color_use_as_albedo = true
+			zh.vertex_color_is_srgb = true
+			zh.albedo_color = Color(0.4, 0.4, 0.4)
+			zh.roughness = 0.3
+			return zh)
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(mmi)
 
@@ -2295,11 +2307,13 @@ func _detaily_domu(g: Node3D, b: Dictionary) -> void:
 	# vianočné svetielka pod odkvapom (niekde farebné, niekde teplé biele)
 	var svetielka := {"kovac": true, "novy": false, "gregusova": true, "dom_a": false, "skolka": true, "urad": false, "dom_c": true}
 	if svetielka.has(id):
+		# kým dom nemá opravenú elektrinu, žiarovky na reťazi len visia
+		var prud: bool = int(b["kap"]) < 0 or stav_kapitol.get(int(b["kap"]), "zamknute") == "hotovo"
 		if stit:
-			_svetielka_odkvap(g, w, h - 0.32, d * 0.5 + 0.09, svetielka[id], BUDOVY.find(b))
+			_svetielka_odkvap(g, w, h - 0.32, d * 0.5 + 0.09, svetielka[id], BUDOVY.find(b), prud)
 		else:
 			# tesne pod odkvapovým žľabom na kraji strechy (pod podbitím by ich nebolo vidno)
-			_svetielka_odkvap(g, w + 0.4, h - 0.45 * tan(sklon) - 0.2, d * 0.5 + 0.4, svetielka[id], BUDOVY.find(b))
+			_svetielka_odkvap(g, w + 0.4, h - 0.45 * tan(sklon) - 0.2, d * 0.5 + 0.4, svetielka[id], BUDOVY.find(b), prud)
 	# satelit na južnom priečelí (domy na severnej strane ulice)
 	if id in ["kovac", "fara", "skolka"]:
 		_satelit(g, Vector3(w * 0.5 - 0.7, h - 0.55, d * 0.5))
@@ -2475,6 +2489,7 @@ func _pristresok(kap_i: int) -> void:
 	g.add_child(zn)
 	zn.position = Vector3(0, 3.5, -3.0)
 	_znacky_dveri.append(zn)
+	zn.add_to_group("znacky_dveri")
 	# tabuľa úlohy pri príjazde
 	var b := {"kap": kap_i, "x": p.x, "z": p.z, "ry": 0.0}
 	var t := skupina(Vector3(2.4, 0, -4.8), 0.0, g)

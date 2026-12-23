@@ -28,8 +28,6 @@ var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55
 var miestnost
 var zv  # zvuky
 var siet  # hra s kamarátom
-var menu_kamera: Camera3D
-var _menu_cas := 0.0
 var hrac
 var ui
 var argy := {}
@@ -160,7 +158,7 @@ func _ready() -> void:
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
 		for x in ["mptest", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
-				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh"]:
+				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
@@ -222,7 +220,7 @@ func _ready() -> void:
 			ui.ukaz_uvod()
 		if argy.has("uvod"):
 			ui.ukaz_uvod()
-			await get_tree().create_timer(2.2).timeout
+			await get_tree().create_timer(4.5).timeout
 			get_viewport().get_texture().get_image().save_png(argy["uvod"])
 			get_tree().quit()
 		if argy.has("obrazovka_menu"):
@@ -244,6 +242,26 @@ func _ready() -> void:
 				"titulok": ui.titulok_kapitoly(2, 12, JZ.t("Zbrojnica pred polnocou"))
 				"nastavenia": ui.ukaz_nastavenia()
 				"klavesy": ui.ukaz_klavesy()
+		if argy.has("menu_start"):
+			# skúška: z menu do kapitoly tak ako hráč (modré tlačidlo), snímka z hry a potom späť do menu
+			for bt in ui.menu.find_children("*", "Button", true, false):
+				if bt.has_meta("hlavne") and bt.is_visible_in_tree():
+					bt.pressed.emit()
+					break
+			while not v_kapitole or _spustam:
+				await get_tree().process_frame
+			await get_tree().create_timer(9.0).timeout   # nech zmizne titulok kapitoly
+			for i in 6:
+				await get_tree().process_frame
+			print("TEST MENU hra: disable_3d=", get_viewport().disable_3d, " titul=", ui.titul.visible, " menu=", ui.menu.visible)
+			get_viewport().get_texture().get_image().save_png(str(argy["menu_start"]))
+			ui.ukaz_menu(kapitoly)
+			for i in 6:
+				await get_tree().process_frame
+			print("TEST MENU späť: disable_3d=", get_viewport().disable_3d, " titul=", ui.titul.visible)
+			get_viewport().get_texture().get_image().save_png(str(argy["menu_start"]).replace(".png", "_2.png"))
+			get_tree().quit()
+			return
 		if argy.has("trailer"):
 			await preload("res://skripty/trailer.gd").new(self).natoc(str(argy["trailer"]))
 			get_tree().quit()
@@ -302,9 +320,6 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 
 
 func _spusti(i: int, s_dialogom := true, stav = null) -> void:
-	if menu_kamera:
-		menu_kamera.queue_free()
-		menu_kamera = null
 	v_dedine = false
 	if miestnost:
 		miestnost.queue_free()
@@ -669,9 +684,6 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	if hrac:
 		hrac.aktivny = false
 	await ui.zatmi(0.35)
-	if menu_kamera:
-		menu_kamera.queue_free()
-		menu_kamera = null
 	if miestnost:
 		miestnost.queue_free()
 		miestnost = null
@@ -5004,6 +5016,8 @@ func _testovacie_kroky() -> void:
 				mx = max(mx, pt)
 			caka = null
 			print("TEST cas v ruke %s: priemer=%.2f ms max=%.2f ms" % [t, spolu / 60.0, mx])
+	if argy.has("mat_audit"):
+		_mat_audit()
 	if argy.has("rada"):
 		if str(argy["rada"]) == "tv":
 			tv = true   # skúšačka overená, hlavný vypínač ostáva zapnutý
@@ -5639,6 +5653,46 @@ func _testovacie_kroky() -> void:
 				ol.global_position = Vector3(sx, 2.6, 0.0)
 			for i in 4:
 				await get_tree().process_frame
+		if argy.has("kamery") and hrac:
+			# obrázky do menu: voľná kamera bez rúk a čelovky – x,y,z,yaw,pitch,fov;… → súbor_0.png…
+			var ck: String = str(argy["snimka"]).trim_suffix(".png")
+			var vk2 := Camera3D.new()
+			vk2.near = 0.1
+			vk2.attributes = hrac.kamera.attributes
+			add_child(vk2)
+			hrac.celovka.visible = false
+			for zn2 in get_tree().get_nodes_in_group("znacky_dveri"):
+				zn2.visible = false
+			var bez_prudu := func():
+				# dedina pri výpadku: nesvietia lampy, okná ani stromček (len mesiac)
+				for sv3 in miestnost.find_children("*", "Light3D", true, false):
+					if not sv3 is DirectionalLight3D:
+						sv3.visible = false
+				for gi in miestnost.find_children("*", "GeometryInstance3D", true, false):
+					var mm3: Material = gi.material_override
+					if mm3 is BaseMaterial3D and mm3.emission_enabled:
+						mm3.emission_enabled = false
+					elif mm3 is ShaderMaterial and gi is MultiMeshInstance3D and str(mm3.shader.code).contains("EMISSION"):
+						gi.visible = false
+			if argy.has("bez_prudu"):
+				bez_prudu.call()
+			var ki := 0
+			for spec in str(argy["kamery"]).split(";"):
+				var c: Array = Array(spec.split(",")).map(func(x): return float(x))
+				hrac.umiestni(Vector3(c[0], 0, c[2]), c[3])
+				hrac.visible = false
+				hrac.celovka.visible = false
+				vk2.global_position = Vector3(c[0], c[1], c[2])
+				vk2.rotation = Vector3(c[4], c[3], 0)
+				vk2.fov = c[5]
+				vk2.make_current()
+				for i in 14:
+					await get_tree().process_frame
+					if argy.has("bez_prudu"):
+						bez_prudu.call()
+				get_viewport().get_texture().get_image().save_png("%s_%d.png" % [ck, ki])
+				print("KAMERA ", ki, " ", spec)
+				ki += 1
 		if argy.has("pohlady") and hrac:
 			# viac pohľadov za sebou: x,z,yaw,pitch;x,z,yaw,pitch… → súbor_0.png, súbor_1.png…
 			var cesta2: String = str(argy["snimka"]).trim_suffix(".png")
@@ -5847,6 +5901,16 @@ func _test_postup() -> void:
 
 
 func citaj_postup(kluc: String, predvolene = 0):
+	if argy.has("skus_postup"):
+		# skúška obrazoviek menu: N hotových kapitol bez zápisu do uloženej hry
+		var hot_ := int(argy["skus_postup"])
+		if kluc == "hviezdy":
+			var hv_ := {}
+			for j in hot_:
+				hv_[str(j)] = [3, 2, 3, 1][j % 4]
+			return hv_
+		if kluc in ["odomknute", "posledna"]:
+			return mini(hot_, hlavnych() - 1)
 	if _postup == null:
 		_postup = _nacitaj_postup()
 	# predvolené null Godot berie ako „bez predvolenej hodnoty“ a pri chýbajúcom kľúči vypíše chybu
@@ -6478,37 +6542,72 @@ func pozadie_menu() -> void:
 	v_dedine = false
 	if hrac:
 		hrac.aktivny = false
-	if menu_kamera:
-		menu_kamera.make_current()
-		return
-	if miestnost == null:
-		var i: int = clamp(int(citaj_postup("posledna", 0)), 0, kapitoly.size() - 1)
-		k = kapitoly[i]
-		miestnost = Miestnost.new()
-		add_child(miestnost)
-		miestnost.postav(k)
-		for z in miestnost.znacky:
-			z.visible = false
-		if k.get("storm", false):
-			zv.dazd_zapni(k.get("env") == "garden")
-	menu_kamera = Camera3D.new()
-	menu_kamera.fov = 55
-	add_child(menu_kamera)
-	var cel := SpotLight3D.new()
-	Hrac.nastav_celovku(cel, 0.6)
-	cel.light_volumetric_fog_energy = 1.0
-	menu_kamera.add_child(cel)
-	menu_kamera.make_current()
+	# za menu je titulný obraz (rozhranie.titul) – 3D scéna sa pre menu nestavia, hra nabehne skôr
+	zv.dazd_vypni()
+	zv.vietor_zapni(-20.0)
 
 
-func _menu_pohyb(dt: float) -> void:
-	if menu_kamera == null or not menu_kamera.current:
-		return
-	_menu_cas += dt * 0.06
-	var u := _menu_cas
-	menu_kamera.position = Vector3(sin(u) * 1.6 + 0.8, 1.55 + sin(u * 1.7) * 0.08, 1.4 + cos(u) * 0.5)
-	menu_kamera.look_at(Vector3(sin(u * 0.7) * 1.5 - 0.5, 1.3, -2.6))
+## Kým je na obrazovke titulný obraz, 3D sa vôbec nekreslí – menu nezaťažuje grafickú kartu.
+func _menu_pohyb(_dt: float) -> void:
+	var vp := get_viewport()
+	var len_menu: bool = ui != null and ui.menu.visible and ui.titul.visible
+	if vp.disable_3d != len_menu:
+		vp.disable_3d = len_menu
 
+
+## Skúška: koľko rôznych shaderov scéna naozaj potrebuje. Každá kombinácia vlastností materiálu
+## (a formátu siete) sa na grafickej karte prekladá zvlášť – menej druhov = rýchlejší štart kapitoly.
+func _mat_audit() -> void:
+	var druhy := {}
+	var spojenia := {}
+	var vsetky := {}
+	for mi in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var zoz: Array = []
+		var siet3: Mesh = mi.mesh if mi is MeshInstance3D else (mi.multimesh.mesh if mi is MultiMeshInstance3D and mi.multimesh else null)
+		if siet3 == null:
+			continue
+		for i in siet3.get_surface_count():
+			var mm: Material = mi.material_override
+			if mm == null and mi is MeshInstance3D:
+				mm = mi.get_active_material(i)
+			if mm == null:
+				mm = siet3.surface_get_material(i)
+			var fmt := 0
+			if siet3 is ArrayMesh:
+				fmt = siet3.surface_get_format(i) & 0x1fff
+			zoz.append([mm, fmt])
+		for z in zoz:
+			var mm = z[0]
+			if mm == null:
+				continue
+			vsetky[mm.get_instance_id()] = true
+			var kl := ""
+			if mm is ShaderMaterial:
+				kl = "SH " + str(mm.shader.resource_path if mm.shader else "?")
+			elif mm is BaseMaterial3D:
+				var c := PackedStringArray()
+				for v in ["texture_filter", "depth_draw_mode", "transparency", "cull_mode", "blend_mode", "shading_mode", "diffuse_mode", "specular_mode", "billboard_mode", "emission_operator", "alpha_antialiasing_mode", "distance_fade_mode", "detail_blend_mode"]:
+					if int(mm.get(v)) != int(_mat_predvolene(v)):
+						c.append("%s=%s" % [v, mm.get(v)])
+				for v in ["emission_enabled", "normal_enabled", "rim_enabled", "clearcoat_enabled", "anisotropy_enabled", "ao_enabled", "heightmap_enabled", "subsurf_scatter_enabled", "backlight_enabled", "refraction_enabled", "detail_enabled", "uv1_triplanar", "uv1_world_triplanar", "uv2_triplanar", "vertex_color_use_as_albedo", "vertex_color_is_srgb", "grow", "proximity_fade_enabled", "no_depth_test", "disable_receive_shadows", "disable_ambient_light", "texture_repeat", "ao_on_uv2", "fixed_size"]:
+					if bool(mm.get(v)) != bool(_mat_predvolene(v)):
+						c.append(v)
+				kl = " ".join(c)
+			druhy[kl] = druhy.get(kl, 0) + 1
+			spojenia["%s|%x" % [kl, z[1]]] = 1
+	var zoznam := druhy.keys()
+	zoznam.sort_custom(func(a, b): return druhy[a] < druhy[b])
+	print("AUDIT materiálov=%d druhov shaderov=%d s formátom siete=%d" % [vsetky.size(), druhy.size(), spojenia.size()])
+	for kl in zoznam:
+		print("AUDIT %5d  %s" % [druhy[kl], kl])
+
+
+var _predv_mat: StandardMaterial3D
+
+func _mat_predvolene(v: String):
+	if _predv_mat == null:
+		_predv_mat = StandardMaterial3D.new()
+	return _predv_mat.get(v)
 
 
 ## Rada: čo robiť ďalej (podľa pôvodnej hry).
