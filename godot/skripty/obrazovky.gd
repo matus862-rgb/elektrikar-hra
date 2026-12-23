@@ -223,6 +223,65 @@ func _tl(text: String, f: Callable, hlavne := false) -> Button:
 	return b
 
 
+## Modré (hlavné) alebo tmavé tlačidlo – mení sa podľa toho, či je práve na rade.
+func _zvyrazni_tl(b: Button, on: bool) -> void:
+	if b.has_meta("na_rade") and bool(b.get_meta("na_rade")) == on:
+		return
+	b.set_meta("na_rade", on)
+	var n := _styl(MODRA if on else Color(0.08, 0.086, 0.1, 0.9), Color(0, 0, 0, 0) if on else Color(1, 1, 1, 0.14))
+	var hv := n.duplicate()
+	hv.bg_color = n.bg_color.lightened(0.12)
+	hv.border_color = Color(0.945, 0.824, 0.125)
+	hv.set_border_width_all(2)
+	var pr := n.duplicate()
+	pr.bg_color = n.bg_color.darkened(0.1)
+	for st in [["normal", n], ["hover", hv], ["pressed", pr], ["focus", n]]:
+		b.add_theme_stylebox_override(st[0], st[1])
+	b.add_theme_font_override("font", PISMO_TUCNE if on else PISMO)
+
+
+## Zoznam krokov pri zapájaní: fajka pri hotovom, žltý bod pri tom, čo je na rade.
+func _postup_prac(v: VBoxContainer, kroky: Array) -> void:
+	var podpis := str(kroky)
+	if str(v.get_meta("podpis", "")) == podpis:
+		return
+	v.set_meta("podpis", podpis)
+	for c in v.get_children():
+		v.remove_child(c)
+		c.queue_free()
+	var na_rade := true
+	for i in kroky.size():
+		var hot: bool = kroky[i][1]
+		var teraz := not hot and na_rade
+		if teraz:
+			na_rade = false
+		var r := PanelContainer.new()
+		var rs := _styl(Color(0.945, 0.824, 0.125, 0.13) if teraz else Color(1, 1, 1, 0.0), Color(0.945, 0.824, 0.125, 0.55) if teraz else Color(0, 0, 0, 0), 9)
+		rs.content_margin_left = 9
+		rs.content_margin_right = 11
+		rs.content_margin_top = 4
+		rs.content_margin_bottom = 5
+		r.add_theme_stylebox_override("panel", rs)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(r)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 9)
+		r.add_child(hb)
+		var zn := _l("✓" if hot else str(i + 1), 16, Color(0.36, 0.86, 0.47) if hot else (Color(0.945, 0.824, 0.125) if teraz else Color(0.55, 0.57, 0.6)))
+		zn.add_theme_font_override("font", PISMO_TUCNE)
+		zn.autowrap_mode = TextServer.AUTOWRAP_OFF
+		zn.custom_minimum_size.x = 16
+		zn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hb.add_child(zn)
+		var t := _l(kroky[i][0], 16, Color(0.62, 0.65, 0.68) if hot else (Color(0.95, 0.94, 0.91) if teraz else Color(0.76, 0.78, 0.8)))
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(t)
+		if kroky[i][2] != "" and not hot:
+			var p := _l(kroky[i][2], 15, Color(0.95, 0.94, 0.91) if teraz else Color(0.6, 0.62, 0.65))
+			p.autowrap_mode = TextServer.AUTOWRAP_OFF
+			hb.add_child(p)
+
+
 ## Kartička ističa: svetlý prístroj s páčkou hore (ZAP) alebo dole (VYP).
 func _brk(nadpis: String, popis: String, zap: bool, hlavny_vyp: bool, f: Callable) -> Button:
 	var b := Button.new()
@@ -600,6 +659,13 @@ func _zapojenie() -> void:
 	var krok := _l("", 15, Color.hex(0xc9cdd2ff))
 	krok.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(krok)
+	# postup prác: čo je hotové a čo je práve na rade
+	var zoznam := VBoxContainer.new()
+	zoznam.add_theme_constant_override("separation", 4)
+	var zk := MarginContainer.new()
+	zk.add_theme_constant_override("margin_top", 8)
+	zk.add_child(zoznam)
+	prava.add_child(zk)
 	# legenda „Farby žíl“ (ako v pôvodnej hre, skrytá, kým ju nezapneš)
 	var leg := PanelContainer.new()
 	var ls := _styl(Color.hex(0xf2efe8ff), Color(0, 0, 0, 0), 14)
@@ -644,12 +710,14 @@ func _zapojenie() -> void:
 		b_sch.add_theme_color_override(fc, Color.hex(0x1a1300ff))
 	b_sch.add_theme_font_override("font", PISMO_TUCNE)
 	prava.add_child(b_sch)
-	prava.add_child(_tl(JZ.t("Farby žíl"), func(): leg.visible = not leg.visible))
-	var b_odiz := _tl(JZ.t("Odizolovať"), kr.odizoluj, true)
-	var b_kryt := _tl(JZ.t("Nasadiť veko") if h.el.pristroj(id) == "box" else JZ.t("Nasadiť kryt"), kr.nasad_kryt, true)
+	prava.add_child(_tl(JZ.t("Farby žíl"), func():
+		leg.visible = not leg.visible
+		zk.visible = not leg.visible))
+	var b_odiz := _tl(JZ.t("Odizolovať"), kr.odizoluj)
+	var b_kryt := _tl(JZ.t("Nasadiť veko") if h.el.pristroj(id) == "box" else JZ.t("Nasadiť kryt"), kr.nasad_kryt)
 	prava.add_child(b_odiz)
 	prava.add_child(b_kryt)
-	prava.add_child(_tl("Hotovo", func():
+	var b_hot := _tl("Hotovo", func():
 		if h.el.vsetko_zapojene(id) and h.el.kryt(id)["st"] == "on":
 			h.ui.oznam(JZ.t("%s: zapojené a kryt je priskrutkovaný. Či je to správne, ukáže zapnutie ističa.") % (JZ.t("Rozvádzač") if id == "panel" else h.nazov(id)), 3.8)
 		elif h.el.kryt(id)["st"] != "on":
@@ -657,12 +725,24 @@ func _zapojenie() -> void:
 		if id == "panel":
 			otvor_panel()
 		else:
-			zavri(), true))
+			zavri())
+	prava.add_child(b_hot)
 	var obnov := func():
 		var st: String = kr.kryt_stav()
 		krok.text = kr.krok_text()
 		b_odiz.visible = st == "off" and not kr.vsetky_odizolovane()
 		b_kryt.visible = st == "off"
+		# modré je vždy len to tlačidlo, ktoré je práve na rade
+		var pp: Array = kr.postup()
+		_postup_prac(zoznam, pp)
+		var teraz := ""
+		for x in pp:
+			if not x[1]:
+				teraz = x[0]
+				break
+		_zvyrazni_tl(b_odiz, teraz == JZ.t("Odizoluj káble"))
+		_zvyrazni_tl(b_kryt, teraz in [JZ.t("Nasaď kryt"), JZ.t("Nasaď veko")])
+		_zvyrazni_tl(b_hot, teraz == "")
 	obnov.call()
 	kr.zmena.connect(func():
 		h.uloz()

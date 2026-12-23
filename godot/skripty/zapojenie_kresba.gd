@@ -24,6 +24,10 @@ const KR := [222.0, 220.0, 209.0, 202.0]
 const KSKR := 183.0
 ## Výška otvorenej skrine rozvádzača (žľaby aj priechodky sú v nej).
 const SKRINA := 618.0
+## Tácka s novými prístrojmi vedľa skrine: ľavý okraj, šírka a výška jednej priehradky.
+const TACKA_X := 378.0
+const TACKA_W := 126.0
+const TACKA_KROK := 116.0
 ## Kryty prístrojov: snímka skutočného 3D prístroja spredu (ui/kryt). w = šírka snímky v kresbe,
 ## b = obrys prístroja na snímke, c = stred tela na snímke, s = skrutky na snímke (zlomky), r = polomer skrutky, z = tvar základne pod krytom.
 const KRYTY := {
@@ -103,7 +107,9 @@ func _vb() -> Vector2:
 		return Vector2(456, 622)
 	if not _kr.is_empty():
 		return Vector2(maxf(360.0, 2.0 * (maxf(180.0 - _kr["r0"].x, _kr["r1"].x - 180.0) + 14.0)), 560.0 + maxf(0.0, 14.0 - _kr["r0"].y))
-	return Vector2(360, 720) if id == "panel" else Vector2(360, 560)
+	if id == "panel":
+		return Vector2(TACKA_X + TACKA_W + 8 if h.el.treba_osadit() > 0 else 360.0, 720)
+	return Vector2(360, 560)
 
 
 ## Bod na snímke krytu (zlomky šírky) → súradnice kresby. Stred krytu je nad stredom svorkovnice.
@@ -246,6 +252,37 @@ func krok_text() -> String:
 	if left:
 		return JZ.t("Pretiahni žily na svorky. Zostáva: %d.") % left
 	return JZ.t("Všetko je zapojené. Nasaď kryt a priskrutkuj ho.")
+
+
+## Postup prác pre zoznam vpravo: [názov, hotové, počet „2 / 6“ alebo ""]. Prvý nehotový je na rade.
+func postup() -> Array:
+	var out: Array = []
+	var st := kryt_stav()
+	var cs := _cs()
+	var ws := _ws(cs)
+	var p: Dictionary = h.el.tp(id)
+	var vsetko: bool = h.el.vsetko_zapojene(id)
+	var box := a == "box"
+	var ma: int = h.k["wires"].filter(func(w): return id in [w[0], w[1]] and h.kable.has(w[0] + "|" + w[1])).size()
+	var treba: int = h.k["wires"].filter(func(w): return id in [w[0], w[1]]).size()
+	if ma < treba:
+		out.append([JZ.t("Natiahni sem káble"), false, "%d / %d" % [ma, treba]])
+	out.append([JZ.t("Odskrutkuj veko") if box else JZ.t("Odskrutkuj kryt"), st == "off" or vsetko, ""])
+	if id == "panel" and h.el.treba_osadit() > 0:
+		var nove: Array = h.mods.filter(func(m): return m.get("inv", false))
+		var spojene := nove.filter(func(m): return not m["in"].has(0) and not m["in"].has(0.0) and (not _isR(m) or m.get("nin", false))).size()
+		out.append([JZ.t("Osaď nové prístroje"), nove.size() >= h.el.treba_osadit(), "%d / %d" % [nove.size(), h.el.treba_osadit()]])
+		out.append([JZ.t("Prepoj ich na fázu"), spojene >= h.el.treba_osadit(), "%d / %d" % [spojene, h.el.treba_osadit()]])
+	var od := ws.filter(func(w): return h.el.odizolovany(id, w)).size()
+	out.append([JZ.t("Odizoluj káble"), od >= ws.size() and not ws.is_empty(), "%d / %d" % [od, ws.size()] if not ws.is_empty() else ""])
+	var zap := cs.filter(func(q): return p.has(q["k"])).size()
+	out.append([JZ.t("Zapoj žily"), zap >= cs.size() and not cs.is_empty(), "%d / %d" % [zap, cs.size()] if not cs.is_empty() else ""])
+	if id == "panel":
+		var ul := cs.filter(func(q): return p.has(q["k"]) and _rt().has(q["k"])).size()
+		out.append([JZ.t("Ulož žily do žľabu"), ul >= cs.size() and not cs.is_empty(), "%d / %d" % [ul, cs.size()] if not cs.is_empty() else ""])
+	out.append([JZ.t("Nasaď veko") if box else JZ.t("Nasaď kryt"), st != "off" and vsetko, ""])
+	out.append([JZ.t("Dotiahni skrutky"), st == "on" and vsetko, ""])
+	return out
 
 
 # --- kryt a skrutky -------------------------------------------------------------------
@@ -867,9 +904,10 @@ func _svg_panel() -> String:
 				jl += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="3.2"/>' % [_f(px), _f(MY + 6), _f(px), _f(BUSY[f]), PK.PHC[f]]
 	o += jl + _pk._bus()
 	var obs: Array = h.el.obsadenie()
+	var ma_co := edit and not _tray().is_empty()
 	for sl in range(4, 12):
 		if obs[sl] == null:
-			o += _rect(RX + sl * SW + 2, MY + 4, SW - 4, 70, 3, "#ffffff", "#7d838a", 1, ' fill-opacity="0.03" stroke-dasharray="4 4"')
+			o += _rect(RX + sl * SW + 2, MY + 4, SW - 4, 70, 3, "#ffffff", "#f1d220" if ma_co else "#7d838a", 2 if ma_co else 1, ' fill-opacity="0.03" stroke-dasharray="4 4"')
 	for m in h.mods:
 		if mdrag != null and mdrag.get("m") == m:
 			continue
@@ -971,17 +1009,23 @@ func _svg_panel() -> String:
 	o += _kabel_stitky(ws, cs)
 	o += _pk._navrch   # štítky líšt N a PE nad žilami
 	_pk._navrch = ""
-	# tácka s novými prístrojmi
+	# tácka s novými prístrojmi visí na stene vedľa skrine – cez prístroje nikdy nevedú žily
 	var tray := _tray()
 	if edit and not tray.is_empty():
-		o += _rect(56, 462, 248, 110, 12, "#ffffff", "#5f666d", 1.2, ' fill-opacity="0.3" stroke-dasharray="5 5"')
-		_t(180, 480, JZ.t("Nové prístroje – potiahni na voľné miesto DIN lišty"), 11, "#33373c", F7, "middle", 240.0)
-		for i in tray.size():
-			var t: String = E.I2M[tray[i]]
-			var tw: float = E.MT[t]["w"] * SW
-			var tx: float = 180 + (i - (tray.size() - 1) / 2.0) * 80 - tw / 2
-			o += _pk._modul({"id": "_", "t": t, "slot": 0, "in": [0, 0, 0], "on": false}, tx, 488)
-			_t(tx + tw / 2, 583, "× %d" % int(h.inv[tray[i]]), 11, "#26292d", F7)
+		var r := _tacka()
+		o += _tien(r.position.x, r.position.y, r.size.x, r.size.y, 9, 1.5) + _rect(r.position.x, r.position.y, r.size.x, r.size.y, 9, "#3a4148", "#15171a", 1.4) + _rect(r.position.x + 1.4, r.position.y + 1.4, r.size.x - 2.8, r.size.y - 2.8, 8, "none", "#ffffff", 1, ' stroke-opacity="0.22"')
+		var yt := r.position.y + 17
+		for riadok in _zalom(JZ.t("Nové prístroje – potiahni na voľné miesto DIN lišty"), 11.0, F7, r.size.x - 16):
+			_t(r.get_center().x, yt, riadok, 11, "#f1efe8", F7, "middle", r.size.x - 10)
+			yt += 13
+		var pr := _tray_rects()
+		for i in pr.size():
+			var t: String = E.I2M[pr[i][0]]
+			var q: Rect2 = pr[i][1]
+			o += _rect(r.position.x + 8, q.position.y - 5, r.size.x - 16, q.size.y + 24, 5, "#23282d", "#15171a", 1) + _rect(r.position.x + 9, q.end.y + 17.6, r.size.x - 18, 1, 0, "#ffffff", "", 1, ' fill-opacity="0.16"')
+			if mdrag == null or mdrag.get("item") != pr[i][0] or int(h.inv[pr[i][0]]) > 1:
+				o += _pk._modul({"id": "_", "t": t, "slot": 0, "in": [0, 0, 0], "on": false}, q.position.x, q.position.y + 1)
+			_t(q.get_center().x, q.end.y + 13, "× %d" % int(h.inv[pr[i][0]]), 11, "#f1efe8", F7)
 	if mdrag != null:
 		var tw2: float = E.MT[mdrag["t"]]["w"] * SW
 		o += '<g opacity="0.8">' + _pk._modul({"id": "_", "t": mdrag["t"], "slot": 0, "in": [0, 0, 0], "on": false}, mdrag["pos"].x - tw2 / 2, mdrag["pos"].y - 38) + "</g>"
@@ -1008,15 +1052,34 @@ func _isR(m: Dictionary) -> bool:
 	return m["t"] in ["rcbo", "rcbo3"]
 
 
+## Tácka: vpravo od skrine, prístroje pod sebou.
+func _tacka() -> Rect2:
+	var hlavicka := 10.0 + 13.0 * _zalom(JZ.t("Nové prístroje – potiahni na voľné miesto DIN lišty"), 11.0, F7, TACKA_W - 16).size()
+	return Rect2(TACKA_X, 100, TACKA_W, hlavicka + _tray().size() * TACKA_KROK + 6)
+
+
 func _tray_rects() -> Array:
 	var tray := _tray()
 	var out: Array = []
+	if tray.is_empty():
+		return out
+	var y := _tacka().end.y - 6 - tray.size() * TACKA_KROK + 7
 	for i in tray.size():
-		var t: String = E.I2M[tray[i]]
-		var tw: float = E.MT[t]["w"] * SW
-		var tx: float = 180 + (i - (tray.size() - 1) / 2.0) * 80 - tw / 2
-		out.append([tray[i], Rect2(tx, 484, tw, 84)])
+		var tw: float = E.MT[E.I2M[tray[i]]]["w"] * SW
+		out.append([tray[i], Rect2(TACKA_X + (TACKA_W - tw) / 2, y + i * TACKA_KROK, tw, 84)])
 	return out
+
+
+## Rozdelí nápis do riadkov, aby sa zmestil do danej šírky (v jednotkách kresby).
+static func _zalom(t: String, vel: float, f: Font, sirka: float) -> Array:
+	var riadky: Array = [""]
+	for slovo in t.split(" ", false):
+		var skus: String = slovo if riadky[-1] == "" else riadky[-1] + " " + slovo
+		if riadky[-1] != "" and f.get_string_size(skus, HORIZONTAL_ALIGNMENT_LEFT, -1, int(vel * 4)).x > sirka * 4.0:
+			riadky.append(slovo)
+		else:
+			riadky[-1] = skus
+	return riadky
 
 
 func _draw() -> void:

@@ -4,6 +4,10 @@ extends RefCounted
 ## Ruka, Lakeť, Noha, Koleno) ďalej riadi postava.gd (chôdza, úkony, podrep) – ich siete sa
 ## len skryjú a ich pohyb sa každú snímku prenesie na kosti modelu.
 
+const VIECKO_UHOL := -0.12
+const VIECKO_POSUN := Vector3(0, -0.0078, -0.0008)
+const OBOCIE_POSUN := Vector3(0, -0.0014, 0.0015)
+static var zavri_oci := "--zavri_oci" in OS.get_cmdline_user_args()   # skúška: postavy držia oči zatvorené
 const PRAVA := {"Ruka": "hand_r", "RukaDrz": "hand_l"}
 const Z := preload("res://skripty/zdroje.gd")
 ## Paleta z postava.gd (pleť, vlasy, bundy, tričká) – kópia, aby skripty neboli previazané dokola.
@@ -14,6 +18,28 @@ const TRICKA := [0xe9e7e2, 0x2d3038, 0x8c2330, 0x3b6290, 0x5d6d3b, 0xd8902f, 0x9
 const NOHAVICE := 0x3a3d42
 const HRAC_VYSKY := [0.95, 1.0, 1.05]
 const NEUTRAL := 0.85
+
+
+## Obočie drží na hlave, nie na viečkach – inak by sa pri žmurknutí spodný okraj stiahol
+## a obočie by na okamih zhrublo. Stačí prepojiť väzby viečok v koži (Skin) na kosť hlavy.
+static func _obocie_na_hlavu(model: Node3D) -> void:
+	for mi in model.find_children("Obocie*", "MeshInstance3D", true, false):
+		var sk: Skin = mi.skin
+		if sk == null:
+			continue
+		var hl := -1
+		for i in sk.get_bind_count():
+			if str(sk.get_bind_name(i)) == "head":
+				hl = i
+		if hl < 0:
+			continue
+		sk = sk.duplicate()
+		for i in sk.get_bind_count():
+			if str(sk.get_bind_name(i)).begins_with("viecko"):
+				sk.set_bind_name(i, sk.get_bind_name(hl))
+				sk.set_bind_bone(i, sk.get_bind_bone(hl))
+				sk.set_bind_pose(i, sk.get_bind_pose(hl))
+		mi.skin = sk
 
 
 ## Nasadí model na procedurálnu postavu g. Vráti false, ak model nemá kostru.
@@ -43,6 +69,7 @@ static func nasad(g: Node3D, model: Node3D) -> bool:
 	var b := {}
 	for i in sk.get_bone_count():
 		b[sk.get_bone_name(i)] = i
+	_obocie_na_hlavu(model)
 	# polohy kostí v pokoji (rotácie kostí sú v pokoji nulové)
 	var poz := {}
 	for nm in b:
@@ -198,8 +225,21 @@ static func prenes(g: Node3D) -> void:
 			zav = sin(x * PI)
 		elif x > 1.0:
 			g.set_meta("mh_zmurk", t + randf_range(2.0, 6.0))
+		if zavri_oci:
+			zav = 1.0
 		for vk in ["viecko_l", "viecko_r"]:
-			sk.set_bone_pose_rotation(b[vk], Quaternion(Vector3.RIGHT, -0.48 * zav))
+			# viečko sa po oku zosunie nadol a len málo sa natočí: keby sa otáčalo celé, koža pod
+			# obočím by sa odvrátila od svetla a oči by pri žmurknutí na okamih sčerneli
+			var bi: int = b[vk]
+			sk.set_bone_pose_rotation(bi, Quaternion(Vector3.RIGHT, VIECKO_UHOL * zav))
+			sk.set_bone_pose_position(bi, sk.get_bone_rest(bi).origin + VIECKO_POSUN * zav)
+		# koža pod obočím sa pri zatvorení oka trochu stiahne – obočie ide s ňou, aby nevystúpilo
+		if not sk.has_meta("obocie"):
+			var ob0 := sk.find_child("Obocie*", true, false)
+			sk.set_meta("obocie", ob0 if ob0 else false)
+		var ob = sk.get_meta("obocie")
+		if ob is Node3D and is_instance_valid(ob):
+			ob.position = OBOCIE_POSUN * zav
 	# sánka pri reči
 	if b.has("jaw"):
 		var otv: float = float(g.get_meta("mh_usta", 0.0))

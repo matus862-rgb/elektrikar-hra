@@ -1015,5 +1015,21 @@
 "ukáže kam": "zeigt den Weg",
 "Pozbieraj aj zvyšok materiálu. Chýba ešte: %d.": "Sammle auch das restliche Material. Es fehlen noch: %d.",
 "Nevieš, čo ďalej? Stlač %s a ukážem ti to.": "Weißt du nicht weiter? Drück %s, ich zeige es dir.",
-"Pomoc pre nových hráčov": "Hilfe für neue Spieler"
+"Pomoc pre nových hráčov": "Hilfe für neue Spieler",
+"Nové: istič v rozvádzači": "Neu: Leitungsschutzschalter im Verteiler",
+"Nové: chránič a tri fázy": "Neu: FI-Schalter und drei Phasen",
+"Pozbieraj materiál. Chýba ešte: %d.": "Sammle das Material. Es fehlen noch: %d.",
+"Natiahni sem káble": "Kabel hierher verlegen",
+"Odskrutkuj veko": "Deckel abschrauben",
+"Odskrutkuj kryt": "Abdeckung abschrauben",
+"Osaď nové prístroje": "Neue Geräte einsetzen",
+"Prepoj ich na fázu": "Mit einer Phase verbinden",
+"Odizoluj káble": "Kabel abisolieren",
+"Zapoj žily": "Adern anschließen",
+"Ulož žily do žľabu": "Adern in den Kanal legen",
+"Nasaď veko": "Deckel aufsetzen",
+"Nasaď kryt": "Abdeckung aufsetzen",
+"Dotiahni skrutky": "Schrauben festziehen",
+"Osaď nové ističe do rozvádzača (%d/%d)": "Neue Schutzschalter im Verteiler einsetzen (%d/%d)",
+"Všetko je pod prúdom.": "Alles steht unter Strom."
 }

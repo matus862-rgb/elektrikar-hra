@@ -7,12 +7,15 @@ extends PanelContainer
 const JZ := preload("res://skripty/jazyk.gd")
 const F7 := preload("res://pisma/Barlow-SemiBold.ttf")
 const FC := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
-const KROKOV := 9
+## Kapitoly s kartou: nadpis a počet krokov. V prvej sa učí ovládanie, v ďalších dvoch to, čo je v nich nové.
+const KARTY := [["Prvé kroky", 9], ["Nové: istič v rozvádzači", 8], ["Nové: chránič a tri fázy", 8]]
 const TICHO := 100.0        # po koľkých sekundách bez postupu sa ozve pripomienka
 
 var hra
 var ui
 var _krok := -1
+var _krokov := 9
+var _nadpis: Label
 var _cas := 0.0
 var _hotovo_cas := 0.0       # chvíľu po splnení kroku svieti zelená fajka
 var _cesta := 0.0            # koľko už hráč prešiel (m)
@@ -51,9 +54,8 @@ func priprav(h, u) -> void:
 	var hl := HBoxContainer.new()
 	hl.add_theme_constant_override("separation", 8)
 	v.add_child(hl)
-	var nz := _napis("", 19, FC, Color(0.949, 0.937, 0.910))
-	nz.text = JZ.t("Prvé kroky")
-	hl.add_child(nz)
+	_nadpis = _napis("", 19, FC, Color(0.949, 0.937, 0.910))
+	hl.add_child(_nadpis)
 	_fajka = _napis("✓", 19, F7, Color(0.36, 0.86, 0.47))
 	_fajka.modulate.a = 0.0
 	_fajka.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -65,8 +67,8 @@ func priprav(h, u) -> void:
 	_pruh.custom_minimum_size.y = 5
 	_pruh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pruh.draw.connect(func():
-		var w: float = (_pruh.size.x - (KROKOV - 1) * 4.0) / KROKOV
-		for i in KROKOV:
+		var w: float = (_pruh.size.x - (_krokov - 1) * 4.0) / _krokov
+		for i in _krokov:
 			_pruh.draw_rect(Rect2(i * (w + 4.0), 0, w, 4), Color(0.36, 0.86, 0.47) if i < _krok else (Color(0.945, 0.824, 0.125) if i == _krok else Color(1, 1, 1, 0.16))))
 	v.add_child(_pruh)
 	_text = _napis("", 17, F7, Color(0.949, 0.937, 0.910))
@@ -99,11 +101,14 @@ func zacni() -> void:
 	_podpis_postupu = ""
 	_bez_postupu = 0.0
 	visible = false
+	var ki: int = clampi(int(hra.kap_i), 0, KARTY.size() - 1)
+	_krokov = KARTY[ki][1]
+	_nadpis.text = JZ.t(KARTY[ki][0])
 
 
-## Kartu vidí len ten, kto prvú kapitolu ešte nikdy nedokončil.
+## Kartu vidí len ten, kto túto kapitolu ešte nikdy nedokončil.
 func _treba() -> bool:
-	return hra.kap_i == 0 and not hra.v_dedine and not hra.hotovo and bool(hra.nastavenia.get("prve_kroky", true)) and not hra.citaj_postup("hviezdy", {}).has("0")
+	return hra.kap_i < KARTY.size() and not hra.v_dedine and not hra.hotovo and bool(hra.nastavenia.get("prve_kroky", true)) and not hra.citaj_postup("hviezdy", {}).has(str(int(hra.kap_i)))
 
 
 ## Kde hráč je: [číslo kroku, text, klávesy].
@@ -116,11 +121,13 @@ func stav() -> Array:
 		var z := mini(int(hra.ziskane.get(t, 0)), int(r[t]))
 		mam += z
 		chyba += int(r[t]) - z
+	var rd := [Kl.nazov("rada"), JZ.t("ukáže kam")]
+	if hra.kap_i > 0:
+		return _stav_dalsie(chyba, rd)
 	if mam == 0 and _cesta < 1.6:
 		return [0, JZ.t("Rozhliadni sa myšou a prejdi sa po izbe."), [Kl.nazov("vpred"), Kl.nazov("vlavo"), Kl.nazov("vzad"), Kl.nazov("vpravo")]]
 	if mam == 0:
 		return [1, JZ.t("Namier krížikom na vec, ktorú potrebuješ, a zober ju. Debny a skrinky sa dajú otvoriť."), [Kl.nazov("pouzit"), "@mys"]]
-	var rd := [Kl.nazov("rada"), JZ.t("ukáže kam")]
 	if chyba > 0:
 		return [2, JZ.t("Pozbieraj aj zvyšok materiálu. Chýba ešte: %d.") % chyba, rd]
 	# od konca: čo je už hotové, na to sa karta nevracia (napr. keď hráč zase zapne hlavný vypínač)
@@ -134,6 +141,24 @@ func stav() -> Array:
 	elif hra.namontovane.size() < hra.k["mounts"].size():
 		i = 4
 	elif not hra.okP and hra.kable.is_empty():
+		i = 5
+	return [i, hra.G(hra._rada()[0]), rd]
+
+
+## Druhá a tretia kapitola: ovládanie už hráč pozná, nový je prístroj v rozvádzači.
+func _stav_dalsie(chyba: int, rd: Array) -> Array:
+	if chyba > 0:
+		return [0, JZ.t("Pozbieraj materiál. Chýba ešte: %d.") % chyba, rd]
+	var i := 6
+	if hra.el.zariadenia().all(func(d): return hra.el.hotove(d)):
+		i = 7
+	elif not hra.tv:
+		i = 1
+	elif hra.namontovane.size() < hra.k["mounts"].size():
+		i = 2
+	elif hra.el.osadene() < hra.el.treba_osadit() or hra.mods.any(func(m): return m.get("inv", false) and (m["in"].has(0) or not m.get("nin", true))):
+		i = 4 if hra.okP and not hra.hlavny else 3
+	elif hra.k["wires"].any(func(w): return not hra.kable.has(w[0] + "|" + w[1])):
 		i = 5
 	return [i, hra.G(hra._rada()[0]), rd]
 
@@ -169,8 +194,8 @@ func _process(dt: float) -> void:
 		_krok = i
 		_pruh.queue_redraw()
 		if hra.argy.has("kroky_log"):
-			print("TEST KROK %d/%d %s" % [i + 1, KROKOV, s[1]])
-	_pocitadlo.text = "%d / %d" % [i + 1, KROKOV]
+			print("TEST KROK %d/%d %s" % [i + 1, _krokov, s[1]])
+	_pocitadlo.text = "%d / %d" % [i + 1, _krokov]
 	if _text.text != s[1] or not visible:
 		_text.text = s[1]
 		for c in _klavesy.get_children():

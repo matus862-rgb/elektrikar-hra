@@ -1015,5 +1015,21 @@
 "ukáže kam": "megmutatja, hová",
 "Pozbieraj aj zvyšok materiálu. Chýba ešte: %d.": "Szedd össze a többi anyagot is. Még hiányzik: %d.",
 "Nevieš, čo ďalej? Stlač %s a ukážem ti to.": "Nem tudod, hogyan tovább? Nyomd meg: %s, és megmutatom.",
-"Pomoc pre nových hráčov": "Segítség új játékosoknak"
+"Pomoc pre nových hráčov": "Segítség új játékosoknak",
+"Nové: istič v rozvádzači": "Új: kismegszakító az elosztóban",
+"Nové: chránič a tri fázy": "Új: FI-relé és három fázis",
+"Pozbieraj materiál. Chýba ešte: %d.": "Szedd össze az anyagot. Még hiányzik: %d.",
+"Natiahni sem káble": "Húzd ide a kábeleket",
+"Odskrutkuj veko": "Csavarozd le a fedelet",
+"Odskrutkuj kryt": "Csavarozd le a burkolatot",
+"Osaď nové prístroje": "Tedd be az új készülékeket",
+"Prepoj ich na fázu": "Kösd őket fázisra",
+"Odizoluj káble": "Csupaszold le a kábeleket",
+"Zapoj žily": "Kösd be az ereket",
+"Ulož žily do žľabu": "Fektesd az ereket a csatornába",
+"Nasaď veko": "Tedd fel a fedelet",
+"Nasaď kryt": "Tedd fel a burkolatot",
+"Dotiahni skrutky": "Húzd meg a csavarokat",
+"Osaď nové ističe do rozvádzača (%d/%d)": "Tedd be az új kismegszakítókat az elosztóba (%d/%d)",
+"Všetko je pod prúdom.": "Minden áram alatt van."
 }

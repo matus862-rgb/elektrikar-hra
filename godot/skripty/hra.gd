@@ -2279,7 +2279,9 @@ func finale() -> void:
 	posledna_chyba = []
 	if not svieti:
 		svieti = true
-		ui.oznam(JZ.t("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi."), 4.5)
+		# v kapitole bez svetla (samé zásuvky) nie je čo rozsvecovať
+		var ma_vyp: bool = el.zariadenia().any(func(d): return el.je_vypinac(d))
+		ui.oznam(JZ.t("Všetko je pod prúdom. Teraz rozsvieť svetlá vypínačmi.") if ma_vyp else JZ.t("Všetko je pod prúdom."), 4.5)
 		_efekty_napajania()
 	_aktualizuj_svetla()
 	_skontroluj_koniec()

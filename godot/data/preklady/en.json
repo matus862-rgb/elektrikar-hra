@@ -1015,5 +1015,21 @@
 "ukáže kam": "shows you where",
 "Pozbieraj aj zvyšok materiálu. Chýba ešte: %d.": "Collect the rest of the material too. Still missing: %d.",
 "Nevieš, čo ďalej? Stlač %s a ukážem ti to.": "Not sure what to do next? Press %s and I'll show you.",
-"Pomoc pre nových hráčov": "Help for new players"
+"Pomoc pre nových hráčov": "Help for new players",
+"Nové: istič v rozvádzači": "New: a breaker in the panel",
+"Nové: chránič a tri fázy": "New: an RCD and three phases",
+"Pozbieraj materiál. Chýba ešte: %d.": "Collect the material. Still missing: %d.",
+"Natiahni sem káble": "Run the cables here",
+"Odskrutkuj veko": "Unscrew the lid",
+"Odskrutkuj kryt": "Unscrew the cover",
+"Osaď nové prístroje": "Fit the new devices",
+"Prepoj ich na fázu": "Connect them to a phase",
+"Odizoluj káble": "Strip the cables",
+"Zapoj žily": "Connect the wires",
+"Ulož žily do žľabu": "Lay the wires in the duct",
+"Nasaď veko": "Put the lid on",
+"Nasaď kryt": "Put the cover on",
+"Dotiahni skrutky": "Tighten the screws",
+"Osaď nové ističe do rozvádzača (%d/%d)": "Fit the new breakers in the panel (%d/%d)",
+"Všetko je pod prúdom.": "Everything is powered."
 }

@@ -1745,7 +1745,7 @@ func _tv_dielna(svet: Node3D) -> void:
 		svet.add_child(c)
 	# hlavné svetlo spredu zľava (tieň padá na stenu), chladná výplň a teplý obrys zozadu
 	var hl := SpotLight3D.new()
-	hl.position = Vector3(-1.5, 2.9, 2.6)
+	hl.position = Vector3(-1.35, 2.35, 2.9)
 	hl.look_at_from_position(hl.position, Vector3(0, 1.05, 0))
 	hl.spot_range = 7.0
 	hl.spot_angle = 24.0
@@ -1758,8 +1758,8 @@ func _tv_dielna(svet: Node3D) -> void:
 	svet.add_child(hl)
 	var vy := OmniLight3D.new()
 	vy.position = Vector3(1.7, 1.3, 2.3)
-	vy.light_color = Color(0.72, 0.84, 1.0)
-	vy.light_energy = 0.75
+	vy.light_color = Color(0.90, 0.92, 1.0)
+	vy.light_energy = 1.15
 	vy.light_specular = 0.2
 	vy.omni_range = 6.0
 	svet.add_child(vy)
@@ -2523,21 +2523,25 @@ func _ulohy() -> void:
 		treba += r[x]
 		mam += min(r[x], hra.ziskane.get(x, 0))
 	var el = hra.el
-	var mt: int = hra.namontovane.size() + (el.osadene() if el else 0)
-	var MT: int = hra.k.get("mounts", []).size() + (el.treba_osadit() if el else 0)
+	# poradie je rovnaké ako v rade (H) a na karte Prvé kroky, aby si nikdy neprotirečili
+	var mt: int = hra.namontovane.size()
+	var MT: int = hra.k.get("mounts", []).size()
 	var ts: Array = [
 		[JZ.t("Nájdi materiál (%d/%d)") % [mam, treba], mam >= treba],
 		[JZ.t("Over skúšačku na živom mieste (L prívod – N)"), hra.tv],
-		[JZ.t("Pred prácou vypni istič a zmeraj L–N a L–PE"), hra.okP or not hra.mz.is_empty()],
 		[JZ.t("Namontuj prístroje (%d/%d)") % [mt, MT], mt >= MT],
-		[JZ.t("Natiahni káble (%d/%d)") % [hra.kable.size(), hra.k.get("wires", []).size()], hra.kable.size() >= hra.k.get("wires", []).size()],
+		[JZ.t("Pred prácou vypni istič a zmeraj L–N a L–PE"), hra.okP or not hra.mz.is_empty()],
 	]
+	if el and el.treba_osadit() > 0:
+		ts.append([JZ.t("Osaď nové ističe do rozvádzača (%d/%d)") % [el.osadene(), el.treba_osadit()], el.osadene() >= el.treba_osadit()])
+	ts.append([JZ.t("Natiahni káble (%d/%d)") % [hra.kable.size(), hra.k.get("wires", []).size()], hra.kable.size() >= hra.k.get("wires", []).size()])
 	if el:
 		var ds: Array = el.zariadenia()
 		var dn := ds.filter(func(d): return el.hotove(d)).size()
 		ts.append([JZ.t("Odskrutkuj kryty, zapoj žily a priskrutkuj (%d/%d)") % [dn, ds.size()], dn == ds.size()])
 	ts.append([JZ.t("Zapni hlavný vypínač a všetky ističe"), hra.svieti])
-	ts.append([JZ.t("Rozsvieť svetlo vypínačom"), hra.hotovo])
+	if el and el.zariadenia().any(func(d): return el.je_vypinac(d)):
+		ts.append([JZ.t("Rozsvieť svetlo vypínačom"), hra.hotovo])
 	var cur := -1
 	for k in ts.size():
 		if not ts[k][1]:
