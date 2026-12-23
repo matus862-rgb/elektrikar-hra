@@ -1008,5 +1008,12 @@
 "Chôdza": "Walk",
 "Hotová": "Done",
 "Zamknutá": "Locked",
-"Klávesy si prestavíš v Nastaveniach.": "You can change the keys in Settings."
+"Klávesy si prestavíš v Nastaveniach.": "You can change the keys in Settings.",
+"Prvé kroky": "First steps",
+"Rozhliadni sa myšou a prejdi sa po izbe.": "Look around with the mouse and walk around the room.",
+"Namier krížikom na vec, ktorú potrebuješ, a zober ju. Debny a skrinky sa dajú otvoriť.": "Aim the crosshair at an item you need and pick it up. Crates and cabinets can be opened.",
+"ukáže kam": "shows you where",
+"Pozbieraj aj zvyšok materiálu. Chýba ešte: %d.": "Collect the rest of the material too. Still missing: %d.",
+"Nevieš, čo ďalej? Stlač %s a ukážem ti to.": "Not sure what to do next? Press %s and I'll show you.",
+"Pomoc pre nových hráčov": "Help for new players"
 }

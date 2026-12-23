@@ -1164,10 +1164,10 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 		N["cela"] = v
 		hra.pouzi_nastavenia())
 	menu_stlpec.add_child(cel)
-	for x in [[JZ.t("Rozhliadanie pohybom myši"), "mys_pohlad"], [JZ.t("Pohupovanie pri chôdzi"), "pohupovanie"], [JZ.t("Obrátená os pohľadu"), "obratena"], [JZ.t("Ukazovať snímky za sekundu"), "fps"]]:
+	for x in [[JZ.t("Rozhliadanie pohybom myši"), "mys_pohlad"], [JZ.t("Pohupovanie pri chôdzi"), "pohupovanie"], [JZ.t("Obrátená os pohľadu"), "obratena"], [JZ.t("Ukazovať snímky za sekundu"), "fps"], [JZ.t("Pomoc pre nových hráčov"), "prve_kroky"]]:
 		var cb := CheckButton.new()
 		cb.text = x[0]
-		cb.button_pressed = bool(N.get(x[1], x[1] == "pohupovanie"))
+		cb.button_pressed = bool(N.get(x[1], x[1] in ["pohupovanie", "prve_kroky"]))
 		cb.add_theme_font_size_override("font_size", 18)
 		cb.toggled.connect(func(v):
 			N[x[1]] = v
@@ -1340,11 +1340,15 @@ static func avatar(zena: bool, vel: int) -> TextureRect:
 
 
 const PST := preload("res://skripty/postava.gd")
+const PRI := preload("res://skripty/pristroje.gd")
 var _tvorba: Control = null
 var _tv_tocna: Node3D = null
 var _tv_postava: Node3D = null
 var _tv_tahanie := false
 var _tv_kam: Camera3D = null
+const TV_CELOM := PI + 0.22      # natočenie postavy čelom ku kamere
+var _tv_sama := true           # postava sa jemne pootáča sama, kým ju hráč nechytí
+var _tv_cas := 0.0
 var _tv_detail := false        # záložky Tvár a Vlasy: kamera pri hlave, postava sa netočí
 var _tv_ciel_y := NAN          # natočenie, ku ktorému sa postava plynulo otočí
 var _tv_zalozka := 0
@@ -1395,11 +1399,10 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	hb.add_child(lavy)
 	var karta := PanelContainer.new()
 	var ks := StyleBoxFlat.new()
-	ks.bg_color = Color(1, 1, 1, 0.05)
-	ks.border_color = Color(1, 1, 1, 0.1)
-	ks.set_border_width_all(1)
+	ks.bg_color = Color(0.05, 0.055, 0.065)
 	ks.set_corner_radius_all(16)
 	karta.add_theme_stylebox_override("panel", ks)
+	karta.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
 	lavy.add_child(karta)
 	var svc := SubViewportContainer.new()
 	svc.stretch = true
@@ -1407,61 +1410,42 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	karta.add_child(svc)
 	var sv := SubViewport.new()
 	sv.own_world_3d = true
-	sv.transparent_bg = true
 	sv.msaa_3d = Viewport.MSAA_4X
 	svc.add_child(sv)
+	var ram := Panel.new()
+	var rs := StyleBoxFlat.new()
+	rs.draw_center = false
+	rs.border_color = Color(1, 1, 1, 0.2)
+	rs.set_border_width_all(1)
+	rs.set_corner_radius_all(16)
+	ram.add_theme_stylebox_override("panel", rs)
+	ram.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	karta.add_child(ram)
 	var svet := Node3D.new()
 	sv.add_child(svet)
-	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.62, 0.66, 0.74)
-	env.ambient_light_energy = 0.42
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	we.environment = env
-	svet.add_child(we)
 	var kam := Camera3D.new()
 	kam.fov = 30.0
-	kam.position = Vector3(0, 1.0, 3.7)
+	kam.position = Vector3(0, 0.97, 3.8)
 	kam.rotation.x = -0.012
+	# pozadie za postavou je mierne rozostrené, pri detaile tváre viac
+	var ka := CameraAttributesPractical.new()
+	ka.dof_blur_far_enabled = true
+	ka.dof_blur_far_distance = 4.2
+	ka.dof_blur_far_transition = 1.6
+	ka.dof_blur_amount = 0.05
+	kam.attributes = ka
 	svet.add_child(kam)
 	_tv_kam = kam
-	var slnko := DirectionalLight3D.new()
-	slnko.rotation = Vector3(-0.75, 0.55, 0)
-	slnko.light_energy = 1.05
-	slnko.shadow_enabled = true
-	svet.add_child(slnko)
-	var dopln := OmniLight3D.new()
-	dopln.position = Vector3(-1.6, 1.5, 2.0)
-	dopln.light_energy = 0.7
-	dopln.omni_range = 7.0
-	svet.add_child(dopln)
-	var obrys := OmniLight3D.new()
-	obrys.position = Vector3(1.3, 2.1, -1.6)
-	obrys.light_energy = 1.1
-	obrys.light_color = Color(1.0, 0.86, 0.66)
-	obrys.omni_range = 6.0
-	svet.add_child(obrys)
-	var podlaha := MeshInstance3D.new()
-	var dm := CylinderMesh.new()
-	dm.top_radius = 0.55
-	dm.bottom_radius = 0.55
-	dm.height = 0.02
-	dm.radial_segments = 48
-	podlaha.mesh = dm
-	var pm := StandardMaterial3D.new()
-	pm.albedo_color = Color(0.13, 0.14, 0.16)
-	pm.roughness = 0.9
-	podlaha.material_override = pm
-	podlaha.position.y = -0.011
-	svet.add_child(podlaha)
+	_tv_dielna(svet)
 	_tv_tocna = Node3D.new()
-	_tv_tocna.rotation.y = PI + 0.45   # postava hľadí -Z: otoč ju tvárou ku kamere
+	_tv_tocna.rotation.y = TV_CELOM   # postava hľadí -Z: otoč ju tvárou ku kamere
+	_tv_cas = 0.0
+	_tv_sama = true
 	svet.add_child(_tv_tocna)
 	svc.gui_input.connect(func(e: InputEvent):
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 			_tv_tahanie = e.pressed
+			_tv_sama = false         # hráč si ju otočil sám – tak ju nechaj
 			_tv_ciel_y = NAN
 		elif e is InputEventMouseMotion and _tv_tahanie and _tv_tocna:
 			_tv_tocna.rotation.y += e.relative.x * 0.012)
@@ -1471,9 +1455,20 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	# --- možnosti ---
 	var pstl := VBoxContainer.new()
 	pstl.add_theme_constant_override("separation", 10)
-	hb.add_child(pstl)
+	var podklad := PanelContainer.new()
+	var pks := StyleBoxFlat.new()
+	pks.bg_color = Color(0.045, 0.05, 0.062, 0.78)
+	pks.set_corner_radius_all(16)
+	pks.content_margin_left = 22
+	pks.content_margin_right = 22
+	pks.content_margin_top = 14
+	pks.content_margin_bottom = 16
+	podklad.add_theme_stylebox_override("panel", pks)
+	podklad.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	podklad.add_child(pstl)
+	hb.add_child(podklad)
 	var posun := ScrollContainer.new()
-	posun.custom_minimum_size = Vector2(500, vyska - 64.0)
+	posun.custom_minimum_size = Vector2(500, vyska - 118.0)
 	posun.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pstl.add_child(posun)
 	var dole := HBoxContainer.new()
@@ -1563,10 +1558,12 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		if _tv_kam == null or not is_instance_valid(_tv_kam):
 			return
 		var hy: float = PST.stred_hlavy_hraca(hd["zena"], int(v.get("vyska", 1)))
-		var pos := Vector3(0, hy + 0.01, 1.2) if detail else Vector3(0, 1.0, 3.7)
-		var fov := 24.0 if detail else 30.0
-		if detail and not _tv_detail:
-			_tv_ciel_y = PI + 0.3
+		var pos := Vector3(0, hy + 0.01, 1.2) if detail else Vector3(0, 0.97, 3.8)
+		var fov := 24.0 if detail else 30.5
+		if detail != _tv_detail:
+			_tv_ciel_y = PI + 0.3 if detail else TV_CELOM
+			_tv_sama = true
+			_tv_cas = 0.0
 		_tv_detail = detail
 		if hned:
 			_tv_kam.position = pos
@@ -1585,7 +1582,11 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		v["zena"] = hd["zena"]
 		if _tv_postava and is_instance_valid(_tv_postava):
 			_tv_postava.queue_free()
-		_tv_postava = PST.postav_hraca(v)
+		# v záložke Vlasy je postava bez prilby, inak by účes nebolo vidno
+		var vn := v.duplicate()
+		if _tv_zalozka == 2:
+			vn["pokryvka"] = 3
+		_tv_postava = PST.postav_hraca(vn)
 		_tv_tocna.add_child(_tv_postava)
 		var h := _label(JZ.t("Úprava postavy") if uprava else JZ.t("Kto pôjde do Lipovca?"), 34)
 		h.add_theme_font_override("font", NADPIS)
@@ -1682,6 +1683,94 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	PST.ukon(_tv_postava, "zamavaj")
 
 
+## Scéna za postavou: kút zbrojnice s olejovým náterom, rozvádzačom, lampou a cievkami kábla.
+func _tv_dielna(svet: Node3D) -> void:
+	var TVA := preload("res://skripty/tvary.gd")
+	var ZD := preload("res://skripty/zdroje.gd")
+	var PRE := preload("res://skripty/predmety.gd")
+	var we := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.02, 0.024, 0.032)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.56, 0.64, 0.78)
+	env.ambient_light_energy = 0.26
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.92
+	env.ssao_enabled = true
+	env.ssao_radius = 0.5
+	env.ssao_intensity = 1.6
+	we.environment = env
+	svet.add_child(we)
+	const ZS := -1.05           # stena
+	var plocha := func(w: float, h: float, m: Material, p: Vector3, rot := Vector3.ZERO):
+		var q := QuadMesh.new()
+		q.size = Vector2(w, h)
+		TVA.mi(svet, q, m, p, rot)
+	plocha.call(5.0, 5.2, ZD.povrch("stare_dosky", 5.0, 5.2, Color.WHITE), Vector3(0, 0, 1.55), Vector3(-PI / 2, 0, 0))
+	plocha.call(5.0, 3.2, ZD.povrch("plaster", 5.0, 3.2, Color(0.66, 0.64, 0.58)), Vector3(0, 1.6, ZS))
+	plocha.call(5.0, 1.32, ZD.povrch("plaster", 5.0, 1.32, Color(0.24, 0.38, 0.38)), Vector3(0, 0.66, ZS + 0.004))
+	TVA.bx(svet, Vector3(5.0, 0.018, 0.004), TVA.mat(0x1f3233, 0.5), Vector3(0, 1.325, ZS + 0.005))
+	TVA.rb(svet, 5.0, 0.09, 0.022, 0.004, TVA.mat(0x3b2f26, 0.6), Vector3(0, 0.045, ZS + 0.012))
+	# rozvádzač s prístrojmi, k nemu trubka zo stropu
+	var rz := Node3D.new()
+	rz.position = Vector3(0.52, 1.52, ZS)
+	svet.add_child(rz)
+	PRI.rozvadzac(rz)
+	PRI.moduly(rz, [{"id": "main", "t": "main", "slot": 0, "in": [1, 2, 3], "on": true}, {"id": "a", "t": "b16", "slot": 4, "in": [1], "on": true}, {"id": "b", "t": "b16", "slot": 5, "in": [2], "on": true}, {"id": "c", "t": "b10", "slot": 6, "in": [3], "on": true}, {"id": "d", "t": "rcbo", "slot": 8, "in": [1], "on": true, "nin": true}], true, {})
+	for x in [0.42, 0.52, 0.62]:
+		TVA.cy(svet, 0.011, 0.011, 1.3, TVA.plast(0xb9bcb8, 0.5, 0.2), Vector3(x, 2.59, ZS + 0.05))
+	# košové svietidlo na stene vľavo hore
+	var la: Node3D = PRI.lampa("korab")
+	la.rotation.x = -PI / 2 + PI
+	la.position = Vector3(-0.5, 2.12, ZS)
+	svet.add_child(la)
+	for z in la.find_children("Ziarovka", "MeshInstance3D", true, false):
+		var zm: StandardMaterial3D = z.material_override.duplicate()
+		zm.emission_enabled = true
+		zm.emission = Color(1.0, 0.86, 0.62)
+		zm.emission_energy_multiplier = 1.6
+		z.material_override = zm
+	var ls := OmniLight3D.new()
+	ls.position = Vector3(-0.5, 2.1, ZS + 0.42)
+	ls.light_color = Color(1.0, 0.80, 0.54)
+	ls.light_energy = 0.9
+	ls.omni_range = 3.2
+	svet.add_child(ls)
+	# cievky kábla na zemi
+	for q in [["c525", Vector3(0.50, 0, ZS + 0.34), 0.5], ["c15", Vector3(-0.56, 0, ZS + 0.30), -0.5]]:
+		var c: Node3D = PRE.vytvor(q[0], hra.IT)
+		c.position = q[1]
+		c.rotation.y = q[2]
+		svet.add_child(c)
+	# hlavné svetlo spredu zľava (tieň padá na stenu), chladná výplň a teplý obrys zozadu
+	var hl := SpotLight3D.new()
+	hl.position = Vector3(-1.5, 2.9, 2.6)
+	hl.look_at_from_position(hl.position, Vector3(0, 1.05, 0))
+	hl.spot_range = 7.0
+	hl.spot_angle = 24.0
+	hl.spot_angle_attenuation = 1.6
+	hl.spot_attenuation = 0.8
+	hl.light_energy = 4.4
+	hl.light_color = Color(1.0, 0.95, 0.87)
+	hl.light_size = 0.12
+	hl.shadow_enabled = true
+	svet.add_child(hl)
+	var vy := OmniLight3D.new()
+	vy.position = Vector3(1.7, 1.3, 2.3)
+	vy.light_color = Color(0.72, 0.84, 1.0)
+	vy.light_energy = 0.75
+	vy.light_specular = 0.2
+	vy.omni_range = 6.0
+	svet.add_child(vy)
+	var ob := OmniLight3D.new()
+	ob.position = Vector3(0.95, 2.25, -0.75)
+	ob.light_color = Color(1.0, 0.84, 0.62)
+	ob.light_energy = 1.3
+	ob.omni_range = 3.0
+	svet.add_child(ob)
+
+
 ## Prepne záložku úpravy postavy (Telo, Tvár, Vlasy, Oblečenie) – aj pre testy.
 func zalozka_hrdinu(i: int, zmeny := {}) -> void:
 	for kl in zmeny:
@@ -1710,23 +1799,26 @@ const PE2 := Color(0.945, 0.824, 0.125)
 var lampa_b: Button
 var srdcia: Label
 var ulohy_b: Button
+var prve_kroky
 var sel_l: RichTextLabel
 var sel_panel: PanelContainer
+const STITKY := {"c15": 0x3f86dcff, "c25": 0xe07b2aff, "c15o": 0x9aa0a6ff, "c525": 0xd23a2eff}
 static var _ikony := {}
 static var _pruhy: Texture2D
 
 
+## Obrázok veci do spodného radu a batoha: snímka toho istého 3D modelu, aký hráč drží v ruke.
+## Svietidlo a stroj sa líšia podľa kapitoly (košové svietidlo v pivnici, čerpadlo v maštali).
 static func ikona(t: String) -> Texture2D:
-	if _ikony.has(t):
-		return _ikony[t]
-	var tx: Texture2D = null
-	var cesta := "res://ikony/%s.svg" % t
-	if FileAccess.file_exists(cesta):
-		var img := Image.new()
-		if img.load_svg_from_string(FileAccess.get_file_as_string(cesta), 1.0) == OK:
-			tx = ImageTexture.create_from_image(img)
-	_ikony[t] = tx
-	return tx
+	var id := t
+	if t == "lamp":
+		id = {"korab": "lamp_korab", "tanier": "lamp_tanier"}.get(PRI.LAMPY.get(PRI.miesto, ""), t)
+	elif t == "motor" and PRI.miesto == "Maštaľ u gazdu Jana":
+		id = "motor_cerpadlo"
+	if not _ikony.has(id):
+		var cesta := "res://ikony/%s.png" % id
+		_ikony[id] = load(cesta) if ResourceLoader.exists(cesta) else null
+	return _ikony[id]
 
 
 ## Šikmé zeleno-žlté pruhy ako ochranný vodič (rámik vybraného políčka).
@@ -1811,6 +1903,9 @@ func _hud() -> void:
 	hore.add_child(ulohy_b)
 	rada_b = _tlacidlo(JZ.t("Rada"), Klavesy.nazov("rada"), func(): hra.prepni_radu())
 	hore.add_child(rada_b)
+	prve_kroky = preload("res://skripty/prve_kroky.gd").new()
+	hud.add_child(prve_kroky)
+	prve_kroky.priprav(hra, self)
 	online_l = _label("", 15, ZLTA)
 	online_l.position = Vector2(14, 60)
 	hud.add_child(online_l)
@@ -2036,8 +2131,10 @@ func _process(dt: float) -> void:
 				_tv_tocna.rotation.y = lerp_angle(_tv_tocna.rotation.y, _tv_ciel_y, minf(1.0, dt * 3.5))
 				if absf(angle_difference(_tv_tocna.rotation.y, _tv_ciel_y)) < 0.01:
 					_tv_ciel_y = NAN
-			elif not _tv_detail:
-				_tv_tocna.rotation.y += dt * 0.35
+			elif _tv_sama and not _tv_detail:
+				# stojí čelom k hráčovi a len pomaly sa pootáča, aby bolo vidno aj boky
+				_tv_cas += dt
+				_tv_tocna.rotation.y = TV_CELOM + 0.3 * sin(_tv_cas * 0.5)
 		if _tv_postava and is_instance_valid(_tv_postava):
 			PST.animuj(_tv_postava, dt, 0.0, false, 0.0)
 	if fps_l and fps_l.visible:
@@ -2109,12 +2206,13 @@ func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 	vonk.add_child(vn)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 1)
+	v.add_theme_constant_override("separation", -1)
 	vn.add_child(v)
 	var prazdne: bool = t is String and t == ""
 	var ik := TextureRect.new()
 	ik.texture = null if prazdne else ikona("ruka" if t == null else t)
-	ik.custom_minimum_size = Vector2(38, 38)
+	ik.custom_minimum_size = Vector2(46, 46)
+	ik.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	ik.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ik.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ik.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -2129,6 +2227,14 @@ func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 		ql.add_theme_font_override("font", TUCNE)
 		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(ql)
+		# farba štítku cievky aj na spodku políčka – káble sa tak dajú rozoznať jedným pohľadom
+		if STITKY.has(t):
+			var pas := Panel.new()
+			pas.add_theme_stylebox_override("panel", styl(Color.hex(STITKY[t]), 2, Color(0, 0, 0, 0)))
+			pas.position = Vector2(23, 79)
+			pas.size = Vector2(30, 3)
+			pas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			vonk.add_child(pas)
 	if i >= 0:
 		var kl := _label(Klavesy.nazov("s%d" % (i + 1)) if i < 6 else str(i + 1), 12, MUT)
 		kl.add_theme_font_override("font", NADPIS)
@@ -2227,12 +2333,15 @@ func _batoh_tlacidlo() -> Control:
 	vonk.add_child(vn)
 	var v := VBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 1)
+	v.add_theme_constant_override("separation", -1)
 	vn.add_child(v)
-	var ik := Label.new()
-	ik.text = "🎒"
-	ik.add_theme_font_size_override("font_size", 28)
-	ik.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var ik := TextureRect.new()
+	ik.texture = ikona("batoh")
+	ik.custom_minimum_size = Vector2(46, 46)
+	ik.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ik.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ik.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ik.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(ik)
 	var n := _label("Batoh", 12, INK)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

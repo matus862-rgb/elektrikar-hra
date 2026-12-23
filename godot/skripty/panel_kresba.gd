@@ -61,9 +61,16 @@ const DEFS := '<defs>' + \
 	'<linearGradient id="gPodklad" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#f0eee8"/><stop offset="1" stop-color="#cfccc2"/></linearGradient>' + \
 	'<linearGradient id="gDiera" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#3a3f45"/></linearGradient>' + \
 	'<linearGradient id="gModul" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8d6cf"/><stop offset="0.18" stop-color="#fbfaf7"/><stop offset="0.7" stop-color="#f0eee8"/><stop offset="1" stop-color="#c9c6bd"/></linearGradient>' + \
-	'<linearGradient id="gPlech" x1="0" y1="0" x2="0.15" y2="1"><stop offset="0" stop-color="#e2ddd1"/><stop offset="1" stop-color="#bdb6a6"/></linearGradient>' + \
+	'<linearGradient id="gPlech" x1="0" y1="0" x2="0.12" y2="1"><stop offset="0" stop-color="#dde1e3"/><stop offset="1" stop-color="#b7bdc1"/></linearGradient>' + \
+	'<linearGradient id="gRal" x1="0" y1="0" x2="0.2" y2="1"><stop offset="0" stop-color="#eceeee"/><stop offset="0.5" stop-color="#d3d7d8"/><stop offset="1" stop-color="#b3b9bb"/></linearGradient>' + \
+	'<linearGradient id="gMosadz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc9a"/><stop offset="0.3" stop-color="#d9b45c"/><stop offset="0.75" stop-color="#b58a38"/><stop offset="1" stop-color="#8a6625"/></linearGradient>' + \
+	'<linearGradient id="gNos" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.12" stop-color="#f7f6f2"/><stop offset="0.9" stop-color="#ebe9e2"/><stop offset="1" stop-color="#c8c5bb"/></linearGradient>' + \
+	'<linearGradient id="gPlece" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e7e0"/><stop offset="0.24" stop-color="#d2cfc6"/><stop offset="0.76" stop-color="#d2cfc6"/><stop offset="1" stop-color="#b9b6ac"/></linearGradient>' + \
+	'<radialGradient id="gVeko" cx="0.38" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#f0eee8"/><stop offset="1" stop-color="#cfccc2"/></radialGradient>' + \
+	'<radialGradient id="gKrabica" cx="0.5" cy="0.44" r="0.56"><stop offset="0" stop-color="#9aa0a6"/><stop offset="0.7" stop-color="#7b8187"/><stop offset="0.93" stop-color="#565b61"/><stop offset="1" stop-color="#3f4449"/></radialGradient>' + \
+	'<linearGradient id="gStena" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6268"/><stop offset="0.45" stop-color="#8d9399"/><stop offset="1" stop-color="#b9bec3"/></linearGradient>' + \
 	'<linearGradient id="gDin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="0.35" stop-color="#a9b1b8"/><stop offset="0.65" stop-color="#8b939b"/><stop offset="1" stop-color="#c6ccd1"/></linearGradient>' + \
-	'<linearGradient id="gZlab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a3f45"/><stop offset="0.3" stop-color="#5b6168"/><stop offset="0.7" stop-color="#4d535a"/><stop offset="1" stop-color="#2f3338"/></linearGradient>' + \
+	'<linearGradient id="gZlab" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a7178"/><stop offset="0.14" stop-color="#8f979e"/><stop offset="0.5" stop-color="#838b92"/><stop offset="0.86" stop-color="#8f979e"/><stop offset="1" stop-color="#5d646b"/></linearGradient>' + \
 	'<linearGradient id="gZlta" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#ffe55a"/><stop offset="0.55" stop-color="#f2cf1c"/><stop offset="1" stop-color="#c9a40a"/></linearGradient>' + \
 	'<linearGradient id="gGuma" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset="1" stop-color="#16181b"/></linearGradient>' + \
 	'<linearGradient id="gLcd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3d33"/><stop offset="1" stop-color="#16231c"/></linearGradient>' + \
@@ -212,15 +219,30 @@ func _pruhy(x0: float, x1: float, y0: float, hh: float) -> String:
 	return o + pruhy_pe(x0 + 1.5, y0, x1 - x0 - 3, hh)
 
 
-## Zadný plech rozvádzača s tieňom a hranou.
-func plech() -> String:
-	var o := _rect(6, 23, 348, 302, 15, "#000000", "", 1, ' fill-opacity="0.18"') + _rect(8, 20, 344, 300, 14, "url(#gPlech)", "#7f7a6d", 2)
-	return o + _rect(9.5, 21.5, 341, 297, 13, "none", "#ffffff", 1.2, ' stroke-opacity="0.35"')
+## Oceľová skriňa rozvádzača (rovnaká ako na stene): lakovaný rám s čiernym tesnením
+## a vnútri montážna doska. vys = výška skrine.
+func plech(vys := 300.0) -> String:
+	var o := _rect(1, 22, 358, vys + 6, 9, "#000000", "", 1, ' fill-opacity="0.16"') + _rect(2, 22, 356, vys + 1, 8, "#000000", "", 1, ' fill-opacity="0.22"')
+	o += _rect(3, 20, 354, vys, 6, "url(#gRal)", "#6b7275", 1.4) + _rect(4.2, 21.2, 351.6, vys - 2.4, 5, "none", "#ffffff", 1, ' stroke-opacity="0.65"')
+	o += _rect(6.4, 23.4, 347.2, vys - 6.8, 3, "#1f2226") + _rect(7.8, 24.8, 344.4, vys - 9.6, 2, "url(#gPlech)")
+	# tieň od horného rámu na doske a skrutky, ktorými drží
+	o += _rect(7.8, 24.8, 344.4, 5, 0, "#000000", "", 1, ' fill-opacity="0.16"') + _rect(7.8, 24.8, 3, vys - 9.6, 0, "#000000", "", 1, ' fill-opacity="0.10"')
+	for p in [Vector2(345, 33), Vector2(345, vys + 7)]:
+		o += _skr(p.x, p.y, 3.4, 20.0)
+	return o
 
 
-## Kovová DIN lišta s drážkou.
+## Klobúková lišta DIN: dve pásnice, drážka medzi nimi a oválne otvory.
 func din() -> String:
-	return _rect(RX, MY + 33.5, 320, 10, 0, "#000000", "", 1, ' fill-opacity="0.2"') + _rect(RX, MY + 32, 320, 10, 0, "url(#gDin)", "#6f777e", 0.6) + _rect(RX, MY + 36.2, 320, 1.6, 0, "#5d656c", "", 1, ' fill-opacity="0.7"')
+	var y := MY + 22.0
+	var o := _rect(RX - 2, y + 2.5, 324, 32, 1, "#000000", "", 1, ' fill-opacity="0.2"') + _rect(RX - 2, y, 324, 32, 1, "#8c949b", "#5f676e", 0.6)
+	o += _rect(RX - 2, y, 324, 7, 1, "url(#gDin)") + _rect(RX - 2, y + 25, 324, 7, 1, "url(#gDin)")
+	o += _rect(RX - 2, y + 7, 324, 2.6, 0, "#000000", "", 1, ' fill-opacity="0.3"') + _rect(RX - 2, y + 24, 324, 1, 0, "#ffffff", "", 1, ' fill-opacity="0.35"')
+	var x := RX + 8.0
+	while x < RX + 312:
+		o += _rect(x, y + 13, 15, 6.4, 3.2, "#2c3136") + _rect(x + 0.6, y + 17.6, 13.8, 1.8, 0.9, "#ffffff", "", 1, ' fill-opacity="0.28"')
+		x += SW
+	return o
 
 
 func _supply() -> String:
@@ -269,27 +291,42 @@ func _modul(m: Dictionary, x: float, y: float) -> String:
 	var main: bool = m["t"] == "main"
 	var fix: bool = str(m.get("lbl", "")) != ""
 	var top := y - 52 if main else y
-	var hh := 128.0 if main else 76.0
+	var hh := 130.0 if main else 81.0
 	var on := _zap(m)
-	var o := _rect(x + 1.5, top + 2, w, hh, 4, "#000000", "", 1, ' fill-opacity="0.22"') + _rect(x + 1, top, w, hh, 4, "#dcdad3" if fix else "url(#gModul)", "#5f646a", 1)
-	# prehĺbenie s páčkou a vrúbky na čele
-	o += _rect(x + 3, top + 1.5, w - 4, 3, 1.5, "#ffffff", "", 1, ' fill-opacity="0.5"')
+	var dole := top + hh
+	# telo ako v skutočnosti: užšie „plecia“ so svorkami, medzi nimi vystupuje čelo s páčkou
+	var o := _rect(x + 2, top + 3, w, hh, 2.5, "#000000", "", 1, ' fill-opacity="0.28"')
+	o += _rect(x + 1, top, w, hh, 2.2, "url(#gPlece)", "#5f646a", 0.9)
+	var n1 := top + (17.0 if main else 15.5)
+	var n2 := dole - (17.0 if main else 17.6)
+	o += _rect(x + 0.4, n1 + 1.6, w + 1.2, n2 - n1 + 1.4, 2, "#000000", "", 1, ' fill-opacity="0.2"')
+	o += _rect(x + 0.6, n1, w + 0.8, n2 - n1, 2, "url(#gNos)", "#82878c", 0.7)
+	if fix:
+		o += _rect(x + 1, top, w, hh, 2.2, "#7d8388", "", 1, ' fill-opacity="0.2"')
+	# škáry medzi modulmi viacpólového prístroja
+	for i in range(1, int(E.MT[m["t"]]["w"])):
+		o += _rect(x + i * SW - 0.4, top + 1, 0.9, hh - 2, 0, "#8d8b83", "", 1, ' fill-opacity="0.75"')
+	# farebný pásik podľa druhu (rovnaký ako na skutočnom prístroji)
+	o += _rect(x + 1.6, n1 + (3.0 if main else 4.6), w - 1.2, 3.0, 0, {"b10": "#e8862a", "b16": "#2f6fd6", "rcbo": "#2fa84a", "rcbo3": "#2fa84a"}.get(m["t"], "#c8372d"))
 	if _isR(m):
 		var nx := x + (ph + 0.5) * SW
-		o += _rect(x + 3, y + 48, w - 4, 5, 0, "#2fa84a") + _kruh(x + w - 6, y + 30, 3.5, "#f1d220", "#555")
+		# skúšobné tlačidlo T: žlté v tmavom ráme
+		o += _rect(x + w - 11, y + 25.4, 9.6, 9.6, 1.6, "#1d1f22") + _rect(x + w - 9.9, y + 26.5, 7.4, 7.4, 1.4, "#f1c81c") + _rect(x + w - 9.9, y + 26.5, 7.4, 3, 1.4, "#ffffff", "", 1, ' fill-opacity="0.4"')
 		o += _kruh(nx, y + 8, 5.6, "#2f6fd6") + _skr(nx, y + 8, 4.2, 30) + _kruh(nx, y + 72, 6.6, "#2f6fd6") + _skr(nx, y + 72, 5.2, 30)
-		_t(nx, y + 20, "N", 8, "#2f6fd6")
-	var lw: float = w - 18 if main else min(14.0, w - 8)
+		_t(nx, y + 19.3, "N", 7, "#2f6fd6")
+	var lw: float = w - 18 if main else (38.0 if m["t"] == "rcbo3" else min(14.0, w - 8))
 	var lx := x + 1 + (w - lw) / 2
 	o += _rect(lx, y + 20 if main else y + 24, lw, 30 if main else 24, 3, "#2b2d31") + _rect(lx, y + 20 if main else y + 24, lw, 4, 2, "#000000", "", 1, ' fill-opacity="0.45"')
 	# páčka: pri prepnutí plynulo preskočí (s malým dokmitom), inak podľa stavu
 	var fr: float = _paky.get(m["id"], 1.0 if on else 0.0)
 	var py: float = lerp(y + 36.0, y + 22.0, fr) if main else lerp(y + 36.0, y + 26.0, fr)
-	o += _rect(lx + 2, py + 1.5, lw - 4, 12 if main else 10, 2, "#000000", "", 1, ' fill-opacity="0.5"')
-	o += _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "#c8372d" if main else "#1a1b1d") + _rect(lx + 2, py, lw - 4, 12 if main else 10, 2, "url(#gLesk)")
-	_t(x + 1 + w / 2, y + 64 if main else y + 62, E.MT[m["t"]]["lab"], 8 if w < 30 else 10.5, "#15171a", F7)
+	var ph_ := 12.0 if main else 10.0
+	o += _rect(lx + 2, py + 1.6, lw - 4, ph_, 2, "#000000", "", 1, ' fill-opacity="0.55"')
+	o += _rect(lx + 1.6, py, lw - 3.2, ph_, 1.8, "#c8372d" if main else "#34373b") + _rect(lx + 1.6, py, lw - 3.2, ph_, 1.8, "url(#gLesk)")
+	o += _rect(lx + 3.6, py + ph_ / 2 - 0.6, lw - 7.2, 1.2, 0.6, "#ffffff", "", 1, ' fill-opacity="0.8"')
+	_t(x + 1 + w / 2, y + 58.5 if main else y + 61, E.MT[m["t"]]["lab"], 8 if w < 30 else (10.5 if main else 8.5), "#15171a", F7)
 	if main:
-		_t(x + 1 + w / 2, y - 30, JZ.t("HLAVNÝ"), 9, "#555555", F7)
+		_t(x + 1 + w / 2, y - 19, JZ.t("HLAVNÝ"), 9, "#555555", F7)
 	for p in ph:
 		var px := x + (p + 0.5) * _pw(m)
 		if main:
@@ -311,7 +348,7 @@ func _modul(m: Dictionary, x: float, y: float) -> String:
 		_t(x + w - 6, y + 42, "T", 6, "#333333")
 	var ix := x + 1 + w / 2
 	var iy := y - 12 if main else y + 50
-	o += _rect(ix - 4, iy, 8, 4, 1.5, "#d23a2e" if on else "#2fa84a", "#333", 0.6)
+	o += _rect(ix - 4.6, iy - 0.6, 9.2, 5.2, 1.2, "#1d1f22") + _rect(ix - 4, iy, 8, 4, 0.8, "#d23a2e" if on else "#2fa84a") + _rect(ix - 4, iy, 8, 1.4, 0.8, "#ffffff", "", 1, ' fill-opacity="0.35"')
 	return o
 
 
@@ -338,7 +375,10 @@ func _lista(id: String, x0: float, x1: float, y: float) -> String:
 	for k in h.el.tp("panel"):
 		if str(h.el.tp("panel")[k]) == id:
 			used += 1
-	var o := _rect(x0, y - 8, x1 - x0, 20, 4, "#000000", "", 1, ' fill-opacity="0.25"') + (_pruhy(x0, x1, y - 10, 20) if pe else _rect(x0, y - 10, x1 - x0, 20, 4, "#2f6fd6")) + _rect(x0, y - 10, x1 - x0, 20, 4, "url(#gLesk)") + _rect(x0, y - 10, x1 - x0, 20, 4, "none", "#000000", 1, ' stroke-opacity="0.5"')
+	# mosadzná lišta v izolačných držiakoch – modré pre N, zelenožlté pre PE (ako v rozvádzači na stene)
+	var o := _rect(x0 - 1, y - 9, x1 - x0 + 3, 25, 4, "#000000", "", 1, ' fill-opacity="0.24"')
+	o += (_pruhy(x0, x1, y - 12, 24) if pe else _rect(x0, y - 12, x1 - x0, 24, 4, "#2f6fd6")) + _rect(x0, y - 12, x1 - x0, 24, 4, "url(#gLesk)") + _rect(x0, y - 12, x1 - x0, 24, 4, "none", "#000000", 1, ' stroke-opacity="0.45"')
+	o += _rect(x0 + 5, y - 8, x1 - x0 - 33, 19, 1.5, "#000000", "", 1, ' fill-opacity="0.35"') + _rect(x0 + 5, y - 9.4, x1 - x0 - 33, 18.8, 1.5, "url(#gMosadz)", "#6e4f1c", 0.7) + _rect(x0 + 5.6, y - 8.9, x1 - x0 - 34.2, 1.1, 0.5, "#ffffff", "", 1, ' fill-opacity="0.55"')
 	var i := 0
 	var x := x0 + 14
 	while x < x1 - 26:
