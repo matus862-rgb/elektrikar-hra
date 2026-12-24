@@ -1,1867 +1,369 @@
-{
- "file": "Elektrikar.dat",
- "notes": "Verzia 1.130:\n• hra s kamarátom: káble natiahnuté inak než v schéme (napr. zo svetla na svetlo) vidia obaja\n• úlohy sú spoločné – materiál, ktorý nájde kamarát, sa počíta obom, a keď on zapne prúd alebo rozsvieti, odškrtne sa to aj tebe\n• keď sa kamarát odpojí, veci, ktoré mal pri sebe, ostanú ležať na zemi; skúšačku si nechá aj po opätovnom pripojení\n• veci vyhodené na zem vidí aj kamarát, ktorý sa pripojí neskôr\n• stačí vypnúť hlavný vypínač a zmerať len jeho výstup – potom netreba merať každý obvod zvlášť\n• svorky WAGO sú v inventári bežná vec, dajú sa vyhodiť na zem\n• v otvorenom batohu ukáž na vec a stlač Q – vyhodíš ju na zem (alebo tlačidlo Vyhodiť na zem)",
- "sha256": "8546679a449519dbdb805764946ddeafcab6229bc733b9834f421f0e7d12c604",
- "size": 1413230,
- "version": 1130,
- "lver": 14,
- "launchers": {
-  "windows/amd64": {
-   "file": "Elektrikar.exe",
-   "sha": "c9179e8f5311bd9b981894e735af4399ee8271339354e164bd2e8f8ccb5845ad",
-   "size": 7890944,
-   "sig": "laOb3l6Px0aHxviNEg37ZVudQlUjrP1FJv2prE5IcEjRYzGN0pdDCZcBxPGe/V3kEJb6/Ydwi5uXRdbRmVPyCg=="
-  },
-  "darwin/arm64": {
-   "file": "elektrikar-arm64",
-   "sha": "8c6225f3e64c3c616800ee17802510e9ce2220d89d52bbee7715f955bf2d1c5d",
-   "size": 7358210,
-   "sig": "UcVLiHzPtUB632jeMn+jtDg61MBP8f5TQHozwdv1zhAasT4CXIHEOE6jaKkYpFQqYhx8PBfHn+VBDyRyJj7VBg=="
-  },
-  "darwin/amd64": {
-   "file": "elektrikar-amd64",
-   "sha": "62ce3be1ad853e09bdb3f9bee216a93ec3085d8c0962dc0b6939e613bd62a30c",
-   "size": 7764144,
-   "sig": "9MNPnWbNC1IURig+P/ew3KmRr/feRNGfgAqWNpOAckbeJ3S4YwLb9CQSjSFEGz7ViRScebXGFA2V/heVITjjBg=="
-  }
- },
- "packs": [
-  {
-   "f": "balik/materialy/bark_brown_02_arm.jpg",
-   "sha": "d04abcb75755426cb9ae4f3190d5149f631ac35d100b921caeb565e44cd7365a",
-   "size": 849538
-  },
-  {
-   "f": "balik/materialy/bark_brown_02_diff.jpg",
-   "sha": "285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e",
-   "size": 2356592
-  },
-  {
-   "f": "balik/materialy/bark_brown_02_nor.jpg",
-   "sha": "aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41",
-   "size": 3707907
-  },
-  {
-   "f": "balik/materialy/brown_leather_arm.jpg",
-   "sha": "c9300d8c29ccddea4f5b4bf4b6eb40ea3ed2e886d662d066973e5dd4aa4246ec",
-   "size": 435188
-  },
-  {
-   "f": "balik/materialy/brown_leather_diff.jpg",
-   "sha": "5bcb311c7b2f35e4db9f8e197afc18be8ec19f8f4f840a071df1291d9e688cfc",
-   "size": 214812
-  },
-  {
-   "f": "balik/materialy/brown_leather_nor.jpg",
-   "sha": "b229f08c91f74bd8af0cbbd49cebff24d2a41585098cd188f4751c3d2a5de50a",
-   "size": 354641
-  },
-  {
-   "f": "balik/materialy/caban_arm.jpg",
-   "sha": "80fb416b06d16041b0df34f6fcf77ab6d02489e048ffe34a369de16ea1645b56",
-   "size": 335855
-  },
-  {
-   "f": "balik/materialy/caban_diff.jpg",
-   "sha": "475d2bf85d29127a0f0581e9106d10d0c4e42a8abe62ce693097cf2942af01c5",
-   "size": 191128
-  },
-  {
-   "f": "balik/materialy/caban_nor.jpg",
-   "sha": "7bd791c6fc4cb33c4837a7441d50f8de22209cdded59d2fbd94944114fcd564d",
-   "size": 155258
-  },
-  {
-   "f": "balik/materialy/carpet_016_arm.jpg",
-   "sha": "fbc53cf3faaae78d001dd2faf8839a07e635636eb98c53807ef6c80312d2905d",
-   "size": 639079
-  },
-  {
-   "f": "balik/materialy/carpet_016_diff.jpg",
-   "sha": "f79a2fd252132d7d60a3d49129a797a363bf02ec7c8aef8a0d0a3e60156f6ea5",
-   "size": 788226
-  },
-  {
-   "f": "balik/materialy/carpet_016_nor.jpg",
-   "sha": "069a7ca45fdd81ad46f5a3a742cd5ffe5162ee8819810fd01c6f9ea44057e1e9",
-   "size": 1925613
-  },
-  {
-   "f": "balik/materialy/chipboard_004_arm.jpg",
-   "sha": "1cb414b6dc016c9cfdbe0aca59fef3edcf2a3760c54c8397234fe7813fc5ab74",
-   "size": 661294
-  },
-  {
-   "f": "balik/materialy/chipboard_004_diff.jpg",
-   "sha": "8c8f410a993c48dab9cccf6aea0db4b6db09c83a421fc159b07d1e5fce313f3d",
-   "size": 1065702
-  },
-  {
-   "f": "balik/materialy/chipboard_004_nor.jpg",
-   "sha": "369ad1622d8ba41cd41dd896acc945afe98108d4218328e79771595e869e6c38",
-   "size": 1763760
-  },
-  {
-   "f": "balik/materialy/clay_003_arm.jpg",
-   "sha": "cf8a9767e78fb07dd1d40bd2250edb00172af924d2dc0dafde938b131aa82087",
-   "size": 181379
-  },
-  {
-   "f": "balik/materialy/clay_003_diff.jpg",
-   "sha": "74efafe16727a7cd75785193aa78df7b8f8c1c55262ff282e7ec8e99ed367038",
-   "size": 36541
-  },
-  {
-   "f": "balik/materialy/clay_003_nor.jpg",
-   "sha": "3fef12957ada6d2affeb0a47a04a34e6e71f1797443b1c02be62fa5ae92053ea",
-   "size": 277444
-  },
-  {
-   "f": "balik/materialy/clay_roof_tiles_02_arm.jpg",
-   "sha": "f9a4bdd40434b6b100e681aa054a1df03994ac75a41e697cf8796dd8719a4560",
-   "size": 138632
-  },
-  {
-   "f": "balik/materialy/clay_roof_tiles_02_diff.jpg",
-   "sha": "1901e1f044d31ee2b9630e8a3b90c3f7559a0618c8f292c7afa6155051eeeac7",
-   "size": 266328
-  },
-  {
-   "f": "balik/materialy/clay_roof_tiles_02_nor.jpg",
-   "sha": "ee04a6af5e9e9ed97bb883c307ba94881d42db3a26eb104962c292be392dd1f1",
-   "size": 356091
-  },
-  {
-   "f": "balik/materialy/concrete_floor_worn_001_arm.jpg",
-   "sha": "f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6",
-   "size": 649883
-  },
-  {
-   "f": "balik/materialy/concrete_floor_worn_001_diff.jpg",
-   "sha": "e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4",
-   "size": 482906
-  },
-  {
-   "f": "balik/materialy/concrete_floor_worn_001_nor.jpg",
-   "sha": "3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef",
-   "size": 870609
-  },
-  {
-   "f": "balik/materialy/concrete_pavement_arm.jpg",
-   "sha": "0005e0ed2732f9632c8a56028218a16a013a49551e3633b6277df83ce7a7aa5d",
-   "size": 172224
-  },
-  {
-   "f": "balik/materialy/concrete_pavement_diff.jpg",
-   "sha": "7c99799931d9f822378efd433bdce908b982bb40ef59769bf221dc03e2e58de9",
-   "size": 292724
-  },
-  {
-   "f": "balik/materialy/concrete_pavement_nor.jpg",
-   "sha": "447ff0f1150c1c8f85d20048ca186e6ed11786b4cdf0e19dda9c1785c9463e37",
-   "size": 453053
-  },
-  {
-   "f": "balik/materialy/cork_004_arm.jpg",
-   "sha": "7b9eaffb261e0d8fcb57b2a63bc14fe639fd52addace4bdf3a8f37a47a16df65",
-   "size": 1004718
-  },
-  {
-   "f": "balik/materialy/cork_004_diff.jpg",
-   "sha": "2abebc4c66aaf52f5c118354e59b224bff20b62ee0264acd477083d26e874a20",
-   "size": 1385418
-  },
-  {
-   "f": "balik/materialy/cork_004_nor.jpg",
-   "sha": "0ea8627752555a1df39e156a96f142464bf64480453fd65013cbf05d9c978432",
-   "size": 1832751
-  },
-  {
-   "f": "balik/materialy/corrugated_iron_02_arm.jpg",
-   "sha": "312b1bbb19ef940e12b667b105c9221528ecf44ed9539e2bf9e5d56b84733c0c",
-   "size": 248199
-  },
-  {
-   "f": "balik/materialy/corrugated_iron_02_diff.jpg",
-   "sha": "6a97c81aa5879b699a8c9cae0a08f074a5fef48b6dd338ef6cec8d00c5ded6a1",
-   "size": 143932
-  },
-  {
-   "f": "balik/materialy/corrugated_iron_02_nor.jpg",
-   "sha": "42dc53b55abc3f2e3ac1aa48bbe5e8ccb11b33886845e0476f2cf54448276b89",
-   "size": 156608
-  },
-  {
-   "f": "balik/materialy/curly_teddy_natural_arm.jpg",
-   "sha": "ab20f675256fbe34df06cb8bb5515acaa6234a81e71c9b81afbda7535ed2d93c",
-   "size": 305777
-  },
-  {
-   "f": "balik/materialy/curly_teddy_natural_diff.jpg",
-   "sha": "b57c5fceb97fc3a9082be21f361e99c070aef2aa22fc1de0d9ccf58a7072a4b9",
-   "size": 162075
-  },
-  {
-   "f": "balik/materialy/curly_teddy_natural_nor.jpg",
-   "sha": "1fa64aad246eb0a0b945c3494fcaa08a9e43b637592a31a7050df54bc3424e8d",
-   "size": 179460
-  },
-  {
-   "f": "balik/materialy/denim_fabric_arm.jpg",
-   "sha": "299092ee7eba6e15f76f9fbbefe9e3d298dffadad5f86e057ef1b2e90a6ff45f",
-   "size": 225493
-  },
-  {
-   "f": "balik/materialy/denim_fabric_diff.jpg",
-   "sha": "ec99a8dfc8acd44176234d15e961e51e361feebc33118802834acb58de80c398",
-   "size": 447699
-  },
-  {
-   "f": "balik/materialy/denim_fabric_nor.jpg",
-   "sha": "ce09c9b7390206c07a202edcb6be4bce9be2f363f8a4a7ea4f513d9152aaf28a",
-   "size": 210635
-  },
-  {
-   "f": "balik/materialy/distressed_painted_planks_arm.jpg",
-   "sha": "2ce65513a891102b62a7cb282f46095e690075736cb01a3cfb8dea2ddfde149d",
-   "size": 70375
-  },
-  {
-   "f": "balik/materialy/distressed_painted_planks_diff.jpg",
-   "sha": "2a34c1394d8ce6557c18154426cafa6376db9faad04544be4d25af41da0cec23",
-   "size": 106554
-  },
-  {
-   "f": "balik/materialy/distressed_painted_planks_nor.jpg",
-   "sha": "aed87bda3b372c8c713875e253584a5a42c4dd1a4382bc2cf577cb93fdbec5af",
-   "size": 118913
-  },
-  {
-   "f": "balik/materialy/fabric_086_arm.jpg",
-   "sha": "5ba1293505babe6f24c3471a0a8bd42ab67d3fc57208244bfaa9d93257480b71",
-   "size": 839713
-  },
-  {
-   "f": "balik/materialy/fabric_086_diff.jpg",
-   "sha": "e17d14b43f0a62bde81d249fa26532b232cb7b8d37aab4c2c4afa148722374ad",
-   "size": 992922
-  },
-  {
-   "f": "balik/materialy/fabric_086_nor.jpg",
-   "sha": "9ff4d54ad4b51b5a7bd69bc1da8b0a9b5e76aaffe9e30a29825101d8eaec07d9",
-   "size": 1307435
-  },
-  {
-   "f": "balik/materialy/fabric_pattern_07_arm.jpg",
-   "sha": "babf1f96727d1fcdf6c5e239d2256a943bebca8e3c2c8d29a182cd38b5c1fbe9",
-   "size": 228736
-  },
-  {
-   "f": "balik/materialy/fabric_pattern_07_diff.jpg",
-   "sha": "5fb1f3b57ffaf942794722b2807b4df2b34a597e91ac3e5bc5c69c8db91cd881",
-   "size": 406319
-  },
-  {
-   "f": "balik/materialy/fabric_pattern_07_nor.jpg",
-   "sha": "41d1cedbff540eb6731ef3843688083129bc23e5cc9e942b8daaf3b6b11da891",
-   "size": 376905
-  },
-  {
-   "f": "balik/materialy/forest_leaves_04_arm.jpg",
-   "sha": "f8880113d1d3ae2dbb984813bb0559bf8aba0490e68d6bcb85e412965ef056b9",
-   "size": 1292204
-  },
-  {
-   "f": "balik/materialy/forest_leaves_04_diff.jpg",
-   "sha": "a4f964eb32909ef9b41dbf4000bde142995711b7b755850f6523eb4d99c4a5d4",
-   "size": 1539210
-  },
-  {
-   "f": "balik/materialy/forest_leaves_04_nor.jpg",
-   "sha": "4870de640c043377b2f992337477cab9ff26f915b6cd5302cf2cb41d94b0c339",
-   "size": 2187173
-  },
-  {
-   "f": "balik/materialy/gingham_check_arm.jpg",
-   "sha": "ac5b4737bfa4ddea6ac6d559c3ceded411959687b16627e8130491c1e96a5e46",
-   "size": 261144
-  },
-  {
-   "f": "balik/materialy/gingham_check_diff.jpg",
-   "sha": "036e437eaa7e67a33f7cd44309f5977822d1c2e01bacac67e82d25b9ecf4a53a",
-   "size": 304757
-  },
-  {
-   "f": "balik/materialy/gingham_check_nor.jpg",
-   "sha": "18438d7da2232456c6c15d3f7bb403ba4a886ffccb4bf14bf312c53c8ce87ac5",
-   "size": 287511
-  },
-  {
-   "f": "balik/materialy/granite_002a_arm.jpg",
-   "sha": "18ffb110214afb68581c105473f6345232a12b3de8f3a3ef2ad66d0af21f94e3",
-   "size": 524046
-  },
-  {
-   "f": "balik/materialy/granite_002a_diff.jpg",
-   "sha": "20830cc40b04ef173e5ff176204711aa31d20f9503d9c04bed8758e9a1c90018",
-   "size": 5227563
-  },
-  {
-   "f": "balik/materialy/granite_002a_nor.jpg",
-   "sha": "cc96084c589c6b477af0c4b8ba4c502abb74a0a4922667535ac3d58dc61b996f",
-   "size": 1495125
-  },
-  {
-   "f": "balik/materialy/gravel_floor_arm.jpg",
-   "sha": "50375844ba211914e69215e21aeffdfc88fdd1416e519073112b641afa9e9400",
-   "size": 272454
-  },
-  {
-   "f": "balik/materialy/gravel_floor_diff.jpg",
-   "sha": "3e29b30a75c2f21111e5972145b8414d464833fe3fa28904e330ac52e7197f94",
-   "size": 499605
-  },
-  {
-   "f": "balik/materialy/gravel_floor_nor.jpg",
-   "sha": "ec22123dc401d4ed45b7bd31dd7b7248b2b23b4ed831ac2a060609bad0ee2863",
-   "size": 673612
-  },
-  {
-   "f": "balik/materialy/green_metal_rust_arm.jpg",
-   "sha": "a2f01fcdf8b519ec288d13db143e1cd42e08988fe8129a10e8e0d50c7494d7f9",
-   "size": 109601
-  },
-  {
-   "f": "balik/materialy/green_metal_rust_diff.jpg",
-   "sha": "c666a64e298ff0a6ea72758cde7022adbf5f8571459911a1ad5eb5143a0fa79e",
-   "size": 90608
-  },
-  {
-   "f": "balik/materialy/green_metal_rust_nor.jpg",
-   "sha": "61bc4142a36530be82b173798b28e89093a1ee40c48005725e4fa7ca80e5a7dc",
-   "size": 52264
-  },
-  {
-   "f": "balik/materialy/hessian_230_arm.jpg",
-   "sha": "cb13deb98f7e8fd135a9db4345cc3ee7f6ebbe57307cb817bc4dc05798ce8af4",
-   "size": 312598
-  },
-  {
-   "f": "balik/materialy/hessian_230_diff.jpg",
-   "sha": "a84f894934ecd797f1a1813e403f0c430e436715ff140cf21ceb1adda3e8669f",
-   "size": 347577
-  },
-  {
-   "f": "balik/materialy/hessian_230_nor.jpg",
-   "sha": "b0d84563c0e275d06edba324ff53053ba87fb6492c57ea00eb92c899ce0f121e",
-   "size": 346915
-  },
-  {
-   "f": "balik/materialy/karo_modre_arm.jpg",
-   "sha": "babf1f96727d1fcdf6c5e239d2256a943bebca8e3c2c8d29a182cd38b5c1fbe9",
-   "size": 228736
-  },
-  {
-   "f": "balik/materialy/karo_modre_diff.jpg",
-   "sha": "b86bc83e390f5a3e7a00f35ffd46ffbb01ff518158c7adc5db002a4cf0960ddf",
-   "size": 474238
-  },
-  {
-   "f": "balik/materialy/karo_modre_nor.jpg",
-   "sha": "41d1cedbff540eb6731ef3843688083129bc23e5cc9e942b8daaf3b6b11da891",
-   "size": 376905
-  },
-  {
-   "f": "balik/materialy/knitted_fleece_arm.jpg",
-   "sha": "2a3575d3e00791aa0a60f0859038467f63069ed4248877a5c2ac6d2b2a5dd890",
-   "size": 336434
-  },
-  {
-   "f": "balik/materialy/knitted_fleece_diff.jpg",
-   "sha": "88eee4d5451fdda1147cfb5047d5a0454a5f506ed0d8a49f591fdd9ca364cda2",
-   "size": 426662
-  },
-  {
-   "f": "balik/materialy/knitted_fleece_nor.jpg",
-   "sha": "40fa8b24be64373bb00413d34c1930b6b76e4be0263ea94faddffa4c2591451a",
-   "size": 386149
-  },
-  {
-   "f": "balik/materialy/laminate_floor_02_arm.jpg",
-   "sha": "d646acf8dede6ee1dc0c8a6bc3436f1742cfa65468bf8ad8985aea9edbb91ecb",
-   "size": 2793448
-  },
-  {
-   "f": "balik/materialy/laminate_floor_02_diff.jpg",
-   "sha": "2a1e6519309b369f749f06aaf241ac67ea762c686b6a848c1a79331b18a30521",
-   "size": 3225117
-  },
-  {
-   "f": "balik/materialy/laminate_floor_02_nor.jpg",
-   "sha": "49aa58c34c6770d209e63f9bdb4d16326f5dab24474cfeb18433e63fc54456de",
-   "size": 2420220
-  },
-  {
-   "f": "balik/materialy/large_floor_tiles_02_arm.jpg",
-   "sha": "b63463a4cd789efc34ae04febe05f69d20aed24bd62e0ecf9360a36a5f74ea27",
-   "size": 904327
-  },
-  {
-   "f": "balik/materialy/large_floor_tiles_02_diff.jpg",
-   "sha": "a18c67aedef1099f5ad24abd4e65d9a9fcc44e2b9e60aba27ec255f9220708cd",
-   "size": 2409892
-  },
-  {
-   "f": "balik/materialy/large_floor_tiles_02_nor.jpg",
-   "sha": "436117e6fc10a4e76a7d2d31ebb1e56372709068b52875baa9468ae414330ea3",
-   "size": 1272020
-  },
-  {
-   "f": "balik/materialy/leafy_grass_arm.jpg",
-   "sha": "70d61c669fe9d186a84f5bb50e8a337083014d7e46534306a89d47d48fd5eb0e",
-   "size": 4116600
-  },
-  {
-   "f": "balik/materialy/leafy_grass_diff.jpg",
-   "sha": "8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113",
-   "size": 4766204
-  },
-  {
-   "f": "balik/materialy/leafy_grass_nor.jpg",
-   "sha": "df0cf0ce96e653f033e5b934d5b12995464bda027aa53bd12e329be889aa9f45",
-   "size": 6047262
-  },
-  {
-   "f": "balik/materialy/linoleum_brown_arm.jpg",
-   "sha": "1e86627a0abbbce1ce239d155ac906112d16dd5ffe764645a5b987b2131db0a8",
-   "size": 2910413
-  },
-  {
-   "f": "balik/materialy/linoleum_brown_diff.jpg",
-   "sha": "8ef8462f319087f59ca05754ca30cf2e3d93d53121156976bb10c402bd8dda3b",
-   "size": 2805910
-  },
-  {
-   "f": "balik/materialy/linoleum_brown_nor.jpg",
-   "sha": "8a5c6b16511013eaecd8e9307d884a92ba795938bd72a5a87bde685e8d982857",
-   "size": 2489623
-  },
-  {
-   "f": "balik/materialy/metal_009_arm.jpg",
-   "sha": "b6704fc1560ab64e719911aa4bbc9c642715b90d4fe1bfeb5b6564a69d5e1c9a",
-   "size": 804341
-  },
-  {
-   "f": "balik/materialy/metal_009_diff.jpg",
-   "sha": "be1133c1ff940479f6313a844f062b133ee20ab4f72c74ef5d2fbf46245d72a4",
-   "size": 610722
-  },
-  {
-   "f": "balik/materialy/metal_009_nor.jpg",
-   "sha": "e59fa322265ede39e3ff71a7048be159a997f3c3f31a17070518fa7b5ff9ac88",
-   "size": 736179
-  },
-  {
-   "f": "balik/materialy/nocna_obloha.jpg",
-   "sha": "0a5ee15e269676b654acb1deb1c94824cf8d2b92dbe08de44a50a96d033e3367",
-   "size": 42229
-  },
-  {
-   "f": "balik/materialy/oak_veneer_01_arm.jpg",
-   "sha": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
-   "size": 4469311
-  },
-  {
-   "f": "balik/materialy/oak_veneer_01_diff.jpg",
-   "sha": "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4",
-   "size": 2831117
-  },
-  {
-   "f": "balik/materialy/oak_veneer_01_nor.jpg",
-   "sha": "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9",
-   "size": 2429019
-  },
-  {
-   "f": "balik/materialy/old_wooden_floor_02_arm.jpg",
-   "sha": "2e32fce5296c50ca575ad9685063da1eebb4ef97ca711e974709e0b8e4d43406",
-   "size": 393880
-  },
-  {
-   "f": "balik/materialy/old_wooden_floor_02_diff.jpg",
-   "sha": "325bbe3c44eb179434e2018ac3b9752e24ece139cd98b9b38679132cd9006971",
-   "size": 986840
-  },
-  {
-   "f": "balik/materialy/old_wooden_floor_02_nor.jpg",
-   "sha": "816d0c6462ca23c410435c3cb731abd75ee6ce1cea3b8fd99d3501ff85cde069",
-   "size": 659095
-  },
-  {
-   "f": "balik/materialy/painted_metal_010_arm.jpg",
-   "sha": "c211c0791a666ea4fc36f9435d086445aff694dc2ec7844ead3b74106f80733f",
-   "size": 174655
-  },
-  {
-   "f": "balik/materialy/painted_metal_010_diff.jpg",
-   "sha": "f6719473ad097abf2e09dfcf1ac2599409b2286cc3f5659940adb3771be901cb",
-   "size": 213698
-  },
-  {
-   "f": "balik/materialy/painted_metal_010_nor.jpg",
-   "sha": "cfc6ef194df11f00a5d6f3e696d3f607d9e0142c28b0b2aa7aa0549f9c2215cd",
-   "size": 205563
-  },
-  {
-   "f": "balik/materialy/painted_plaster_wall_arm.jpg",
-   "sha": "8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5",
-   "size": 2159906
-  },
-  {
-   "f": "balik/materialy/painted_plaster_wall_diff.jpg",
-   "sha": "6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be",
-   "size": 3132937
-  },
-  {
-   "f": "balik/materialy/painted_plaster_wall_nor.jpg",
-   "sha": "2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1",
-   "size": 4048392
-  },
-  {
-   "f": "balik/materialy/planks_037a_arm.jpg",
-   "sha": "d14d5472106d2209a28d6ac257792cc3e4508f452f8368ec8eafc5ba9e04fbd1",
-   "size": 710411
-  },
-  {
-   "f": "balik/materialy/planks_037a_diff.jpg",
-   "sha": "22743a0c8df1462e6e2ba4b4b9dbb4edf6088023a36514096e2444efa2b8f879",
-   "size": 847278
-  },
-  {
-   "f": "balik/materialy/planks_037a_nor.jpg",
-   "sha": "c54585821ab2c74e1bbea12a5319c2cb8cd72f1ca90534bfcc925b6f95f9cf61",
-   "size": 576040
-  },
-  {
-   "f": "balik/materialy/plast_010_arm.jpg",
-   "sha": "6cc94bf2cbe149b7be7e9ec7e09631368042a80e159ff3400965e851aa3c5c72",
-   "size": 577716
-  },
-  {
-   "f": "balik/materialy/plast_010_diff.jpg",
-   "sha": "d0f45c30e971a8738a97d1aedd9af23be6915eeaf2ccf1a7f06600cabb952165",
-   "size": 124041
-  },
-  {
-   "f": "balik/materialy/plast_010_nor.jpg",
-   "sha": "e489ba8406a2227dce58b63414a880463d915400577c4fcdc358b2ef70b5b636",
-   "size": 285753
-  },
-  {
-   "f": "balik/materialy/poly_wool_herringbone_arm.jpg",
-   "sha": "e9c2c6e5a090d844a78df5327c96ee8917f7d27a97817e2dc179aa77929c6487",
-   "size": 324775
-  },
-  {
-   "f": "balik/materialy/poly_wool_herringbone_diff.jpg",
-   "sha": "028377aa9aef42ed143992696b486384f4975536c5bacf72dc758d5ec4aba994",
-   "size": 344037
-  },
-  {
-   "f": "balik/materialy/poly_wool_herringbone_nor.jpg",
-   "sha": "319b9716005d107a2a4df0ef79eaac2028ac67c98038990222cb7609845fd972",
-   "size": 315270
-  },
-  {
-   "f": "balik/materialy/porcelain_001_arm.jpg",
-   "sha": "c14576e71e29ed0441ff28077c8a8c27e96619232a51c4a64a8e1d5e5826c662",
-   "size": 258739
-  },
-  {
-   "f": "balik/materialy/porcelain_001_diff.jpg",
-   "sha": "f29f4e7988269ab770e71178ee5c07f02355349338891b94b16320626b3dd597",
-   "size": 92693
-  },
-  {
-   "f": "balik/materialy/porcelain_001_nor.jpg",
-   "sha": "867438069a881f5c9be65930834f61c490f0e590808ea02673f4491c95291ee8",
-   "size": 66472
-  },
-  {
-   "f": "balik/materialy/quatrefoil_jacquard_fabric_arm.jpg",
-   "sha": "89eda6c9546852cd01c85bc725cd422076dc56034984ab76982bc310ed43eee4",
-   "size": 260864
-  },
-  {
-   "f": "balik/materialy/quatrefoil_jacquard_fabric_diff.jpg",
-   "sha": "a5f7b48c8cb4ef9f4641eff4cd19c786781b7c091c0a517621c5dd995c618ca1",
-   "size": 127718
-  },
-  {
-   "f": "balik/materialy/quatrefoil_jacquard_fabric_nor.jpg",
-   "sha": "e91b909254384fe783fdf36421c02bb3a374926fd1ab47658e0b781e1636a355",
-   "size": 257284
-  },
-  {
-   "f": "balik/materialy/red_brick_03_arm.jpg",
-   "sha": "8866779a31fdda349433ed749b299bf0b4bb7c56b1ca12637ca3d17642a07982",
-   "size": 697262
-  },
-  {
-   "f": "balik/materialy/red_brick_03_diff.jpg",
-   "sha": "c37ef11bb94a533d1c758c5c7d7199264e90f19b23946766c7c59aa189c11ff6",
-   "size": 2969950
-  },
-  {
-   "f": "balik/materialy/red_brick_03_nor.jpg",
-   "sha": "3bcb8714c450369915a9608a9e5318433a5e5df932184519bdbfd993dec16a9f",
-   "size": 3684630
-  },
-  {
-   "f": "balik/materialy/rope_001_arm.jpg",
-   "sha": "5543496c4cad9f771f029628f77ac8a7e7ef3ee31f9d93efa0a2ac419a6677ca",
-   "size": 170345
-  },
-  {
-   "f": "balik/materialy/rope_001_diff.jpg",
-   "sha": "3051a2d91b3de8f3f30133821d056da841db8d89c1ec72b466510e0436ff6260",
-   "size": 226937
-  },
-  {
-   "f": "balik/materialy/rope_001_nor.jpg",
-   "sha": "2cb8416e8d318576c96b59b7a1aa5a4172cb044bc0181c534f241d8382740b67",
-   "size": 367418
-  },
-  {
-   "f": "balik/materialy/rough_linen_arm.jpg",
-   "sha": "9900b392385d3400c67f1a17562c4839e7d318996ba7d1c8db4f4ac197a87281",
-   "size": 327546
-  },
-  {
-   "f": "balik/materialy/rough_linen_diff.jpg",
-   "sha": "7cf6ce666ca04294eea41c8b15a3e0163fe8c31e386e14775cf2e22d7c092106",
-   "size": 252511
-  },
-  {
-   "f": "balik/materialy/rough_linen_nor.jpg",
-   "sha": "51f59c95f2326d68f152fb7e12fbf3143f6cecc120cbcfda50d4c876295b1eea",
-   "size": 271849
-  },
-  {
-   "f": "balik/materialy/rough_wood_arm.jpg",
-   "sha": "01b4921c75684c571a05c436d72922a4f71550efb77dd383d297cbd30c28703e",
-   "size": 139102
-  },
-  {
-   "f": "balik/materialy/rough_wood_diff.jpg",
-   "sha": "75c8417147fe6c7f1f2866b0023deee8fe6013921ce98ac10587aa12a1890eea",
-   "size": 275319
-  },
-  {
-   "f": "balik/materialy/rough_wood_nor.jpg",
-   "sha": "b719ea9a6dffd27c2d76343dbe3b25fd0e1487a90dea88f2df6fb6b436825ce3",
-   "size": 326298
-  },
-  {
-   "f": "balik/materialy/rubber_004_arm.jpg",
-   "sha": "0f4f3d70d52a3608e8cebc8d1a47a37ed6f9cda3cdee02cc4e50fd8a887e947b",
-   "size": 1350223
-  },
-  {
-   "f": "balik/materialy/rubber_004_diff.jpg",
-   "sha": "7205e3d00da3471a7e128b033284facd44329431fb16fd6c69d30f5bd04a26c6",
-   "size": 951726
-  },
-  {
-   "f": "balik/materialy/rubber_004_nor.jpg",
-   "sha": "b1e499ebe4731086ec4c395d86e536eab13bc709d5239e57e252a38b579b2c44",
-   "size": 2524892
-  },
-  {
-   "f": "balik/materialy/rust_coarse_01_arm.jpg",
-   "sha": "a66c9aad35d34ab3bf6c532bbfb6142808ff5f38f52149a34f54850546c3fddc",
-   "size": 190882
-  },
-  {
-   "f": "balik/materialy/rust_coarse_01_diff.jpg",
-   "sha": "4ed301eaa38e6cc5aca41cb1fa3ba2d8e730d9228adb3545668ade6ead1ef5a0",
-   "size": 238329
-  },
-  {
-   "f": "balik/materialy/rust_coarse_01_nor.jpg",
-   "sha": "4c4df2cafe95ed6ac1c08501a5800859b1d1c1c743c16f6695b8952fde181fb4",
-   "size": 218945
-  },
-  {
-   "f": "balik/materialy/rustic_stone_wall_02_arm.jpg",
-   "sha": "8902937b7e6452778b219f6ba511fc0dcd4ce3c142d2d945d3556cf1cafc15fb",
-   "size": 2448349
-  },
-  {
-   "f": "balik/materialy/rustic_stone_wall_02_diff.jpg",
-   "sha": "53def6dfefca9f0d8c1fbc004f83302f670e3a12bf9967bd855ac9b972c359cd",
-   "size": 2946775
-  },
-  {
-   "f": "balik/materialy/rustic_stone_wall_02_nor.jpg",
-   "sha": "1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2",
-   "size": 4582694
-  },
-  {
-   "f": "balik/materialy/rusty_metal_02_arm.jpg",
-   "sha": "c4a1804eb6cc26b4d77a40a5b357852c3b5381081ac19a38c45cddca180aea86",
-   "size": 155117
-  },
-  {
-   "f": "balik/materialy/rusty_metal_02_diff.jpg",
-   "sha": "1b1126c8d90539bbb5f38092ed2f087cc61abc295c08af6f2c5716332e08fc81",
-   "size": 230566
-  },
-  {
-   "f": "balik/materialy/rusty_metal_02_nor.jpg",
-   "sha": "1626a3adc96a142752641e608c135547a6ac830bb0ec8883eb50e99fdde9f46f",
-   "size": 183540
-  },
-  {
-   "f": "balik/materialy/terracotta_floor_tiles_arm.jpg",
-   "sha": "e9b34c590b37c6ab92b380efabf08b1522bf4ea4fe8e8fb91ecc9c3b84c8ee0b",
-   "size": 676918
-  },
-  {
-   "f": "balik/materialy/terracotta_floor_tiles_diff.jpg",
-   "sha": "60b83d21c8c53f4e7f2f0958ca49f3e9ed1dd3da7ae0eb9e41e7533af1df64f5",
-   "size": 596150
-  },
-  {
-   "f": "balik/materialy/terracotta_floor_tiles_nor.jpg",
-   "sha": "f5b34a9d4137790d5baa8639ea6cffe48b9d307e3a622cd279ea07e8b1eb5547",
-   "size": 704671
-  },
-  {
-   "f": "balik/materialy/terry_cloth_arm.jpg",
-   "sha": "200ba4bf80da630cee3e9c9b62247df420077c515d8abc6566b96870750ce388",
-   "size": 320951
-  },
-  {
-   "f": "balik/materialy/terry_cloth_diff.jpg",
-   "sha": "f7b819b81ae4890ca5d43fb3e473d10331d327645e0327c285dbef9bb44a9961",
-   "size": 313266
-  },
-  {
-   "f": "balik/materialy/terry_cloth_nor.jpg",
-   "sha": "712557ab2bf59a4f6aa0743d7b646148b1e0b4a504249d61d0e1d080aa91deb0",
-   "size": 362390
-  },
-  {
-   "f": "balik/materialy/tester_body_arm.jpg",
-   "sha": "8c3994a6af112596bec0a7100c39d88ab85a9dbb58ba30e2bb125e82899ebc5f",
-   "size": 25485
-  },
-  {
-   "f": "balik/materialy/tester_body_diff.jpg",
-   "sha": "54dc00f1cb3ef97691a28fba495eb87497e2b4f4b13f9fb2ead602be3dfd4545",
-   "size": 41552
-  },
-  {
-   "f": "balik/materialy/tester_body_nor.jpg",
-   "sha": "22797adc19f7fa7b4878cd56e8c817c60a87be2108045a571888a0419f2fd60a",
-   "size": 136181
-  },
-  {
-   "f": "balik/materialy/tiled_floor_001_arm.jpg",
-   "sha": "11cce1bfa560a0cd3a1c2fd125d9a61a0f6ad0da91a1cc3eb77dcbab32bc7fa3",
-   "size": 665707
-  },
-  {
-   "f": "balik/materialy/tiled_floor_001_diff.jpg",
-   "sha": "7894d75e30480ec6770dfc00e2710c4c6acbb594922799f31712a4020698dee0",
-   "size": 2020168
-  },
-  {
-   "f": "balik/materialy/tiled_floor_001_nor.jpg",
-   "sha": "08fa921e453a168765231e8a9b3487fc9b9ec6620375d1bdfb0fa94b0f8c0e1b",
-   "size": 1484004
-  },
-  {
-   "f": "balik/materialy/toolbox_paint_arm.jpg",
-   "sha": "64fde9fc3aaa2bf85a761f6428df3f90eb0d39e322a68954f9cde1faf207e1c6",
-   "size": 58518
-  },
-  {
-   "f": "balik/materialy/toolbox_paint_diff.jpg",
-   "sha": "af3573098887b3ab34dfb862890bb0edebfd4cdbf22caba58b3813befb90e8bd",
-   "size": 55413
-  },
-  {
-   "f": "balik/materialy/toolbox_paint_nor.jpg",
-   "sha": "8f5ed18fdf37514ff31093daf2d14b18593ec8b86150a9bb23d3e35ba61f2c10",
-   "size": 158480
-  },
-  {
-   "f": "balik/materialy/tram_dub_arm.jpg",
-   "sha": "f547aeda32749cc34c5f73ae4f2a6f268bdd37d3bab8748e62ce221ca0436c44",
-   "size": 114227
-  },
-  {
-   "f": "balik/materialy/tram_dub_diff.jpg",
-   "sha": "94757e2d08d8211b5d4d393b556acc237d70b66c7c8ba05dfb2da20613a340ab",
-   "size": 156637
-  },
-  {
-   "f": "balik/materialy/tram_dub_nor.jpg",
-   "sha": "4c4318189fdc36f95d30d8602dad152a97a71755271c0e6375c59493ed90f822",
-   "size": 212258
-  },
-  {
-   "f": "balik/materialy/velour_velvet_arm.jpg",
-   "sha": "13a25a85c9d082fc55cfb0db1a9a4a860d5db0c9fbdbffb9309810210d281016",
-   "size": 4679421
-  },
-  {
-   "f": "balik/materialy/velour_velvet_diff.jpg",
-   "sha": "7c81a1577f50a023825d8d5e26ec7f8596e47534d8ff601aa0b074980833e875",
-   "size": 3195339
-  },
-  {
-   "f": "balik/materialy/velour_velvet_nor.jpg",
-   "sha": "20207c7b1e4328f8b8b635435d33d5adf23c44f045d1f711b4105999d1883745",
-   "size": 2656496
-  },
-  {
-   "f": "balik/materialy/weathered_brown_planks_arm.jpg",
-   "sha": "61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311",
-   "size": 824806
-  },
-  {
-   "f": "balik/materialy/weathered_brown_planks_diff.jpg",
-   "sha": "070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30",
-   "size": 911358
-  },
-  {
-   "f": "balik/materialy/weathered_brown_planks_nor.jpg",
-   "sha": "1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b",
-   "size": 1029733
-  },
-  {
-   "f": "balik/materialy/white_plaster_rough_01_arm.jpg",
-   "sha": "6154041bd4c5be2c2924e414c8af4081a0aa872dbcd0e4f5122732d5758db6cd",
-   "size": 311894
-  },
-  {
-   "f": "balik/materialy/white_plaster_rough_01_diff.jpg",
-   "sha": "461890bbc6022d5689d6c70eb4ee3515b38c4adec81317826f5ece0f32c0b318",
-   "size": 425496
-  },
-  {
-   "f": "balik/materialy/white_plaster_rough_01_nor.jpg",
-   "sha": "2c1d1a59ad2d49a3a1d8d3f93f8fe41f28246de2042365fbf6788254bb6b4527",
-   "size": 175418
-  },
-  {
-   "f": "balik/materialy/wicker_004_arm.jpg",
-   "sha": "0d0f73a342a1567b46e3df794fc99100647aee1babaddb9c2552cf5d0015ec88",
-   "size": 248081
-  },
-  {
-   "f": "balik/materialy/wicker_004_diff.jpg",
-   "sha": "6257ca0abf675d7c021ce52acb50521f3dee657f2d9a07350e37c6b21b4b44c3",
-   "size": 296469
-  },
-  {
-   "f": "balik/materialy/wicker_004_nor.jpg",
-   "sha": "85d23fefd072dda2dd8bcdead211597697bb8ad5329a1d931f5372e2cdfafc1c",
-   "size": 369144
-  },
-  {
-   "f": "balik/materialy/withered_grass_arm.jpg",
-   "sha": "0b4bfb6549a56c48f7239be7f520124b38e7842188b8d1d53b0a376686c40371",
-   "size": 4802892
-  },
-  {
-   "f": "balik/materialy/withered_grass_diff.jpg",
-   "sha": "0cf0fca68cbf4277199a2b9b7b3a8013357e4087247b1367f86d4a53b4fafa7e",
-   "size": 4632786
-  },
-  {
-   "f": "balik/materialy/withered_grass_nor.jpg",
-   "sha": "5fd42baf06224086cb9afcb2f7a3b9f26feddd719bf1f9aed65ec49c586e7ff9",
-   "size": 6194953
-  },
-  {
-   "f": "balik/materialy/wood_cabinet_worn_long_arm.jpg",
-   "sha": "8caba0972f5345595cde7b0e7ea62eb8cf1d6e5179949f91b5365ee5ab551d1d",
-   "size": 158701
-  },
-  {
-   "f": "balik/materialy/wood_cabinet_worn_long_diff.jpg",
-   "sha": "51e2aed89a4676de50d7ab20aa536ab9f920fb42d8652dd2872c9931fcb230d5",
-   "size": 205468
-  },
-  {
-   "f": "balik/materialy/wood_cabinet_worn_long_nor.jpg",
-   "sha": "68a33a7d63aec3749a8cb46bbd2880bb26b9b1d74ff186602abecf75f45c9fa5",
-   "size": 266992
-  },
-  {
-   "f": "balik/materialy/wood_floor_arm.jpg",
-   "sha": "dc024a5c535c2c513d91d9d0e541f9c4d249b9a4110f3819d60c29631bc98145",
-   "size": 1928292
-  },
-  {
-   "f": "balik/materialy/wood_floor_diff.jpg",
-   "sha": "7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c",
-   "size": 2983667
-  },
-  {
-   "f": "balik/materialy/wood_floor_nor.jpg",
-   "sha": "eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10",
-   "size": 1863576
-  },
-  {
-   "f": "balik/materialy/wood_table_worn_arm.jpg",
-   "sha": "31a083269b807e04075b168615d7b4ec92f0d59ec470ce2cd0d52e009f66aa00",
-   "size": 165715
-  },
-  {
-   "f": "balik/materialy/wood_table_worn_diff.jpg",
-   "sha": "8701e4e616963d75791105e8d6d3c4dc6b8fe19b991d8811554a872a4448725b",
-   "size": 204144
-  },
-  {
-   "f": "balik/materialy/wood_table_worn_nor.jpg",
-   "sha": "98707fe452e7f4c04e0ab397e5f39d0c84dd101bbac45406730935616cb5323d",
-   "size": 209103
-  },
-  {
-   "f": "balik/materialy/wool_boucle_arm.jpg",
-   "sha": "f2fb13715b2621a3130dbdabc97f62fa5a1a82f07040e6fb374957bbfaa67ea0",
-   "size": 380841
-  },
-  {
-   "f": "balik/materialy/wool_boucle_diff.jpg",
-   "sha": "833c3b699ba83dd7203fe120097722fb54349606c9ff923aa397c4f10a76c7e9",
-   "size": 369563
-  },
-  {
-   "f": "balik/materialy/wool_boucle_nor.jpg",
-   "sha": "4505d5c0a2d83449e46d9acbfdd022322046b161d53cf86d8462a6fec4a9543f",
-   "size": 340984
-  },
-  {
-   "f": "balik/modely/Lantern_01.glb",
-   "sha": "df731d91cb358219316c6a03f5d7c37fe599e01d5c399cbd8aaf173ef64cdf36",
-   "size": 1049888
-  },
-  {
-   "f": "balik/modely/Rockingchair_01.glb",
-   "sha": "a73d4f3c346aa0df27472037720cdc326b8b9de3b5f6e14831711c1a5e3a4f9b",
-   "size": 796472
-  },
-  {
-   "f": "balik/modely/Television_01.glb",
-   "sha": "1a0c6e5e506099976c3ef1460c24be41bd05df459230a119fd575aac4052aed7",
-   "size": 517236
-  },
-  {
-   "f": "balik/modely/WoodenChair_01.glb",
-   "sha": "b18794035ee9b13bfe20e6170149ae2124b8ea31f57e4c014479ad20dcc7ee51",
-   "size": 2289324
-  },
-  {
-   "f": "balik/modely/balik_sena.glb",
-   "sha": "df8326b4ac6aa70c34d74d763658cb25cd57d0563dc2b7a10b3294d374d21dba",
-   "size": 89956
-  },
-  {
-   "f": "balik/modely/barrel_stove.glb",
-   "sha": "1d496fbf10b5eb9b177f4cc70e767503f4686d584775c84bb468b622476c2696",
-   "size": 740132
-  },
-  {
-   "f": "balik/modely/cardboard_box_01.glb",
-   "sha": "ea4c059797d6b41bb3c7febc5d550a384e61e406594aaced9be942a336645b7e",
-   "size": 6686740
-  },
-  {
-   "f": "balik/modely/chladnicka.glb",
-   "sha": "dd94291481faa9705a0771d861da58cb3d1b20c6fabc8f0fc5d617aa3ffa8eaa",
-   "size": 485328
-  },
-  {
-   "f": "balik/modely/dustpan.glb",
-   "sha": "30f2ed8c9724fc9e4802e4d5a53ef3ad3246a297c20bb06a1ff11fd916fc7b23",
-   "size": 260168
-  },
-  {
-   "f": "balik/modely/electric_stove.glb",
-   "sha": "d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8",
-   "size": 7768868
-  },
-  {
-   "f": "balik/modely/food_apple_01.glb",
-   "sha": "897c6127d99a2621a9cd16421cd50aea6644f9552b6fa340ee6466db3b5f6c1b",
-   "size": 201448
-  },
-  {
-   "f": "balik/modely/garden_gnome.glb",
-   "sha": "68d6e56343ce74bc7d99a46a9b964472053c580144dcb4e7bfc5eea202871871",
-   "size": 861052
-  },
-  {
-   "f": "balik/modely/garden_hose_wall_mounted_01.glb",
-   "sha": "899a5612c4452f9a4859c4b14b8ead8c3bbb0d4013b2d4b4c86ecc10b4125850",
-   "size": 455908
-  },
-  {
-   "f": "balik/modely/handsaw_wood.glb",
-   "sha": "96c813c383efba9e84be52cf874c0a66abf026bce0af9567900ec11e71251690",
-   "size": 283824
-  },
-  {
-   "f": "balik/modely/hanging_picture_frame_03.glb",
-   "sha": "3b49412cfdf77f4567db993ecd4a87d9b5851c7aece17109fcbad7153a77c60c",
-   "size": 854536
-  },
-  {
-   "f": "balik/modely/hasiaci_pristroj.glb",
-   "sha": "ddd94650690130ac8e6f6f97de886b41f358f9dd912c51fb4fe7e77965f5c315",
-   "size": 36588
-  },
-  {
-   "f": "balik/modely/jug_01.glb",
-   "sha": "97a6f31bad5a9328cdd2d56efc37d41e58ee9edfc795620768411432a01575c5",
-   "size": 198520
-  },
-  {
-   "f": "balik/modely/klieste.glb",
-   "sha": "71da1464f77f5ca91fd15e39e53059573532e46adbc4c7b5ab2dfccba9061b09",
-   "size": 341408
-  },
-  {
-   "f": "balik/modely/kompresor.glb",
-   "sha": "653a6e9070c1829b3f2a92342d7230ab6e69911405e8c705dce3e5f45f2edd67",
-   "size": 3684160
-  },
-  {
-   "f": "balik/modely/kufrik_naradie.glb",
-   "sha": "310172c8c8b1e00cd41c1e9e3b69ed16856501cf0f991bac0487906b2d8a4f9a",
-   "size": 891808
-  },
-  {
-   "f": "balik/modely/mantel_clock_01.glb",
-   "sha": "395c0ce5c260997754e5bdbcdfd46ed4657cd88d03a7573ca854eb89fd084903",
-   "size": 846984
-  },
-  {
-   "f": "balik/modely/metal_jerrycan.glb",
-   "sha": "ed3f90b916925dbbd99b27866ae72a94d9c4087e4c73ac37b5e44d7800827196",
-   "size": 655464
-  },
-  {
-   "f": "balik/modely/metal_jerrycan_green.glb",
-   "sha": "c80bb1d9429751bdd71ada1d0a72c3623216fcd6d3edf77ba4c024815f634c1e",
-   "size": 453848
-  },
-  {
-   "f": "balik/modely/metal_jug.glb",
-   "sha": "27f79ee5512963fee3b75c6c2bf2efc4e7ecd47b5f9ff9aded4ba928e5849435",
-   "size": 500412
-  },
-  {
-   "f": "balik/modely/metal_tool_chest.glb",
-   "sha": "543d041fdde4cf07ed9f1a9259d88a65236dea6eede94e15ce0631d26310b7f1",
-   "size": 903944
-  },
-  {
-   "f": "balik/modely/multimeter.glb",
-   "sha": "7c1fb39801dfb434b31154a7c6f05793de5203bc71eb0d9ce1623d4301254d71",
-   "size": 1187236
-  },
-  {
-   "f": "balik/modely/old_drill_press.glb",
-   "sha": "27d71e4adf390b93e286b970d7976c29bc7938f68f16ef8e27edcad557903b02",
-   "size": 854012
-  },
-  {
-   "f": "balik/modely/old_tyre.glb",
-   "sha": "4cf3afbd144f3b56cf09218928c35ea8146794f600f14d0c54e27c5b640af608",
-   "size": 8669876
-  },
-  {
-   "f": "balik/modely/painted_wooden_bench.glb",
-   "sha": "59562c57c5888723201c0a005479ed4f1236adce5cb6e8802ef6a5d5b5467ddd",
-   "size": 7993728
-  },
-  {
-   "f": "balik/modely/painted_wooden_cabinet.glb",
-   "sha": "bc02a9f04014a0e1230f527b97e6ae5a71f4ebf9968d264ad5e1bee2fb81c322",
-   "size": 543172
-  },
-  {
-   "f": "balik/modely/painted_wooden_cabinet_02.glb",
-   "sha": "47d189761356c03728394bc3625f82e48ec39b301bec8729a15414972cad64e0",
-   "size": 410304
-  },
-  {
-   "f": "balik/modely/painted_wooden_chair_02.glb",
-   "sha": "a8dcf0a3767bdf4c2acf325835df7a9fa26095b49f09693a06197e1b06a60d77",
-   "size": 646600
-  },
-  {
-   "f": "balik/modely/painted_wooden_nightstand.glb",
-   "sha": "bdead0fd094c8a85486c50c4a454049a1c24ac10c2e4df0f2b8f79e039a14fd8",
-   "size": 543352
-  },
-  {
-   "f": "balik/modely/painted_wooden_stool.glb",
-   "sha": "9abb8689d63d864738b6a49f6d8fea4b7b5caa78c838976de52f9bb68991a721",
-   "size": 498664
-  },
-  {
-   "f": "balik/modely/plastic_monobloc_chair_01.glb",
-   "sha": "7f72c42a60e764d2977d64c31c6217ab83de7c61ae0783b3fe04a723160beb61",
-   "size": 599796
-  },
-  {
-   "f": "balik/modely/pot_enamel_01.glb",
-   "sha": "b7b11adc2418adc9bcd00447187b3dbcec660317339fbd04f5c6ca34f0d2e285",
-   "size": 364860
-  },
-  {
-   "f": "balik/modely/potted_plant_02.glb",
-   "sha": "ee1904655b5db81d699ce8ad98c79c8f9aae26710a2bfb6cdf5efc243d959b5a",
-   "size": 4874508
-  },
-  {
-   "f": "balik/modely/pracka.glb",
-   "sha": "00fa7548eee81fc7bf1b13a4cc3b934e813dfd638a37c8bef54b27244fe6bf06",
-   "size": 845048
-  },
-  {
-   "f": "balik/modely/propane_tank.glb",
-   "sha": "4a2ea95407adbabd40143995564bfd92bb7ed58dd37cddb37ec35d0196596f47",
-   "size": 305292
-  },
-  {
-   "f": "balik/modely/radiator_clankovy.glb",
-   "sha": "7fda9479d0e0fbf78915a3dfd2cd0f900518af2e7a259ba79d22ee5e9af0bb00",
-   "size": 1235752
-  },
-  {
-   "f": "balik/modely/rebrikovy_radiator.glb",
-   "sha": "28ba8dd0b1c87809683662a3ddc6ed17cff8d0839fb7699bc7ee32fc1b303b76",
-   "size": 619392
-  },
-  {
-   "f": "balik/modely/rubber_boots.glb",
-   "sha": "6fe7166069d676a774a0d7679743dd6df917fb910cbfb74cf4ab8b8ae1e1af76",
-   "size": 762852
-  },
-  {
-   "f": "balik/modely/rusted_spade_01.glb",
-   "sha": "60b5fb92f3db7228a43de2068daabe6b5177b3c9e8bec7f6de53916455ce1345",
-   "size": 425388
-  },
-  {
-   "f": "balik/modely/rusted_wheel_rim_01.glb",
-   "sha": "c36e88ff4407f1533e592c092b74b4a375b87f09932d13056592530f44275f16",
-   "size": 799704
-  },
-  {
-   "f": "balik/modely/satnik.glb",
-   "sha": "26f2c2b3951c850c441a1ebde45985b56cab994985c30aa3c1f227603bc7135a",
-   "size": 351092
-  },
-  {
-   "f": "balik/modely/skrutkovace.glb",
-   "sha": "a6ea7ef28917fd7c91d7b48f191d9fe574be794a707367e9acd5a393a729fd8d",
-   "size": 426080
-  },
-  {
-   "f": "balik/modely/steel_frame_shelves_02.glb",
-   "sha": "04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e",
-   "size": 1521092
-  },
-  {
-   "f": "balik/modely/stolova_lampa.glb",
-   "sha": "5e8baeb9545107641639ed85eacbdab50186fd31f13cd0cf7718329bc38538ca",
-   "size": 414240
-  },
-  {
-   "f": "balik/modely/tool_cart.glb",
-   "sha": "2b5dc9c6720de8f90dbbea8d2f4f6589577044a278983799cb76e9addde0706a",
-   "size": 1444376
-  },
-  {
-   "f": "balik/modely/vintage_electric_kettle.glb",
-   "sha": "e24b8fc881623183eb1fb6814e2e73d17bd389d7b6029088d86baf92c7b8b748",
-   "size": 2969656
-  },
-  {
-   "f": "balik/modely/vintage_oil_lamp.glb",
-   "sha": "9dae97bacb3bb78101bbbf203dcb2ee7a17f77a9608c614ca01cc78f3a957623",
-   "size": 386268
-  },
-  {
-   "f": "balik/modely/vintage_suitcase.glb",
-   "sha": "992444277bf70c04dcaf369b5dfd2a236a1f56b45339950d31d388a45a8b77c9",
-   "size": 722904
-  },
-  {
-   "f": "balik/modely/vrtacka.glb",
-   "sha": "7e520e75314a8bf1cef97c28622fd32a302fc4185fc7210d24c7f080cb3dbce7",
-   "size": 439928
-  },
-  {
-   "f": "balik/modely/vypinac_4.glb",
-   "sha": "99a4d735108f5b30d314de0b3753bfc5e832951cbcf5e7bc019423fec91d4e35",
-   "size": 65132
-  },
-  {
-   "f": "balik/modely/watering_can_metal_01.glb",
-   "sha": "b66eb53f9bd50836a80f530a12a705b8e95490cbcd4fd3b539903a3222f3f7e9",
-   "size": 497684
-  },
-  {
-   "f": "balik/modely/wicker_basket_02.glb",
-   "sha": "deb9882abb021ac4977aa413ab345a12a19368fd94c928c70fe8738ddfe6a0a4",
-   "size": 1160480
-  },
-  {
-   "f": "balik/modely/wine_barrel_01.glb",
-   "sha": "dfd78d88134dfd7e2042eeaf83c0ed9747172934be9dd3248b7e22f9f1745ab2",
-   "size": 2230084
-  },
-  {
-   "f": "balik/modely/wooden_broom.glb",
-   "sha": "84933688b1e0df9b36a9ed5976f84e1119fb530146d90956c5f4629fba546664",
-   "size": 749464
-  },
-  {
-   "f": "balik/modely/wooden_bucket_01.glb",
-   "sha": "ac91a208c5fede0ed76c3b936bc8e500e57e2fe6a443463281d98d33acaf9312",
-   "size": 690408
-  },
-  {
-   "f": "balik/modely/wooden_bucket_02.glb",
-   "sha": "a1e4eac01128bb10ec22b837a06a861a0114343c21406e01104e25e56a280067",
-   "size": 812992
-  },
-  {
-   "f": "balik/modely/wooden_crate_01.glb",
-   "sha": "e4fd464c4b6f82bd4c67e6c1ad9d1a6cdc28a4c6687c4f0264ca310e1a63e89d",
-   "size": 698556
-  },
-  {
-   "f": "balik/modely/wooden_display_shelves_01.glb",
-   "sha": "6309553cb2c560c20b4023e604e68478f485552e5e81639560897b86c63d4db3",
-   "size": 1408060
-  },
-  {
-   "f": "balik/modely/wooden_stool_01.glb",
-   "sha": "49a770869a5dfd8ee0a5253c97e750a6278b23db05d8b29656175df753cedec4",
-   "size": 951632
-  },
-  {
-   "f": "balik/modely/wooden_table_02.glb",
-   "sha": "b597a3b641c2fac4ba559eff960766233d5899cc8672225386ddc5ecf9887785",
-   "size": 1946960
-  },
-  {
-   "f": "balik/modely/zasuvka_3.glb",
-   "sha": "9a99381d32acffb6155d7c03ed5476dd2c82a56dd34d4700cddf6e01977d2071",
-   "size": 75224
-  },
-  {
-   "f": "balik/modely/sliepka.glb",
-   "sha": "9994aa799007fbfbf68ff1759848b175856ae77c743050650e13bec409e0e8d6",
-   "size": 1433160
-  },
-  {
-   "f": "balik/modely/kohut.glb",
-   "sha": "8674e46c528b8789dedb9289117f8f32b6ca8d617e4ec4dbc546cca6d9fabff5",
-   "size": 1836408
-  },
-  {
-   "f": "balik/modely/clovek_O.glb",
-   "sha": "93b2f3b5c9423a80c0e3146eaea009cf19749e782fc10a749e531c37655f0df7",
-   "size": 2255016
-  },
-  {
-   "f": "balik/modely/clovek_a.glb",
-   "sha": "768dc76e80b32b91885a6dbcb3f44a0389c50d4b1de58e639d312d84aa3772f9",
-   "size": 2215092
-  },
-  {
-   "f": "balik/modely/clovek_d1.glb",
-   "sha": "421449fd6a58ec0d693fb8dcf5e0ee37756280a0c6ff45b868b7f560890bf649",
-   "size": 2253708
-  },
-  {
-   "f": "balik/modely/clovek_d2.glb",
-   "sha": "151d2699cfce27b906672ba83b7a6d88fa5b13bcce11ab60c078a4183834fa58",
-   "size": 2006812
-  },
-  {
-   "f": "balik/modely/clovek_d3.glb",
-   "sha": "fc255f95b5a02221e53ee3c4c2aa35d05c9005edb321344250ee5baa17cf9abf",
-   "size": 1937656
-  },
-  {
-   "f": "balik/modely/clovek_g.glb",
-   "sha": "df1d5bd1a0b9a683b1982a1fd4347918e62f7e7db8b3703aedde9913f138d2df",
-   "size": 2384128
-  },
-  {
-   "f": "balik/modely/clovek_h.glb",
-   "sha": "742e725178fff6358ee500094e73c0a52c94a3811f4a34f40d2bfaabb7f96736",
-   "size": 2389760
-  },
-  {
-   "f": "balik/modely/clovek_j.glb",
-   "sha": "cf86b5cdcb0354ea949ab8a8636822d1963f7f7b051f0598b053d512c6c9eb8c",
-   "size": 2296956
-  },
-  {
-   "f": "balik/modely/clovek_k.glb",
-   "sha": "23cf59fb47d735c5b0c78bcf5651a829741b7a60d0067b6cade9c81ee073cad1",
-   "size": 2742688
-  },
-  {
-   "f": "balik/modely/clovek_l.glb",
-   "sha": "0c3875e64862cbe56fb12b71b067d763db0631e4e55d9fb223b26da8ee4a7865",
-   "size": 2278724
-  },
-  {
-   "f": "balik/modely/clovek_m.glb",
-   "sha": "4d3e979b22f5f28a577c30437c606cff8d26decd6ae93a4b4cd2187a2ebae2a3",
-   "size": 3233720
-  },
-  {
-   "f": "balik/modely/clovek_p.glb",
-   "sha": "b0e46babac6dd9e99ba857593398d67f2e1bd3fe095c810818dccc1fd04d8f78",
-   "size": 2147956
-  },
-  {
-   "f": "balik/modely/clovek_z.glb",
-   "sha": "25ddf2bc4d604ed6fe61104334b4b443044ed583e9ad71819cfd2f1acc2bf724",
-   "size": 2835696
-  },
-  {
-   "f": "godot/hra.zip",
-   "sha": "47e26da165ed186fe4e7a13398c78cf6276ea0484c5f9e0d5f8cca7b1222691d",
-   "size": 53639608
-  },
-  {
-   "f": "balik/modely/hrac/brada_m_1.glb",
-   "sha": "94e004c86fef2154c898648287eccf83ce0a23f3deb3bc879e828140c941dae9",
-   "size": 52548
-  },
-  {
-   "f": "balik/modely/hrac/brada_m_2.glb",
-   "sha": "29ce3d2caa879d320027c4db797e05b02cc10cf5538c8fc961a1c7a538976a21",
-   "size": 117676
-  },
-  {
-   "f": "balik/modely/hrac/brada_m_3.glb",
-   "sha": "2245c219019e44eab049b71194674636763a0e72bd2bf97e9b9162322f1ae49d",
-   "size": 447588
-  },
-  {
-   "f": "balik/modely/hrac/brada_m_4.glb",
-   "sha": "0f7c48ed31dcd95cfcf8e3b3be4523bf8476bc8e84729fd9b0c664630430acff",
-   "size": 56008
-  },
-  {
-   "f": "balik/modely/hrac/okuliare_m_1.glb",
-   "sha": "710adaf8e318e1982210d9627f1a18870f1af8e99165f3f20fb0f275ea30e430",
-   "size": 290240
-  },
-  {
-   "f": "balik/modely/hrac/okuliare_m_2.glb",
-   "sha": "d6b90dd341d80e41a31ef6af012dd6bfdb862542685734bd2ef527a1312fa1f0",
-   "size": 61900
-  },
-  {
-   "f": "balik/modely/hrac/okuliare_m_3.glb",
-   "sha": "0597910416938d0598abaa9116260e6321f0071046919348e1e3a3e35ef54926",
-   "size": 34780
-  },
-  {
-   "f": "balik/modely/hrac/okuliare_z_1.glb",
-   "sha": "c7ce288a8c05a09eef9eaf2b8861d83edbdd47adcc809420c09ce88db9c10291",
-   "size": 290152
-  },
-  {
-   "f": "balik/modely/hrac/okuliare_z_2.glb",
-   "sha": "31bfcbd7972951cde71c6f3e8afa19ee35a28d8c1f0e0fe97db891ae0b1e8bb3",
-   "size": 61804
-  },
-  {
-   "f": "balik/modely/hrac/okuliare_z_3.glb",
-   "sha": "62dbcea6d0465ab4e517be7446ffe6ed2f63de8c429b799c1500f97fc0e255f3",
-   "size": 34692
-  },
-  {
-   "f": "balik/modely/hrac/tex/brada_beard_viking.png",
-   "sha": "87e0228243960b902ddd768e37ab33aa0e8ca039cb0d0fe7444c96c98b42dd46",
-   "size": 60120
-  },
-  {
-   "f": "balik/modely/hrac/tex/brada_moustache_viking.png",
-   "sha": "7ecaa7d94b97538268ae76d71d3a79e2d418dc66b8cb259ee412e94f0811ce26",
-   "size": 54458
-  },
-  {
-   "f": "balik/modely/hrac/tex/koza_m.jpg",
-   "sha": "70bacb175560894fb0e9e469395ac351399a2d7b0cc906c110d6c1ad855fa64e",
-   "size": 282296
-  },
-  {
-   "f": "balik/modely/hrac/tex/koza_z.jpg",
-   "sha": "92f1a40ae8ecb02e6f06ccf29248d5d472c2d6ec9d8e7be72e1d01a13a80fdfb",
-   "size": 282426
-  },
-  {
-   "f": "balik/modely/hrac/tex/nohavice.png",
-   "sha": "98ec842c4efad482e1f858933b01dde2f0a91cee36af5d3ef3c7e78191510fb7",
-   "size": 59896
-  },
-  {
-   "f": "balik/modely/hrac/tex/obocie_m.png",
-   "sha": "51c6a31a2e462ee0a0911e1d6b74386290cc1761a1b081285235a117c58c526e",
-   "size": 2518
-  },
-  {
-   "f": "balik/modely/hrac/tex/obocie_z.png",
-   "sha": "f936d376f2c7b8d9cc8b28da4c060211aa31fcf2298657117aa1395f30a157d1",
-   "size": 7956
-  },
-  {
-   "f": "balik/modely/hrac/tex/oci_0.png",
-   "sha": "c360936f422a90aac7059ae867102dd549fe468d622992603a4697895a36cb70",
-   "size": 33517
-  },
-  {
-   "f": "balik/modely/hrac/tex/oci_1.png",
-   "sha": "cf547de06687a91240eecbe977210ccbfe5b24a596cf60aae8ded7b2549380c2",
-   "size": 37310
-  },
-  {
-   "f": "balik/modely/hrac/tex/oci_2.png",
-   "sha": "75e66a6a0f07f51d5ca36815c164a713dfd23c477d4f82e0fbef0685298411d0",
-   "size": 35821
-  },
-  {
-   "f": "balik/modely/hrac/tex/oci_3.png",
-   "sha": "d5a4c3dd33f4b5446bce8dd7529746dd7e3d29a003690ad3a06e8353fa06a0f7",
-   "size": 36611
-  },
-  {
-   "f": "balik/modely/hrac/tex/oci_4.png",
-   "sha": "37b3adc3d480871787ab58a84d02ec4aa2aa2d606291dfb7c6532869b4fada09",
-   "size": 32348
-  },
-  {
-   "f": "balik/modely/hrac/tex/odev0.jpg",
-   "sha": "ff8b8bb860f1cb920b88a3800c8b65bd1873a937f68c13cfe5f3453d4097c257",
-   "size": 157091
-  },
-  {
-   "f": "balik/modely/hrac/tex/odev1.jpg",
-   "sha": "42faa0892b748c218aec321709c580a066368eb7e44bf9b78970996904f83173",
-   "size": 167130
-  },
-  {
-   "f": "balik/modely/hrac/tex/okul_1.png",
-   "sha": "483c66fd98a2cab46033aa93f888949d41dd4a011ac03367d6f521f16e210218",
-   "size": 53656
-  },
-  {
-   "f": "balik/modely/hrac/tex/okul_2.jpg",
-   "sha": "9d6fc49d1360c0857acd49e4e2373809a2363ae80801f5cdf89110908b97f954",
-   "size": 648
-  },
-  {
-   "f": "balik/modely/hrac/tex/okul_3.jpg",
-   "sha": "fa73a305102c34cff9dacc22d8aa7ddfa869ccbca6ff393ef497ae4270b30f00",
-   "size": 14257
-  },
-  {
-   "f": "balik/modely/hrac/tex/strnisko.png",
-   "sha": "e52b0efc40a65d2cf866ce173ff3287c79c163120ba2c8c757aee7e5d2170c94",
-   "size": 47994
-  },
-  {
-   "f": "balik/modely/hrac/tex/topanky.jpg",
-   "sha": "b87b3ec69c5a5767cec915ff897b91d3af625c5124c97d8cef3d23fd0fbe3c17",
-   "size": 20414
-  },
-  {
-   "f": "balik/modely/hrac/tex/tricko_m.jpg",
-   "sha": "aeecedea5bd2a233a9dd3248736a6bb5598b5fef7d4db70b490dea8acf65d7a5",
-   "size": 183923
-  },
-  {
-   "f": "balik/modely/hrac/tex/tricko_z.jpg",
-   "sha": "aeecedea5bd2a233a9dd3248736a6bb5598b5fef7d4db70b490dea8acf65d7a5",
-   "size": 183923
-  },
-  {
-   "f": "balik/modely/hrac/tex/vesta.jpg",
-   "sha": "1d463bf912c58857871361ee2a5bcab047a46a3a012c120ac92a4874cd7cd201",
-   "size": 44979
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_afro01.png",
-   "sha": "19783dd1b079f90f6eed192d5cd7ccf776223850bd202129f2f1f768179beafc",
-   "size": 217471
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_bob02.png",
-   "sha": "10a030f9da656669c8d3005c099619de851255213aef097a64645c6bb4d63b24",
-   "size": 129592
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_braid01.jpg",
-   "sha": "ec6e8d2eb51a77592f692260323031bfe1ec3031c367b3e9e65a75b6ab39a9c9",
-   "size": 143249
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_cortu_short_messy_hair.png",
-   "sha": "13d541034d4ecc4a05858c2ba595f4f838b63963a9ff393a53f30607fa9fe400",
-   "size": 81882
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_long01.png",
-   "sha": "fb2773162e8730e5438acbf7a63647d0b6760bd8cf8da353874cd2e8107141f3",
-   "size": 178432
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_ponytail01.png",
-   "sha": "98fb1105ec8f2bb69e22342f9f35f551c5908bf20d756a26471bee94e0aa537d",
-   "size": 203442
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_short02.png",
-   "sha": "d9f20f26f9089c76e7ac9c60893a476f33b48c2263473eee052f0fde18e7321e",
-   "size": 185075
-  },
-  {
-   "f": "balik/modely/hrac/tex/vlasy_short03.png",
-   "sha": "884d833614fcb791a2d5c6008a8328d183ca711e52f9ebea63671e96396bf18a",
-   "size": 145605
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_0.glb",
-   "sha": "72e3586650e454f65c2bdbe9d1a7a1369b54d0d1ca9c3318b349a5dfe2004fb6",
-   "size": 167356
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_0_c.glb",
-   "sha": "8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d",
-   "size": 109920
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_1.glb",
-   "sha": "2c2fef35117cbdd6131dc9bff3bfd2d0ec15a9390d93a22d646d58d3e0a4036c",
-   "size": 71512
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_1_c.glb",
-   "sha": "8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d",
-   "size": 109920
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_2.glb",
-   "sha": "7e9c9e1db01c3c9874bb0113b59fbb2c3e34e7315df704f59bd10f18e6f3ca0f",
-   "size": 137288
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_2_c.glb",
-   "sha": "265ead454ee49242ba5f824dd8862529cd8f54599c37e2081754268b58998fe6",
-   "size": 87044
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_3.glb",
-   "sha": "625d17629759029b9fb00f33a1bb2e475e5f667a8978a579d93b77b065ea641d",
-   "size": 246688
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_3_c.glb",
-   "sha": "0d726ce52b1a7a57853550b5c19444f9d63f840ddca3c5c81c97d41ef09c01ba",
-   "size": 208416
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_4.glb",
-   "sha": "c5d2d1596a0c2bb2fc793521ff488aec86f2012226e09fcad3196ee980d3f6df",
-   "size": 345128
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_4_c.glb",
-   "sha": "9bdd050fc8ade1030d5447c020b7c1954c7d7b883765b8b891fc24996feafa7c",
-   "size": 330592
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_5.glb",
-   "sha": "17cf2c6b79180a32863c64702f3a4f7c1b9ba664bdfee0f7a54e986b737c4bae",
-   "size": 302784
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_5_c.glb",
-   "sha": "cd44606e23e91e0cced76021ff1ca33c1226d473bbaab2b1b8a0191f46819282",
-   "size": 225572
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_7.glb",
-   "sha": "e8ae862d895372053fab992dc0be7533e710d3499e9c960cf9e2d7e585b63f47",
-   "size": 165568
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_7_c.glb",
-   "sha": "8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d",
-   "size": 109920
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_8.glb",
-   "sha": "ffc37875a0690f11805dde8332e6c01f5b5b5007949cad98472dc3559839fd7f",
-   "size": 194840
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_8_c.glb",
-   "sha": "cd44606e23e91e0cced76021ff1ca33c1226d473bbaab2b1b8a0191f46819282",
-   "size": 225572
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_9.glb",
-   "sha": "b6433e20fdbff00f47a5fc6a02858ee7c57346d3b32e3a0bd0230d00017c830e",
-   "size": 94848
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_m_9_c.glb",
-   "sha": "8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d",
-   "size": 109920
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_0.glb",
-   "sha": "07ffd8f32ef319e393db4187cd4f87a246046c7c8a166967b15070dfd8b14dee",
-   "size": 167264
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_0_c.glb",
-   "sha": "e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4",
-   "size": 110816
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_1.glb",
-   "sha": "b4f3e3845ab3662df8d1a5a722707df469d9543de479345d52998eef32b90678",
-   "size": 71420
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_1_c.glb",
-   "sha": "e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4",
-   "size": 110816
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_2.glb",
-   "sha": "3a7a93345600095e38c1e9ba5a82a5f61c1b921497da43522bdc3bf805d8178a",
-   "size": 137200
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_2_c.glb",
-   "sha": "7540aea3be4666988cfce5abafd92ba048b4ce0153750dde1538f77bb951df57",
-   "size": 88204
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_3.glb",
-   "sha": "324ef6c5997a554cf00fa554226c5a193b7abf986727bf9b10ae9683e7353b14",
-   "size": 246604
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_3_c.glb",
-   "sha": "ef0bcd769be2454f022799e02ea9dac41c3987d67054bcaf4915a0b0d317b963",
-   "size": 207328
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_4.glb",
-   "sha": "aae5245cf12ad45ce872c198ca5d80f77f5d9554dceda0f3101d9bf11c6e8464",
-   "size": 345036
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_4_c.glb",
-   "sha": "d1f4b822c8f791c14cb1fa4bacef7cd624d5c73a9647ef1ff28b5cc0aa974f43",
-   "size": 329172
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_5.glb",
-   "sha": "6c40af40f7fcbb2d801462676db1aa5247dcc07730bcbf90c76adb1cb69fc7f8",
-   "size": 302696
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_5_c.glb",
-   "sha": "99f2160ef8af343febf61efec70805e0c2368964cfbbd6d1d1d9b607c2f03bf5",
-   "size": 245672
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_7.glb",
-   "sha": "1cb8752c863223826c549a6cc58b51f156195c87bec5d4130b931db66ed57997",
-   "size": 165480
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_7_c.glb",
-   "sha": "e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4",
-   "size": 110816
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_8.glb",
-   "sha": "8496fcef441e832aa5cd711fc127d5972bebd97127c378dbf34c7668f0335625",
-   "size": 184132
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_8_c.glb",
-   "sha": "99f2160ef8af343febf61efec70805e0c2368964cfbbd6d1d1d9b607c2f03bf5",
-   "size": 245672
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_9.glb",
-   "sha": "25b68932ae20104cf39177baf88e03e54902f6371ce14f174e829d8aaebd298c",
-   "size": 94760
-  },
-  {
-   "f": "balik/modely/hrac/vlasy_z_9_c.glb",
-   "sha": "e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4",
-   "size": 110816
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m0_0.glb",
-   "sha": "80c67c7cec511dcbac122acf3f8b40b6b93a4d4f6103e8c9874bb0ee1c5fece2",
-   "size": 1338816
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m0_1.glb",
-   "sha": "b3f971597e6064ef8f2004ce1e59a565320fe476631eaaf57711b41244a62662",
-   "size": 1411376
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m0_2.glb",
-   "sha": "88c25011d94e7c0a2ba66eaf6201a84e39071e6037da217b008768930b366507",
-   "size": 1434448
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m1_0.glb",
-   "sha": "5e10f673187eafe63da97af5da9456da66f10c354bd0a12003bccbeb3510203f",
-   "size": 1338796
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m1_1.glb",
-   "sha": "dd6e36adb80534db39bec350357cd63fe9337e81a07312f0c82fa29df417a314",
-   "size": 1411460
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m1_2.glb",
-   "sha": "9d468ef0841193fe34804668229112db5f7bfe8f33c15e1134f6f55d36ef05ba",
-   "size": 1452280
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m2_0.glb",
-   "sha": "2a6c4f5a68f02f9da419b49c91b2b94ed544f52e2f58d318b66cc3729e08f68e",
-   "size": 1338836
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m2_1.glb",
-   "sha": "eecb1916eebd61530170c564faaa85a6a4e67941ead087ac1b9a9c2d44b11ae6",
-   "size": 1411620
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_m2_2.glb",
-   "sha": "fb362b1e5eb460a9fb2cfd890274189b184e70c3034fb17249c0a808567ff5dd",
-   "size": 1453100
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z0_0.glb",
-   "sha": "6dc715458b9dfcac0900f5d1769bd5d6f3b7e4fccd2992a5d57e1a178c3ae8eb",
-   "size": 1341488
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z0_1.glb",
-   "sha": "8fc79a4f5524352d353758ab6987c93b9fae50109e3d247d4c641c76a43b0cfe",
-   "size": 1411808
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z0_2.glb",
-   "sha": "716e3cc7105d8d98c22b8e9352a017b50c50f424b113da2f809bdbc0fecfd9ed",
-   "size": 1465168
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z1_0.glb",
-   "sha": "86d7dd19f1d0dad8050eaa13b3c8ce27c4e234d12ab2e1829bfaa56205da1a05",
-   "size": 1341344
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z1_1.glb",
-   "sha": "c14db6a32732cff7c9cba427f248f0b0300a0772b18ad9ec10e62f0066168926",
-   "size": 1411440
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z1_2.glb",
-   "sha": "d8bb6513b167e7f65feb9ffe5ec20c4f6cef1c0f53007854792655d4e081c893",
-   "size": 1465760
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z2_0.glb",
-   "sha": "6fb638875b4f5b6e0bfb36dc9e411b25c298d894e2d087ba8a5ed264e384aac3",
-   "size": 1341476
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z2_1.glb",
-   "sha": "aedbe779e1d437c3398f2368763af51ba12d57ae33228b6e82267ec690880474",
-   "size": 1411712
-  },
-  {
-   "f": "balik/modely/hrac/zaklad_z2_2.glb",
-   "sha": "a36af501361a1a2e6a524c5d89582e7ac0bd129b3fc77200c29ebde03a98fa70",
-   "size": 1463832
-  },
-  {
-   "f": "balik/modely/hrac/ruky_m_0_l.glb",
-   "sha": "e3a6c10a32b2fcf20c057350172024c27e569be5d9c5b6a75e99a0db9cb4aec2",
-   "size": 678776
-  },
-  {
-   "f": "balik/modely/hrac/ruky_m_0_p.glb",
-   "sha": "773c49930025a15fdaa980730fa9d9d031dceabe587fcc74d84c3ed4f7c5fcc7",
-   "size": 678768
-  },
-  {
-   "f": "balik/modely/hrac/ruky_m_1_l.glb",
-   "sha": "e5ad9637e4e69430cebe84f8aa92b4d375049a2cfad031bb5966ece6d4dc84e6",
-   "size": 476296
-  },
-  {
-   "f": "balik/modely/hrac/ruky_m_1_p.glb",
-   "sha": "f309de3da5d969e369b302d1d953225e3e24c940e6d89955f44abc2ccaf9e18e",
-   "size": 476288
-  },
-  {
-   "f": "balik/modely/hrac/ruky_z_0_l.glb",
-   "sha": "663ac2f65975b2d0f06394dfc0de81161b5b05c4966e5b949cc4aee4cf0b757d",
-   "size": 680372
-  },
-  {
-   "f": "balik/modely/hrac/ruky_z_0_p.glb",
-   "sha": "b0126d224d7209e90954e238b16c8d5110c08ab8a6228662b455fd54589f3d97",
-   "size": 680368
-  },
-  {
-   "f": "balik/modely/hrac/ruky_z_1_l.glb",
-   "sha": "51d15f18fc620adbaec64d669ba4a6a6ef379ec71c8c9a80e310040b3b455c37",
-   "size": 483220
-  },
-  {
-   "f": "balik/modely/hrac/ruky_z_1_p.glb",
-   "sha": "ef6ad79494b85b4acf82c34598360238e5578faeeea816a1037e3ef330a1280b",
-   "size": 483212
-  }
- ],
- "godot": true,
- "gnotes": "Nové ističe sú v tácke vedľa rozvádzača a neprekrývajú žily. Pri zapájaní je zoznam krokov s fajkami a modré je len tlačidlo, ktoré je práve na rade. Kapitoly 2 a 3 vysvetľujú, čo je v nich nové. Prirodzenejšie žmurkanie postáv.\nZapájanie vyzerá ako naozaj: okrúhla krabica KU 68, zásuvky, vypínače a svietidlá rovnaké ako na stene, plechový rozvádzač. Nové obrázky vecí v spodnom rade a v batohu. Tvorba postavy v dielni, v záložke Vlasy bez prilby. Prvá kapitola ukazuje novým hráčom prvé kroky.\nNové menu: skutočný Lipovec na úvodnej obrazovke, dedina v menu svieti podľa tvojho postupu, kapitoly s obrázkami domov, prehľadná nápoveda s klávesmi a stena z miestnosti za prístrojom pri zapájaní. Menu sa otvorí rýchlejšie.\nElektrina zblízka: rozvádzač v izbe ukazuje presne to, čo si doň osadil a zapojil, nové ističe a chrániče s potlačou, vypínače, zásuvky, krabice, svietidlá podľa miesta, ventilátor, reflektor, siréna, bojler a vodáreň v maštali.\nDedina zblízka: každý dom má vlastnú tvár – omietky a šambrány, okenice so srdiečkami, nové okná a dvere, škridlové striešky, lampáše, nový kostol, brány zbrojnice, maštaľné vráta, jarmočné stánky, úradná tabuľa a ploty.\nIzby a dvory zblízka: každé miesto má vlastné debny, skrinky a dvere (maľovaná truhlica u pani Hrušovej, kufre v kultúrnom dome, bedne na hračky v škôlke…). Nové auto, motorová striekačka, čerpadlo, vaňa, obrusy, balíky slamy a cievky so štítkom kábla. Na dvore vidno dedinu, holé stromy a ostré hviezdy. Opravené: kufrík v altánku už nevisí vo vzduchu.\nObyvatelia Lipovca držia svoje svetlá naozaj v rukách. Keď sa rozsvieti, sviečku či lampáš položia na zem a baterku alebo telefón schovajú do vrecka. Ruky majú prirodzene zložené, tlieskajú dlaňami proti sebe a majster Ondrej sa opiera o barle. Opravené je aj ich oblečenie: čižmy gazdu Jana, reflexné pásy hasiča, zástera pani Hrušovej a lemy svetrov a tričiek.\nRukáv bundy z vlastného pohľadu je ušitý nanovo: záhyby, prešitá manžeta a skrutkovač je pri montáži celý vidieť. Kamarát pri hre vo dvojici drží veci poriadne – malé na dlani, skúšačku v pästi a sporák či bojler v oboch rukách. Všetci majú krajšie vlasy s prameňmi a prirodzenejšiu pleť, reflexná vesta má hladký strih a tvoja postava nosí montérske rukavice.\nVeci držíš naozaj v ruke: skúšačku v päsťi palcom hore s displejom k sebe, druhý hrot v ľavej, skrutkovač pri montáži v dlani a menšie veci (vypínače, zásuvky, ističe, svorky, kotúče kábla) nesieš na dlani s prstami okolo. Držané veci sa už nikdy neprekryjú so stenou.\nRuky z vlastného pohľadu sú teraz skutočné: tvar ruky a prstov ako u človeka, montérske rukavice s pleteným chrbtom, máčanou dlaňou a žltou manžetou. Pri tričku vidíš holé predlaktie vo farbe tvojej pleti, pri bunde rukáv v jej farbe.\nTvoja postava a kamarát sú teraz realistickí ako obyvatelia Lipovca: skutočné telo, tvár, vlasy a pracovné oblečenie. V úprave postavy sa všetko poskladá podľa tvojho výberu – stavba tela, pleť, účes, brada, okuliare, odev aj farby, prilba, šiltovka či zimná čiapka.\nPani Hrušová má opäť červenú bodkovanú šatku a modrú zásteru, veliteľ Peter reflexné pásy na kombinéze a pán farár dlhú čiernu reverendu.\nObyvatelia Lipovca majú realistické telá (MakeHuman, CC0): skutočné tváre, vlasy, oblečenie a obuv, kostra na pohyb, žmurkanie a pohyb sánky pri reči. Plus hladšie plecia procedurálnych postáv.\nMaštaľ u gazdu Jana ožila: sliepky driemu na hrade a kohút zobe pri kŕmidle (skutočné CC0 modely s animáciami). Keď prídeš bližšie alebo rozsvietiš, zobudia sa a zakvokajú; za stenou bučia smädné kravy, kým nespustíš čerpadlo (skutočné nahrávky CC0).\nČelovka: svetlo slabne so vzdialenosťou miernejšie – stena na 3 m je osvetlená rovnako ako predtým, ale veci tesne pred očami (tvár človeka, vypínač, sadra, rozvádzač) už nezbelejú do bielej plochy a vzdialenejšie veci vonku sú o niečo lepšie osvetlené. DIN lišty v rozvádzači majú skutočný profil s otvormi z pozinkovaného plechu a pod čelovkou už nesvietia ako žiarivky. Zasádrované drážky sú o odtieň tlmenejšie. Opravené hlásenie chyby pri načítaní postupu bez uloženej postavy.\nĎalšie skutočné zvuky: naťahovanie kábla (navíjač kábla), skrutkovač (račňa), vlastné cvaknutie čelovky (spínač baterky) a kvapkajúca voda – nahrávky s licenciou CC0 namiesto umelo vyrobených.\nSkutočná búrka: dážď vonku, dážď počutý v izbe za oknom, vietor a štyri hromy (od blízkeho prasknutia po vzdialené dunenie) sú teraz skutočné nahrávky búrky a vetra (CC0, Freesound) namiesto umelo vyrobených zvukov. Dážď a vietor sa opakujú plynule bez počuteľného preskoku.\nSkutočné zvuky: kroky po drevenej podlahe, dlažbe a tráve, otváranie dverí, cvaknutie vypínača, zaklapnutie ističa, odizolovanie žily nožom, zdvihnutie veci, zacvaknutie krytu a montáž sú teraz nahrávky skutočných zvukov (CC0, Kenney) namiesto umelo vyrobených – kroky už nesyčia a vypínač cvakne ako naozajstný. Skúšačka pri meraní vyzerá ako skutočný prístroj: gumový rám, žlté telo, displej pod sklom s odleskom, svietiace kontrolky a sondy s vrúbkovanou rukoväťou a kovovým hrotom.\nObrazovky zapájania vyzerajú ako skutočné: krabica má plastový okraj, tmavšie dno a tieň, veko lesklú hranu a drážku; káble sú oblé s leskom a odrezaným koncom plášťa, žily oblé s odleskom, odizolované konce medené. WAGO svorky sú priesvitné s oranžovými páčkami a vidno v nich zasunutú meď. Všetky skrutky (veko, kryty, svorky prístrojov, ističe, lišty N a PE) sú kovové s krížovou drážkou. V rozvádzači je kovová DIN lišta, ističe z bieleho plastu s tieňom, lesklé fázové lišty a žľaby s hrebeňom; zelenožltá svorka má čisté šikmé pruhy.\nVlasy a brady: krátke vlasy priliehajú na hlavu s prirodzenou hranicou – kúty na spánkoch, bokombrady pri ušiach, vlasy nižšie na zátylku a nepravidelný okraj, takže už nevyzerajú ako čiapka (Kováč, veliteľ Peter, majster Ondrej, farár aj tvoja postava). Mikádo má ofinu po obočie, vlasy stiahnuté do chvosta či drdolu už nemajú na čele vysunutú ofinu. Plnofúzatá brada kopíruje sánku, má otvor pre ústa a nepravidelný okraj na lícach; fúzy a briadka rastú priamo na tvári namiesto prilepených valčekov.\nSvetlo v noci: mesiac svieti do izieb zvonku cez okno, takže na podlahe je svetlý obdĺžnik presne v tvare okna s tieňom rámu, závesov aj muškátov na parapete a v prachu je vidieť lúč; pri blesku v búrke sa rozžiari celé okno na zemi. Prvé tri kapitoly (pani Hrušová, Kováčovci, zbrojnica) už nie sú rovnomerne presvetlené – v tme je naozaj noc a čelovka aj mesiac vynikajú, po rozsvietení vyzerajú ako predtým. Kandelábre na námestí v dedine vrhajú na dlažbu teplé kruhy svetla.\nPostavy: prirodzenejšie plecia (trup sa od krku zvažuje k ramenám, už netrčia guľaté kĺby), ruky v skutočnej veľkosti s článkovanými prstami a palcom – dlaň k telu, prsty mierne pokrčené, aj tvoja postava má rukavice s prstami. Tváre majú rumenec na lícach, tiene pod očami a v záhyboch viečok, ružovejší nos a uši, mihalnice, muži tieň oholenej brady a starší ľudia (pani Hrušová, Kováč, Gregušová, farár, gazda Jano a majster Ondrej) vrásky na čele, vejáriky pri očiach a ryhy od nosa k ústam. Pleť lepšie znesie svetlo čelovky. Vlasy majú pramene namiesto hladkej plochy. Kardigan a sako siahajú až ku krku a stránky okuliarov vedú popri hlave na uši.\nSkutočné drážky na káble: v omietke sa vysekáva naozajstná drážka – otlčený okraj s prachom, vo vnútri tehla (v novostavbách betón) a kábel leží na dne. Po dokončení sa drážka zaplní čerstvou sadrou s ťahmi hladidla a sivšími fľakmi, ako keď schne. Platí to na stenách aj na strope. Príbeh: dozvieš sa, že nebohý Jožko Hruš bol elektrikár a kedysi učil majstra Ondreja; vnuk pani Hrušovej Maťko chodí do školy a jeho malá sestrička do novej škôlky; Kováč sa spýta, ako ti chutil med. Záverečná oslava má nový príhovor – prehovorí aj pani Hrušová a veliteľ Peter, majster Ondrej oznámi novú tabuľku na dielni s tvojím menom a ty sa poobzeráš za celým týždňom. Nové texty sú vo všetkých šiestich jazykoch.\nSkutočné 3D modely predmetov (Poly Haven, voľné): u pani Hrušovej hojdacie kreslo, starý televízor na maľovanom stolíku, petrolejová lampa a porcelánový džbán na kredenci, hodiny navrchu, oválna fotka v ráme a staré kufre na šatníku; v kuchyni maľovaná stolička, smaltovaný hrniec na sporáku, plynová fľaša, džbán na stole, jablká v mise a metla s lopatkou; v maštali kanvy na mlieko, drevené vedro, gumáky, rýľ a lampáš na klinci; v dielni stojanová vŕtačka, plechové kanistre, starý disk kolesa, pílka a metla; v zbrojnici piecka zo suda; na dvore záhradný trpaslík, kanva, hadica na stene, gumáky a rýľ; v pivnici stará truhlica a prútený kôš; na fare maľovaný stolček.\nFotografické textúry: 32 nových sád z voľných zdrojov (Poly Haven, ambientCG). U pani Hrušovej stará podlaha z dosiek, starý drevený šatník a vzorované závesy, v kuchyni Kováčovcov terakotová dlažba, kockovaný obrus a kockované záclony. Prútené koše, jutové vrecia, skutočné lano, vlnený kabát, kockovaná šatka, froté uteráky, plyšový macko, smaltovaný hrniec, pozinkované vedro s hrdzou, fúrik s hrdzavým rámom a zelenou korbou, hrdzavé vidly, hlinené kvetináče. V dedine hrubá vápenná omietka, pálená škridla na strechách a betónová dlažba chodníkov. Oblečenie ľudí má štruktúru látky podľa druhu (sveter, sako, nohavice). Opravená chýbajúca textúra nočnej oblohy.\nZariadené izby: každý dom vyzerá ako naozaj obývaný – u pani Hrušovej kachľová pec, kredenc s maľovanými tanierami, kreslo, rádio a kríž, v kuchyniach smaltovaný sporák, riad na stene, vyšívaná nástenka a misa s ovocím, v pivnici regál so zaváraninami, demižón a vrecia, v maštali kanvy na mlieko, fúrik, vidly a petrolejka, na Katarínskej zábave girlandy, transparent a víno na stoloch, v škôlke hračky, macko a detské bundičky, na dvore kvetináče, trpaslík a fúrik. Steny starých domov majú vzor od valčeka a olejový náter s linkou, stoličky sú obyčajné dedinské.\nĽudia v Lipovci: v každej zákazke ťa čaká zákazník – pani Hrušová v šatke so sviečkou, Kováč a veliteľ Peter s baterkou, starostka, riaditeľka a Lucia svietia mobilom, farár sviečkou a gazda Jano petrolejovým lampášom (baterkou svietia tam, kam sa pozeráš). Pri úvode sa k nemu otočíš, keď hovorí, gestikuluje a hýbe ústami, pri iskrách sa zľakne, po rozsvietení sfúkne sviečku a zatlieska. Keď ho zameriaš a stlačíš E, poradí, čo treba urobiť. Po zákazke ti zamáva pred svojím domom.\nZáverečná oslava: po poslednej kapitole sa na námestí zíde celá dedina, aj majster Ondrej o barlách a deti zo škôlky, a nad kultúrnym domom vybuchne ohňostroj.\nPostup v hre sa ukladá na tri miesta a pri spustení sa spojí – po aktualizácii netreba prechádzať kapitoly znova. Ostrejšia obrazovka zapájania, páčka hlavného vypínača odskočí. Všetkých 13 kapitol prejdených ako hráč cez obrazovky.\nDedina vonku: domy majú celé štíty a cez strechy už nevidno oblohu, autá sú celé (chýbajúce diely sa pri optimalizácii strácali). Dedinou občas prejde auto so svetlami – pred hráčom na ceste zastaví a zatrúbi. Smreky sa kývu vo vetre, svetielka blikajú, hodiny na kostole ukazujú skutočný čas, jedna lampa po búrke bliká a bzučí, na obzore sú kopce so svetlami vzdialených dedín, štíty majú vetracie okienka, autá majú lemy podbehov, škáry dverí a disky.\nPostavičky: nová tvár s očami, ktoré žmurkajú, tri druhy odevu (montérková bunda, laclové nohavice, reflexná vesta), šiltovka a zimná čiapka, nové účesy (kučery, drdol, na stranu), bradka, ochranné okuliare, pehy, výška a stavba tela. Úprava postavy má záložky Telo, Tvár, Vlasy a Oblečenie a pri tvári a vlasoch sa kamera priblíži.\nElektrikárska práca ako naozaj: v omietke sa sekajú drážky a po dokončení sa zasádrujú, na obklade idú káble do líšt, v dielni, pivnici, maštali a vonku do trubiek s príchytkami. Krabice a prístroje sú v omietke zapustené (vyvŕtaný otvor s krabicou KU 68), inde sedia na krabici na povrch. Káble majú konečne správne svetlo a farby. Skok na medzerník (použiť ostáva na E).\nRealistickejšia dedina: smreky z ihličia, holé stromy s jemnými vetvičkami, vianočný stromček ako skutočný smrek, dym z komínov, farebné svetielka pod odkvapmi, adventné hviezdy a rolety v oknách, satelity, antény, obecný rozhlas, smetné nádoby, drevo na zimu, zaparkované autá, tabule obce, priechod pre chodcov pri škole, mokrá cesta s mlákami a kostolný zvon. Zaoblené hrany nábytku a stavieb.\nPlynulejšia hra a menej pamäte grafiky (v kapitolách asi o 40 %), nepoužité textúry a modely sa uvoľňujú, automatické rozlíšenie pri sekaní. Ultra: globálne osvetlenie v dedine, tiene od lámp, ostrejšie a dlhšie tiene mesiaca, plné textúry. Dedina: okná so záclonami, čísla domov, schránky, odkvapové rúry, prahy a rohožky, zvuk krokov podľa povrchu, mapa bez prekrývania mien.\nDedina Lipovec: po dokončení zákazky otvoríš dvere a vyjdeš do dediny. Každý dom je jedna kapitola – vojdeš, do ktorého chceš (žltá značka = nová zákazka, zelená = hotovo). Domy, kde je už opravené, svietia. Pribudla mapa (kláves M, malá mapka v rohu, kliknutím na dom sa k nemu presunieš) a prvá vedľajšia úloha priamo v dedine: svetlo a zásuvka v prístrešku na auto. Na námestí je vianočný stromček.\nAnimácie: každý úkon má vlastný pohyb rúk – zdvihnutie (vec priletí do dlane), skrutkovanie skrutkovačom, stlačenie vypínača prstom, otvorenie debny oboma rukami, ťahanie kábla z kotúča, trhnutie pri zásahu prúdom, ruka na čelovke a pozretie veci v ruke. Kamera sa pri chôdzi hojdá v rytme krokov, pri bočnej chôdzi sa nakloní a pri zásahu cukne. Ventilátor sa roztáča a dobieha, hodiny na stene idú, páčky ističov preskakujú, políčko s novou vecou poskočí a kamarát v hre pre dvoch vidno robiť úkony.\nGrafika: pohľad z okien do hĺbky – nočná obloha s mrakmi a mesiacom, kopce, dedina s kostolom, svietiace okná, pouličné lampy, elektrické vedenie, plot so stromom a dážď; pri pohybe sa vrstvy posúvajú ako cez skutočné okno, pri blesku sa obloha rozžiari. Čelovka má pri rýchlom otočení jemnú zotrvačnosť. Kvapky na skle už nerozmazávajú výhľad.\nGrafika: realistická LED čelovka (jasný stred, mäkký prechod, široký rozptyl), skutočné iskry pri skrate (žiariace čiarky, dym, blikajúci záblesk), po rozsvietení sa vyčistí vzduch a oči si chvíľu zvykajú na svetlo, lesklé podlahy, žiara svetiel so šmuhami na šošovke, na Ultra ostrejší obraz (FSR 2) a viac odrazeného svetla, živšie hlavné menu, drevená komoda. Oprava: dym, iskry a prach z debny sa zobrazovali uprostred izby pri podlahe namiesto na správnom mieste.\nOpravy: na Macu sa dá v podrepe (Ctrl) klikaním pracovať – systém predtým menil Ctrl+klik na pravé tlačidlo. Poškodená uložená hra alebo správa od kamaráta so staršou verziou už hru nezhodí – hra ju bezpečne vynechá.\nNové: čupnutie – podrž Ctrl a pozrieš sa nižšie, napríklad k zásuvkám pri zemi (kláves zmeníš v Nastaveniach → Ovládanie klávesnicou). Kamarát v hre pre dvoch ťa vidí v podrepe. Oprava: postava kamaráta už neskláňa hlavu opačne, keď sa pozerá hore.\nOpravy: v slovenčine je znova všetko po slovensky (niektoré nápisy, napr. v spodnom rade a v menu, sa ukazovali po anglicky). Nápisy v rozvádzači a v krabici sa zmestia v každom jazyku. Zásuvka a krabica na pódiu a chránič na stole už nevisia nad doskou.\nOprava: od 2. kapitoly máš skúšačku znova pri sebe (aj v rozohranej hre). Jazyk sa dá vybrať už pri inštalácii a hovorí ním aj spúšťač.\nNové: hra po slovensky, česky, nemecky, anglicky, poľsky a maďarsky. Jazyk vyberieš pri prvom spustení a kedykoľvek zmeníš v Nastaveniach – aj počas rozohranej kapitoly.\nOpravy vzhľadu: šuflík v skrinke je naozajstný šuflík (dno, bočnice), predmety v debnách, šuflíkoch a kufríkoch ležia na dne, voľne položené predmety ležia na policiach a zemi (nevisia ani nie sú zapustené). Pri zapájaní žily neprekrývajú nápisy: WAGO nápisy sú nad svorkami, žily do izolácie vedú popri okraji, štítky N a PE na lištách sú navrchu.\nÚprava postavy ako vo Farming Simulatori: 3D náhľad, žena/muž, pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby, tlačidlo Náhodne. Postavu upravíš aj neskôr v hlavnom menu. Kamarát v hre s kamarátom vyzerá tak, ako si sa vytvoril, kráča, hýbe rukami a hlavou. Rukávy v hre majú farbu tvojich montérok.\nNáhľad trasy kábla: keď ťaháš kábel a zamieriš na prístroj, kam patrí, priesvitne sa ukáže, kade po stenách povedie, a výzva povie jeho dĺžku. Ak kábla nestačí, hra to povie ešte pred natiahnutím.\nNa voľnom mieste sa ukáže priesvitný obrys prístroja, ktorý tam patrí – keď naň mieriš alebo keď prístroj držíš v ruke (vtedy svietia všetky miesta, kam ho môžeš namontovať).\nRovnaké prístroje majú číslo: Zásuvka 1 pri pódiu, Zásuvka 2 pri bare, Vypínač 1/2… Prázdne miesto ukáže, ktorý prístroj tam patrí. Keď zamieriš na natiahnutý kábel, zvýrazní sa a hra povie, odkiaľ kam vedie a ktorý obvod napája. Počas ťahania kábla hra pripomína, odkiaľ ho ťaháš.\nPoškodená alebo nezlučiteľná uložená hra už nezasekne kapitolu – hra ju bezpečne zahodí alebo vynechá neznáme veci. Hra s kamarátom upozorní, keď má kamarát inú verziu hry. V schéme kapitoly 11 sú dve spínané fázy rozlíšené číslom vypínača.\nHra s kamarátom: keď sa kamarát po výpadku alebo reštarte vráti, hostiteľ už nepríde o rozohranú kapitolu (ani v pauze, ani po zapojení svetiel do série v inom poradí, ani keď medzitým prešiel do ďalšej kapitoly). Hlásenia o kamarátovi rešpektujú jeho rod. Opravy textov: „ako za mlada“, pozdrav farára, chránič 30 mA.\nHlásenia o chybnom zapojení teraz povedia aj to, na ktorú svorku žila patrí. Opravený rod v hláseniach (nulák je rozdelený). Vysvetlivky v schéme sú v čistých rámčekoch a nezakrývajú text.\nKláves Otvoriť (F) teraz otvorí aj prístroj či rozvádzač, keď máš v ruke kábel alebo inú vec – ako zelené tlačidlo Otvoriť v pôvodnej hre. Texty sú prispôsobené počítaču („klikni“ namiesto „ťukni“), rozhovory a horná lišta ukazujú tvoje klávesy a namiesto anglického „Online“ píše „Hra s kamarátom“.\nOpravené drobné chyby v menu: opakované otváranie obrazovky Hra s kamarátom už nehromadí sledovače spojenia, prepínanie obrazoviek menu nevypisuje chybu a blesk za oknom nespôsobí chybu, keď sa práve vtedy zmení kapitola.\nHra s kamarátom: keď vypadne spojenie (napr. Wi-Fi), hra to povie a sama sa až 5× pokúsi pripojiť späť; kto sa vráti do 15 s, má všetky veci stále pri sebe. Opravené chyby pri reštarte alebo načítaní kapitoly počas odvíjania kábla či zberu veci a pri veci, ktorú medzitým zobral kamarát.\nNa Strednej grafike sa objemová hmla a tiene v kútoch počítajú v menšom rozlíšení (plynulejšie). Správna slovenčina v štatistike kapitoly (0 chýb, 5 zásahov) a v schéme (5 žíl).\nPlynulejšia hra: odrazy na kove a skle sa prekresľujú len pri zmene svetla (okrem Ultra), tiene sa riadia kvalitou grafiky. Nové nastavenie Rozlíšenie (100 / 85 / 70 / 55 %) s doostrením obrazu a voľba Ukazovať snímky za sekundu. Kvalita grafiky sa mení hneď. Na notebooku so zabudovanou grafikou hra pri prvom spustení zvolí strednú kvalitu.\nTextúry stien, podláh a nábytku sa teraz komprimujú pre grafickú kartu (ako v bežných hrách): zaberajú asi 6× menej pamäte grafiky (1,5 GB → 0,26 GB), čo pomáha plynulosti hlavne na notebookoch. Vzhľad sa nezmenil. Opravený únik pamäte pri prekresľovaní spodného radu vecí.\nVyhodená vec (Q) padne na voľné miesto na zemi, nie do debny, sporáka či pod nábytok, kde by nebola vidieť. Hlásenie ukazuje tvoj nastavený kláves na zdvihnutie.\nHráč sa na začiatku kapitoly už neobjaví v nábytku (napr. pri okrúhlom stole v 6. kapitole) – hra ho postaví na najbližšie voľné miesto. Okrúhle stoly majú prekážku len pod stolom a stoličkami, takže sa dá prejsť pomedzi ne – v 6. kapitole sa už dostaneš k debne v rohu.\nPo úvode prvej kapitoly hra krátko vysvetlí ovládanie (ako v pôvodnej hre), podľa toho, či máš zamknutú alebo voľnú myš.\nPomoc „Ako hrať“ ukazuje klávesy podľa tvojho nastavenia. Poškodený súbor s rozohranou hrou už hru nezhodí – hra ho len preskočí.\nOvládanie klávesnicou ako v pôvodnej hre: prestaviť sa dá aj Otvoriť (F) a políčka 1 – 6. Názvy klávesov sú po slovensky (Medzera, Šípka hore…), šípky a medzerník sa nedajú priradiť inej akcii. Hra s kamarátom overená: strata životov funguje pre oboch.\nRada (H) ako v pôvodnej hre: upozorní, keď je obvod pod napätím alebo ešte nie je overený skúšačkou, keď nový istič nemá prívod, pripomenie chybu z posledného výpadku a na konci ukáže vypínač. Hra s kamarátom: kto príde o všetky životy, nezmaže kamarátovi postup.\nVoľná myš: klik použije vec pod kurzorom (nie v strede obrazovky) a pri vzdialenej veci hra povie „Podíď bližšie“. Hra s kamarátom: ďalšiu kapitolu spúšťa len ten, kto hru vytvoril, a kamarát sa presunie s ním. Debna už nestojí pred rozvádzačom (kapitoly 7 a 10).\nAko v pôvodnej hre: pri pokračovaní uloženej hry sa ukáže „Pokračuješ tam, kde si skončil“; s káblom v ruke pri prázdnom mieste hra povie, čo treba najprv namontovať; keď je spodný rad plný, hra oznámi, že vec je v batohu.\nRozvádzač: na lište N a PE si dierku pre žilu vyberáš sám, ako v pôvodnej hre. Do obsadenej dierky žila nejde.\nHra s kamarátom: na konci kapitoly sa ukáže, že sa započítala aj do tvojej hry (ako v pôvodnej hre).\nKoniec kapitoly: pri jednom zásahu prúdom píše „zásah“ ako v pôvodnej hre.\nRozvádzač: nový istič sa dá osadiť len na voľné pozície od 5. ďalej (ako v pôvodnej hre) – už sa nestane, že by riešenie ukázalo miesto, kam istič nejde položiť.\nPri voľnej myši sa pohľad neotáča, keď mieriš na tlačidlá v rohoch obrazovky. Rada sa dá druhým stlačením H schovať, batoh (B)."
-}
+{"file":"Elektrikar.dat","notes":"Verzia 1.130:\n• hra s kamarátom: káble natiahnuté inak než v schéme (napr. zo svetla na svetlo) vidia obaja\n• úlohy sú spoločné – materiál, ktorý nájde kamarát, sa počíta obom, a keď on zapne prúd alebo rozsvieti, odškrtne sa to aj tebe\n• keď sa kamarát odpojí, veci, ktoré mal pri sebe, ostanú ležať na zemi; skúšačku si nechá aj po opätovnom pripojení\n• veci vyhodené na zem vidí aj kamarát, ktorý sa pripojí neskôr\n• stačí vypnúť hlavný vypínač a zmerať len jeho výstup – potom netreba merať každý obvod zvlášť\n• svorky WAGO sú v inventári bežná vec, dajú sa vyhodiť na zem\n• v otvorenom batohu ukáž na vec a stlač Q – vyhodíš ju na zem (alebo tlačidlo Vyhodiť na zem)","sha256":"8546679a449519dbdb805764946ddeafcab6229bc733b9834f421f0e7d12c604","size":1413230,"version":1130,"lver":14,"launchers":{"windows/amd64":{"file":"Elektrikar.exe","sha":"c9179e8f5311bd9b981894e735af4399ee8271339354e164bd2e8f8ccb5845ad","size":7890944,"sig":"laOb3l6Px0aHxviNEg37ZVudQlUjrP1FJv2prE5IcEjRYzGN0pdDCZcBxPGe/V3kEJb6/Ydwi5uXRdbRmVPyCg=="},"darwin/arm64":{"file":"elektrikar-arm64","sha":"8c6225f3e64c3c616800ee17802510e9ce2220d89d52bbee7715f955bf2d1c5d","size":7358210,"sig":"UcVLiHzPtUB632jeMn+jtDg61MBP8f5TQHozwdv1zhAasT4CXIHEOE6jaKkYpFQqYhx8PBfHn+VBDyRyJj7VBg=="},"darwin/amd64":{"file":"elektrikar-amd64","sha":"62ce3be1ad853e09bdb3f9bee216a93ec3085d8c0962dc0b6939e613bd62a30c","size":7764144,"sig":"9MNPnWbNC1IURig+P/ew3KmRr/feRNGfgAqWNpOAckbeJ3S4YwLb9CQSjSFEGz7ViRScebXGFA2V/heVITjjBg=="}},"godot":true,"gnotes":"Nové ističe sú v tácke vedľa rozvádzača a neprekrývajú žily. Pri zapájaní je zoznam krokov s fajkami a modré je len tlačidlo, ktoré je práve na rade. Kapitoly 2 a 3 vysvetľujú, čo je v nich nové. Prirodzenejšie žmurkanie postáv.\nZapájanie vyzerá ako naozaj: okrúhla krabica KU 68, zásuvky, vypínače a svietidlá rovnaké ako na stene, plechový rozvádzač. Nové obrázky vecí v spodnom rade a v batohu. Tvorba postavy v dielni, v záložke Vlasy bez prilby. Prvá kapitola ukazuje novým hráčom prvé kroky.\nNové menu: skutočný Lipovec na úvodnej obrazovke, dedina v menu svieti podľa tvojho postupu, kapitoly s obrázkami domov, prehľadná nápoveda s klávesmi a stena z miestnosti za prístrojom pri zapájaní. Menu sa otvorí rýchlejšie.\nElektrina zblízka: rozvádzač v izbe ukazuje presne to, čo si doň osadil a zapojil, nové ističe a chrániče s potlačou, vypínače, zásuvky, krabice, svietidlá podľa miesta, ventilátor, reflektor, siréna, bojler a vodáreň v maštali.\nDedina zblízka: každý dom má vlastnú tvár – omietky a šambrány, okenice so srdiečkami, nové okná a dvere, škridlové striešky, lampáše, nový kostol, brány zbrojnice, maštaľné vráta, jarmočné stánky, úradná tabuľa a ploty.\nIzby a dvory zblízka: každé miesto má vlastné debny, skrinky a dvere (maľovaná truhlica u pani Hrušovej, kufre v kultúrnom dome, bedne na hračky v škôlke…). Nové auto, motorová striekačka, čerpadlo, vaňa, obrusy, balíky slamy a cievky so štítkom kábla. Na dvore vidno dedinu, holé stromy a ostré hviezdy. Opravené: kufrík v altánku už nevisí vo vzduchu.\nObyvatelia Lipovca držia svoje svetlá naozaj v rukách. Keď sa rozsvieti, sviečku či lampáš položia na zem a baterku alebo telefón schovajú do vrecka. Ruky majú prirodzene zložené, tlieskajú dlaňami proti sebe a majster Ondrej sa opiera o barle. Opravené je aj ich oblečenie: čižmy gazdu Jana, reflexné pásy hasiča, zástera pani Hrušovej a lemy svetrov a tričiek.\nRukáv bundy z vlastného pohľadu je ušitý nanovo: záhyby, prešitá manžeta a skrutkovač je pri montáži celý vidieť. Kamarát pri hre vo dvojici drží veci poriadne – malé na dlani, skúšačku v pästi a sporák či bojler v oboch rukách. Všetci majú krajšie vlasy s prameňmi a prirodzenejšiu pleť, reflexná vesta má hladký strih a tvoja postava nosí montérske rukavice.","packs":[
+{"f":"balik/materialy/bark_brown_02_arm.jpg","sha":"d04abcb75755426cb9ae4f3190d5149f631ac35d100b921caeb565e44cd7365a","size":849538},
+{"f":"balik/materialy/bark_brown_02_diff.jpg","sha":"285051e34826ace29f4ab438ad35cc1201b2aae0a6157a5f3c0bf6667bbc539e","size":2356592},
+{"f":"balik/materialy/bark_brown_02_nor.jpg","sha":"aaba4529c3167a7811b4dbf5b4327d054a166c2fc8ea08ebd249a2692adace41","size":3707907},
+{"f":"balik/materialy/brown_leather_arm.jpg","sha":"c9300d8c29ccddea4f5b4bf4b6eb40ea3ed2e886d662d066973e5dd4aa4246ec","size":435188},
+{"f":"balik/materialy/brown_leather_diff.jpg","sha":"5bcb311c7b2f35e4db9f8e197afc18be8ec19f8f4f840a071df1291d9e688cfc","size":214812},
+{"f":"balik/materialy/brown_leather_nor.jpg","sha":"b229f08c91f74bd8af0cbbd49cebff24d2a41585098cd188f4751c3d2a5de50a","size":354641},
+{"f":"balik/materialy/caban_arm.jpg","sha":"80fb416b06d16041b0df34f6fcf77ab6d02489e048ffe34a369de16ea1645b56","size":335855},
+{"f":"balik/materialy/caban_diff.jpg","sha":"475d2bf85d29127a0f0581e9106d10d0c4e42a8abe62ce693097cf2942af01c5","size":191128},
+{"f":"balik/materialy/caban_nor.jpg","sha":"7bd791c6fc4cb33c4837a7441d50f8de22209cdded59d2fbd94944114fcd564d","size":155258},
+{"f":"balik/materialy/carpet_016_arm.jpg","sha":"fbc53cf3faaae78d001dd2faf8839a07e635636eb98c53807ef6c80312d2905d","size":639079},
+{"f":"balik/materialy/carpet_016_diff.jpg","sha":"f79a2fd252132d7d60a3d49129a797a363bf02ec7c8aef8a0d0a3e60156f6ea5","size":788226},
+{"f":"balik/materialy/carpet_016_nor.jpg","sha":"069a7ca45fdd81ad46f5a3a742cd5ffe5162ee8819810fd01c6f9ea44057e1e9","size":1925613},
+{"f":"balik/materialy/chipboard_004_arm.jpg","sha":"1cb414b6dc016c9cfdbe0aca59fef3edcf2a3760c54c8397234fe7813fc5ab74","size":661294},
+{"f":"balik/materialy/chipboard_004_diff.jpg","sha":"8c8f410a993c48dab9cccf6aea0db4b6db09c83a421fc159b07d1e5fce313f3d","size":1065702},
+{"f":"balik/materialy/chipboard_004_nor.jpg","sha":"369ad1622d8ba41cd41dd896acc945afe98108d4218328e79771595e869e6c38","size":1763760},
+{"f":"balik/materialy/clay_003_arm.jpg","sha":"cf8a9767e78fb07dd1d40bd2250edb00172af924d2dc0dafde938b131aa82087","size":181379},
+{"f":"balik/materialy/clay_003_diff.jpg","sha":"74efafe16727a7cd75785193aa78df7b8f8c1c55262ff282e7ec8e99ed367038","size":36541},
+{"f":"balik/materialy/clay_003_nor.jpg","sha":"3fef12957ada6d2affeb0a47a04a34e6e71f1797443b1c02be62fa5ae92053ea","size":277444},
+{"f":"balik/materialy/clay_roof_tiles_02_arm.jpg","sha":"f9a4bdd40434b6b100e681aa054a1df03994ac75a41e697cf8796dd8719a4560","size":138632},
+{"f":"balik/materialy/clay_roof_tiles_02_diff.jpg","sha":"1901e1f044d31ee2b9630e8a3b90c3f7559a0618c8f292c7afa6155051eeeac7","size":266328},
+{"f":"balik/materialy/clay_roof_tiles_02_nor.jpg","sha":"ee04a6af5e9e9ed97bb883c307ba94881d42db3a26eb104962c292be392dd1f1","size":356091},
+{"f":"balik/materialy/concrete_floor_worn_001_arm.jpg","sha":"f239a75b8b816ceb85058933b6115e0fcd92e4709e9210e2b4f834f47d9fa7c6","size":649883},
+{"f":"balik/materialy/concrete_floor_worn_001_diff.jpg","sha":"e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4","size":482906},
+{"f":"balik/materialy/concrete_floor_worn_001_nor.jpg","sha":"3b782137e34d63fd59b2e92b4e27b2ee4d082caf9dd23f00dc7ab4da5513daef","size":870609},
+{"f":"balik/materialy/concrete_pavement_arm.jpg","sha":"0005e0ed2732f9632c8a56028218a16a013a49551e3633b6277df83ce7a7aa5d","size":172224},
+{"f":"balik/materialy/concrete_pavement_diff.jpg","sha":"7c99799931d9f822378efd433bdce908b982bb40ef59769bf221dc03e2e58de9","size":292724},
+{"f":"balik/materialy/concrete_pavement_nor.jpg","sha":"447ff0f1150c1c8f85d20048ca186e6ed11786b4cdf0e19dda9c1785c9463e37","size":453053},
+{"f":"balik/materialy/cork_004_arm.jpg","sha":"7b9eaffb261e0d8fcb57b2a63bc14fe639fd52addace4bdf3a8f37a47a16df65","size":1004718},
+{"f":"balik/materialy/cork_004_diff.jpg","sha":"2abebc4c66aaf52f5c118354e59b224bff20b62ee0264acd477083d26e874a20","size":1385418},
+{"f":"balik/materialy/cork_004_nor.jpg","sha":"0ea8627752555a1df39e156a96f142464bf64480453fd65013cbf05d9c978432","size":1832751},
+{"f":"balik/materialy/corrugated_iron_02_arm.jpg","sha":"312b1bbb19ef940e12b667b105c9221528ecf44ed9539e2bf9e5d56b84733c0c","size":248199},
+{"f":"balik/materialy/corrugated_iron_02_diff.jpg","sha":"6a97c81aa5879b699a8c9cae0a08f074a5fef48b6dd338ef6cec8d00c5ded6a1","size":143932},
+{"f":"balik/materialy/corrugated_iron_02_nor.jpg","sha":"42dc53b55abc3f2e3ac1aa48bbe5e8ccb11b33886845e0476f2cf54448276b89","size":156608},
+{"f":"balik/materialy/curly_teddy_natural_arm.jpg","sha":"ab20f675256fbe34df06cb8bb5515acaa6234a81e71c9b81afbda7535ed2d93c","size":305777},
+{"f":"balik/materialy/curly_teddy_natural_diff.jpg","sha":"b57c5fceb97fc3a9082be21f361e99c070aef2aa22fc1de0d9ccf58a7072a4b9","size":162075},
+{"f":"balik/materialy/curly_teddy_natural_nor.jpg","sha":"1fa64aad246eb0a0b945c3494fcaa08a9e43b637592a31a7050df54bc3424e8d","size":179460},
+{"f":"balik/materialy/denim_fabric_arm.jpg","sha":"299092ee7eba6e15f76f9fbbefe9e3d298dffadad5f86e057ef1b2e90a6ff45f","size":225493},
+{"f":"balik/materialy/denim_fabric_diff.jpg","sha":"ec99a8dfc8acd44176234d15e961e51e361feebc33118802834acb58de80c398","size":447699},
+{"f":"balik/materialy/denim_fabric_nor.jpg","sha":"ce09c9b7390206c07a202edcb6be4bce9be2f363f8a4a7ea4f513d9152aaf28a","size":210635},
+{"f":"balik/materialy/distressed_painted_planks_arm.jpg","sha":"2ce65513a891102b62a7cb282f46095e690075736cb01a3cfb8dea2ddfde149d","size":70375},
+{"f":"balik/materialy/distressed_painted_planks_diff.jpg","sha":"2a34c1394d8ce6557c18154426cafa6376db9faad04544be4d25af41da0cec23","size":106554},
+{"f":"balik/materialy/distressed_painted_planks_nor.jpg","sha":"aed87bda3b372c8c713875e253584a5a42c4dd1a4382bc2cf577cb93fdbec5af","size":118913},
+{"f":"balik/materialy/fabric_086_arm.jpg","sha":"5ba1293505babe6f24c3471a0a8bd42ab67d3fc57208244bfaa9d93257480b71","size":839713},
+{"f":"balik/materialy/fabric_086_diff.jpg","sha":"e17d14b43f0a62bde81d249fa26532b232cb7b8d37aab4c2c4afa148722374ad","size":992922},
+{"f":"balik/materialy/fabric_086_nor.jpg","sha":"9ff4d54ad4b51b5a7bd69bc1da8b0a9b5e76aaffe9e30a29825101d8eaec07d9","size":1307435},
+{"f":"balik/materialy/fabric_pattern_07_arm.jpg","sha":"babf1f96727d1fcdf6c5e239d2256a943bebca8e3c2c8d29a182cd38b5c1fbe9","size":228736},
+{"f":"balik/materialy/fabric_pattern_07_diff.jpg","sha":"5fb1f3b57ffaf942794722b2807b4df2b34a597e91ac3e5bc5c69c8db91cd881","size":406319},
+{"f":"balik/materialy/fabric_pattern_07_nor.jpg","sha":"41d1cedbff540eb6731ef3843688083129bc23e5cc9e942b8daaf3b6b11da891","size":376905},
+{"f":"balik/materialy/forest_leaves_04_arm.jpg","sha":"f8880113d1d3ae2dbb984813bb0559bf8aba0490e68d6bcb85e412965ef056b9","size":1292204},
+{"f":"balik/materialy/forest_leaves_04_diff.jpg","sha":"a4f964eb32909ef9b41dbf4000bde142995711b7b755850f6523eb4d99c4a5d4","size":1539210},
+{"f":"balik/materialy/forest_leaves_04_nor.jpg","sha":"4870de640c043377b2f992337477cab9ff26f915b6cd5302cf2cb41d94b0c339","size":2187173},
+{"f":"balik/materialy/gingham_check_arm.jpg","sha":"ac5b4737bfa4ddea6ac6d559c3ceded411959687b16627e8130491c1e96a5e46","size":261144},
+{"f":"balik/materialy/gingham_check_diff.jpg","sha":"036e437eaa7e67a33f7cd44309f5977822d1c2e01bacac67e82d25b9ecf4a53a","size":304757},
+{"f":"balik/materialy/gingham_check_nor.jpg","sha":"18438d7da2232456c6c15d3f7bb403ba4a886ffccb4bf14bf312c53c8ce87ac5","size":287511},
+{"f":"balik/materialy/granite_002a_arm.jpg","sha":"18ffb110214afb68581c105473f6345232a12b3de8f3a3ef2ad66d0af21f94e3","size":524046},
+{"f":"balik/materialy/granite_002a_diff.jpg","sha":"20830cc40b04ef173e5ff176204711aa31d20f9503d9c04bed8758e9a1c90018","size":5227563},
+{"f":"balik/materialy/granite_002a_nor.jpg","sha":"cc96084c589c6b477af0c4b8ba4c502abb74a0a4922667535ac3d58dc61b996f","size":1495125},
+{"f":"balik/materialy/gravel_floor_arm.jpg","sha":"50375844ba211914e69215e21aeffdfc88fdd1416e519073112b641afa9e9400","size":272454},
+{"f":"balik/materialy/gravel_floor_diff.jpg","sha":"3e29b30a75c2f21111e5972145b8414d464833fe3fa28904e330ac52e7197f94","size":499605},
+{"f":"balik/materialy/gravel_floor_nor.jpg","sha":"ec22123dc401d4ed45b7bd31dd7b7248b2b23b4ed831ac2a060609bad0ee2863","size":673612},
+{"f":"balik/materialy/green_metal_rust_arm.jpg","sha":"a2f01fcdf8b519ec288d13db143e1cd42e08988fe8129a10e8e0d50c7494d7f9","size":109601},
+{"f":"balik/materialy/green_metal_rust_diff.jpg","sha":"c666a64e298ff0a6ea72758cde7022adbf5f8571459911a1ad5eb5143a0fa79e","size":90608},
+{"f":"balik/materialy/green_metal_rust_nor.jpg","sha":"61bc4142a36530be82b173798b28e89093a1ee40c48005725e4fa7ca80e5a7dc","size":52264},
+{"f":"balik/materialy/hessian_230_arm.jpg","sha":"cb13deb98f7e8fd135a9db4345cc3ee7f6ebbe57307cb817bc4dc05798ce8af4","size":312598},
+{"f":"balik/materialy/hessian_230_diff.jpg","sha":"a84f894934ecd797f1a1813e403f0c430e436715ff140cf21ceb1adda3e8669f","size":347577},
+{"f":"balik/materialy/hessian_230_nor.jpg","sha":"b0d84563c0e275d06edba324ff53053ba87fb6492c57ea00eb92c899ce0f121e","size":346915},
+{"f":"balik/materialy/karo_modre_arm.jpg","sha":"babf1f96727d1fcdf6c5e239d2256a943bebca8e3c2c8d29a182cd38b5c1fbe9","size":228736},
+{"f":"balik/materialy/karo_modre_diff.jpg","sha":"b86bc83e390f5a3e7a00f35ffd46ffbb01ff518158c7adc5db002a4cf0960ddf","size":474238},
+{"f":"balik/materialy/karo_modre_nor.jpg","sha":"41d1cedbff540eb6731ef3843688083129bc23e5cc9e942b8daaf3b6b11da891","size":376905},
+{"f":"balik/materialy/knitted_fleece_arm.jpg","sha":"2a3575d3e00791aa0a60f0859038467f63069ed4248877a5c2ac6d2b2a5dd890","size":336434},
+{"f":"balik/materialy/knitted_fleece_diff.jpg","sha":"88eee4d5451fdda1147cfb5047d5a0454a5f506ed0d8a49f591fdd9ca364cda2","size":426662},
+{"f":"balik/materialy/knitted_fleece_nor.jpg","sha":"40fa8b24be64373bb00413d34c1930b6b76e4be0263ea94faddffa4c2591451a","size":386149},
+{"f":"balik/materialy/laminate_floor_02_arm.jpg","sha":"d646acf8dede6ee1dc0c8a6bc3436f1742cfa65468bf8ad8985aea9edbb91ecb","size":2793448},
+{"f":"balik/materialy/laminate_floor_02_diff.jpg","sha":"2a1e6519309b369f749f06aaf241ac67ea762c686b6a848c1a79331b18a30521","size":3225117},
+{"f":"balik/materialy/laminate_floor_02_nor.jpg","sha":"49aa58c34c6770d209e63f9bdb4d16326f5dab24474cfeb18433e63fc54456de","size":2420220},
+{"f":"balik/materialy/large_floor_tiles_02_arm.jpg","sha":"b63463a4cd789efc34ae04febe05f69d20aed24bd62e0ecf9360a36a5f74ea27","size":904327},
+{"f":"balik/materialy/large_floor_tiles_02_diff.jpg","sha":"a18c67aedef1099f5ad24abd4e65d9a9fcc44e2b9e60aba27ec255f9220708cd","size":2409892},
+{"f":"balik/materialy/large_floor_tiles_02_nor.jpg","sha":"436117e6fc10a4e76a7d2d31ebb1e56372709068b52875baa9468ae414330ea3","size":1272020},
+{"f":"balik/materialy/leafy_grass_arm.jpg","sha":"70d61c669fe9d186a84f5bb50e8a337083014d7e46534306a89d47d48fd5eb0e","size":4116600},
+{"f":"balik/materialy/leafy_grass_diff.jpg","sha":"8e1c6d21365d4b89bc5a35ab664da98a78dbc3ab9ba6100474881c8619a5b113","size":4766204},
+{"f":"balik/materialy/leafy_grass_nor.jpg","sha":"df0cf0ce96e653f033e5b934d5b12995464bda027aa53bd12e329be889aa9f45","size":6047262},
+{"f":"balik/materialy/linoleum_brown_arm.jpg","sha":"1e86627a0abbbce1ce239d155ac906112d16dd5ffe764645a5b987b2131db0a8","size":2910413},
+{"f":"balik/materialy/linoleum_brown_diff.jpg","sha":"8ef8462f319087f59ca05754ca30cf2e3d93d53121156976bb10c402bd8dda3b","size":2805910},
+{"f":"balik/materialy/linoleum_brown_nor.jpg","sha":"8a5c6b16511013eaecd8e9307d884a92ba795938bd72a5a87bde685e8d982857","size":2489623},
+{"f":"balik/materialy/metal_009_arm.jpg","sha":"b6704fc1560ab64e719911aa4bbc9c642715b90d4fe1bfeb5b6564a69d5e1c9a","size":804341},
+{"f":"balik/materialy/metal_009_diff.jpg","sha":"be1133c1ff940479f6313a844f062b133ee20ab4f72c74ef5d2fbf46245d72a4","size":610722},
+{"f":"balik/materialy/metal_009_nor.jpg","sha":"e59fa322265ede39e3ff71a7048be159a997f3c3f31a17070518fa7b5ff9ac88","size":736179},
+{"f":"balik/materialy/nocna_obloha.jpg","sha":"0a5ee15e269676b654acb1deb1c94824cf8d2b92dbe08de44a50a96d033e3367","size":42229},
+{"f":"balik/materialy/oak_veneer_01_arm.jpg","sha":"c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce","size":4469311},
+{"f":"balik/materialy/oak_veneer_01_diff.jpg","sha":"0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4","size":2831117},
+{"f":"balik/materialy/oak_veneer_01_nor.jpg","sha":"e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9","size":2429019},
+{"f":"balik/materialy/old_wooden_floor_02_arm.jpg","sha":"2e32fce5296c50ca575ad9685063da1eebb4ef97ca711e974709e0b8e4d43406","size":393880},
+{"f":"balik/materialy/old_wooden_floor_02_diff.jpg","sha":"325bbe3c44eb179434e2018ac3b9752e24ece139cd98b9b38679132cd9006971","size":986840},
+{"f":"balik/materialy/old_wooden_floor_02_nor.jpg","sha":"816d0c6462ca23c410435c3cb731abd75ee6ce1cea3b8fd99d3501ff85cde069","size":659095},
+{"f":"balik/materialy/painted_metal_010_arm.jpg","sha":"c211c0791a666ea4fc36f9435d086445aff694dc2ec7844ead3b74106f80733f","size":174655},
+{"f":"balik/materialy/painted_metal_010_diff.jpg","sha":"f6719473ad097abf2e09dfcf1ac2599409b2286cc3f5659940adb3771be901cb","size":213698},
+{"f":"balik/materialy/painted_metal_010_nor.jpg","sha":"cfc6ef194df11f00a5d6f3e696d3f607d9e0142c28b0b2aa7aa0549f9c2215cd","size":205563},
+{"f":"balik/materialy/painted_plaster_wall_arm.jpg","sha":"8d6a2e391e87130aabb1dc6fea23e6ebcc80aca6559a0aa82e57b75729055be5","size":2159906},
+{"f":"balik/materialy/painted_plaster_wall_diff.jpg","sha":"6fd812ed8dd5be1873c29aeef38ce9bf1fb30a22c6d4b3a12db725e98c26a1be","size":3132937},
+{"f":"balik/materialy/painted_plaster_wall_nor.jpg","sha":"2d601a46ed5ce2af866741c53cafa3cba472620c272e633b6484d4de16a80eb1","size":4048392},
+{"f":"balik/materialy/planks_037a_arm.jpg","sha":"d14d5472106d2209a28d6ac257792cc3e4508f452f8368ec8eafc5ba9e04fbd1","size":710411},
+{"f":"balik/materialy/planks_037a_diff.jpg","sha":"22743a0c8df1462e6e2ba4b4b9dbb4edf6088023a36514096e2444efa2b8f879","size":847278},
+{"f":"balik/materialy/planks_037a_nor.jpg","sha":"c54585821ab2c74e1bbea12a5319c2cb8cd72f1ca90534bfcc925b6f95f9cf61","size":576040},
+{"f":"balik/materialy/plast_010_arm.jpg","sha":"6cc94bf2cbe149b7be7e9ec7e09631368042a80e159ff3400965e851aa3c5c72","size":577716},
+{"f":"balik/materialy/plast_010_diff.jpg","sha":"d0f45c30e971a8738a97d1aedd9af23be6915eeaf2ccf1a7f06600cabb952165","size":124041},
+{"f":"balik/materialy/plast_010_nor.jpg","sha":"e489ba8406a2227dce58b63414a880463d915400577c4fcdc358b2ef70b5b636","size":285753},
+{"f":"balik/materialy/poly_wool_herringbone_arm.jpg","sha":"e9c2c6e5a090d844a78df5327c96ee8917f7d27a97817e2dc179aa77929c6487","size":324775},
+{"f":"balik/materialy/poly_wool_herringbone_diff.jpg","sha":"028377aa9aef42ed143992696b486384f4975536c5bacf72dc758d5ec4aba994","size":344037},
+{"f":"balik/materialy/poly_wool_herringbone_nor.jpg","sha":"319b9716005d107a2a4df0ef79eaac2028ac67c98038990222cb7609845fd972","size":315270},
+{"f":"balik/materialy/porcelain_001_arm.jpg","sha":"c14576e71e29ed0441ff28077c8a8c27e96619232a51c4a64a8e1d5e5826c662","size":258739},
+{"f":"balik/materialy/porcelain_001_diff.jpg","sha":"f29f4e7988269ab770e71178ee5c07f02355349338891b94b16320626b3dd597","size":92693},
+{"f":"balik/materialy/porcelain_001_nor.jpg","sha":"867438069a881f5c9be65930834f61c490f0e590808ea02673f4491c95291ee8","size":66472},
+{"f":"balik/materialy/quatrefoil_jacquard_fabric_arm.jpg","sha":"89eda6c9546852cd01c85bc725cd422076dc56034984ab76982bc310ed43eee4","size":260864},
+{"f":"balik/materialy/quatrefoil_jacquard_fabric_diff.jpg","sha":"a5f7b48c8cb4ef9f4641eff4cd19c786781b7c091c0a517621c5dd995c618ca1","size":127718},
+{"f":"balik/materialy/quatrefoil_jacquard_fabric_nor.jpg","sha":"e91b909254384fe783fdf36421c02bb3a374926fd1ab47658e0b781e1636a355","size":257284},
+{"f":"balik/materialy/red_brick_03_arm.jpg","sha":"8866779a31fdda349433ed749b299bf0b4bb7c56b1ca12637ca3d17642a07982","size":697262},
+{"f":"balik/materialy/red_brick_03_diff.jpg","sha":"c37ef11bb94a533d1c758c5c7d7199264e90f19b23946766c7c59aa189c11ff6","size":2969950},
+{"f":"balik/materialy/red_brick_03_nor.jpg","sha":"3bcb8714c450369915a9608a9e5318433a5e5df932184519bdbfd993dec16a9f","size":3684630},
+{"f":"balik/materialy/rope_001_arm.jpg","sha":"5543496c4cad9f771f029628f77ac8a7e7ef3ee31f9d93efa0a2ac419a6677ca","size":170345},
+{"f":"balik/materialy/rope_001_diff.jpg","sha":"3051a2d91b3de8f3f30133821d056da841db8d89c1ec72b466510e0436ff6260","size":226937},
+{"f":"balik/materialy/rope_001_nor.jpg","sha":"2cb8416e8d318576c96b59b7a1aa5a4172cb044bc0181c534f241d8382740b67","size":367418},
+{"f":"balik/materialy/rough_linen_arm.jpg","sha":"9900b392385d3400c67f1a17562c4839e7d318996ba7d1c8db4f4ac197a87281","size":327546},
+{"f":"balik/materialy/rough_linen_diff.jpg","sha":"7cf6ce666ca04294eea41c8b15a3e0163fe8c31e386e14775cf2e22d7c092106","size":252511},
+{"f":"balik/materialy/rough_linen_nor.jpg","sha":"51f59c95f2326d68f152fb7e12fbf3143f6cecc120cbcfda50d4c876295b1eea","size":271849},
+{"f":"balik/materialy/rough_wood_arm.jpg","sha":"01b4921c75684c571a05c436d72922a4f71550efb77dd383d297cbd30c28703e","size":139102},
+{"f":"balik/materialy/rough_wood_diff.jpg","sha":"75c8417147fe6c7f1f2866b0023deee8fe6013921ce98ac10587aa12a1890eea","size":275319},
+{"f":"balik/materialy/rough_wood_nor.jpg","sha":"b719ea9a6dffd27c2d76343dbe3b25fd0e1487a90dea88f2df6fb6b436825ce3","size":326298},
+{"f":"balik/materialy/rubber_004_arm.jpg","sha":"0f4f3d70d52a3608e8cebc8d1a47a37ed6f9cda3cdee02cc4e50fd8a887e947b","size":1350223},
+{"f":"balik/materialy/rubber_004_diff.jpg","sha":"7205e3d00da3471a7e128b033284facd44329431fb16fd6c69d30f5bd04a26c6","size":951726},
+{"f":"balik/materialy/rubber_004_nor.jpg","sha":"b1e499ebe4731086ec4c395d86e536eab13bc709d5239e57e252a38b579b2c44","size":2524892},
+{"f":"balik/materialy/rust_coarse_01_arm.jpg","sha":"a66c9aad35d34ab3bf6c532bbfb6142808ff5f38f52149a34f54850546c3fddc","size":190882},
+{"f":"balik/materialy/rust_coarse_01_diff.jpg","sha":"4ed301eaa38e6cc5aca41cb1fa3ba2d8e730d9228adb3545668ade6ead1ef5a0","size":238329},
+{"f":"balik/materialy/rust_coarse_01_nor.jpg","sha":"4c4df2cafe95ed6ac1c08501a5800859b1d1c1c743c16f6695b8952fde181fb4","size":218945},
+{"f":"balik/materialy/rustic_stone_wall_02_arm.jpg","sha":"8902937b7e6452778b219f6ba511fc0dcd4ce3c142d2d945d3556cf1cafc15fb","size":2448349},
+{"f":"balik/materialy/rustic_stone_wall_02_diff.jpg","sha":"53def6dfefca9f0d8c1fbc004f83302f670e3a12bf9967bd855ac9b972c359cd","size":2946775},
+{"f":"balik/materialy/rustic_stone_wall_02_nor.jpg","sha":"1b3b92ab6f07df7cc31148460a0360e11cecd1329c8c84ef20782a9ff1581ca2","size":4582694},
+{"f":"balik/materialy/rusty_metal_02_arm.jpg","sha":"c4a1804eb6cc26b4d77a40a5b357852c3b5381081ac19a38c45cddca180aea86","size":155117},
+{"f":"balik/materialy/rusty_metal_02_diff.jpg","sha":"1b1126c8d90539bbb5f38092ed2f087cc61abc295c08af6f2c5716332e08fc81","size":230566},
+{"f":"balik/materialy/rusty_metal_02_nor.jpg","sha":"1626a3adc96a142752641e608c135547a6ac830bb0ec8883eb50e99fdde9f46f","size":183540},
+{"f":"balik/materialy/terracotta_floor_tiles_arm.jpg","sha":"e9b34c590b37c6ab92b380efabf08b1522bf4ea4fe8e8fb91ecc9c3b84c8ee0b","size":676918},
+{"f":"balik/materialy/terracotta_floor_tiles_diff.jpg","sha":"60b83d21c8c53f4e7f2f0958ca49f3e9ed1dd3da7ae0eb9e41e7533af1df64f5","size":596150},
+{"f":"balik/materialy/terracotta_floor_tiles_nor.jpg","sha":"f5b34a9d4137790d5baa8639ea6cffe48b9d307e3a622cd279ea07e8b1eb5547","size":704671},
+{"f":"balik/materialy/terry_cloth_arm.jpg","sha":"200ba4bf80da630cee3e9c9b62247df420077c515d8abc6566b96870750ce388","size":320951},
+{"f":"balik/materialy/terry_cloth_diff.jpg","sha":"f7b819b81ae4890ca5d43fb3e473d10331d327645e0327c285dbef9bb44a9961","size":313266},
+{"f":"balik/materialy/terry_cloth_nor.jpg","sha":"712557ab2bf59a4f6aa0743d7b646148b1e0b4a504249d61d0e1d080aa91deb0","size":362390},
+{"f":"balik/materialy/tester_body_arm.jpg","sha":"8c3994a6af112596bec0a7100c39d88ab85a9dbb58ba30e2bb125e82899ebc5f","size":25485},
+{"f":"balik/materialy/tester_body_diff.jpg","sha":"54dc00f1cb3ef97691a28fba495eb87497e2b4f4b13f9fb2ead602be3dfd4545","size":41552},
+{"f":"balik/materialy/tester_body_nor.jpg","sha":"22797adc19f7fa7b4878cd56e8c817c60a87be2108045a571888a0419f2fd60a","size":136181},
+{"f":"balik/materialy/tiled_floor_001_arm.jpg","sha":"11cce1bfa560a0cd3a1c2fd125d9a61a0f6ad0da91a1cc3eb77dcbab32bc7fa3","size":665707},
+{"f":"balik/materialy/tiled_floor_001_diff.jpg","sha":"7894d75e30480ec6770dfc00e2710c4c6acbb594922799f31712a4020698dee0","size":2020168},
+{"f":"balik/materialy/tiled_floor_001_nor.jpg","sha":"08fa921e453a168765231e8a9b3487fc9b9ec6620375d1bdfb0fa94b0f8c0e1b","size":1484004},
+{"f":"balik/materialy/toolbox_paint_arm.jpg","sha":"64fde9fc3aaa2bf85a761f6428df3f90eb0d39e322a68954f9cde1faf207e1c6","size":58518},
+{"f":"balik/materialy/toolbox_paint_diff.jpg","sha":"af3573098887b3ab34dfb862890bb0edebfd4cdbf22caba58b3813befb90e8bd","size":55413},
+{"f":"balik/materialy/toolbox_paint_nor.jpg","sha":"8f5ed18fdf37514ff31093daf2d14b18593ec8b86150a9bb23d3e35ba61f2c10","size":158480},
+{"f":"balik/materialy/tram_dub_arm.jpg","sha":"f547aeda32749cc34c5f73ae4f2a6f268bdd37d3bab8748e62ce221ca0436c44","size":114227},
+{"f":"balik/materialy/tram_dub_diff.jpg","sha":"94757e2d08d8211b5d4d393b556acc237d70b66c7c8ba05dfb2da20613a340ab","size":156637},
+{"f":"balik/materialy/tram_dub_nor.jpg","sha":"4c4318189fdc36f95d30d8602dad152a97a71755271c0e6375c59493ed90f822","size":212258},
+{"f":"balik/materialy/velour_velvet_arm.jpg","sha":"13a25a85c9d082fc55cfb0db1a9a4a860d5db0c9fbdbffb9309810210d281016","size":4679421},
+{"f":"balik/materialy/velour_velvet_diff.jpg","sha":"7c81a1577f50a023825d8d5e26ec7f8596e47534d8ff601aa0b074980833e875","size":3195339},
+{"f":"balik/materialy/velour_velvet_nor.jpg","sha":"20207c7b1e4328f8b8b635435d33d5adf23c44f045d1f711b4105999d1883745","size":2656496},
+{"f":"balik/materialy/weathered_brown_planks_arm.jpg","sha":"61fbdcbd05b7fd66f11f691833dbca6fe458038e97695cfd4b8a96c4e0425311","size":824806},
+{"f":"balik/materialy/weathered_brown_planks_diff.jpg","sha":"070ebc4c56a6729ca73a791f7cd3bab7670eb03bfa9ac0218864a554228bcc30","size":911358},
+{"f":"balik/materialy/weathered_brown_planks_nor.jpg","sha":"1c4882afd62de8da66b6e0730894e1a08db1e0cdd2370bd8bce77a6935d8812b","size":1029733},
+{"f":"balik/materialy/white_plaster_rough_01_arm.jpg","sha":"6154041bd4c5be2c2924e414c8af4081a0aa872dbcd0e4f5122732d5758db6cd","size":311894},
+{"f":"balik/materialy/white_plaster_rough_01_diff.jpg","sha":"461890bbc6022d5689d6c70eb4ee3515b38c4adec81317826f5ece0f32c0b318","size":425496},
+{"f":"balik/materialy/white_plaster_rough_01_nor.jpg","sha":"2c1d1a59ad2d49a3a1d8d3f93f8fe41f28246de2042365fbf6788254bb6b4527","size":175418},
+{"f":"balik/materialy/wicker_004_arm.jpg","sha":"0d0f73a342a1567b46e3df794fc99100647aee1babaddb9c2552cf5d0015ec88","size":248081},
+{"f":"balik/materialy/wicker_004_diff.jpg","sha":"6257ca0abf675d7c021ce52acb50521f3dee657f2d9a07350e37c6b21b4b44c3","size":296469},
+{"f":"balik/materialy/wicker_004_nor.jpg","sha":"85d23fefd072dda2dd8bcdead211597697bb8ad5329a1d931f5372e2cdfafc1c","size":369144},
+{"f":"balik/materialy/withered_grass_arm.jpg","sha":"0b4bfb6549a56c48f7239be7f520124b38e7842188b8d1d53b0a376686c40371","size":4802892},
+{"f":"balik/materialy/withered_grass_diff.jpg","sha":"0cf0fca68cbf4277199a2b9b7b3a8013357e4087247b1367f86d4a53b4fafa7e","size":4632786},
+{"f":"balik/materialy/withered_grass_nor.jpg","sha":"5fd42baf06224086cb9afcb2f7a3b9f26feddd719bf1f9aed65ec49c586e7ff9","size":6194953},
+{"f":"balik/materialy/wood_cabinet_worn_long_arm.jpg","sha":"8caba0972f5345595cde7b0e7ea62eb8cf1d6e5179949f91b5365ee5ab551d1d","size":158701},
+{"f":"balik/materialy/wood_cabinet_worn_long_diff.jpg","sha":"51e2aed89a4676de50d7ab20aa536ab9f920fb42d8652dd2872c9931fcb230d5","size":205468},
+{"f":"balik/materialy/wood_cabinet_worn_long_nor.jpg","sha":"68a33a7d63aec3749a8cb46bbd2880bb26b9b1d74ff186602abecf75f45c9fa5","size":266992},
+{"f":"balik/materialy/wood_floor_arm.jpg","sha":"dc024a5c535c2c513d91d9d0e541f9c4d249b9a4110f3819d60c29631bc98145","size":1928292},
+{"f":"balik/materialy/wood_floor_diff.jpg","sha":"7c3ff1164c8dd0758ef2c048e9a266d28174120de01052ec40e6ca486177345c","size":2983667},
+{"f":"balik/materialy/wood_floor_nor.jpg","sha":"eff2e4db46bab930dc05997faf5085157eec4fd652cdfc6cd01fa11edd56ef10","size":1863576},
+{"f":"balik/materialy/wood_table_worn_arm.jpg","sha":"31a083269b807e04075b168615d7b4ec92f0d59ec470ce2cd0d52e009f66aa00","size":165715},
+{"f":"balik/materialy/wood_table_worn_diff.jpg","sha":"8701e4e616963d75791105e8d6d3c4dc6b8fe19b991d8811554a872a4448725b","size":204144},
+{"f":"balik/materialy/wood_table_worn_nor.jpg","sha":"98707fe452e7f4c04e0ab397e5f39d0c84dd101bbac45406730935616cb5323d","size":209103},
+{"f":"balik/materialy/wool_boucle_arm.jpg","sha":"f2fb13715b2621a3130dbdabc97f62fa5a1a82f07040e6fb374957bbfaa67ea0","size":380841},
+{"f":"balik/materialy/wool_boucle_diff.jpg","sha":"833c3b699ba83dd7203fe120097722fb54349606c9ff923aa397c4f10a76c7e9","size":369563},
+{"f":"balik/materialy/wool_boucle_nor.jpg","sha":"4505d5c0a2d83449e46d9acbfdd022322046b161d53cf86d8462a6fec4a9543f","size":340984},
+{"f":"balik/modely/Lantern_01.glb","sha":"df731d91cb358219316c6a03f5d7c37fe599e01d5c399cbd8aaf173ef64cdf36","size":1049888},
+{"f":"balik/modely/Rockingchair_01.glb","sha":"a73d4f3c346aa0df27472037720cdc326b8b9de3b5f6e14831711c1a5e3a4f9b","size":796472},
+{"f":"balik/modely/Television_01.glb","sha":"1a0c6e5e506099976c3ef1460c24be41bd05df459230a119fd575aac4052aed7","size":517236},
+{"f":"balik/modely/WoodenChair_01.glb","sha":"b18794035ee9b13bfe20e6170149ae2124b8ea31f57e4c014479ad20dcc7ee51","size":2289324},
+{"f":"balik/modely/balik_sena.glb","sha":"df8326b4ac6aa70c34d74d763658cb25cd57d0563dc2b7a10b3294d374d21dba","size":89956},
+{"f":"balik/modely/barrel_stove.glb","sha":"1d496fbf10b5eb9b177f4cc70e767503f4686d584775c84bb468b622476c2696","size":740132},
+{"f":"balik/modely/cardboard_box_01.glb","sha":"ea4c059797d6b41bb3c7febc5d550a384e61e406594aaced9be942a336645b7e","size":6686740},
+{"f":"balik/modely/chladnicka.glb","sha":"dd94291481faa9705a0771d861da58cb3d1b20c6fabc8f0fc5d617aa3ffa8eaa","size":485328},
+{"f":"balik/modely/dustpan.glb","sha":"30f2ed8c9724fc9e4802e4d5a53ef3ad3246a297c20bb06a1ff11fd916fc7b23","size":260168},
+{"f":"balik/modely/electric_stove.glb","sha":"d519ab16c053ac798ef28d808118f5c7b7676c3bdf8cd822473f9c83d7f961c8","size":7768868},
+{"f":"balik/modely/food_apple_01.glb","sha":"897c6127d99a2621a9cd16421cd50aea6644f9552b6fa340ee6466db3b5f6c1b","size":201448},
+{"f":"balik/modely/garden_gnome.glb","sha":"68d6e56343ce74bc7d99a46a9b964472053c580144dcb4e7bfc5eea202871871","size":861052},
+{"f":"balik/modely/garden_hose_wall_mounted_01.glb","sha":"899a5612c4452f9a4859c4b14b8ead8c3bbb0d4013b2d4b4c86ecc10b4125850","size":455908},
+{"f":"balik/modely/handsaw_wood.glb","sha":"96c813c383efba9e84be52cf874c0a66abf026bce0af9567900ec11e71251690","size":283824},
+{"f":"balik/modely/hanging_picture_frame_03.glb","sha":"3b49412cfdf77f4567db993ecd4a87d9b5851c7aece17109fcbad7153a77c60c","size":854536},
+{"f":"balik/modely/hasiaci_pristroj.glb","sha":"ddd94650690130ac8e6f6f97de886b41f358f9dd912c51fb4fe7e77965f5c315","size":36588},
+{"f":"balik/modely/jug_01.glb","sha":"97a6f31bad5a9328cdd2d56efc37d41e58ee9edfc795620768411432a01575c5","size":198520},
+{"f":"balik/modely/klieste.glb","sha":"71da1464f77f5ca91fd15e39e53059573532e46adbc4c7b5ab2dfccba9061b09","size":341408},
+{"f":"balik/modely/kompresor.glb","sha":"653a6e9070c1829b3f2a92342d7230ab6e69911405e8c705dce3e5f45f2edd67","size":3684160},
+{"f":"balik/modely/kufrik_naradie.glb","sha":"310172c8c8b1e00cd41c1e9e3b69ed16856501cf0f991bac0487906b2d8a4f9a","size":891808},
+{"f":"balik/modely/mantel_clock_01.glb","sha":"395c0ce5c260997754e5bdbcdfd46ed4657cd88d03a7573ca854eb89fd084903","size":846984},
+{"f":"balik/modely/metal_jerrycan.glb","sha":"ed3f90b916925dbbd99b27866ae72a94d9c4087e4c73ac37b5e44d7800827196","size":655464},
+{"f":"balik/modely/metal_jerrycan_green.glb","sha":"c80bb1d9429751bdd71ada1d0a72c3623216fcd6d3edf77ba4c024815f634c1e","size":453848},
+{"f":"balik/modely/metal_jug.glb","sha":"27f79ee5512963fee3b75c6c2bf2efc4e7ecd47b5f9ff9aded4ba928e5849435","size":500412},
+{"f":"balik/modely/metal_tool_chest.glb","sha":"543d041fdde4cf07ed9f1a9259d88a65236dea6eede94e15ce0631d26310b7f1","size":903944},
+{"f":"balik/modely/multimeter.glb","sha":"7c1fb39801dfb434b31154a7c6f05793de5203bc71eb0d9ce1623d4301254d71","size":1187236},
+{"f":"balik/modely/old_drill_press.glb","sha":"27d71e4adf390b93e286b970d7976c29bc7938f68f16ef8e27edcad557903b02","size":854012},
+{"f":"balik/modely/old_tyre.glb","sha":"4cf3afbd144f3b56cf09218928c35ea8146794f600f14d0c54e27c5b640af608","size":8669876},
+{"f":"balik/modely/painted_wooden_bench.glb","sha":"59562c57c5888723201c0a005479ed4f1236adce5cb6e8802ef6a5d5b5467ddd","size":7993728},
+{"f":"balik/modely/painted_wooden_cabinet.glb","sha":"bc02a9f04014a0e1230f527b97e6ae5a71f4ebf9968d264ad5e1bee2fb81c322","size":543172},
+{"f":"balik/modely/painted_wooden_cabinet_02.glb","sha":"47d189761356c03728394bc3625f82e48ec39b301bec8729a15414972cad64e0","size":410304},
+{"f":"balik/modely/painted_wooden_chair_02.glb","sha":"a8dcf0a3767bdf4c2acf325835df7a9fa26095b49f09693a06197e1b06a60d77","size":646600},
+{"f":"balik/modely/painted_wooden_nightstand.glb","sha":"bdead0fd094c8a85486c50c4a454049a1c24ac10c2e4df0f2b8f79e039a14fd8","size":543352},
+{"f":"balik/modely/painted_wooden_stool.glb","sha":"9abb8689d63d864738b6a49f6d8fea4b7b5caa78c838976de52f9bb68991a721","size":498664},
+{"f":"balik/modely/plastic_monobloc_chair_01.glb","sha":"7f72c42a60e764d2977d64c31c6217ab83de7c61ae0783b3fe04a723160beb61","size":599796},
+{"f":"balik/modely/pot_enamel_01.glb","sha":"b7b11adc2418adc9bcd00447187b3dbcec660317339fbd04f5c6ca34f0d2e285","size":364860},
+{"f":"balik/modely/potted_plant_02.glb","sha":"ee1904655b5db81d699ce8ad98c79c8f9aae26710a2bfb6cdf5efc243d959b5a","size":4874508},
+{"f":"balik/modely/pracka.glb","sha":"00fa7548eee81fc7bf1b13a4cc3b934e813dfd638a37c8bef54b27244fe6bf06","size":845048},
+{"f":"balik/modely/propane_tank.glb","sha":"4a2ea95407adbabd40143995564bfd92bb7ed58dd37cddb37ec35d0196596f47","size":305292},
+{"f":"balik/modely/radiator_clankovy.glb","sha":"7fda9479d0e0fbf78915a3dfd2cd0f900518af2e7a259ba79d22ee5e9af0bb00","size":1235752},
+{"f":"balik/modely/rebrikovy_radiator.glb","sha":"28ba8dd0b1c87809683662a3ddc6ed17cff8d0839fb7699bc7ee32fc1b303b76","size":619392},
+{"f":"balik/modely/rubber_boots.glb","sha":"6fe7166069d676a774a0d7679743dd6df917fb910cbfb74cf4ab8b8ae1e1af76","size":762852},
+{"f":"balik/modely/rusted_spade_01.glb","sha":"60b5fb92f3db7228a43de2068daabe6b5177b3c9e8bec7f6de53916455ce1345","size":425388},
+{"f":"balik/modely/rusted_wheel_rim_01.glb","sha":"c36e88ff4407f1533e592c092b74b4a375b87f09932d13056592530f44275f16","size":799704},
+{"f":"balik/modely/satnik.glb","sha":"26f2c2b3951c850c441a1ebde45985b56cab994985c30aa3c1f227603bc7135a","size":351092},
+{"f":"balik/modely/skrutkovace.glb","sha":"a6ea7ef28917fd7c91d7b48f191d9fe574be794a707367e9acd5a393a729fd8d","size":426080},
+{"f":"balik/modely/steel_frame_shelves_02.glb","sha":"04acca5cc23f260f600dedbab1d3215ed667b6eac673780dab28819b6bc1706e","size":1521092},
+{"f":"balik/modely/stolova_lampa.glb","sha":"5e8baeb9545107641639ed85eacbdab50186fd31f13cd0cf7718329bc38538ca","size":414240},
+{"f":"balik/modely/tool_cart.glb","sha":"2b5dc9c6720de8f90dbbea8d2f4f6589577044a278983799cb76e9addde0706a","size":1444376},
+{"f":"balik/modely/vintage_electric_kettle.glb","sha":"e24b8fc881623183eb1fb6814e2e73d17bd389d7b6029088d86baf92c7b8b748","size":2969656},
+{"f":"balik/modely/vintage_oil_lamp.glb","sha":"9dae97bacb3bb78101bbbf203dcb2ee7a17f77a9608c614ca01cc78f3a957623","size":386268},
+{"f":"balik/modely/vintage_suitcase.glb","sha":"992444277bf70c04dcaf369b5dfd2a236a1f56b45339950d31d388a45a8b77c9","size":722904},
+{"f":"balik/modely/vrtacka.glb","sha":"7e520e75314a8bf1cef97c28622fd32a302fc4185fc7210d24c7f080cb3dbce7","size":439928},
+{"f":"balik/modely/vypinac_4.glb","sha":"99a4d735108f5b30d314de0b3753bfc5e832951cbcf5e7bc019423fec91d4e35","size":65132},
+{"f":"balik/modely/watering_can_metal_01.glb","sha":"b66eb53f9bd50836a80f530a12a705b8e95490cbcd4fd3b539903a3222f3f7e9","size":497684},
+{"f":"balik/modely/wicker_basket_02.glb","sha":"deb9882abb021ac4977aa413ab345a12a19368fd94c928c70fe8738ddfe6a0a4","size":1160480},
+{"f":"balik/modely/wine_barrel_01.glb","sha":"dfd78d88134dfd7e2042eeaf83c0ed9747172934be9dd3248b7e22f9f1745ab2","size":2230084},
+{"f":"balik/modely/wooden_broom.glb","sha":"84933688b1e0df9b36a9ed5976f84e1119fb530146d90956c5f4629fba546664","size":749464},
+{"f":"balik/modely/wooden_bucket_01.glb","sha":"ac91a208c5fede0ed76c3b936bc8e500e57e2fe6a443463281d98d33acaf9312","size":690408},
+{"f":"balik/modely/wooden_bucket_02.glb","sha":"a1e4eac01128bb10ec22b837a06a861a0114343c21406e01104e25e56a280067","size":812992},
+{"f":"balik/modely/wooden_crate_01.glb","sha":"e4fd464c4b6f82bd4c67e6c1ad9d1a6cdc28a4c6687c4f0264ca310e1a63e89d","size":698556},
+{"f":"balik/modely/wooden_display_shelves_01.glb","sha":"6309553cb2c560c20b4023e604e68478f485552e5e81639560897b86c63d4db3","size":1408060},
+{"f":"balik/modely/wooden_stool_01.glb","sha":"49a770869a5dfd8ee0a5253c97e750a6278b23db05d8b29656175df753cedec4","size":951632},
+{"f":"balik/modely/wooden_table_02.glb","sha":"b597a3b641c2fac4ba559eff960766233d5899cc8672225386ddc5ecf9887785","size":1946960},
+{"f":"balik/modely/zasuvka_3.glb","sha":"9a99381d32acffb6155d7c03ed5476dd2c82a56dd34d4700cddf6e01977d2071","size":75224},
+{"f":"balik/modely/sliepka.glb","sha":"9994aa799007fbfbf68ff1759848b175856ae77c743050650e13bec409e0e8d6","size":1433160},
+{"f":"balik/modely/kohut.glb","sha":"8674e46c528b8789dedb9289117f8f32b6ca8d617e4ec4dbc546cca6d9fabff5","size":1836408},
+{"f":"balik/modely/clovek_O.glb","sha":"93b2f3b5c9423a80c0e3146eaea009cf19749e782fc10a749e531c37655f0df7","size":2255016},
+{"f":"balik/modely/clovek_a.glb","sha":"768dc76e80b32b91885a6dbcb3f44a0389c50d4b1de58e639d312d84aa3772f9","size":2215092},
+{"f":"balik/modely/clovek_d1.glb","sha":"421449fd6a58ec0d693fb8dcf5e0ee37756280a0c6ff45b868b7f560890bf649","size":2253708},
+{"f":"balik/modely/clovek_d2.glb","sha":"151d2699cfce27b906672ba83b7a6d88fa5b13bcce11ab60c078a4183834fa58","size":2006812},
+{"f":"balik/modely/clovek_d3.glb","sha":"fc255f95b5a02221e53ee3c4c2aa35d05c9005edb321344250ee5baa17cf9abf","size":1937656},
+{"f":"balik/modely/clovek_g.glb","sha":"df1d5bd1a0b9a683b1982a1fd4347918e62f7e7db8b3703aedde9913f138d2df","size":2384128},
+{"f":"balik/modely/clovek_h.glb","sha":"742e725178fff6358ee500094e73c0a52c94a3811f4a34f40d2bfaabb7f96736","size":2389760},
+{"f":"balik/modely/clovek_j.glb","sha":"cf86b5cdcb0354ea949ab8a8636822d1963f7f7b051f0598b053d512c6c9eb8c","size":2296956},
+{"f":"balik/modely/clovek_k.glb","sha":"23cf59fb47d735c5b0c78bcf5651a829741b7a60d0067b6cade9c81ee073cad1","size":2742688},
+{"f":"balik/modely/clovek_l.glb","sha":"0c3875e64862cbe56fb12b71b067d763db0631e4e55d9fb223b26da8ee4a7865","size":2278724},
+{"f":"balik/modely/clovek_m.glb","sha":"4d3e979b22f5f28a577c30437c606cff8d26decd6ae93a4b4cd2187a2ebae2a3","size":3233720},
+{"f":"balik/modely/clovek_p.glb","sha":"b0e46babac6dd9e99ba857593398d67f2e1bd3fe095c810818dccc1fd04d8f78","size":2147956},
+{"f":"balik/modely/clovek_z.glb","sha":"25ddf2bc4d604ed6fe61104334b4b443044ed583e9ad71819cfd2f1acc2bf724","size":2835696},
+{"f":"godot/hra.zip","sha":"47e26da165ed186fe4e7a13398c78cf6276ea0484c5f9e0d5f8cca7b1222691d","size":53639608},
+{"f":"balik/modely/hrac/brada_m_1.glb","sha":"94e004c86fef2154c898648287eccf83ce0a23f3deb3bc879e828140c941dae9","size":52548},
+{"f":"balik/modely/hrac/brada_m_2.glb","sha":"29ce3d2caa879d320027c4db797e05b02cc10cf5538c8fc961a1c7a538976a21","size":117676},
+{"f":"balik/modely/hrac/brada_m_3.glb","sha":"2245c219019e44eab049b71194674636763a0e72bd2bf97e9b9162322f1ae49d","size":447588},
+{"f":"balik/modely/hrac/brada_m_4.glb","sha":"0f7c48ed31dcd95cfcf8e3b3be4523bf8476bc8e84729fd9b0c664630430acff","size":56008},
+{"f":"balik/modely/hrac/okuliare_m_1.glb","sha":"710adaf8e318e1982210d9627f1a18870f1af8e99165f3f20fb0f275ea30e430","size":290240},
+{"f":"balik/modely/hrac/okuliare_m_2.glb","sha":"d6b90dd341d80e41a31ef6af012dd6bfdb862542685734bd2ef527a1312fa1f0","size":61900},
+{"f":"balik/modely/hrac/okuliare_m_3.glb","sha":"0597910416938d0598abaa9116260e6321f0071046919348e1e3a3e35ef54926","size":34780},
+{"f":"balik/modely/hrac/okuliare_z_1.glb","sha":"c7ce288a8c05a09eef9eaf2b8861d83edbdd47adcc809420c09ce88db9c10291","size":290152},
+{"f":"balik/modely/hrac/okuliare_z_2.glb","sha":"31bfcbd7972951cde71c6f3e8afa19ee35a28d8c1f0e0fe97db891ae0b1e8bb3","size":61804},
+{"f":"balik/modely/hrac/okuliare_z_3.glb","sha":"62dbcea6d0465ab4e517be7446ffe6ed2f63de8c429b799c1500f97fc0e255f3","size":34692},
+{"f":"balik/modely/hrac/tex/brada_beard_viking.png","sha":"87e0228243960b902ddd768e37ab33aa0e8ca039cb0d0fe7444c96c98b42dd46","size":60120},
+{"f":"balik/modely/hrac/tex/brada_moustache_viking.png","sha":"7ecaa7d94b97538268ae76d71d3a79e2d418dc66b8cb259ee412e94f0811ce26","size":54458},
+{"f":"balik/modely/hrac/tex/koza_m.jpg","sha":"70bacb175560894fb0e9e469395ac351399a2d7b0cc906c110d6c1ad855fa64e","size":282296},
+{"f":"balik/modely/hrac/tex/koza_z.jpg","sha":"92f1a40ae8ecb02e6f06ccf29248d5d472c2d6ec9d8e7be72e1d01a13a80fdfb","size":282426},
+{"f":"balik/modely/hrac/tex/nohavice.png","sha":"98ec842c4efad482e1f858933b01dde2f0a91cee36af5d3ef3c7e78191510fb7","size":59896},
+{"f":"balik/modely/hrac/tex/obocie_m.png","sha":"51c6a31a2e462ee0a0911e1d6b74386290cc1761a1b081285235a117c58c526e","size":2518},
+{"f":"balik/modely/hrac/tex/obocie_z.png","sha":"f936d376f2c7b8d9cc8b28da4c060211aa31fcf2298657117aa1395f30a157d1","size":7956},
+{"f":"balik/modely/hrac/tex/oci_0.png","sha":"c360936f422a90aac7059ae867102dd549fe468d622992603a4697895a36cb70","size":33517},
+{"f":"balik/modely/hrac/tex/oci_1.png","sha":"cf547de06687a91240eecbe977210ccbfe5b24a596cf60aae8ded7b2549380c2","size":37310},
+{"f":"balik/modely/hrac/tex/oci_2.png","sha":"75e66a6a0f07f51d5ca36815c164a713dfd23c477d4f82e0fbef0685298411d0","size":35821},
+{"f":"balik/modely/hrac/tex/oci_3.png","sha":"d5a4c3dd33f4b5446bce8dd7529746dd7e3d29a003690ad3a06e8353fa06a0f7","size":36611},
+{"f":"balik/modely/hrac/tex/oci_4.png","sha":"37b3adc3d480871787ab58a84d02ec4aa2aa2d606291dfb7c6532869b4fada09","size":32348},
+{"f":"balik/modely/hrac/tex/odev0.jpg","sha":"ff8b8bb860f1cb920b88a3800c8b65bd1873a937f68c13cfe5f3453d4097c257","size":157091},
+{"f":"balik/modely/hrac/tex/odev1.jpg","sha":"42faa0892b748c218aec321709c580a066368eb7e44bf9b78970996904f83173","size":167130},
+{"f":"balik/modely/hrac/tex/okul_1.png","sha":"483c66fd98a2cab46033aa93f888949d41dd4a011ac03367d6f521f16e210218","size":53656},
+{"f":"balik/modely/hrac/tex/okul_2.jpg","sha":"9d6fc49d1360c0857acd49e4e2373809a2363ae80801f5cdf89110908b97f954","size":648},
+{"f":"balik/modely/hrac/tex/okul_3.jpg","sha":"fa73a305102c34cff9dacc22d8aa7ddfa869ccbca6ff393ef497ae4270b30f00","size":14257},
+{"f":"balik/modely/hrac/tex/strnisko.png","sha":"e52b0efc40a65d2cf866ce173ff3287c79c163120ba2c8c757aee7e5d2170c94","size":47994},
+{"f":"balik/modely/hrac/tex/topanky.jpg","sha":"b87b3ec69c5a5767cec915ff897b91d3af625c5124c97d8cef3d23fd0fbe3c17","size":20414},
+{"f":"balik/modely/hrac/tex/tricko_m.jpg","sha":"aeecedea5bd2a233a9dd3248736a6bb5598b5fef7d4db70b490dea8acf65d7a5","size":183923},
+{"f":"balik/modely/hrac/tex/tricko_z.jpg","sha":"aeecedea5bd2a233a9dd3248736a6bb5598b5fef7d4db70b490dea8acf65d7a5","size":183923},
+{"f":"balik/modely/hrac/tex/vesta.jpg","sha":"1d463bf912c58857871361ee2a5bcab047a46a3a012c120ac92a4874cd7cd201","size":44979},
+{"f":"balik/modely/hrac/tex/vlasy_afro01.png","sha":"19783dd1b079f90f6eed192d5cd7ccf776223850bd202129f2f1f768179beafc","size":217471},
+{"f":"balik/modely/hrac/tex/vlasy_bob02.png","sha":"10a030f9da656669c8d3005c099619de851255213aef097a64645c6bb4d63b24","size":129592},
+{"f":"balik/modely/hrac/tex/vlasy_braid01.jpg","sha":"ec6e8d2eb51a77592f692260323031bfe1ec3031c367b3e9e65a75b6ab39a9c9","size":143249},
+{"f":"balik/modely/hrac/tex/vlasy_cortu_short_messy_hair.png","sha":"13d541034d4ecc4a05858c2ba595f4f838b63963a9ff393a53f30607fa9fe400","size":81882},
+{"f":"balik/modely/hrac/tex/vlasy_long01.png","sha":"fb2773162e8730e5438acbf7a63647d0b6760bd8cf8da353874cd2e8107141f3","size":178432},
+{"f":"balik/modely/hrac/tex/vlasy_ponytail01.png","sha":"98fb1105ec8f2bb69e22342f9f35f551c5908bf20d756a26471bee94e0aa537d","size":203442},
+{"f":"balik/modely/hrac/tex/vlasy_short02.png","sha":"d9f20f26f9089c76e7ac9c60893a476f33b48c2263473eee052f0fde18e7321e","size":185075},
+{"f":"balik/modely/hrac/tex/vlasy_short03.png","sha":"884d833614fcb791a2d5c6008a8328d183ca711e52f9ebea63671e96396bf18a","size":145605},
+{"f":"balik/modely/hrac/vlasy_m_0.glb","sha":"72e3586650e454f65c2bdbe9d1a7a1369b54d0d1ca9c3318b349a5dfe2004fb6","size":167356},
+{"f":"balik/modely/hrac/vlasy_m_0_c.glb","sha":"8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d","size":109920},
+{"f":"balik/modely/hrac/vlasy_m_1.glb","sha":"2c2fef35117cbdd6131dc9bff3bfd2d0ec15a9390d93a22d646d58d3e0a4036c","size":71512},
+{"f":"balik/modely/hrac/vlasy_m_1_c.glb","sha":"8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d","size":109920},
+{"f":"balik/modely/hrac/vlasy_m_2.glb","sha":"7e9c9e1db01c3c9874bb0113b59fbb2c3e34e7315df704f59bd10f18e6f3ca0f","size":137288},
+{"f":"balik/modely/hrac/vlasy_m_2_c.glb","sha":"265ead454ee49242ba5f824dd8862529cd8f54599c37e2081754268b58998fe6","size":87044},
+{"f":"balik/modely/hrac/vlasy_m_3.glb","sha":"625d17629759029b9fb00f33a1bb2e475e5f667a8978a579d93b77b065ea641d","size":246688},
+{"f":"balik/modely/hrac/vlasy_m_3_c.glb","sha":"0d726ce52b1a7a57853550b5c19444f9d63f840ddca3c5c81c97d41ef09c01ba","size":208416},
+{"f":"balik/modely/hrac/vlasy_m_4.glb","sha":"c5d2d1596a0c2bb2fc793521ff488aec86f2012226e09fcad3196ee980d3f6df","size":345128},
+{"f":"balik/modely/hrac/vlasy_m_4_c.glb","sha":"9bdd050fc8ade1030d5447c020b7c1954c7d7b883765b8b891fc24996feafa7c","size":330592},
+{"f":"balik/modely/hrac/vlasy_m_5.glb","sha":"17cf2c6b79180a32863c64702f3a4f7c1b9ba664bdfee0f7a54e986b737c4bae","size":302784},
+{"f":"balik/modely/hrac/vlasy_m_5_c.glb","sha":"cd44606e23e91e0cced76021ff1ca33c1226d473bbaab2b1b8a0191f46819282","size":225572},
+{"f":"balik/modely/hrac/vlasy_m_7.glb","sha":"e8ae862d895372053fab992dc0be7533e710d3499e9c960cf9e2d7e585b63f47","size":165568},
+{"f":"balik/modely/hrac/vlasy_m_7_c.glb","sha":"8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d","size":109920},
+{"f":"balik/modely/hrac/vlasy_m_8.glb","sha":"ffc37875a0690f11805dde8332e6c01f5b5b5007949cad98472dc3559839fd7f","size":194840},
+{"f":"balik/modely/hrac/vlasy_m_8_c.glb","sha":"cd44606e23e91e0cced76021ff1ca33c1226d473bbaab2b1b8a0191f46819282","size":225572},
+{"f":"balik/modely/hrac/vlasy_m_9.glb","sha":"b6433e20fdbff00f47a5fc6a02858ee7c57346d3b32e3a0bd0230d00017c830e","size":94848},
+{"f":"balik/modely/hrac/vlasy_m_9_c.glb","sha":"8a1fab27ffd9dbf004d957582b57f70cef2ee07146ce962afd07c79f3f05517d","size":109920},
+{"f":"balik/modely/hrac/vlasy_z_0.glb","sha":"07ffd8f32ef319e393db4187cd4f87a246046c7c8a166967b15070dfd8b14dee","size":167264},
+{"f":"balik/modely/hrac/vlasy_z_0_c.glb","sha":"e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4","size":110816},
+{"f":"balik/modely/hrac/vlasy_z_1.glb","sha":"b4f3e3845ab3662df8d1a5a722707df469d9543de479345d52998eef32b90678","size":71420},
+{"f":"balik/modely/hrac/vlasy_z_1_c.glb","sha":"e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4","size":110816},
+{"f":"balik/modely/hrac/vlasy_z_2.glb","sha":"3a7a93345600095e38c1e9ba5a82a5f61c1b921497da43522bdc3bf805d8178a","size":137200},
+{"f":"balik/modely/hrac/vlasy_z_2_c.glb","sha":"7540aea3be4666988cfce5abafd92ba048b4ce0153750dde1538f77bb951df57","size":88204},
+{"f":"balik/modely/hrac/vlasy_z_3.glb","sha":"324ef6c5997a554cf00fa554226c5a193b7abf986727bf9b10ae9683e7353b14","size":246604},
+{"f":"balik/modely/hrac/vlasy_z_3_c.glb","sha":"ef0bcd769be2454f022799e02ea9dac41c3987d67054bcaf4915a0b0d317b963","size":207328},
+{"f":"balik/modely/hrac/vlasy_z_4.glb","sha":"aae5245cf12ad45ce872c198ca5d80f77f5d9554dceda0f3101d9bf11c6e8464","size":345036},
+{"f":"balik/modely/hrac/vlasy_z_4_c.glb","sha":"d1f4b822c8f791c14cb1fa4bacef7cd624d5c73a9647ef1ff28b5cc0aa974f43","size":329172},
+{"f":"balik/modely/hrac/vlasy_z_5.glb","sha":"6c40af40f7fcbb2d801462676db1aa5247dcc07730bcbf90c76adb1cb69fc7f8","size":302696},
+{"f":"balik/modely/hrac/vlasy_z_5_c.glb","sha":"99f2160ef8af343febf61efec70805e0c2368964cfbbd6d1d1d9b607c2f03bf5","size":245672},
+{"f":"balik/modely/hrac/vlasy_z_7.glb","sha":"1cb8752c863223826c549a6cc58b51f156195c87bec5d4130b931db66ed57997","size":165480},
+{"f":"balik/modely/hrac/vlasy_z_7_c.glb","sha":"e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4","size":110816},
+{"f":"balik/modely/hrac/vlasy_z_8.glb","sha":"8496fcef441e832aa5cd711fc127d5972bebd97127c378dbf34c7668f0335625","size":184132},
+{"f":"balik/modely/hrac/vlasy_z_8_c.glb","sha":"99f2160ef8af343febf61efec70805e0c2368964cfbbd6d1d1d9b607c2f03bf5","size":245672},
+{"f":"balik/modely/hrac/vlasy_z_9.glb","sha":"25b68932ae20104cf39177baf88e03e54902f6371ce14f174e829d8aaebd298c","size":94760},
+{"f":"balik/modely/hrac/vlasy_z_9_c.glb","sha":"e74713efd6c635544d9071d00bf0c7f7c6601be91818a798d39153629b0e45f4","size":110816},
+{"f":"balik/modely/hrac/zaklad_m0_0.glb","sha":"80c67c7cec511dcbac122acf3f8b40b6b93a4d4f6103e8c9874bb0ee1c5fece2","size":1338816},
+{"f":"balik/modely/hrac/zaklad_m0_1.glb","sha":"b3f971597e6064ef8f2004ce1e59a565320fe476631eaaf57711b41244a62662","size":1411376},
+{"f":"balik/modely/hrac/zaklad_m0_2.glb","sha":"88c25011d94e7c0a2ba66eaf6201a84e39071e6037da217b008768930b366507","size":1434448},
+{"f":"balik/modely/hrac/zaklad_m1_0.glb","sha":"5e10f673187eafe63da97af5da9456da66f10c354bd0a12003bccbeb3510203f","size":1338796},
+{"f":"balik/modely/hrac/zaklad_m1_1.glb","sha":"dd6e36adb80534db39bec350357cd63fe9337e81a07312f0c82fa29df417a314","size":1411460},
+{"f":"balik/modely/hrac/zaklad_m1_2.glb","sha":"9d468ef0841193fe34804668229112db5f7bfe8f33c15e1134f6f55d36ef05ba","size":1452280},
+{"f":"balik/modely/hrac/zaklad_m2_0.glb","sha":"2a6c4f5a68f02f9da419b49c91b2b94ed544f52e2f58d318b66cc3729e08f68e","size":1338836},
+{"f":"balik/modely/hrac/zaklad_m2_1.glb","sha":"eecb1916eebd61530170c564faaa85a6a4e67941ead087ac1b9a9c2d44b11ae6","size":1411620},
+{"f":"balik/modely/hrac/zaklad_m2_2.glb","sha":"fb362b1e5eb460a9fb2cfd890274189b184e70c3034fb17249c0a808567ff5dd","size":1453100},
+{"f":"balik/modely/hrac/zaklad_z0_0.glb","sha":"6dc715458b9dfcac0900f5d1769bd5d6f3b7e4fccd2992a5d57e1a178c3ae8eb","size":1341488},
+{"f":"balik/modely/hrac/zaklad_z0_1.glb","sha":"8fc79a4f5524352d353758ab6987c93b9fae50109e3d247d4c641c76a43b0cfe","size":1411808},
+{"f":"balik/modely/hrac/zaklad_z0_2.glb","sha":"716e3cc7105d8d98c22b8e9352a017b50c50f424b113da2f809bdbc0fecfd9ed","size":1465168},
+{"f":"balik/modely/hrac/zaklad_z1_0.glb","sha":"86d7dd19f1d0dad8050eaa13b3c8ce27c4e234d12ab2e1829bfaa56205da1a05","size":1341344},
+{"f":"balik/modely/hrac/zaklad_z1_1.glb","sha":"c14db6a32732cff7c9cba427f248f0b0300a0772b18ad9ec10e62f0066168926","size":1411440},
+{"f":"balik/modely/hrac/zaklad_z1_2.glb","sha":"d8bb6513b167e7f65feb9ffe5ec20c4f6cef1c0f53007854792655d4e081c893","size":1465760},
+{"f":"balik/modely/hrac/zaklad_z2_0.glb","sha":"6fb638875b4f5b6e0bfb36dc9e411b25c298d894e2d087ba8a5ed264e384aac3","size":1341476},
+{"f":"balik/modely/hrac/zaklad_z2_1.glb","sha":"aedbe779e1d437c3398f2368763af51ba12d57ae33228b6e82267ec690880474","size":1411712},
+{"f":"balik/modely/hrac/zaklad_z2_2.glb","sha":"a36af501361a1a2e6a524c5d89582e7ac0bd129b3fc77200c29ebde03a98fa70","size":1463832},
+{"f":"balik/modely/hrac/ruky_m_0_l.glb","sha":"e3a6c10a32b2fcf20c057350172024c27e569be5d9c5b6a75e99a0db9cb4aec2","size":678776},
+{"f":"balik/modely/hrac/ruky_m_0_p.glb","sha":"773c49930025a15fdaa980730fa9d9d031dceabe587fcc74d84c3ed4f7c5fcc7","size":678768},
+{"f":"balik/modely/hrac/ruky_m_1_l.glb","sha":"e5ad9637e4e69430cebe84f8aa92b4d375049a2cfad031bb5966ece6d4dc84e6","size":476296},
+{"f":"balik/modely/hrac/ruky_m_1_p.glb","sha":"f309de3da5d969e369b302d1d953225e3e24c940e6d89955f44abc2ccaf9e18e","size":476288},
+{"f":"balik/modely/hrac/ruky_z_0_l.glb","sha":"663ac2f65975b2d0f06394dfc0de81161b5b05c4966e5b949cc4aee4cf0b757d","size":680372},
+{"f":"balik/modely/hrac/ruky_z_0_p.glb","sha":"b0126d224d7209e90954e238b16c8d5110c08ab8a6228662b455fd54589f3d97","size":680368},
+{"f":"balik/modely/hrac/ruky_z_1_l.glb","sha":"51d15f18fc620adbaec64d669ba4a6a6ef379ec71c8c9a80e310040b3b455c37","size":483220},
+{"f":"balik/modely/hrac/ruky_z_1_p.glb","sha":"ef6ad79494b85b4acf82c34598360238e5578faeeea816a1037e3ef330a1280b","size":483212}
+]}
