@@ -20,4 +20,9 @@ for v in pribeh_test pribeh_test=vedlajsia; do D=$(mktemp -d)
   HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b "$v" "PRIBEH (HOTOVO|zle)" --$v --jazyk_prvy=sk; rm -rf "$D"; done
 # zapojenie len podľa rady na obrazovke zapájania, od prvej skrutky, aj s poprehadzovanými žilami a prístrojmi
 for n in 3 9 11 12; do for v in rada_zily rada_zily=zle; do b "$v-$n" "RADA ZILY|RADA zle" --kapitola=$n --vsetko --$v --jazyk=sk; done; done
+# uloženie po prechode do ďalšej kapitoly a hra vo dvojici cez miestny server
+b cudzi "TEST CUDZI" --kapitola=1 --vsetko --vyries --cudzi_test --jazyk=sk
+b mp_fuzz "MPF" --kapitola=9 --vsetko --vyries --mp_fuzz=600 --seed=3 --jazyk=sk
+d(){ echo "dvojica $*: $("$KOREN/nastroje/vydanie/dvojica.sh" "$@" | grep -E "hotové=|koniec=|zle|SCRIPT|zámok" | grep -oE "(hostiteľ|hosť) (hotové=[0-9/]+|kapitola [0-9]+ koniec=[a-z]+)|stratené=[0-9]+|stav=[0-9a-f]+|zle.*|SCRIPT.*|hlavný=[a-z]+" | tr '\n' ' ')" >> $O; }
+d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu=vypadok; d 9 --mp_spolu=zamok; d 1 --mp_pribeh=3
 echo HOTOVO >> $O

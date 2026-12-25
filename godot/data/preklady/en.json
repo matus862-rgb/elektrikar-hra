@@ -1076,5 +1076,11 @@
 "Čaká na teba": "Waiting for you",
 "%d m": "%d m",
 "Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.": "The cooker is three-phase: the three phases go to terminals L1, L2 and L3, the neutral to N and the earth to PE.",
-"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "This device doesn't need a neutral, the current returns between the three phases."
+"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "This device doesn't need a neutral, the current returns between the three phases.",
+"Na to miesto dal istič kamarát. Tvoj máš späť v tácke.": "Your friend put a breaker in that spot. Yours is back on the tray.",
+"Ešte treba osadiť: %s. Možno ho má pri sebe kamarát, alebo je ešte niekde v miestnosti.": "Still to be fitted: %s. Your friend may have it, or it is still somewhere in the room.",
+"Ešte treba osadiť: %s. Nájdi ho v miestnosti.": "Still to be fitted: %s. Find it in the room.",
+"%s tu pracuje spolu s tebou.": "%s is working here with you.",
+"%s zapája: %s": "%s is wiring: %s",
+"%s práve zapája: %s. Počkaj, kým skončí, až potom pusti prúd.": "%s is wiring right now: %s. Wait until that's done before you turn the power on."
 }

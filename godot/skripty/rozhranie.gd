@@ -32,6 +32,7 @@ var dlg_meno: Label
 var dlg_text: Label
 var dlg_iniciala: Label
 var _dlg_bezi := false
+var _dlg_cislo := 0
 var _oznam_cas := 0.0
 
 
@@ -2144,6 +2145,9 @@ func _process(dt: float) -> void:
 		fps_l.offset_bottom = fps_l.offset_top + 24
 	if online_l and hra and hra.siet:
 		online_l.text = (JZ.t("● Hráš s %s %s · kód %s") % [JZ.t("hráčkou") if hra.siet.zena_druheho else JZ.t("hráčom"), hra.siet.meno_druheho, hra.siet.kod]) if hra.siet.druhy >= 2 else (JZ.t("○ Hra s kamarátom · kód %s · čakám na kamaráta") % hra.siet.kod if hra.siet.kod != "" else "")
+		var robi: String = hra.siet.co_robi()
+		if robi != "" and not hra.v_dedine:
+			online_l.text += "\n" + robi
 		online_l.position.y = 62 + (ulohy.size.y + 8 if ulohy.visible else 0)
 	if _oznam_cas > 0:
 		_oznam_cas -= dt
@@ -2607,6 +2611,8 @@ func dialog(riadky: Array) -> void:
 	if riadky.is_empty():
 		return
 	_dlg_bezi = true
+	_dlg_cislo += 1
+	var ja := _dlg_cislo         # keď sa dialóg medzitým zavrel (iná kapitola), tento už nesmie pokračovať
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dlg.visible = true
 	for r in riadky:
@@ -2624,16 +2630,21 @@ func dialog(riadky: Array) -> void:
 		var tw := create_tween()
 		tw.tween_property(dlg_text, "visible_ratio", 1.0, min(1.4, r[1].length() * 0.018))
 		await dalej
+		if ja != _dlg_cislo:
+			return
 		if dlg_text.visible_ratio < 1.0:
 			tw.kill()
 			dlg_text.visible_ratio = 1.0
 			await dalej
+			if ja != _dlg_cislo:
+				return
 	dlg.visible = false
 	_dlg_bezi = false
 	riadok_dialogu.emit("", 0)
 
 
 func dialog_zavri() -> void:
+	_dlg_cislo += 1
 	dlg.visible = false
 	_dlg_bezi = false
 	riadok_dialogu.emit("", 0)

@@ -24,6 +24,16 @@ func zhasni() -> void:
 	queue_redraw()
 
 
+## Po zmene od kamaráta: ak žilu, na ktorú rada ukazuje, zapojil on, alebo jej miesto obsadil, rada zhasne.
+func over() -> void:
+	if bod.is_empty():
+		return
+	var p: Dictionary = kr.h.el.tp(kr.id)
+	var kk = bod.get("k")
+	if kk == null or p.values().has(bod.get("svorka", "")) and _plna(p, str(bod["svorka"]), str(kk)) or str(p.get(kk, "")) == str(bod.get("svorka", "?")):
+		zhasni()
+
+
 func _process(dt: float) -> void:
 	if bod.is_empty():
 		return
@@ -325,6 +335,10 @@ func pristroj_na_rade() -> Dictionary:
 				return {"text": text % E.MT[m["t"]]["lab"], "od": od, "kam": [[Vector2(od.x, kr.BUSY[faza]), 7.0]]}
 		if m["t"] in ["rcbo", "rcbo3"] and not m.get("nin", false):
 			return {"text": JZ.t("Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."), "kam": [[Vector2(kr._pk._nx(m), kr.MY + 8), 12.0]]}
+	if el.osadene() < el.treba_osadit():
+		# prístroj nie je v tácke ani na lište: nemám ho, alebo ho má pri sebe kamarát
+		var s_kym: bool = kr.h.siet != null and kr.h.siet.zapnute() and kr.h.siet.druhy >= 2
+		return {"text": (JZ.t("Ešte treba osadiť: %s. Možno ho má pri sebe kamarát, alebo je ešte niekde v miestnosti.") if s_kym else JZ.t("Ešte treba osadiť: %s. Nájdi ho v miestnosti.")) % el.chyba_osadit(), "kam": []}
 	return {}
 
 

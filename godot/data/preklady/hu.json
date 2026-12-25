@@ -1076,5 +1076,11 @@
 "Čaká na teba": "Rád vár",
 "%d m": "%d m",
 "Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.": "A tűzhely háromfázisú: a három fázis az L1, L2 és L3 kapocsra kerül, a nulla az N-re, a védővezető a PE-re.",
-"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "Ennek a készüléknek nincs szüksége nullára, az áram a három fázis között tér vissza."
+"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "Ennek a készüléknek nincs szüksége nullára, az áram a három fázis között tér vissza.",
+"Na to miesto dal istič kamarát. Tvoj máš späť v tácke.": "Erre a helyre a barátod tett kismegszakítót. A tiéd visszakerült a tálcára.",
+"Ešte treba osadiť: %s. Možno ho má pri sebe kamarát, alebo je ešte niekde v miestnosti.": "Még fel kell szerelni: %s. Lehet, hogy a barátodnál van, vagy még valahol a helyiségben.",
+"Ešte treba osadiť: %s. Nájdi ho v miestnosti.": "Még fel kell szerelni: %s. Keresd meg a helyiségben.",
+"%s tu pracuje spolu s tebou.": "%s itt dolgozik veled.",
+"%s zapája: %s": "%s ezt köti be: %s",
+"%s práve zapája: %s. Počkaj, kým skončí, až potom pusti prúd.": "%s éppen ezt köti be: %s. Várd meg, amíg végez, és csak utána kapcsold be az áramot."
 }

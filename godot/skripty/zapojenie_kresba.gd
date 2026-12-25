@@ -119,6 +119,7 @@ func nastav(hra, zariadenie: String) -> void:
 		poradca = preload("res://skripty/zapojenie_rada.gd").new()
 		add_child(poradca)
 		poradca.priprav(self)
+		_dokonci_kryt.call_deferred()
 
 
 func _exit_tree() -> void:
@@ -158,6 +159,38 @@ func prepocitaj() -> void:
 
 
 # --- stav pre obrazovku -------------------------------------------------------------
+
+## Keď dvaja naraz vyskrutkujú každý svoju skrutku, ani jeden nevidí, že je posledná – kryt treba ešte zložiť
+## (alebo po dotiahnutí označiť za hotový).
+func _dokonci_kryt() -> void:
+	var c: Dictionary = h.el.kryt(id)
+	if c["st"] == "on" and c["s"].all(func(v): return int(v) == 0):
+		_spusti(0.5, func(k): otvorenie = _ease(k), func():
+			c["st"] = "off"
+			zmena.emit())
+	elif c["st"] == "loose" and c["s"].all(func(v): return int(v) == 2):
+		c["st"] = "on"
+		zmena.emit.call_deferred()
+
+
+## Kamarát zmenil niečo na tomto prístroji: kryt, žily aj prístroje sa prekreslia, rozrobený pohyb ostane, ak ešte platí.
+func zmena_zvonka() -> void:
+	if anim == null:
+		otvorenie = 1.0 if kryt_stav() == "off" else 0.0
+		_dokonci_kryt()
+	if tah != null and (h.el.tp(id).has(tah["k"]) or kryt_stav() != "off" or not h.el.odizolovany(id, str(tah["k"]).split("#")[0])):
+		tah = null              # túto žilu medzitým zapojil kamarát
+	if sel_w != null and (not h.el.tp(id).has(sel_w) or _rt().has(sel_w)):
+		sel_w = null
+	if jdrag != null and not h.mods.has(jdrag["m"]):
+		jdrag = null
+	if mdrag != null and mdrag.get("m") != null and not h.mods.has(mdrag["m"]):
+		mdrag = null
+	if wdrag != null and not h.el.box_wago(id).has(wdrag["w"]):
+		wdrag = null
+	poradca.over()
+	queue_redraw()
+
 
 func kryt_stav() -> String:
 	return h.el.kryt(id)["st"]
@@ -215,6 +248,8 @@ func odizoluj() -> void:
 
 func _rt() -> Dictionary:
 	if not h.rt.has(id):
+		if not h.el._patri(id):
+			return {}          # dokresľuje sa zatvorená obrazovka z predošlej kapitoly
 		h.rt[id] = {}
 	return h.rt[id]
 
@@ -670,7 +705,10 @@ func _zakladna(lay: Dictionary) -> String:
 func _pod_kryt(ws: Array, cs: Array, hore: float) -> String:
 	var o := ""
 	for i in ws.size():
-		var top: float = lerpf(hore, 470.0 if h.el.odizolovany(id, ws[i]) else 400.0, otvorenie)
+		var hx: float = 360.0 * (i + 1) / (ws.size() + 1) - KS.x
+		# okrúhle veko krabice: krajné káble vychádzajú vyššie než stredné
+		var od_h: float = KS.y + sqrt(maxf(KR[0] * KR[0] - pow(absf(hx) + 14.0, 2.0), 0.0)) - 14.0 if a == "box" else hore
+		var top: float = lerpf(od_h, 470.0 if h.el.odizolovany(id, ws[i]) else 400.0, otvorenie)
 		o += _plast(360.0 * (i + 1) / (ws.size() + 1), top, 490, _hex(int(h.IT[cs.filter(func(q): return q["w"] == ws[i])[0]["kabel"]].get("col", 0xd9d8d0))))
 	return o
 
@@ -716,8 +754,8 @@ func _svg_pristroj() -> String:
 		var cc: Array = cs.filter(func(q): return q["w"] == w)
 		var top := top0 if s else 400.0
 		o += _plast(x, top, 560, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
-		if not s:
-			continue
+		if not s or otvorenie <= 0.0:
+			continue               # pod zatvoreným krytom žily nevidno, von ide len plášť kábla
 		for j in cc.size():
 			var q: Dictionary = cc[j]
 			var sx: float = x + (j - (q["n"] - 1) / 2.0) * 6
@@ -818,8 +856,8 @@ func _svg_box() -> String:
 		var s: bool = h.el.odizolovany(id, w)
 		var cc: Array = cs.filter(func(q): return q["w"] == w)
 		o += _plast(x, 470.0 if s else 400.0, 560, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
-		if not s:
-			continue
+		if not s or otvorenie <= 0.0:
+			continue               # pod zatvoreným vekom žily nevidno (ich dráhy idú aj popri okraji krabice)
 		for j in cc.size():
 			var q: Dictionary = cc[j]
 			var ex: float = kon[q["k"]].x

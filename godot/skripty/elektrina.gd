@@ -106,6 +106,8 @@ func svorky(id: String) -> Array:
 ## WAGO svorky v krabici: [{id, n (dierky), x, y}] – x/y len keď ich hráč posunul.
 func box_wago(id: String) -> Array:
 	if not h.wg.has(id):
+		if not _patri(id):
+			return []
 		h.wg[id] = []
 	return h.wg[id]
 
@@ -195,8 +197,16 @@ func panel_droty() -> Dictionary:
 	return o
 
 
+## Patrí prístroj do rozohranej kapitoly? Dopyt na iný (napr. zatvorená obrazovka z predošlej kapitoly) sa nesmie zapísať
+## do stavu – uložená hra ani stav pre kamaráta by potom neprešli kontrolou.
+func _patri(id: String) -> bool:
+	return id == "panel" or h.k.get("mounts", []).any(func(m): return m["id"] == id)
+
+
 func tp(id: String) -> Dictionary:
 	if not h.tp.has(id):
+		if not _patri(id):
+			return {}
 		h.tp[id] = {}
 	return h.tp[id]
 
@@ -230,6 +240,8 @@ func kryt(id: String) -> Dictionary:
 		var sk: Array = []
 		for i in n:
 			sk.append(2)
+		if not _patri(id):
+			return {"st": "on", "s": sk}
 		h.kryt[id] = {"st": "on", "s": sk}
 	return h.kryt[id]
 
@@ -309,9 +321,11 @@ func osad(predmet: String, slot: int) -> Dictionary:
 	for i in ph:
 		ins.append(0)
 	var n := 0
-	while h.mods.any(func(x): return x["id"] == "n%d" % n):
+	# hosť v hre s kamarátom má vlastné označenie, aby sa dva naraz osadené ističe nepomiešali
+	var kto := "g" if h.siet and h.siet.zapnute() and not h.siet.som_hostitel else ""
+	while h.mods.any(func(x): return x["id"] == "n%d%s" % [n, kto]):
 		n += 1
-	var m := {"id": "n%d" % n, "t": t, "slot": slot, "in": ins, "on": false, "inv": true, "nin": t not in ["rcbo", "rcbo3"]}
+	var m := {"id": "n%d%s" % [n, kto], "t": t, "slot": slot, "in": ins, "on": false, "inv": true, "nin": t not in ["rcbo", "rcbo3"]}
 	h.mods.append(m)
 	h.inv[predmet] -= 1
 	if h.inv[predmet] <= 0:

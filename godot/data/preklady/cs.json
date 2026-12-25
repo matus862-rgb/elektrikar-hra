@@ -1076,5 +1076,11 @@
 "Čaká na teba": "Čeká na tebe",
 "%d m": "%d m",
 "Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.": "Sporák je třífázový: tři fáze patří na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.",
-"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "Tento přístroj nulák nepotřebuje, proud se vrací mezi třemi fázemi."
+"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "Tento přístroj nulák nepotřebuje, proud se vrací mezi třemi fázemi.",
+"Na to miesto dal istič kamarát. Tvoj máš späť v tácke.": "Na to místo dal jistič kamarád. Tvůj máš zpátky v tácku.",
+"Ešte treba osadiť: %s. Možno ho má pri sebe kamarát, alebo je ešte niekde v miestnosti.": "Ještě je potřeba osadit: %s. Možná ho má u sebe kamarád, nebo je ještě někde v místnosti.",
+"Ešte treba osadiť: %s. Nájdi ho v miestnosti.": "Ještě je potřeba osadit: %s. Najdi ho v místnosti.",
+"%s tu pracuje spolu s tebou.": "%s tady pracuje spolu s tebou.",
+"%s zapája: %s": "%s zapojuje: %s",
+"%s práve zapája: %s. Počkaj, kým skončí, až potom pusti prúd.": "%s právě zapojuje: %s. Počkej, až skončí, a teprve pak pusť proud."
 }

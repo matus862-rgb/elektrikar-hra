@@ -159,6 +159,49 @@ func _farba(f: String) -> Color:
 	return Color.html(E.FARBA_ZILY.get(f, "#888888"))
 
 
+## Prístroj, ktorý hráč práve zapája (pre kamaráta), inak prázdne. Karta s ističmi a meranie sa nepočítajú.
+func zapaja() -> String:
+	if not visible:
+		return ""
+	return zariadenie if druh == "zapojenie" else ""
+
+
+## Kamarát niečo zmenil (kľúče podľa zhoda.gd). Otvorená obrazovka sa nestavia nanovo: ťahaná žila, priblíženie
+## aj rada ostanú, a prekreslí sa len vtedy, keď sa zmena týka prístroja, ktorý má hráč pred sebou.
+var _po_pusteni := false
+var obnov_zapojenie := Callable()
+
+
+func zmena_zvonka(kluce: Array) -> void:
+	var moje := false
+	var pre_panel := druh == "panel" or zariadenie == "panel"
+	for x in kluce:
+		var p: PackedStringArray = str(x).split("\t")
+		if p[0] in ["tp", "rt", "kryt", "wg"]:
+			moje = moje or (p.size() > 1 and p[1] == ("panel" if druh == "panel" else zariadenie))
+		elif p[0] == "odiz":
+			moje = moje or (p.size() > 1 and p[1].begins_with(("panel" if druh == "panel" else zariadenie) + "@"))
+		elif p[0] in ["mods", "hlavny", "mz", "tv", "okP"]:
+			moje = moje or pre_panel
+		elif p[0] in ["kable", "allW"]:
+			moje = true
+	if not moje:
+		return
+	if druh == "zapojenie" and obnov_zapojenie.is_valid():
+		obnov_zapojenie.call()
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_po_pusteni = true          # hráč práve ťahá hrot skúšačky: prekreslí sa, až keď ho pustí
+	else:
+		prekresli()
+
+
+func _process(_dt: float) -> void:
+	if _po_pusteni and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_po_pusteni = false
+		if visible:
+			prekresli()
+
+
 func prekresli() -> void:
 	if h:
 		h.uloz()
@@ -352,6 +395,11 @@ func _brk(nadpis: String, popis: String, zap: bool, hlavny_vyp: bool, f: Callabl
 	l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(l2)
+	# dlhý názov obvodu (alebo viac obvodov na jednom ističi): políčko sa natiahne, text nepretečie
+	vb.minimum_size_changed.connect(func():
+		var v := maxf(156.0, vb.get_combined_minimum_size().y + 22.0)
+		if absf(b.custom_minimum_size.y - v) > 0.5:
+			b.set_deferred("custom_minimum_size", Vector2(140, v)))
 	b.pressed.connect(func():
 		f.call()
 		prekresli())
@@ -669,6 +717,21 @@ func _zapojenie() -> void:
 	mr[0].add_child(kr)
 	var prava: VBoxContainer = mr[1]
 	_nadpis_listy(prava, JZ.t("Rozvádzač: DIN lišta a svorky") if id == "panel" else JZ.t("Zapojenie: ") + h.nazov(id))
+	# hra s kamarátom: či je pri tom istom prístroji, alebo čo zapája inde
+	var kam := _l("", 15, Color(0.55, 0.85, 1.0))
+	kam.custom_minimum_size = Vector2(300, 0)
+	kam.visible = false
+	prava.add_child(kam)
+	if h.siet and h.siet.zapnute():
+		var cas := Timer.new()
+		cas.wait_time = 0.4
+		cas.autostart = true
+		kam.add_child(cas)
+		var ukaz := func():
+			kam.text = h.siet.co_robi(id)
+			kam.visible = kam.text != ""
+		ukaz.call()
+		cas.timeout.connect(ukaz)
 	var krok := _l("", 15, Color.hex(0xc9cdd2ff))
 	krok.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(krok)
@@ -785,6 +848,14 @@ func _zapojenie() -> void:
 		_zvyrazni_tl(b_kryt, teraz in [JZ.t("Nasaď kryt"), JZ.t("Nasaď veko")])
 		_zvyrazni_tl(b_hot, teraz == "")
 	obnov.call()
+	obnov_zapojenie = func():
+		if not is_instance_valid(kr) or kr.is_queued_for_deletion():
+			return
+		kr.zmena_zvonka()
+		if kr.poradca.bod.is_empty():
+			rp.visible = false
+			hint.visible = true
+		obnov.call()
 	kr.zmena.connect(func():
 		rp.visible = false
 		hint.visible = true

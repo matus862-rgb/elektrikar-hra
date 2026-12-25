@@ -1076,5 +1076,11 @@
 "Čaká na teba": "Czeka na ciebie",
 "%d m": "%d m",
 "Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.": "Kuchenka jest trójfazowa: trzy fazy podłącz do zacisków L1, L2 i L3, neutralny do N, a ochronny do PE.",
-"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "To urządzenie nie potrzebuje przewodu neutralnego, prąd wraca między trzema fazami."
+"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "To urządzenie nie potrzebuje przewodu neutralnego, prąd wraca między trzema fazami.",
+"Na to miesto dal istič kamarát. Tvoj máš späť v tácke.": "W tym miejscu wyłącznik założył kolega. Twój wrócił na tackę.",
+"Ešte treba osadiť: %s. Možno ho má pri sebe kamarát, alebo je ešte niekde v miestnosti.": "Trzeba jeszcze zamontować: %s. Może ma to przy sobie kolega albo leży jeszcze gdzieś w pomieszczeniu.",
+"Ešte treba osadiť: %s. Nájdi ho v miestnosti.": "Trzeba jeszcze zamontować: %s. Znajdź to w pomieszczeniu.",
+"%s tu pracuje spolu s tebou.": "%s pracuje tu razem z tobą.",
+"%s zapája: %s": "%s podłącza: %s",
+"%s práve zapája: %s. Počkaj, kým skončí, až potom pusti prúd.": "%s właśnie podłącza: %s. Poczekaj, aż skończy, i dopiero wtedy włącz prąd."
 }
