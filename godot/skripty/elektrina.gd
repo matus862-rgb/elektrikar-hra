@@ -412,9 +412,9 @@ func chyby(id: String, cid := "") -> Array:
 						kam = JZ.t(" Patrí na svorku %s.") % (JZ.t("↑ (vývod)") if t2["n"] == "↑" else t2["n"])
 						break
 				if t.get("iso"):
-					er.append(JZ.t("%s: %s žila z kábla od %s (%s) je zaizolovaná, ale musí byť zapojená.%s") % [nm, JZ.t(c["farba"]), c["od"], JZ.t(ROLE[zaklad(c["rola"])]), kam])
+					er.append(JZ.t("%s: %s žila (od: %s, %s) je zaizolovaná, ale musí byť zapojená.%s") % [nm, JZ.t(c["farba"]), c["od"], JZ.t(ROLE[zaklad(c["rola"])]), kam])
 				else:
-					er.append(JZ.t("%s: %s žila z kábla od %s (%s) je na svorke %s – %s.%s") % [nm, JZ.t(c["farba"]), c["od"], JZ.t(ROLE[zaklad(c["rola"])]), JZ.t(t["n"]), JZ.t(t["d"]), kam])
+					er.append(JZ.t("%s: %s žila (od: %s, %s) je na svorke %s – %s.%s") % [nm, JZ.t(c["farba"]), c["od"], JZ.t(ROLE[zaklad(c["rola"])]), JZ.t(t["n"]), JZ.t(t["d"]), kam])
 	return er
 
 
@@ -590,7 +590,8 @@ func obvod_pripraveny(c: Dictionary) -> bool:
 ## Po prepnutí ističa: "trip" (vypadol), "fin" (všetko hotové) alebo "".
 func vyhodnot() -> String:
 	for c in obvody():
-		if zivy(c) and obvod_pripraveny(c):
+		# pri nočnej poruche vypadne istič aj vtedy, keď je kryt povolený alebo inde visí žila
+		if zivy(c) and (obvod_pripraveny(c) or not h.porucha.is_empty()):
 			var er: Array = []
 			for d in c["devs"]:
 				er += chyby(d)

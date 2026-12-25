@@ -240,7 +240,14 @@ func _ciel_krabica(c: Dictionary, plan: Dictionary) -> Dictionary:
 	for t in kr.h.el.svorky(kr.id):
 		if str(t["id"]).begins_with("w:%s:" % r["w"]) and not plne.has(t["id"]):
 			return {"ok": false, "svorka": t["id"], "kam": [[Vector2(t["x"], t["y"]), 11.0]], "text": text}
-	# svorka je plná, lebo v nej sedí aj žila, čo tam nepatrí – tú treba premiestniť skôr
+	# svorka je plná, lebo v nej sedí aj žila, čo tam nepatrí. Keď sú vymenené dve žily, navzájom si držia miesto:
+	# rada (porad) vtedy povie, že jednu treba najprv len odpojiť.
+	for t in kr.h.el.svorky(kr.id):
+		if not str(t["id"]).begins_with("w:%s:" % r["w"]):
+			continue
+		for q in kr._cs():
+			if str(p.get(q["k"], "")) == str(t["id"]) and (q["rola"] == "X" or plan.get(q["rola"], {}).get("w") != r["w"]):
+				return {"ok": false, "svorka": t["id"], "kam": [[Vector2(t["x"], t["y"]), 11.0]], "text": text}
 	return {}
 
 

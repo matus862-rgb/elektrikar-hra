@@ -6,6 +6,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 const Miestnost := preload("res://skripty/miestnost.gd")
 const Dedina := preload("res://skripty/dedina.gd")
 const ZDROJE_SCEN := preload("res://skripty/zdroje_scen.gd")
+const POR := preload("res://skripty/porucha.gd")
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
@@ -68,6 +69,7 @@ var vyp := {}              # stav vypínačov
 var svieti := false
 var hotovo := false
 var svetla := {}
+var porucha := {}          # nočná porucha v hotovom dome (porucha.gd); prázdne = obyčajná kapitola
 var klient = null          # zákazník v izbe (skripty/klient.gd)
 var _cas_zasahu := -100.0
 var kap_i := 0
@@ -162,7 +164,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
 	if argy.has("okno"):
@@ -203,7 +205,11 @@ func _ready() -> void:
 			st = JSON.parse_string(FileAccess.get_file_as_string(argy["stav"]))
 		if argy.has("dvojklik"):
 			spusti(int(argy["kapitola"]) - 1, false, st)
-		await spusti(int(argy["kapitola"]) - 1, false, st)
+		if argy.has("porucha"):
+			var pn: PackedStringArray = str(argy["porucha"]).split(":")
+			await spusti_poruchu(int(argy["kapitola"]) - 1, int(pn[0]), int(pn[1]) if pn.size() > 1 else 0)
+		else:
+			await spusti(int(argy["kapitola"]) - 1, false, st)
 		await _testovacie_kroky()
 	else:
 		var z_instalacie := str(argy.get("jazyk_prvy", ""))
@@ -223,6 +229,10 @@ func _ready() -> void:
 			await get_tree().create_timer(float(argy.get("cakaj_menu", "5"))).timeout
 			print("TEST PRECH v menu: pripravené %d, druhov povrchov %d, v rade %d" % [Miestnost.Z._vopred.size(), Miestnost.Z._programy.size(), Miestnost.Z._rad.size()])
 			await _cas_prechodov()
+			get_tree().quit()
+			return
+		if argy.has("poruchy_pribeh"):
+			await _poruchy_pribeh(int(argy["poruchy_pribeh"]))
 			get_tree().quit()
 			return
 		if argy.has("pribeh_test"):
@@ -350,6 +360,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if stav != null and (not platny_stav(stav) or int(stav["i"]) != i):
 		stav = null   # poškodený, nezlučiteľný alebo z inej kapitoly: kapitola začne odznova
 	k = kapitoly[i].duplicate(true)
+	porucha = stav.get("porucha", {}) if stav is Dictionary else {}
 	kap_i = i
 	v_kapitole = true
 	zobrate = []
@@ -444,15 +455,18 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
 	if ui._nacitavanie:
 		ui.nacitavam("")
-	ui.zacni_kapitolu(JZ.t(k["name"]))
+	ui.zacni_kapitolu(JZ.t(k["name"]) if porucha.is_empty() else "%s · %s" % [JZ.t("Nočná porucha"), JZ.t(str(k["short"]))])
 	if stav is Dictionary:
 		_obnov_stav(stav)
 		s_dialogom = false
 	ui.obnov()
-	zapis_postup("posledna", i)
+	if porucha.is_empty():
+		zapis_postup("posledna", i)
+	else:
+		_izba_uz_hotova()
 	_spustam = false   # miestnosť je postavená, ďalšie spustenie už nič nepokazí
 	if not argy.has("snimka") and not argy.has("kapitola") and not argy.has("mphost") and not argy.has("mpguest"):
-		await ui.titulok_kapitoly(i, hlavnych(), JZ.t(str(k.get("short", k.get("name", "")))), je_vedlajsia(i))
+		await ui.titulok_kapitoly(i, hlavnych(), JZ.t(str(k.get("short", k.get("name", "")))), je_vedlajsia(i), JZ.t("Nočná porucha") if not porucha.is_empty() else "")
 	if s_dialogom:
 		hrac.aktivny = false
 		var riadky: Array = (PROLOG if i == 0 else []) + _vety(k.get("intro", []))
@@ -467,7 +481,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 			else:
 				ui.oznam(JZ.t("Myš je voľná: klikni na vec, ktorú chceš použiť, a so stlačeným tlačidlom ťahaním sa rozhliadaš. %s %s %s %s chodíš.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo")], 8.0)
 	hrac.aktivny = true
-	if stav is Dictionary and not (siet and siet.zapnute()):
+	if stav is Dictionary and not (siet and siet.zapnute()) and not porucha.has("nova"):
 		ui.oznam(JZ.t("Pokračuješ tam, kde si skončil{a|}."), 3.6)
 	if not argy.has("snimka"):
 		zachyt_mys()
@@ -646,6 +660,8 @@ func _prihovor() -> void:
 	if klient == null or not is_instance_valid(klient):
 		return
 	var veta: String = klient.veta(aktualna_uloha(), Time.get_ticks_msec() / 1000.0 - _cas_zasahu < 25.0)
+	if not porucha.is_empty():
+		veta = POR.veta(self)
 	ui.oznam("%s: %s" % [_meno_klienta(), G(JZ.t(veta))], 5.0)
 	klient.hovor(true, veta.length())
 
@@ -737,7 +753,155 @@ func _stav_dediny() -> Dictionary:
 	for j in kapitoly.size():
 		if je_vedlajsia(j):
 			vedl.append({"kap": j, "od": int(kapitoly[j].get("od", 0)), "dedina": str(kapitoly[j].get("dedina", ""))})
-	return {"odomknute": odomk, "hviezdy": hv, "vedlajsie": vedl}
+	return {"odomknute": odomk, "hviezdy": hv, "vedlajsie": vedl, "porucha": dom_s_poruchou(odomk, hv)}
+
+
+## V ktorom hotovom dome dnes Fero „dolaďoval“ (−1 = v žiadnom). Kým hráč poruchu neopraví, ostáva v tom istom.
+func dom_s_poruchou(odomk: int, hv: Dictionary) -> int:
+	if odomk < POR.OD_KAPITOLY or siet and siet.zapnute() or argy.has("bez_poruch"):
+		return -1
+	var st = nacitaj_stav()
+	if st != null and st.has("porucha"):
+		return int(st["i"])
+	var p: Dictionary = citaj_postup("poruchy", {})
+	var n := int(p.get("n", 0))
+	var domy: Array = range(kapitoly.size()).filter(func(i): return hv.has(str(i)) and i != int(p.get("posl", -1)) and not POR.hotovy(i).is_empty())
+	if n < 3:
+		# na začiatok domy s jedným či dvoma obvodmi
+		var male: Array = domy.filter(func(i): return kapitoly[i].get("circ", []).size() <= (1 if n == 0 else 2))
+		if not male.is_empty():
+			domy = male
+	if domy.is_empty():
+		return -1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("dom|%d" % n)
+	return domy[rng.randi() % domy.size()]
+
+
+## Nočná porucha: hráč vojde do hotového domu, v ktorom niečo prestalo fungovať.
+func spusti_poruchu(i: int, n := -1, chyb := 0) -> void:
+	if _spustam:
+		return
+	var st = nacitaj_stav()
+	if n < 0 and st != null and st.has("porucha") and int(st["i"]) == i:
+		await spusti(i, false, st)   # rozrobená porucha pokračuje
+		return
+	if n < 0:
+		n = int(citaj_postup("poruchy", {}).get("n", 0))
+	st = POR.vyrob(kapitoly[i], i, n, chyb)
+	if st.is_empty():
+		await spusti(i, false)
+		return
+	await spusti(i, false, st)
+	if porucha.is_empty() or miestnost == null:
+		return
+	uloz()
+	if argy.has("porucha") or argy.has("porucha_test"):
+		porucha.erase("nova")
+		return
+	var izba = miestnost
+	hrac.aktivny = false
+	if klient and is_instance_valid(klient):
+		_pozri_na(klient.hlava_bod(), 1.1)
+	await ui.dialog(POR.uvod(self, porucha, klient.kto if klient and is_instance_valid(klient) else "h"))
+	if miestnost != izba:
+		return
+	porucha.erase("nova")
+	hrac.aktivny = true
+	if not argy.has("snimka"):
+		zachyt_mys()
+	ui.oznam(JZ.t("Vezmi skúšačku (%s) a prikladaj ju k prístrojom: ukáže, kam až prúd ide. Prv než niečo otvoríš, vypni istič!") % str(hot.find("tester") + 2), 7.0)
+
+
+## Kapitola alebo porucha odznova (pauza, úraz).
+func odznova() -> bool:
+	if porucha.is_empty():
+		return await spusti_spolocne(kap_i, false)
+	var n := int(porucha["n"])
+	_zmaz_subor(SUBOR_STAV)
+	await spusti_poruchu(kap_i, n)
+	return true
+
+
+## Dom bol dokončený už predtým: žliabky sú zasadrované, mláky vysušené, v skrinkách nič nechýba.
+func _izba_uz_hotova() -> void:
+	for kl in _kabel_uzly:
+		var t = _kabel_uzly[kl]
+		var dr: Node = t.get_node_or_null("Drazka") if is_instance_valid(t) else null
+		if dr == null or K.styl(k) != "drazka":
+			continue
+		dr.set_meta("sadra", true)
+		for mi in dr.get_children():
+			mi.visible = false
+		(t.material_override as ShaderMaterial).set_shader_parameter("odkryte", -1.0)
+	_obnov_drazky()
+	for kl in get_tree().get_nodes_in_group("kaluz"):
+		kl.scale = Vector3.ONE * 0.25
+	porucha["ide"] = POR.spotrebice(self).filter(func(d): return POR.funguje(self, d))
+	_poruchove_kontrolky()
+
+
+## Kontrolky na spotrebičoch podľa toho, či k nim naozaj ide prúd; motor po oprave zahučí.
+func _poruchove_kontrolky() -> void:
+	var rz := POR.rozvod(self)
+	var ide: Array = []
+	for id in POR.spotrebice(self):
+		if not is_instance_valid(namontovane.get(id)):
+			continue
+		var f := POR.funguje(self, id, rz)
+		if f:
+			ide.append(id)
+		if id in svietidla():
+			continue
+		_kontrolky(namontovane[id], f)
+		if f and not id in porucha.get("ide", []) and el.pristroj(id) == "motor":
+			_hukot(namontovane[id], 2.5, 0.5)
+	porucha["ide"] = ide
+
+
+## Skúšačka priložená k prístroju: ukáže, či až sem ide prúd.
+func _priloz_skusacku(id: String) -> void:
+	_ukon("siahni", svorky[id]["p"])
+	porucha["meral"] = int(porucha.get("meral", 0)) + 1
+	var t := POR.skusacka(self, id)
+	var c = el.obvod_zariadenia(id)
+	zv.hraj("pip", -8.0, 1.25 if c != null and POR.zapnuty(self, c) and not POR.bez_fazy(self, id) else 0.8)
+	ui.oznam(t, 4.6)
+	ui.obnov()
+
+
+## Je porucha opravená? Všetko zapojené správne, kryty dotiahnuté, ističe držia a každé svetlo svieti.
+func _skontroluj_poruchu() -> void:
+	if not hlavny or not el.komplet() or not POR.zle(self).is_empty() or not svietidla().all(func(x): return svieti_svetlo(x)) \
+			or not el.obvody().all(func(c): return el.zivy(c)):
+		return
+	hotovo = true
+	ui.obnov()
+	if klient and is_instance_valid(klient):
+		klient.raduj()
+	for kk in 4:
+		get_tree().create_timer(kk * 0.12).timeout.connect(func(): zv.hraj("pip", -9.0, [1.0, 1.26, 1.5, 2.0][kk]))
+	var izba = miestnost
+	var p: Dictionary = citaj_postup("poruchy", {})
+	var n := int(p.get("n", 0))
+	if not argy.has("porucha") and not argy.has("porucha_test"):
+		# počíta sa len tá, ktorá je na rade – zopakovaná porucha (reštart po dokončení) nič nepridá
+		if int(porucha["n"]) == n:
+			p = {"n": n + 1, "posl": kap_i, "hv": int(p.get("hv", 0)) + hviezdy()}
+			zapis_postup("poruchy", p)
+		_zmaz_subor(SUBOR_STAV)
+	await get_tree().create_timer(1.0).timeout
+	if argy.has("porucha") or argy.has("porucha_test"):
+		print("TEST PORUCHA OPRAVENÁ")
+		return
+	if miestnost != izba:
+		return
+	_priprav_dedinu()
+	hrac.aktivny = false
+	await ui.dialog(POR.zaver(porucha, klient.kto if klient and is_instance_valid(klient) else "h"))
+	if miestnost != izba:
+		return
+	ui.ukaz_opravenu_poruchu()
 
 
 ## Od čoho závisí, ako dedina vyzerá – ak sa niečo z toho zmenilo, pripravená sa nedá použiť.
@@ -838,7 +1002,7 @@ func _priprav_vopred(dt: float) -> void:
 		for dv in miestnost.dvere:
 			if miestnost.stav_kapitol.get(int(dv["kap"]), "zamknute") == "zamknute":
 				continue
-			var dd := kde.distance_to(dv["spawn"]) * (1.0 if miestnost.stav_kapitol.get(int(dv["kap"])) == "nova" else 2.5)
+			var dd := kde.distance_to(dv["spawn"]) * (1.0 if miestnost.stav_kapitol.get(int(dv["kap"])) == "nova" or int(dv["kap"]) == miestnost.porucha_kap else 2.5)
 			if dd < naj_d:
 				naj_d = dd
 				naj = int(dv["kap"])
@@ -901,6 +1065,8 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	namontovane = {}
 	svetla = {}
 	_obrysy.clear()
+	var po_poruche := not porucha.is_empty()
+	porucha = {}
 	miestnost = d
 	d.name = "Dedina"
 	d.visible = true
@@ -928,7 +1094,7 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	klient = null
 	var maval := false
 	# po poslednej kapitole príbehu: záverečná oslava na námestí (inak zákazník máva pred domom)
-	var oslava: bool = z_kapitoly >= 0 and z_kapitoly == hlavnych() - 1 and not argy.has("bez_klienta")
+	var oslava: bool = z_kapitoly >= 0 and z_kapitoly == hlavnych() - 1 and not argy.has("bez_klienta") and not po_poruche
 	if z_kapitoly >= 0 and z_kapitoly < kapitoly.size() and not argy.has("bez_klienta") and not oslava:
 		maval = _klient_na_rozlucku(d, z_kapitoly)
 	if hrac.ruky:
@@ -945,8 +1111,13 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	elif not bool(citaj_postup("dedina_videna", false)):
 		zapis_postup("dedina_videna", true)
 		ui.oznam(JZ.t("Vitaj v Lipovci! Domy so žltou značkou čakajú na elektrikára. Mapa je na klávese %s.") % Klavesy.nazov("mapa"), 6.5)
+	elif d.porucha_kap >= 0 and not bool(citaj_postup("fero_videny", false)):
+		zapis_postup("fero_videny", true)
+		ui.oznam(JZ.t("Sused Fero dolaďoval zapojenie a niečo prestalo fungovať: %s. Dom má červenú značku.") % JZ.t(str(kapitoly[d.porucha_kap]["short"])), 8.0)
 	elif maval and klient:
 		ui.oznam(JZ.t("%s ti máva na rozlúčku.") % _meno_klienta(), 4.5)
+	elif d.porucha_kap >= 0 and not d.stav_kapitol.values().has("nova"):
+		ui.oznam(JZ.t("Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.") % Klavesy.nazov("mapa"), 4.0)
 	else:
 		ui.oznam(JZ.t("Lipovec. Vyber si dom so žltou značkou – alebo sa pozri na mapu (%s).") % Klavesy.nazov("mapa"), 4.0)
 
@@ -1111,7 +1282,10 @@ func _vojdi(i: int) -> void:
 	await get_tree().create_timer(0.5).timeout
 	await ui.zatmi(0.4)
 	zamok = false
-	spusti(i)
+	if i == miestnost.porucha_kap:
+		spusti_poruchu(i)
+	else:
+		spusti(i)
 
 
 ## Rýchly presun z mapy: hráč sa ocitne pred dverami vybraného domu.
@@ -1225,6 +1399,8 @@ var _tien_mat: StandardMaterial3D
 
 func potrebne() -> Dictionary:
 	var r := {}
+	if not porucha.is_empty():
+		return r   # v hotovom dome nič nechýba
 	for it in k.get("items", []):
 		if not it.get("extra"):
 			r[it["t"]] = r.get(it["t"], 0) + 1
@@ -1436,6 +1612,8 @@ func _process(_dt: float) -> void:
 			_skontroluj_texty()
 	_menu_pohyb(_dt)
 	_priprav_vopred(_dt)
+	if not porucha.is_empty() and not hotovo and ui.v_hre():
+		porucha["cas"] = float(porucha["cas"]) + _dt
 	for id in namontovane:
 		var dv = namontovane[id]
 		if not is_instance_valid(dv):
@@ -1761,6 +1939,8 @@ func _text_vyzvy() -> String:
 		"dom":
 			var ki: int = ciel["kap"]
 			var meno_k := "%d · %s" % [ki + 1, JZ.t(str(kapitoly[ki]["short"]))]
+			if ki == miestnost.porucha_kap:
+				return _kl() + JZ.t(" – pozrieť sa na poruchu: ") + JZ.t(str(kapitoly[ki]["short"]))
 			if je_vedlajsia(ki):
 				match miestnost.stav_kapitol.get(ki, "zamknute"):
 					"zamknute":
@@ -1788,10 +1968,12 @@ func _text_vyzvy() -> String:
 			if not je_kabel(sel):
 				if ciel["id"] == "panel":
 					return _kl() + JZ.t(" – rozvádzač")
-				if el.je_vypinac(ciel["id"]) and svieti:
+				if not porucha.is_empty() and sel == "tester" and POR.zapnuty(self, el.obvod_zariadenia(ciel["id"])):
+					return _kl() + JZ.t(" – priložiť skúšačku: ") + meno
+				if el.je_vypinac(ciel["id"]) and svieti and (porucha.is_empty() or POR.zapnuty(self, el.obvod_zariadenia(ciel["id"]))):
 					return _kl() + JZ.t(" – prepnúť vypínač")
 				if not el.zily(ciel["id"]).is_empty():
-					return _kl() + JZ.t(" – zapojiť žily: ") + meno
+					return _kl() + (JZ.t(" – zapojiť žily: ") if porucha.is_empty() else JZ.t(" – otvoriť") + ": ") + meno
 			if je_kabel(sel):
 				if caka == ciel["id"]:
 					return _kl() + JZ.t(" – zrušiť ťahanie kábla")
@@ -1882,12 +2064,17 @@ func _svorka(id: String) -> void:
 		if id == "panel":
 			ui.obr.otvor_panel()
 			return
-		if el.je_vypinac(id) and el.hotove(id) and svieti:
+		# pod prúdom sa skúšačkou meria, po vypnutí ističa sa prístroj otvára ako holou rukou
+		if not porucha.is_empty() and sel == "tester" and POR.zapnuty(self, el.obvod_zariadenia(id)):
+			_priloz_skusacku(id)
+			return
+		# pri poruche sa vypínač prepína, kým je pod prúdom; po vypnutí ističa sa otvorí
+		if el.je_vypinac(id) and svieti and (el.hotove(id) if porucha.is_empty() else POR.zapnuty(self, el.obvod_zariadenia(id))):
 			# prst stlačí vypínač – svetlo cvakne, keď sa ho dotkne
 			_ukon("vypinac", svorky[id]["p"])
 			var izba: Node3D = miestnost
 			get_tree().create_timer(0.13).timeout.connect(func():
-				if miestnost == izba and is_instance_valid(izba) and svieti and el.je_vypinac(id) and el.hotove(id):
+				if miestnost == izba and is_instance_valid(izba) and svieti and el.je_vypinac(id) and (el.hotove(id) or not porucha.is_empty()):
 					prepni_vypinac(id))
 			return
 		if el.zily(id).is_empty():
@@ -1896,6 +2083,11 @@ func _svorka(id: String) -> void:
 			return
 		if el.pristroj(id) == "box" and not inv.has("wago"):
 			ui.oznam(JZ.t("V krabici budeš spájať žily svorkami WAGO. Najprv ich nájdi."))
+			return
+		if not porucha.is_empty() and el.zivy(el.obvod_zariadenia(id)) and not porucha.has("varovany"):
+			# hotový dom je pod prúdom: prvý raz stačí varovanie
+			porucha["varovany"] = true
+			ui.oznam(JZ.t("Pozor, tu je prúd! Najprv vypni istič obvodu „%s“ a over skúšačkou. Nabudúce by si dostal{a|} ranu.") % el.obvod_zariadenia(id)["n"], 5.5)
 			return
 		if not el.bezpecny(el.obvod_zariadenia(id)):
 			return
@@ -2009,6 +2201,8 @@ func prepni_istic(id: String) -> void:
 		finale()
 	_aktualizuj_svetla()
 	ui.obnov()
+	if not porucha.is_empty() and r == "fin" and not hotovo:
+		ui.oznam(JZ.t("Ističe držia a všetko je zapojené. Ešte rozsvieť všetky svetlá vypínačmi."), 5.0)
 
 
 ## Hodnotenie kapitoly: 3 hviezdy, mínus jedna za zásah prúdom a jedna za chybu v zapojení.
@@ -2016,8 +2210,8 @@ func hviezdy() -> int:
 	var h := 3
 	if int(stat.get("zasahy", 0)) > 0:
 		h -= 1
-	if int(stat.get("chyby", 0)) > 0:
-		h -= 1
+	if int(stat.get("chyby", 0) if porucha.is_empty() else porucha["rady"]) > 0:
+		h -= 1   # pri poruche je skúšobné zapnutie v poriadku, hviezdičku stojí prezradené miesto chyby
 	return max(1, h)
 
 
@@ -2253,6 +2447,11 @@ func vypadok(c: Dictionary, er: Array) -> void:
 			"front": nrm = Vector3(0, 0, -1)
 		iskry(pp + nrm * 0.2, (nrm + Vector3(0, 0.35, 0)).normalized())
 		dym(pp + nrm * 0.2)
+	if not porucha.is_empty():
+		ui.oznam(JZ.t("%s (%s) hneď vypadol. Na jeho obvode je skrat alebo zámena žíl. Patria tam: %s.") % [EL.MT[m["t"]]["lab"] if m else JZ.t("Istič"), c["n"], POR._mena(self, c["devs"])], 6.5)
+		if ui.obr.visible:
+			ui.obr.prekresli()
+		return
 	posledna_chyba = er.duplicate()
 	ui.oznam(JZ.t("%s (%s) vypadol! %s%s") % [EL.MT[m["t"]]["lab"] if m else JZ.t("Istič"), c["n"], er[0], (JZ.t(" (a ďalšie chyby: %d)") % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
 	if ui.obr.visible:
@@ -2271,6 +2470,8 @@ func svietidla() -> Array:
 
 
 func svieti_svetlo(id: String) -> bool:
+	if not porucha.is_empty():
+		return svieti and POR.funguje(self, id)
 	var c = el.obvod_zariadenia(id)
 	if c == null or not svieti or not el.zivy(c):
 		return false
@@ -2378,6 +2579,8 @@ func _aktualizuj_svetla() -> void:
 				# reflektor svieti len čipmi (násobí sa textúrou), sklo lampy celé – nech mu ostane tvar
 				kopia.emission_energy_multiplier = 5.0 if kopia.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY else 1.5
 				z.material_override = kopia
+	if not porucha.is_empty():
+		_poruchove_kontrolky()
 	var nieco := false
 	for x in svietidla():
 		if svorky.has(x) and svieti_svetlo(x):
@@ -2570,6 +2773,9 @@ func _sirena(d: Node3D) -> void:
 
 func _skontroluj_koniec() -> void:
 	if hotovo or not svieti:
+		return
+	if not porucha.is_empty():
+		_skontroluj_poruchu()
 		return
 	for id in svietidla():
 		if not svieti_svetlo(id):
@@ -3859,6 +4065,198 @@ func _cas_skriptov() -> void:
 ## --rada_zily[=zle] (spolu s --vsetko): zapojí všetky prístroje aj rozvádzač len podľa rady na obrazovke zapájania –
 ## kryt, osadenie ističov, fázy, žily, žľab aj skrutky, myšou presne tam, kam ukazuje značka. So „zle“ sú žily,
 ## prístroje na lište aj fázy najprv poprehadzované a rada ich musí napraviť.
+## --porucha_test=0,1,4: v dome kapitoly postupne vyrobí poruchy, overí príznaky aj skúšačku a opraví ich len podľa
+## rady na obrazovke zapájania, ako hráč.
+func _porucha_test() -> void:
+	Engine.time_scale = 6.0
+	var spolu := 0
+	var zle := 0
+	for nn in str(argy["porucha_test"]).split(","):
+		var n := int(nn)
+		await spusti_poruchu(kap_i, n)
+		spolu += 1
+		var vady: Array = []
+		var ch: Array = porucha["chyby"]
+		if ch.size() != POR.pocet_chyb(n):
+			vady.append("chýb %d namiesto %d" % [ch.size(), POR.pocet_chyb(n)])
+		var pz := POR.priznaky(self)
+		if pz[0].is_empty() and pz[1].is_empty():
+			vady.append("porucha sa neprejavuje")
+		if hotovo:
+			vady.append("hotovo hneď na začiatku")
+		if not platny_stav(JSON.parse_string(JSON.stringify(stav_slovnik()))):
+			vady.append("stav sa nedá uložiť")
+		print("TEST POR %d/%d %s | vypadnuté %s | nejde %s" % [kap_i + 1, n, ch.map(func(c): return c["druh"] + "@" + c["d"]), pz[0].map(func(c): return c["n"]), pz[1]])
+		for r in POR.uvod(self, porucha, "h") + POR.zaver(porucha, "h"):
+			JZ.t(r[1])
+			if argy.has("kroky_log"):
+				print("TEST POR   ", r[0], ": ", G(r[1]))
+		for d in el.zariadenia():
+			if d != "panel":
+				var tx := POR.skusacka(self, d)
+				if argy.has("kroky_log"):
+					print("TEST POR   skúšačka: ", tx)
+		# vypadnuté ističe po zapnutí nesmú držať, ostatné áno
+		for c in el.obvody():
+			var m = POR.istic(self, c)
+			var ma_skrat: bool = ch.any(func(x): return x["c"] == c["id"] and x["druh"] == "zla")
+			if ma_skrat:
+				prepni_istic(m["id"])
+			if m["on"] == ma_skrat and POR.zapnuty(self, c) and el.pripojeny(c):
+				vady.append("istič %s: zapnutý=%s, skrat=%s" % [c["n"], m["on"], ma_skrat])
+		# výzvy, skúšačka, rozhovor a varovanie tak, ako ich spustí hráč klávesom
+		for vec in [null, "tester"]:
+			sel = vec
+			for c in klik:
+				if c.has("uzol") and is_instance_valid(c["uzol"]):
+					ciel = c
+					var vz := _text_vyzvy()
+					if c["druh"] == "svorka" and c["id"] != "panel":
+						if argy.has("kroky_log"):
+							print("TEST POR   výzva: ", vz)
+						if vec == "tester" and POR.zapnuty(self, el.obvod_zariadenia(c["id"])):
+							var m0 := int(porucha["meral"])
+							pouzi()
+							if int(porucha["meral"]) != m0 + 1 or ui.obr.visible:
+								vady.append("skúšačka na %s nemeria" % c["id"])
+		sel = null
+		_prihovor()
+		var zivoty0 := zivoty
+		for c in klik:
+			if c["druh"] == "svorka" and c["id"] != "panel" and not el.je_vypinac(c["id"]) and el.zivy(el.obvod_zariadenia(c["id"])):
+				ciel = c
+				pouzi()
+				if zivoty != zivoty0 or ui.obr.visible or not porucha.has("varovany"):
+					vady.append("prvý dotyk pod prúdom má len varovať")
+				break
+		for i in 3:
+			var rr := _rada(true)
+			if argy.has("kroky_log"):
+				print("TEST POR   rada: ", rr[0])
+		vady.append_array(await _oprav_poruchu())
+		if not hotovo:
+			vady.append("po oprave nie je hotovo: zlé=%s príznaky=%s ističe=%s" % [POR.zle(self), POR.priznaky(self), mods.map(func(m): return m["on"])])
+		if not vady.is_empty():
+			zle += 1
+			print("TEST POR zle %d/%d: %s" % [kap_i + 1, n, vady])
+		await get_tree().create_timer(1.2).timeout
+	print("TEST PORUCHY dom=%d skúšok=%d zle=%d" % [kap_i + 1, spolu, zle])
+
+
+## Skúška: vypne prúd, overí, opraví všetky zle zapojené prístroje podľa rady, zakrytuje, zapne a rozsvieti.
+func _oprav_poruchu() -> Array:
+	var vady: Array = []
+	prepni_istic("main")
+	el.zmeraj(_bod("IN1"), _bod("N"))
+	el.zmeraj(_bod("o:main:0"), _bod("N"))
+	el.zmeraj(_bod("o:main:0"), _bod("PE"))
+	if not okP:
+		vady.append("nedá sa overiť beznapäťový stav")
+	var poradie := 0
+	while not POR.zle(self).is_empty() and poradie < 8:
+		poradie += 1
+		await _zapoj_podla_rady(POR.zle(self)[0])
+		ui.obr.zavri()
+	for d in el.zariadenia():
+		if el.kryt(d)["st"] != "on":
+			await _zapoj_podla_rady(d)
+			ui.obr.zavri()
+	prepni_istic("main")
+	for m in mods:
+		if not m["on"]:
+			prepni_istic(m["id"])
+	_prihovor()
+	for d in el.zariadenia():
+		if el.je_vypinac(d) and not svietidla().all(func(x): return svieti_svetlo(x)):
+			prepni_vypinac(d)
+	_prihovor()
+	return vady
+
+
+## --poruchy_pribeh=N: hráč s dohratým príbehom rieši z dediny N porúch za sebou; prvú preruší odchodom do menu
+## a pokračuje v nej z uloženého stavu.
+func _poruchy_pribeh(kolko: int) -> void:
+	Engine.time_scale = 6.0
+	var hv := {}
+	for i in kapitoly.size():
+		hv[str(i)] = 3
+	zapis_postup("hviezdy", hv)
+	zapis_postup("odomknute", hlavnych())
+	zapis_postup("dedina_videna", true)
+	zapis_postup("poruchy", {})
+	_zmaz_subor(SUBOR_STAV)
+	var pokracuje := [true]
+	var dalej := func() -> void:
+		while pokracuje[0]:
+			await get_tree().create_timer(0.35).timeout
+			if ui._dlg_bezi:
+				ui.dalej.emit()
+	dalej.call()
+	var cakaj := func(podm: Callable, s: float) -> bool:
+		var do_ms := Time.get_ticks_msec() + int(s * 1000.0)
+		while not podm.call():
+			if Time.get_ticks_msec() > do_ms:
+				return false
+			await get_tree().process_frame
+		return true
+	var zle := 0
+	var domy: Array = []
+	await spusti_dedinu(-1)
+	for n in kolko:
+		var i: int = miestnost.porucha_kap
+		if i < 0 or (not domy.is_empty() and domy[-1] == i):
+			print("TEST PORP zle: v dedine nie je (nová) porucha: ", i, " predtým ", domy)
+			zle += 1
+			break
+		domy.append(i)
+		await get_tree().create_timer(1.0).timeout
+		_vojdi(i)
+		if not await cakaj.call(func(): return v_kapitole and not _spustam and kap_i == i and not porucha.is_empty() and hrac.aktivny and not ui._dlg_bezi and not porucha.has("nova"), 60.0):
+			print("TEST PORP zle: porucha %d sa nezačala (kap=%d porucha=%s)" % [n, kap_i + 1, porucha])
+			zle += 1
+			break
+		if n == 0:
+			await get_tree().create_timer(0.5).timeout
+			var chyby := JSON.stringify(porucha["chyby"])
+			ui.ukaz_pauzu()
+			ui.ukaz_menu(kapitoly)
+			await get_tree().create_timer(0.5).timeout
+			var st = nacitaj_stav()
+			if st == null or not st.has("porucha"):
+				print("TEST PORP zle: rozrobená porucha sa neuložila")
+				zle += 1
+				break
+			var nap: Array = ui.menu.find_children("*", "Label", true, false).map(func(l): return l.text).filter(func(x): return "·" in x)
+			print("TEST PORP menu: ", nap)
+			await spusti(int(st["i"]), false, st)
+			if JSON.stringify(porucha.get("chyby", [])) != chyby or hotovo:
+				print("TEST PORP zle: po pokračovaní je iná porucha: ", porucha)
+				zle += 1
+			await odznova()
+			if JSON.stringify(porucha.get("chyby", [])) != chyby:
+				print("TEST PORP zle: odznova vyrobila inú poruchu")
+				zle += 1
+		var vady := await _oprav_poruchu()
+		if not await cakaj.call(func(): return ui.menu.visible and hotovo and not ui._dlg_bezi, 60.0):
+			print("TEST PORP zle: porucha %d neskončila: %s zlé=%s" % [n, vady, POR.zle(self)])
+			zle += 1
+			break
+		print("TEST PORP %d dom=%d chýb=%d hviezdy=%d spolu=%s text=%s" % [n, i + 1, porucha["chyby"].size(), hviezdy(), citaj_postup("poruchy", {}), ui.menu.find_children("*", "Label", true, false).map(func(l): return l.text)])
+		if int(citaj_postup("poruchy", {}).get("n", 0)) != n + 1 or int(citaj_postup("odomknute", 0)) != hlavnych():
+			print("TEST PORP zle: postup sa nezapísal správne")
+			zle += 1
+		ukaz_vychod()
+		await get_tree().process_frame
+		await _vyjdi_von()
+		if not await cakaj.call(func(): return v_dedine and not _spustam, 60.0) or not porucha.is_empty() or miestnost.has_node("Ohnostroj"):
+			print("TEST PORP zle: po poruche nie som v dedine")
+			zle += 1
+			break
+	pokracuje[0] = false
+	Engine.time_scale = 1.0
+	print("TEST PORP HOTOVO domy=", domy.map(func(x): return x + 1), " zle=", zle)
+
+
 func _rada_zily_test() -> void:
 	Engine.time_scale = 8.0
 	await _vyries()              # káble a merania; prístroje v rozvádzači a žily sa hneď odpoja
@@ -4626,6 +5024,14 @@ func _cas_prechodov() -> void:
 
 
 func _testovacie_kroky() -> void:
+	if argy.has("porucha_koniec"):
+		porucha["cas"] = 194.0
+		ui.ukaz_opravenu_poruchu()
+		await get_tree().create_timer(1.6).timeout
+	if argy.has("porucha_test"):
+		await _porucha_test()
+		get_tree().quit()
+		return
 	if argy.has("postupy"):
 		print("TEST POSTUPY po stavbe: ", _postupy())
 		for f in 4:
@@ -5982,17 +6388,25 @@ func _testovacie_kroky() -> void:
 		print("TEST rada ", _rada())
 		ui.oznam(rada(), 6.0)
 	if argy.has("obrazovka"):
-		# ukážka obrazovky zapojenia (po --vsetko a ťahaní káblov)
-		for w in k.get("wires", []):
+		# ukážka obrazovky zapojenia (po --vsetko a ťahaní káblov); pri poruche len otvorí prístroj, nič nezapája
+		if not porucha.is_empty():
+			if argy.get("kryt", "") == "dole":
+				el.kryt(argy["obrazovka"])["st"] = "off"
+				el.kryt(argy["obrazovka"])["s"] = el.kryt(argy["obrazovka"])["s"].map(func(_v): return 0)
+			hlavny = false
+			ui.obr.otvor_zapojenie(argy["obrazovka"])
+		for w in (k.get("wires", []) if porucha.is_empty() else []):
 			sel = w[2]
 			_svorka(w[0])
 			_svorka(w[1])
 		sel = null
 		var d: String = argy["obrazovka"]
 		var zz: Array = el.zily(d)
-		if zz.size() > 1:
+		if zz.size() > 1 and porucha.is_empty():
 			el.tp(d)[zz[0]["k"]] = el.svorky(d)[0]["id"]
-		if argy.get("kryt", "") == "dole":
+		if not porucha.is_empty():
+			pass
+		elif argy.get("kryt", "") == "dole":
 			var c: Dictionary = el.kryt(d)
 			c["st"] = "off"
 			c["s"] = c["s"].map(func(_v): return 0)
@@ -6930,7 +7344,7 @@ func stav_slovnik() -> Dictionary:
 	for id in miestnost.kontajnery:
 		if miestnost.kontajnery[id]["otvoreny"]:
 			otv.append(id)
-	return {
+	var st := {
 		"v": 1, "i": kap_i, "inv": inv, "metre": metre, "ziskane": ziskane, "sel": sel, "hot": hot, "batoh": v_batohu.keys(),
 		"zobrate": zobrate, "otvorene": otv, "namontovane": namontovane.keys(),
 		"kable": kable.keys(), "allW": k["wires"], "tp": tp, "wg": wg, "wgid": wgid, "kryt": kryt, "odiz": odiz, "rt": rt, "bh": bh, "mods": mods, "hlavny": hlavny, "tv": tv, "okP": okP,
@@ -6938,6 +7352,9 @@ func stav_slovnik() -> Dictionary:
 		"zem": na_zemi, "zdv": zdvihnute,
 		"poz": [hrac.global_position.x, hrac.global_position.z, hrac.yaw] if hrac else [0, 1.8, 0],
 	}
+	if not porucha.is_empty():
+		st["porucha"] = porucha
+	return st
 
 
 func _zapis_stav() -> void:
@@ -7073,7 +7490,7 @@ func platny_stav(d) -> bool:
 				return false
 	if not vsetky.call(d.get("hot", []), func(x): return x == null or x is String):
 		return false
-	return true
+	return not d.has("porucha") or POR.platna(d["porucha"])
 
 
 func _obnov_stav(st: Dictionary) -> void:
@@ -7661,7 +8078,10 @@ func _mat_predvolene(v: String):
 
 
 ## Rada: čo robiť ďalej (podľa pôvodnej hry).
-func _rada() -> Array:
+func _rada(dalej := false) -> Array:
+	if not porucha.is_empty():
+		var rp := POR.rada(self, porucha, dalej)
+		return [rp[0], rp[1].filter(func(d): return svorky.has(d)).map(func(d): return svorky[d]["p"])]
 	var r := potrebne()
 	for t in r:
 		if ziskane.get(t, 0) < r[t]:
@@ -7756,7 +8176,7 @@ func prepni_radu() -> void:
 
 
 func rada() -> String:
-	var r := _rada()
+	var r := _rada(true)
 	for p in r[1]:
 		_stlp_rady(p)
 	return r[0]

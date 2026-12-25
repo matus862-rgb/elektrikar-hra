@@ -18,7 +18,7 @@ var _od_kreslenia := 0.0
 var _popisy := []          # mená domov na veľkej mape – kreslia sa nakoniec, aby sa neprekrývali
 var _prekazky := []        # obdĺžniky, cez ktoré mená nesmú ísť (značky domov, už položené mená)
 
-const FARBY := {"nova": Color(1.0, 0.82, 0.12), "hotovo": Color(0.23, 0.83, 0.35), "zamknute": Color(0.5, 0.52, 0.56)}
+const FARBY := {"nova": Color(1.0, 0.82, 0.12), "hotovo": Color(0.23, 0.83, 0.35), "zamknute": Color(0.5, 0.52, 0.56), "porucha": Color(1.0, 0.36, 0.22)}
 
 
 func _ready() -> void:
@@ -108,7 +108,7 @@ func _draw() -> void:
 		var obrys := Color(0.0, 0.0, 0.0, 0.5)
 		var hrubka := 1.0
 		if kap_i >= 0:
-			var st: String = d.stav_kapitol.get(kap_i, "zamknute")
+			var st: String = "porucha" if kap_i == d.porucha_kap else d.stav_kapitol.get(kap_i, "zamknute")
 			obrys = FARBY[st]
 			hrubka = 2.0 if mala else 3.0
 			if not mala and Geometry2D.is_point_in_polygon(mys, poly):
@@ -120,7 +120,7 @@ func _draw() -> void:
 		if kap_i >= 0:
 			var stred := _na_mapu(c)
 			var rr: float = 10.0 if mala else clampf(m * 3.2, 13.0, 22.0)
-			var st2: String = d.stav_kapitol.get(kap_i, "zamknute")
+			var st2: String = "porucha" if kap_i == d.porucha_kap else d.stav_kapitol.get(kap_i, "zamknute")
 			draw_circle(stred, rr, FARBY[st2])
 			draw_circle(stred, rr, Color(0, 0, 0, 0.6), false, 1.5, true)
 			if e["typ"] == "pristresok":
@@ -165,7 +165,10 @@ func _draw() -> void:
 func _legenda() -> void:
 	var x := 18.0
 	var y := size.y - 22.0
-	for p in [["nova", JZ.t("Nová zákazka")], ["hotovo", JZ.t("Hotovo")], ["zamknute", JZ.t("Zamknuté")], ["blesk", JZ.t("Vedľajšia úloha")]]:
+	var druhy := [["nova", JZ.t("Nová zákazka")], ["hotovo", JZ.t("Hotovo")], ["zamknute", JZ.t("Zamknuté")], ["blesk", JZ.t("Vedľajšia úloha")]]
+	if hra.miestnost and "porucha_kap" in hra.miestnost and hra.miestnost.porucha_kap >= 0:
+		druhy.insert(1, ["porucha", JZ.t("Porucha")])
+	for p in druhy:
 		if p[0] == "blesk":
 			draw_circle(Vector2(x + 8, y - 6), 8.0, FARBY["nova"])
 			_blesk(Vector2(x + 8, y - 6), 6.0, Color(0.08, 0.08, 0.09))

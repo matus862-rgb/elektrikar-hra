@@ -7,6 +7,7 @@ const F7 := preload("res://pisma/Barlow-SemiBold.ttf")
 const F8 := preload("res://pisma/Barlow-ExtraBold.ttf")
 const FC := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
 const ZLTA := Color(1.0, 0.82, 0.12)
+const CERVENA := Color(1.0, 0.42, 0.28)
 const SVETLA := Color(0.949, 0.937, 0.910)
 const SIVA := Color(0.655, 0.671, 0.694)
 const VR := 44.0             # výška riadku
@@ -61,6 +62,9 @@ func obnov() -> void:
 		for i in hra.kapitoly.size():
 			if hra.je_vedlajsia(i) == ved and hra.miestnost.stav_kapitol.get(i, "") == "nova":
 				_ciele.append({"kap": i, "ved": ved, "meno": JZ.t(str(hra.kapitoly[i].get("short", hra.kapitoly[i]["name"]))), "kde": hra.miestnost.pred_dverami(i)[0]})
+	var pk: int = hra.miestnost.porucha_kap
+	if pk >= 0:
+		_ciele.append({"kap": pk, "ved": true, "por": true, "meno": JZ.t("Porucha: %s") % JZ.t(str(hra.kapitoly[pk]["short"])), "kde": hra.miestnost.pred_dverami(pk)[0]})
 	visible = not _ciele.is_empty()
 	if not visible:
 		return
@@ -91,7 +95,8 @@ func _kresli() -> void:
 		var y := VR * (i + 0.5)
 		# značka ako na mape: číslo zákazky, pri vedľajšej úlohe blesk
 		_plocha.draw_circle(Vector2(17, y), 16.0, Color(0, 0, 0, 0.55))
-		_plocha.draw_circle(Vector2(17, y), 14.5, ZLTA)
+		var f: Color = CERVENA if c.has("por") else ZLTA
+		_plocha.draw_circle(Vector2(17, y), 14.5, f)
 		if c["ved"]:
 			var s := PackedVector2Array()
 			for q in [Vector2(3.0, -9.5), Vector2(-6.0, 1.8), Vector2(-0.8, 1.8), Vector2(-3.0, 9.5), Vector2(6.0, -1.8), Vector2(0.8, -1.8)]:
@@ -114,6 +119,6 @@ func _kresli() -> void:
 		for q in [Vector2(0, -12), Vector2(8.5, 9), Vector2(0, 4.5), Vector2(-8.5, 9)]:
 			sip.append(st + q.rotated(-u))
 		if m > 2.5:
-			_plocha.draw_colored_polygon(sip, ZLTA)
+			_plocha.draw_colored_polygon(sip, f)
 		else:
-			_plocha.draw_circle(st, 6.0, ZLTA)
+			_plocha.draw_circle(st, 6.0, f)

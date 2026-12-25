@@ -43,6 +43,8 @@ var dvere := []            # [{uzol, kap, id, spawn, yaw}]
 var budovy_mapa := []      # pre mapu: obrysy budov
 var stav_kapitol := {}     # kap → "hotovo" | "nova" | "zamknute"
 var _znacky_dveri := []    # plávajúce značky nad dverami
+var porucha_kap := -1      # hotový dom, v ktorom sused Fero „dolaďoval“ (nočná porucha)
+var _porucha_svetlo: OmniLight3D = null   # lampáš nad jeho dverami poblikáva
 var _cas := 0.0
 var _mat_cache := {}
 var _drobnosti := []       # [sieť, pôvodné tieňovanie] – drobnosti, ktoré sa v diaľke nekreslia
@@ -82,6 +84,7 @@ func postav(k: Dictionary) -> void:
 	kap = {"name": "Lipovec", "env": "dedina", "short": "Lipovec"}
 	var odomk: int = int(k.get("odomknute", 0))
 	var hv: Dictionary = k.get("hviezdy", {})
+	porucha_kap = int(k.get("porucha", -1))
 	for b in BUDOVY:
 		var i: int = b["kap"]
 		if i < 0:
@@ -802,6 +805,8 @@ func _dvere_von(g: Node3D, b: Dictionary, svieti: bool) -> void:
 		l.position = lampa + Vector3(0, -0.05, 0.25)
 		l.set_meta("tien", true)
 		g.add_child(l)
+		if int(b["kap"]) >= 0 and int(b["kap"]) == porucha_kap:
+			_porucha_svetlo = l
 	var kap_i: int = b["kap"]
 	if kap_i < 0:
 		return
@@ -830,7 +835,7 @@ func _dvere_von(g: Node3D, b: Dictionary, svieti: bool) -> void:
 	dvere.append({"uzol": uzol, "kap": kap_i, "id": b["id"], "pant": pant, "spawn": spawn, "yaw": atan2(-von.x, -von.z)})
 	# plávajúca značka nad dverami: žltá = nová zákazka, zelená = hotovo, šedá = zamknuté
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")
-	var zn := _znacka_dveri(stav)
+	var zn := _znacka_dveri("porucha" if kap_i == porucha_kap else stav)
 	g.add_child(zn)
 	zn.position = Vector3(x, vyska + 1.25, d * 0.5 + 0.45)
 	_znacky_dveri.append(zn)
@@ -838,7 +843,7 @@ func _dvere_von(g: Node3D, b: Dictionary, svieti: bool) -> void:
 
 
 func _znacka_dveri(stav: String) -> Node3D:
-	var f: Color = {"nova": Color(1.0, 0.82, 0.12), "hotovo": Color(0.23, 0.83, 0.35), "zamknute": Color(0.45, 0.47, 0.5)}[stav]
+	var f: Color = {"nova": Color(1.0, 0.82, 0.12), "hotovo": Color(0.23, 0.83, 0.35), "zamknute": Color(0.45, 0.47, 0.5), "porucha": Color(1.0, 0.16, 0.06)}[stav]
 	var n := Node3D.new()
 	n.name = "Znacka"
 	var mi := MeshInstance3D.new()
@@ -1088,7 +1093,7 @@ func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 	match stav:
 		"hotovo":
 			var n := int(get_meta("hviezdy", {}).get(str(kap_i), 0))
-			riadok3 = "★".repeat(n) + "☆".repeat(3 - n)
+			riadok3 = "★".repeat(n) + "☆".repeat(3 - n) if kap_i != porucha_kap else JZ.t("Porucha")
 		"nova":
 			riadok3 = JZ.t("Nová zákazka")
 		_:
@@ -1670,6 +1675,10 @@ func _process(dt: float) -> void:
 	_auto_tik(dt)
 	_hodiny_tik()
 	_lampa_tik()
+	if _porucha_svetlo and is_instance_valid(_porucha_svetlo):
+		# svetlo pri dverách domu s poruchou sa trasie, občas na okamih zhasne
+		var tr := sin(_cas * 23.0) * sin(_cas * 7.3) + 0.5 * sin(_cas * 41.0)
+		_porucha_svetlo.light_energy = 1.4 * (0.08 if fmod(_cas, 5.3) < 0.35 else clampf(0.75 + 0.35 * tr, 0.2, 1.1))
 	for i in _znacky_dveri.size():
 		var z: Node3D = _znacky_dveri[i]
 		if not is_instance_valid(z):
@@ -2596,7 +2605,7 @@ func _pristresok(kap_i: int) -> void:
 	cl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	uzol.add_child(cl)
 	dvere.append({"uzol": uzol, "kap": kap_i, "id": "pristresok", "pant": null, "spawn": p + Vector3(0, 0, -5.0), "yaw": 0.0})
-	var zn := _znacka_dveri(stav_kapitol.get(kap_i, "zamknute"))
+	var zn := _znacka_dveri("porucha" if kap_i == porucha_kap else stav_kapitol.get(kap_i, "zamknute"))
 	g.add_child(zn)
 	zn.position = Vector3(0, 3.5, -3.0)
 	_znacky_dveri.append(zn)

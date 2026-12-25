@@ -111,7 +111,7 @@ func zacni() -> void:
 
 ## Kartu vidí len ten, kto túto kapitolu ešte nikdy nedokončil.
 func _treba() -> bool:
-	return hra.kap_i < KARTY.size() and not hra.v_dedine and not hra.hotovo and bool(hra.nastavenia.get("prve_kroky", true)) and not hra.citaj_postup("hviezdy", {}).has(str(int(hra.kap_i)))
+	return hra.kap_i < KARTY.size() and hra.porucha.is_empty() and not hra.v_dedine and not hra.hotovo and bool(hra.nastavenia.get("prve_kroky", true)) and not hra.citaj_postup("hviezdy", {}).has(str(int(hra.kap_i)))
 
 
 ## Kde hráč je: [číslo kroku, text, klávesy].

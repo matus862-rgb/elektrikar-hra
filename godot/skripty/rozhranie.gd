@@ -412,7 +412,7 @@ func ukaz_menu(kapitoly: Array) -> void:
 	var ma_pokracovat := false
 	if st != null and int(st["i"]) < kapitoly.size():
 		var ci := int(st["i"])
-		_mb(JZ.t("Pokračovať"), JZ.t("Kapitola %d · %s · rozohraná") % [ci + 1, JZ.t(kapitoly[ci]["short"])], func(): hra.spusti(ci, false, hra.nacitaj_stav()), true)
+		_mb(JZ.t("Pokračovať"), JZ.t("Nočná porucha · %s · rozrobená") % JZ.t(kapitoly[ci]["short"]) if st.has("porucha") else JZ.t("Kapitola %d · %s · rozohraná") % [ci + 1, JZ.t(kapitoly[ci]["short"])], func(): hra.spusti(ci, false, hra.nacitaj_stav()), true)
 		ma_pokracovat = true
 	elif posl >= 0 and posl < kapitoly.size() and odomk > 0:
 		_mb(JZ.t("Pokračovať"), JZ.t("Dedina Lipovec · vyber si zákazku"), func(): hra.spusti_dedinu(-1), true)
@@ -870,7 +870,11 @@ func ukaz_uraz() -> void:
 	var med := Control.new()
 	med.custom_minimum_size.y = 6
 	menu_stlpec.add_child(med)
-	_mb(JZ.t("Skúsiť kapitolu znova"), "", func(): hra.spusti(hra.kap_i, false), true)
+	_mb(JZ.t("Skúsiť kapitolu znova") if hra.porucha.is_empty() else JZ.t("Skúsiť znova"), "", func():
+		if hra.porucha.is_empty():
+			hra.spusti(hra.kap_i, false)
+		else:
+			hra.odznova(), true)
 	_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 
 
@@ -1050,9 +1054,9 @@ func ukaz_pauzu() -> void:
 	_mb("Nastavenia", "", func(): ukaz_nastavenia(true))
 	_mb(JZ.t("Ako hrať"), "", func(): ukaz_pomoc(func(): ukaz_pauzu()))
 	if not hra.v_dedine:
-		_mb(JZ.t("Reštartovať kapitolu"), "", func():
+		_mb(JZ.t("Reštartovať kapitolu") if hra.porucha.is_empty() else JZ.t("Začať poruchu odznova"), "", func():
 			menu.visible = false
-			if not await hra.spusti_spolocne(hra.kap_i, false):
+			if not await hra.odznova():
 				pokracuj())
 	_mb(JZ.t("Hlavné menu"), "", func():
 		if hra.siet.zapnute():
@@ -2018,7 +2022,7 @@ func _hud() -> void:
 
 
 ## Titulná karta kapitoly: čierna obrazovka s číslom a názvom, potom sa rozjasní scéna.
-func titulok_kapitoly(i: int, spolu: int, meno: String, vedlajsia := false) -> void:
+func titulok_kapitoly(i: int, spolu: int, meno: String, vedlajsia := false, druh := "") -> void:
 	var k := Control.new()
 	k.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2035,7 +2039,7 @@ func titulok_kapitoly(i: int, spolu: int, meno: String, vedlajsia := false) -> v
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	k.add_child(v)
-	var kick := _label(JZ.t("Vedľajšia úloha v dedine") if vedlajsia else JZ.t("Kapitola %d z %d") % [i + 1, spolu], 18, PE2)
+	var kick := _label(druh if druh != "" else JZ.t("Vedľajšia úloha v dedine") if vedlajsia else JZ.t("Kapitola %d z %d") % [i + 1, spolu], 18, PE2)
 	kick.add_theme_font_override("font", TUCNE)
 	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(kick)
@@ -2506,7 +2510,7 @@ func _popis_vybraneho() -> void:
 		if it.get("cable", 0):
 			h = (JZ.t("kábel ťaháš za sebou, dôjdi k cieľu (od: %s)") % hra.nazov(hra.caka)) if hra.caka != null else JZ.t("zameraj prvý bod zapojenia a stlač ") + Klavesy.nazov("pouzit")
 		elif s == "tester":
-			h = JZ.t("podíď k rozvádzaču a zmeraj")
+			h = JZ.t("podíď k rozvádzaču a zmeraj") if hra.porucha.is_empty() else JZ.t("prilož ju k prístroju – ukáže, či tam ide prúd")
 		elif s == "wago":
 			h = JZ.t("použiješ ich v krabici, keď do nej vedú všetky káble")
 		elif s in ["mcb10", "mcb16", "rcd", "rcd3"]:
@@ -2520,6 +2524,9 @@ func _popis_vybraneho() -> void:
 func _ulohy() -> void:
 	if hra.v_dedine:
 		return   # v dedine nie sú úlohy kapitoly
+	if not hra.porucha.is_empty():
+		_ulohy_poruchy()
+		return
 	var r: Dictionary = hra.potrebne()
 	var mam := 0
 	var treba := 0
@@ -2564,6 +2571,92 @@ func _ulohy() -> void:
 		var ok: bool = hra.kable.has(w[0] + "|" + w[1])
 		t += ("[color=#a7abb1]✓ %s → %s · %s[/color]\n" if ok else "○ %s → %s · %s\n") % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
 	ulohy_text.text = t.strip_edges()
+
+
+## Nočná porucha: postup hľadania a stav obvodov (čo ide a čo nie), nie zoznam prác.
+func _ulohy_poruchy() -> void:
+	const POR := preload("res://skripty/porucha.gd")
+	if hra.miestnost == null or hra.el == null or hra.namontovane.is_empty():
+		return
+	var zle: Array = POR.zle(hra)
+	var otvoril: bool = hra.porucha["chyby"].any(func(c): return hra.el.kryt(c["d"])["st"] == "off") or zle.size() < hra.porucha["chyby"].size()
+	var vsetko: bool = hra.hlavny and hra.mods.all(func(m): return m["on"]) and hra.el.zariadenia().all(func(d): return hra.el.kryt(d)["st"] == "on")
+	var ts: Array = [
+		[JZ.t("Skúšačkou a ističmi zisti, kam až ide prúd"), otvoril or zle.is_empty()],
+		[JZ.t("Pred prácou vypni istič a zmeraj L–N a L–PE"), otvoril or zle.is_empty()],
+		[JZ.t("Nájdi zle zapojenú žilu a oprav ju"), zle.is_empty()],
+		[JZ.t("Priskrutkuj kryty a zapni všetky ističe"), zle.is_empty() and vsetko],
+		[JZ.t("Vyskúšaj všetky svetlá"), hra.hotovo],
+	]
+	if hra.svietidla().is_empty():
+		ts.pop_back()
+	var t := JZ.t("[font_size=17][b]Úlohy[/b][/font_size]\n")
+	var cur := true
+	for x in ts:
+		if x[1]:
+			t += "[color=#7fd88f]✓[/color] [color=#a7abb1]%s[/color]\n" % x[0]
+		elif cur:
+			t += "[color=#f1d220]▸[/color] [b]%s[/b]\n" % x[0]
+			cur = false
+		else:
+			t += "○ %s\n" % x[0]
+	t += "\n[font_size=17][b]%s[/b][/font_size]\n" % JZ.t("Obvody v dome")
+	var pz: Array = POR.priznaky(hra)
+	for c in hra.el.obvody():
+		var dole: bool = pz[0].any(func(q): return q["id"] == c["id"])
+		var nejde: Array = c["devs"].filter(func(d): return d in pz[1])
+		var stav := "[color=#a7abb1]%s[/color]" % JZ.t("istič je vypnutý") if dole else ("[color=#ff8a66]%s[/color]" % (JZ.t("nejde: %s") % POR._mena(hra, nejde)) if not nejde.is_empty() else "[color=#7fd88f]%s[/color]" % JZ.t("ide"))
+		t += "[b]%s[/b] – %s\n[color=#a7abb1]%s[/color]\n" % [c["n"], stav, POR._mena(hra, c["devs"])]
+	t += JZ.t("\n[font_size=17][b]Schéma zapojenia[/b][/font_size]\n")
+	for w in hra.k.get("wires", []):
+		t += "[color=#a7abb1]%s → %s · %s[/color]\n" % [hra.nazov(w[0]), hra.nazov(w[1]), hra.IT[w[2]]["s"]]
+	ulohy_text.text = t.strip_edges()
+
+
+## Porucha opravená: hviezdičky, čas a hlavne čo bolo zle – aby si to hráč odniesol aj do skutočnosti.
+func ukaz_opravenu_poruchu() -> void:
+	const POR := preload("res://skripty/porucha.gd")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.visible = false
+	_vycisti_menu()
+	menu.visible = true
+	_h2(JZ.t(str(hra.k.get("short", ""))), JZ.t("Porucha opravená"))
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 8)
+	var pocet: int = hra.hviezdy()
+	for i in 3:
+		var hz := hviezda(i < pocet, 46)
+		hz.pivot_offset = Vector2(23, 23)
+		hz.scale = Vector2.ZERO
+		hr.add_child(hz)
+		var tw := create_tween()
+		tw.tween_interval(0.25 + i * 0.22)
+		tw.tween_property(hz, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if i < pocet:
+			tw.tween_callback(func(): hra.zv.hraj("pip", -12.0, 1.0 + i * 0.15))
+	var hl := _label(JZ.t("Našiel si to bez prezradenia a bez zásahu!") if pocet == 3 and not hra.hrdina["zena"] else (JZ.t("Našla si to bez prezradenia a bez zásahu!") if pocet == 3 else (JZ.t("Prezradené miesto chyby stojí hviezdičku.") if int(hra.porucha["rady"]) > 0 and int(hra.stat.get("zasahy", 0)) == 0 else JZ.t("Hotovo, ale opatrne nabudúce."))), 16, MUT)
+	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hr.add_child(hl)
+	menu_stlpec.add_child(hr)
+	var p := PanelContainer.new()
+	var ps: StyleBoxFlat = styl(PANEL, 12, Color(1, 1, 1, 0.08))
+	ps.set_content_margin_all(16)
+	p.add_theme_stylebox_override("panel", ps)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
+	v.add_child(_label(JZ.t("Čo Fero doladil"), 18, PE2))
+	for c in hra.porucha["chyby"]:
+		var lt := _label("• " + str(c["text"]), 16, INK)
+		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		lt.custom_minimum_size.x = 470
+		v.add_child(lt)
+	menu_stlpec.add_child(p)
+	var cas := int(hra.porucha["cas"])
+	var n := int(hra.citaj_postup("poruchy", {}).get("n", 0))
+	menu_stlpec.add_child(_label(JZ.t("Čas opravy: %d:%02d") % [cas / 60, cas % 60] + "     " + JZ.t("Opravené poruchy: %d") % n + "     " + POR.hodnost(n), 16, MUT))
+	_mb(JZ.t("Vyjsť do dediny"), JZ.t("Fero medzitým niekde určite niečo dolaďuje"), func(): hra.ukaz_vychod(), true)
+	_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 
 
 # --- dialóg ---------------------------------------------------------------------------
