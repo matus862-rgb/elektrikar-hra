@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+transparency = 2
+alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
+roughness = 0.18
+clearcoat_enabled = true
+clearcoat = 0.8
+clearcoat_roughness = 0.1

@@ -118,6 +118,11 @@ static func _uzol(r: Node3D, meno: String, p: Vector3) -> Node3D:
 	return n
 
 
+## Realistická postava z balíka používa zo skladanej iba kĺby (hýbe nimi animácia); jej plochy sa
+## hneď zahodia. Vtedy netreba vyrábať vlasy, tvár, brady ani načítavať látky.
+static var len_kostra := false
+
+
 ## Látka montérok: obyčajný materiál s reliéfom tkaniny – pri každom svetle vyzerá ako látka.
 ## Látka odevu: farba z hry, štruktúra (väzba, pletenie, keper) z fotografie látky.
 ## sada: fabric_086 (bavlna), knitted_fleece (pletený sveter), denim_fabric (keper nohavíc),
@@ -126,6 +131,8 @@ static func _latka(c: int, drs := 0.88, sada := "fabric_086") -> StandardMateria
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color.hex((c << 8) | 0xff)
 	m.roughness = drs
+	if len_kostra:
+		return m
 	if not Z.ma_sadu(sada):
 		sada = "fabric_086"
 	if Z.ma_sadu(sada):
@@ -163,6 +170,8 @@ const TVAR_VERZIA := 2
 ## k ústam a pigmentové škvrny. Násobí farbu pleti, takže platí pre každý odtieň.
 ## Počíta sa len oblasť tváre a uloží sa do user://, ďalšie spustenie ju len načíta.
 static func _tvar_textura(zena: bool, stary: bool) -> ImageTexture:
+	if len_kostra:
+		return null
 	var kl := "%d%d" % [int(zena), int(stary)]
 	if _tvar_tex.has(kl):
 		return _tvar_tex[kl]
@@ -367,6 +376,8 @@ static func _skalp_textura(zena: bool, ofina := false) -> Array:
 
 ## Vlasy tesne na lebke: kopíruje tvar hlavy, na temene sú hrubšie, k okrajom sa stenčujú.
 static func _skalp(h: Node3D, tvar: int, zena: bool, hrubka: float, c: int, ofina := false) -> MeshInstance3D:
+	if len_kostra:
+		return null
 	var kl := "%d|%s|%.3f|%s" % [tvar, zena, hrubka, ofina]
 	var mesh: ArrayMesh = _skalpy.get(kl)
 	if mesh == null:
@@ -479,6 +490,8 @@ static func _brada_textura(druh: String) -> Array:
 
 ## Brada a fúzy ako porast tesne na tvári (kopíruje sánku a bradu), na brade najhustejšia.
 static func _brada(h: Node3D, tvar: int, zena: bool, druh: String, hrubka: float, c: int) -> MeshInstance3D:
+	if len_kostra:
+		return null
 	var kl := "brada|%d|%s|%s|%.3f" % [tvar, zena, druh, hrubka]
 	var mesh: ArrayMesh = _skalpy.get(kl)
 	if mesh == null:
@@ -1040,16 +1053,20 @@ static func _pokryvka(h: Node3D, v: Dictionary) -> void:
 ## Postava hráča alebo kamaráta: procedurálna kostra a na nej realistický model (ak je v balíku
 ## a nie je vypnutý prepínačom --bez_mh). Animuje sa rovnako cez animuj().
 static func postav_hraca(v: Dictionary) -> Node3D:
+	var m: Node3D = null if "--bez_mh" in OS.get_cmdline_user_args() else MHP.model_hraca(v)
+	len_kostra = m != null
 	var g := postav(v)
-	if not "--bez_mh" in OS.get_cmdline_user_args():
-		nasad_mh_hraca(g, v)
+	len_kostra = false
+	if m:
+		nasad_mh_hraca(g, v, m)
 	return g
 
 
 ## Realistická postava hráča (skladačka z MakeHuman) na procedurálnu kostru g: model sa
 ## nasadí cez mh_postava.gd, pokrývka hlavy a drdol sa pripnú na kosť hlavy.
-static func nasad_mh_hraca(g: Node3D, v: Dictionary) -> bool:
-	var m := MHP.model_hraca(v)
+static func nasad_mh_hraca(g: Node3D, v: Dictionary, m: Node3D = null) -> bool:
+	if m == null:
+		m = MHP.model_hraca(v)
 	if m == null:
 		return false
 	if not MHP.nasad(g, m):
@@ -1437,6 +1454,8 @@ static var _vzory := {}
 
 ## Vzor látky (kockovaná košeľa, bodkovaná zástera) – vyrobí sa raz a zdieľa sa.
 static func _vzor(druh: String, c1: int, c2: int) -> ImageTexture:
+	if len_kostra:
+		return null
 	var kl := "%s|%x|%x" % [druh, c1, c2]
 	if _vzory.has(kl):
 		return _vzory[kl]

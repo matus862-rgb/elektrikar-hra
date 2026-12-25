@@ -50,6 +50,33 @@ var _tvrde: Array[Rect2] = []   # spevnené plochy (cesta, chodníky, námestie,
 
 
 ## Postaví dedinu. k = {"odomknute": int, "hviezdy": {}} (postup hráča).
+## Koľko milisekúnd smie stavba dediny zabrať z jednej snímky. 0 = všetko naraz (skúšky),
+## malé číslo = skladá sa potichu, kým hráč ešte čosi číta v izbe; väčšie = načítacia obrazovka.
+var rozpocet := 0
+var hotova := false
+var _zrusena := false
+var _od := 0
+signal _nikdy
+
+
+## Medzi krokmi stavby: ak už tento krok zabral svoj diel snímky, pokračuje sa až v ďalšej.
+func _oddych() -> void:
+	if rozpocet > 0 and Time.get_ticks_usec() - _od > rozpocet * 1000:
+		await get_tree().process_frame
+		_od = Time.get_ticks_usec()
+		if _zrusena:
+			queue_free()
+			await _nikdy   # stavba sa tu skončí, nedostavaná dedina zanikne aj s rozrobenou prácou
+
+
+## Rozostavaná alebo nepoužitá dedina už nebude treba.
+func zrus() -> void:
+	if hotova or rozpocet <= 0:
+		queue_free()
+	else:
+		_zrusena = true
+
+
 func postav(k: Dictionary) -> void:
 	var t0 := Time.get_ticks_msec()
 	kap = {"name": "Lipovec", "env": "dedina", "short": "Lipovec"}
@@ -65,21 +92,31 @@ func postav(k: Dictionary) -> void:
 	for v in vedlajsie:
 		var i: int = v["kap"]
 		stav_kapitol[i] = "hotovo" if hv.has(str(i)) else ("nova" if odomk >= int(v.get("od", 0)) else "zamknute")
+	_od = Time.get_ticks_usec()
 	_prostredie()
+	await _oddych()
 	_zem()
+	await _oddych()
 	for b in BUDOVY:
 		_budova(b)
+		await _oddych()
 	_namestie()
+	await _oddych()
 	for v in vedlajsie:
 		if v.get("dedina", "") == "pristresok":
 			_pristresok(int(v["kap"]))
-	_lampy_a_vedenie()
-	_stromy()
+			await _oddych()
+	await _lampy_a_vedenie()
+	await _stromy()
+	await _oddych()
 	_okolie()
-	_zivot_ulice()
+	await _oddych()
+	await _zivot_ulice()
 	_kolizie_dediny()
-	_zlep()
+	await _oddych()
+	await _zlep()
 	_optimalizuj()
+	hotova = true
 	if "--dedina_test" in OS.get_cmdline_user_args():
 		print("TEST DED stavba %d ms" % (Time.get_ticks_msec() - t0))
 		print("TEST AUTO ", auto_sim())
@@ -1182,6 +1219,7 @@ func _lampy_a_vedenie() -> void:
 			valec(0.045, 0.16, _jednofarebny(0xe8e4da, 0.2), p + Vector3(ix, 8.73, 0))
 		vrchy.append(p + Vector3(0, 8.82, 0))
 		_lampa_na_stlpe(p, 6.8)
+		await _oddych()
 		pevne.append(AABB(p - Vector3(0.25, 0, 0.25), Vector3(0.5, 3.0, 0.5)))
 	# vodiče medzi stĺpmi (prevesené)
 	var drot := _jednofarebny(0x2a2c2f, 0.4, 0.6)
@@ -1195,8 +1233,10 @@ func _lampy_a_vedenie() -> void:
 			mi.material_override = drot
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(mi)
+		await _oddych()
 	for q in STLPY_NAMESTIE:
 		_kandelaber(Vector3(q.x, 0, q.y))
+		await _oddych()
 
 
 func _lampa_na_stlpe(p: Vector3, y: float) -> void:
@@ -1281,6 +1321,7 @@ func _stromy() -> void:
 			_smrek(p, rng.randf_range(7.5, 11.5), rng.randf_range(2.1, 2.9), rng)
 		else:
 			_listnaty_holy(p, rng.randf_range(6.0, 9.0), rng)
+		await _oddych()
 		pevne.append(AABB(p - Vector3(0.35, 0, 0.35), Vector3(0.7, 3.0, 0.7)))
 
 
@@ -1678,7 +1719,7 @@ func _auto_vytvor() -> void:
 	g.get_parent().remove_child(g)
 	_auto.add_child(g)
 	g.transform = Transform3D.IDENTITY
-	_auto_kolesa = g.find_children("Koleso", "", true, false)
+	_auto_kolesa = g.find_children("Koleso*", "", true, false)
 	var predne := StandardMaterial3D.new()
 	predne.albedo_color = Color(1.0, 0.97, 0.9)
 	predne.emission_enabled = true
@@ -1904,6 +1945,8 @@ func pred_dverami(kap_i: int) -> Array:
 func _zlep() -> void:
 	var skupiny := {}
 	for mi in find_children("*", "MeshInstance3D", true, false):
+		if rozpocet > 0:
+			await _oddych()
 		if mi.mesh == null or mi.material_override == null or not mi.visible:
 			continue
 		var n: Node = mi.get_parent()
@@ -1932,6 +1975,8 @@ func _zlep() -> void:
 	var zmazat := {}
 	var inv := global_transform.affine_inverse()
 	for k in skupiny:
+		if rozpocet > 0:
+			await _oddych()
 		var zoznam: Array = skupiny[k]
 		if zoznam.size() < 2:
 			if zoznam[0][2]:
@@ -1955,17 +2000,22 @@ func _zlep() -> void:
 			for e in zoznam:
 				zmazat[e[0]] = true
 		else:
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for e in zoznam:
-				var mi: MeshInstance3D = e[0]
-				# Siete bez indexov (štíty, strechy, karosérie áut zo SurfaceTool) treba pred
-				# zlepením oindexovať: SurfaceTool by ich vrcholy pridal, ale žiadne trojuholníky
-				# – zmizli by a cez štít či auto by bolo vidieť oblohu.
-				var zdroj: Array = _s_indexom(mi.mesh, e[1])
-				st.append_from(zdroj[0], zdroj[1], inv * mi.global_transform)
-				zmazat[mi] = true
-			novy.mesh = st.commit()
+			if _da_sa_naraz(zoznam):
+				novy.mesh = _zlep_farebne(zoznam, inv, false, false)
+				for e in zoznam:
+					zmazat[e[0]] = true
+			else:
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				for e in zoznam:
+					var mi: MeshInstance3D = e[0]
+					# Siete bez indexov (štíty, strechy, karosérie áut zo SurfaceTool) treba pred
+					# zlepením oindexovať: SurfaceTool by ich vrcholy pridal, ale žiadne trojuholníky
+					# – zmizli by a cez štít či auto by bolo vidieť oblohu.
+					var zdroj: Array = _s_indexom(mi.mesh, e[1])
+					st.append_from(zdroj[0], zdroj[1], inv * mi.global_transform)
+					zmazat[mi] = true
+				novy.mesh = st.commit()
 			novy.material_override = zoznam[0][0].material_override
 		novy.cast_shadow = zoznam[0][0].cast_shadow
 		if zoznam[0][2]:
@@ -1974,6 +2024,9 @@ func _zlep() -> void:
 		add_child(novy)
 	for mi in zmazat:
 		(mi as MeshInstance3D).queue_free()
+		if rozpocet > 0:
+			await _oddych()
+	_polia.clear()
 	if "--dedina_test" in OS.get_cmdline_user_args():
 		print("TEST DED zlepené: %d sietí → %d skupín" % [zmazat.size(), skupiny.size()])
 
@@ -2035,6 +2088,17 @@ func _viac_farieb(zoznam: Array) -> bool:
 	return false
 
 
+## Majú siete len body, normály, dotyčnice a jedny súradnice textúry? (Inak ich zlepí SurfaceTool.)
+func _da_sa_naraz(zoznam: Array) -> bool:
+	for e in zoznam:
+		var arr := _polia_siete(e[0].mesh, e[1])
+		for i in Mesh.ARRAY_MAX:
+			if arr[i] != null and i not in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX] \
+					and arr[i].size() > 0:
+				return false
+	return true
+
+
 ## Povrch siete s indexmi: ak ich nemá, vráti kópiu s indexmi 0, 1, 2… ([sieť, povrch]).
 static func _s_indexom(mesh: Mesh, si: int) -> Array:
 	var a: Array = mesh.surface_get_arrays(si)
@@ -2052,11 +2116,13 @@ static func _s_indexom(mesh: Mesh, si: int) -> Array:
 	return [am, 0]
 
 
-## Zlepí jednofarebné siete do jednej – farba každej ide do farby jej vrcholov.
+## Zlepí siete do jednej – farba každej ide do farby jej vrcholov (ak sa farby líšia).
 ## S tabulka=true smerujú súradnice textúry do tabuľky povrchov (drsnosť, kovovosť).
-func _zlep_farebne(zoznam: Array, inv: Transform3D, tabulka := false) -> ArrayMesh:
-	var prvy: StandardMaterial3D = zoznam[0][0].material_override
-	var dotyc := prvy.normal_enabled and not prvy.uv1_triplanar   # reliéf podľa UV potrebuje dotyčnice
+## Body, normály a farby sa prerátavajú naraz pre celú sieť (nie bod po bode) – dedina má
+## vyše milióna bodov a takto sa zlepí niekoľkonásobne rýchlejšie.
+func _zlep_farebne(zoznam: Array, inv: Transform3D, tabulka := false, s_farbou := true) -> ArrayMesh:
+	var prvy: StandardMaterial3D = zoznam[0][0].material_override as StandardMaterial3D
+	var dotyc := prvy != null and prvy.normal_enabled and not prvy.uv1_triplanar   # reliéf podľa UV potrebuje dotyčnice
 	var tang := PackedFloat32Array()
 	var maju_tang := true
 	var vrcholy := PackedVector3Array()
@@ -2066,49 +2132,55 @@ func _zlep_farebne(zoznam: Array, inv: Transform3D, tabulka := false) -> ArrayMe
 	var indexy := PackedInt32Array()
 	for e in zoznam:
 		var mi: MeshInstance3D = e[0]
-		var arr: Array = mi.mesh.surface_get_arrays(e[1])
+		var arr: Array = _polia_siete(mi.mesh, e[1])
 		var t: Transform3D = inv * mi.global_transform
-		var nb: Basis = t.basis.inverse().transposed()
 		var mm := mi.material_override as StandardMaterial3D
-		var c := mm.albedo_color
 		var zaklad := vrcholy.size()
 		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		for i in vv.size():
-			vrcholy.append(t * vv[i])
-			normaly.append((nb * nn[i]).normalized() if i < nn.size() else Vector3.UP)
-			farby.append(c)
+		var pocet := vv.size()
+		vrcholy.append_array(t * vv)
+		normaly.append_array(_otoc_normaly(t.basis, arr[Mesh.ARRAY_NORMAL], pocet))
+		if s_farbou:
+			var cc := PackedColorArray()
+			cc.resize(pocet)
+			cc.fill(mm.albedo_color)
+			farby.append_array(cc)
 		if dotyc:
 			var tt = arr[Mesh.ARRAY_TANGENT]
-			if tt != null and (tt as PackedFloat32Array).size() == vv.size() * 4:
-				for i in vv.size():
-					var tv := (t.basis * Vector3(tt[i * 4], tt[i * 4 + 1], tt[i * 4 + 2])).normalized()
-					tang.append_array([tv.x, tv.y, tv.z, tt[i * 4 + 3]])
+			if tt != null and (tt as PackedFloat32Array).size() == pocet * 4:
+				tang.append_array(_otoc_dotycnice(t.basis, tt))
 			else:
 				maju_tang = false
 		var uu = arr[Mesh.ARRAY_TEX_UV]
 		if tabulka:
-			uv.resize(vrcholy.size())
 			var bod := Vector2((roundf(clampf(mm.roughness, 0.0, 1.0) * (TAB_R - 1)) + 0.5) / TAB_R,
 				(roundf(clampf(mm.metallic, 0.0, 1.0) * (TAB_K - 1)) + 0.5) / TAB_K)
-			for i in range(zaklad, uv.size()):
-				uv[i] = bod
-		elif uu != null and (uu as PackedVector2Array).size() == vv.size():
+			var bb := PackedVector2Array()
+			bb.resize(pocet)
+			bb.fill(bod)
+			uv.append_array(bb)
+		elif uu != null and (uu as PackedVector2Array).size() == pocet:
 			uv.append_array(uu)
 		else:
 			uv.resize(vrcholy.size())
 		var ii = arr[Mesh.ARRAY_INDEX]
+		var od := indexy.size()
 		if ii == null or (ii as PackedInt32Array).is_empty():
-			for i in vv.size():
-				indexy.append(zaklad + i)
+			indexy.resize(od + pocet)
+			for i in pocet:
+				indexy[od + i] = zaklad + i
 		else:
-			for i in (ii as PackedInt32Array):
-				indexy.append(zaklad + i)
+			var pi := (ii as PackedInt32Array).duplicate()   # polia sa odovzdávajú odkazom – zapamätané sa meniť nesmú
+			if zaklad > 0:
+				for i in pi.size():
+					pi[i] += zaklad
+			indexy.append_array(pi)
 	var polia := []
 	polia.resize(Mesh.ARRAY_MAX)
 	polia[Mesh.ARRAY_VERTEX] = vrcholy
 	polia[Mesh.ARRAY_NORMAL] = normaly
-	polia[Mesh.ARRAY_COLOR] = farby
+	if s_farbou:
+		polia[Mesh.ARRAY_COLOR] = farby
 	polia[Mesh.ARRAY_TEX_UV] = uv
 	polia[Mesh.ARRAY_INDEX] = indexy
 	if dotyc and maju_tang:
@@ -2121,6 +2193,42 @@ func _zlep_farebne(zoznam: Array, inv: Transform3D, tabulka := false) -> ArrayMe
 		st.generate_tangents()
 		return st.commit()
 	return am
+
+
+var _polia := {}
+
+## Body siete si zapamätá: tá istá doska, tyč či kvetináč sa v dedine opakuje aj stokrát.
+func _polia_siete(mesh: Mesh, si: int) -> Array:
+	var k := [mesh, si]
+	if not _polia.has(k):
+		_polia[k] = mesh.surface_get_arrays(si)
+	return _polia[k]
+
+
+static func _otoc_normaly(b: Basis, nn, pocet: int) -> PackedVector3Array:
+	var von := PackedVector3Array()
+	if nn == null or (nn as PackedVector3Array).size() != pocet:
+		von.resize(pocet)
+		von.fill(Vector3.UP)
+		return von
+	var m := b.get_scale().abs()
+	if absf(m.x - m.y) < 0.0001 * m.x and absf(m.x - m.z) < 0.0001 * m.x:
+		# bez deformácie: stačí otočiť (a zrušiť zväčšenie)
+		return Transform3D(b.scaled(Vector3.ONE / m.x), Vector3.ZERO) * (nn as PackedVector3Array)
+	von = Transform3D(b.inverse().transposed(), Vector3.ZERO) * (nn as PackedVector3Array)
+	for i in pocet:
+		von[i] = von[i].normalized()
+	return von
+
+
+static func _otoc_dotycnice(b: Basis, povodne: PackedFloat32Array) -> PackedFloat32Array:
+	var tt := povodne.duplicate()
+	for i in range(0, tt.size(), 4):
+		var tv := (b * Vector3(tt[i], tt[i + 1], tt[i + 2])).normalized()
+		tt[i] = tv.x
+		tt[i + 1] = tv.y
+		tt[i + 2] = tv.z
+	return tt
 
 
 # --- život v dedine: dym, svetielka, satelity, antény, drevo, autá, značky -----------
@@ -2361,9 +2469,12 @@ func _zivot_ulice() -> void:
 	# zaparkované autá pri krajnici
 	var A := preload("res://skripty/nabytok.gd").new(self)
 	for pa in PARKUJUCE:
+		await _oddych()
 		A.auto(pa[0], pa[1], PI / 2 if pa[1] > 0.0 else -PI / 2, pa[2])
 		pevne.append(AABB(Vector3(pa[0] - 2.3, 0, pa[1] - 0.95), Vector3(4.6, 1.5, 1.9)))
+	await _oddych()
 	_auto_vytvor()
+	await _oddych()
 
 
 ## Tabuľa začiatku obce (biela s čiernym okrajom) – zozadu koniec obce s červeným pruhom.

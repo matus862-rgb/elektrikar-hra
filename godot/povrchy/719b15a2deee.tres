@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+cull_mode = 2
+roughness_texture_channel = 1
+normal_enabled = true
+uv1_scale = Vector3(2.6, 2.6, 2.6)
+uv1_triplanar = true
+texture_filter = 5

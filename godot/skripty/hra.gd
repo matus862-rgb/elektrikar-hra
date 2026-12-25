@@ -5,6 +5,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 
 const Miestnost := preload("res://skripty/miestnost.gd")
 const Dedina := preload("res://skripty/dedina.gd")
+const ZDROJE_SCEN := preload("res://skripty/zdroje_scen.gd")
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
@@ -94,6 +95,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		argy[p[0]] = p[1] if p.size() > 1 else "1"
+	if argy.has("vlakna"):
+		Miestnost.Z.vlakien = int(argy["vlakna"])
+	if argy.has("supis_zdrojov"):
+		Miestnost.Z.zaznam = {}
 	if argy.has("test_postup") and OS.has_feature("editor"):
 		set_process(false)
 		set_physics_process(false)
@@ -157,7 +162,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
 	if argy.has("okno"):
@@ -213,6 +218,13 @@ func _ready() -> void:
 		else:
 			_jazyk_pre_spustac()
 		ui.ukaz_menu(kapitoly)
+		if argy.has("cas_prechodov"):
+			# od menu: chvíľu počká (hra si chystá veci na pozadí), potom prechádza domami
+			await get_tree().create_timer(float(argy.get("cakaj_menu", "5"))).timeout
+			print("TEST PRECH v menu: pripravené %d, druhov povrchov %d, v rade %d" % [Miestnost.Z._vopred.size(), Miestnost.Z._programy.size(), Miestnost.Z._rad.size()])
+			await _cas_prechodov()
+			get_tree().quit()
+			return
 		if argy.has("pribeh_test"):
 			await _pribeh_test()
 			get_tree().quit()
@@ -326,9 +338,12 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 
 
 func _spusti(i: int, s_dialogom := true, stav = null) -> void:
+	_zahod_dedinu_vopred()
+	await _nacitaj_za_tmou(ZDROJE_SCEN.kapitola(i, Miestnost.kvalita), JZ.t(str(kapitoly[i].get("short", kapitoly[i]["name"]))))
 	v_dedine = false
 	if miestnost:
 		miestnost.queue_free()
+		miestnost = null   # nech počas čakania nikto nesiaha na zanikajúcu scénu
 		await get_tree().process_frame
 	# vlastná kópia kapitoly: zapojenie do série môže zmeniť poradie káblov (ako v pôvodnej hre)
 	ocisti_stav(stav)
@@ -427,6 +442,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	_postav_klienta()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
+	if ui._nacitavanie:
+		ui.nacitavam("")
 	ui.zacni_kapitolu(JZ.t(k["name"]))
 	if stav is Dictionary:
 		_obnov_stav(stav)
@@ -700,6 +717,160 @@ func odomknuta(i: int, odomk: int) -> bool:
 
 ## Dedina Lipovec medzi kapitolami: hráč sa objaví pred dverami domu, z ktorého vyšiel
 ## (alebo na námestí), a sám si vyberie, do ktorého domu pôjde ďalej.
+# Dedina sa stavia vedľa izby, neviditeľná a pozastavená. Keď hráč dokončí kapitolu, začne sa
+# skladať po kúskoch na pozadí – kým dočíta hodnotenie a vyjde z dverí, zvyčajne už stojí.
+var _dedina_vopred: Dedina = null
+var _dedina_kluc := ""
+
+
+## Čo dedina ukazuje: odomknuté domy, hviezdičky, vedľajšie úlohy.
+func _stav_dediny() -> Dictionary:
+	var hv: Dictionary = citaj_postup("hviezdy", {})
+	var odomk: int = citaj_postup("odomknute", 0)
+	if argy.has("dedina_stav"):
+		# test: postup bez zápisu (N odomknutých, hotové s rôznym počtom hviezdičiek)
+		odomk = int(argy["dedina_stav"])
+		hv = {}
+		for j in odomk:
+			hv[str(j)] = [3, 2, 3, 1][j % 4]
+	var vedl := []
+	for j in kapitoly.size():
+		if je_vedlajsia(j):
+			vedl.append({"kap": j, "od": int(kapitoly[j].get("od", 0)), "dedina": str(kapitoly[j].get("dedina", ""))})
+	return {"odomknute": odomk, "hviezdy": hv, "vedlajsie": vedl}
+
+
+## Od čoho závisí, ako dedina vyzerá – ak sa niečo z toho zmenilo, pripravená sa nedá použiť.
+func _kluc_dediny(st: Dictionary) -> String:
+	return "%s|%d|%s" % [JSON.stringify(st), Miestnost.kvalita, JZ.kod]
+
+
+func _postav_vedla(st: Dictionary, rozpocet: int) -> void:
+	var d := Dedina.new()
+	d.name = "DedinaVopred"
+	d.set_meta("hra", self)
+	d.set_meta("hviezdy", st["hviezdy"])
+	d.visible = false
+	d.process_mode = Node.PROCESS_MODE_DISABLED
+	d.rozpocet = rozpocet
+	_dedina_vopred = d
+	_dedina_kluc = _kluc_dediny(st)
+	add_child(d)
+	d.postav(st)
+
+
+func _zahod_dedinu_vopred() -> void:
+	if _dedina_vopred:
+		_dedina_vopred.zrus()
+	_dedina_vopred = null
+
+
+## Kapitola je hotová, hráč ide o chvíľu von: začne potichu chystať dedinu.
+func _priprav_dedinu() -> void:
+	if v_dedine or _spustam or _dedina_vopred or argy.has("bez_pripravy"):
+		return
+	var izba = miestnost
+	var treba: Array = ZDROJE_SCEN.dedina(Miestnost.kvalita)
+	Miestnost.Z.priprav(treba, false, true)
+	var kym := Time.get_ticks_msec() + 30000
+	while not Miestnost.Z.pripravene(treba) and Time.get_ticks_msec() < kym:
+		await get_tree().create_timer(0.1).timeout
+	if miestnost != izba or _spustam or _dedina_vopred or not hotovo:
+		return
+	_postav_vedla(_stav_dediny(), 4)
+
+
+## Textúry a modely, ktoré ešte nie sú v pamäti, načítajú vedľajšie vlákna; na obrazovke
+## medzitým beží prúd po žilách (hra nezamrzne).
+var _nacitava := false
+
+func _nacitaj_za_tmou(treba: Array, miesto: String) -> void:
+	var Z := Miestnost.Z
+	if not Z._odklada() or Z.pripravene(treba):
+		return
+	_nacitava = true
+	ui.nacitavam(miesto)
+	Z.priprav(treba)
+	var kym := Time.get_ticks_msec() + 60000
+	while not Z.pripravene(treba) and Time.get_ticks_msec() < kym:
+		await get_tree().process_frame
+		# vlákna si občas pýtajú niečo od vykresľovania – odpovede dostanú hneď, nie až v ďalšej snímke
+		for i in 8:
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		if argy.has("snimka_nacitania") and Time.get_ticks_msec() > kym - 58500:
+			get_viewport().get_texture().get_image().save_png(str(argy["snimka_nacitania"]))
+			argy.erase("snimka_nacitania")
+	_nacitava = false
+
+
+## Potichu načíta, čo bude treba o chvíľu: v menu miesto, kam vedie „Pokračovať“, v dedine
+## najbližší dom. Potom (iba raz) odloží na disk všetko ostatné, aby sa nič nerozbaľovalo za chodu.
+var _vopred_cas := 0.0
+var _vopred_menu := false
+var _vopred_disk := false
+
+func _priprav_vopred(dt: float) -> void:
+	_vopred_cas += dt
+	if ui.menu.visible and not v_kapitole and not v_dedine and not _spustam and _vopred_menu and Engine.get_process_frames() % 4 == 0:
+		Miestnost.Z.dalsi_program()
+	if _vopred_cas < 0.7 or _spustam or argy.has("bez_pripravy") or not Miestnost.Z._odklada():
+		return
+	_vopred_cas = 0.0
+	if ui.menu.visible and not v_kapitole and not v_dedine and not _vopred_menu:
+		_vopred_menu = true
+		var st = nacitaj_stav()
+		var posl: int = citaj_postup("posledna", 0)
+		if st != null:
+			Miestnost.Z.priprav(ZDROJE_SCEN.kapitola(int(st["i"]), Miestnost.kvalita))
+		elif int(citaj_postup("odomknute", 0)) > 0:
+			Miestnost.Z.priprav(ZDROJE_SCEN.dedina(Miestnost.kvalita))
+		else:
+			Miestnost.Z.priprav(ZDROJE_SCEN.kapitola(maxi(0, posl), Miestnost.kvalita))
+		if not _vopred_disk:
+			_vopred_disk = true
+			Miestnost.Z.odloz_vsetko(ZDROJE_SCEN.vsetko(Miestnost.kvalita))
+	elif v_dedine and miestnost and hrac and "stav_kapitol" in miestnost:
+		# najbližší dom, do ktorého sa dá vojsť; na slabšej grafike až keď je hráč naozaj blízko
+		var kde: Vector3 = hrac.global_position
+		var naj := -1
+		var naj_d := 26.0 if Miestnost.kvalita >= 2 else 12.0
+		for dv in miestnost.dvere:
+			if miestnost.stav_kapitol.get(int(dv["kap"]), "zamknute") == "zamknute":
+				continue
+			var dd := kde.distance_to(dv["spawn"]) * (1.0 if miestnost.stav_kapitol.get(int(dv["kap"])) == "nova" else 2.5)
+			if dd < naj_d:
+				naj_d = dd
+				naj = int(dv["kap"])
+		if naj >= 0 and naj != _vopred_dom:
+			_vopred_dom = naj
+			Miestnost.Z.priprav(ZDROJE_SCEN.kapitola(naj, Miestnost.kvalita), false, true)
+
+var _vopred_dom := -1
+
+
+## Vráti hotovú dedinu: pripravenú, alebo ju dostavia za zatmenou obrazovkou.
+func _ziskaj_dedinu() -> Dedina:
+	var st := _stav_dediny()
+	if _dedina_vopred and _dedina_kluc != _kluc_dediny(st):
+		_zahod_dedinu_vopred()
+	if _dedina_vopred == null:
+		await _nacitaj_za_tmou(ZDROJE_SCEN.dedina(Miestnost.kvalita), "Lipovec")
+		_postav_vedla(st, 0 if not Miestnost.Z._odklada() else 30)
+	var d := _dedina_vopred
+	if not d.hotova:
+		d.rozpocet = 30
+		_nacitava = true
+		ui.nacitavam("Lipovec")
+		while not d.hotova:
+			await get_tree().process_frame
+		_nacitava = false
+	ui.nacitavam("")
+	_dedina_vopred = null
+	_vopred_dom = -1
+	return d
+
+
 func spusti_dedinu(z_kapitoly := -1) -> void:
 	if _spustam:
 		return
@@ -707,6 +878,8 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	if hrac:
 		hrac.aktivny = false
 	await ui.zatmi(0.35)
+	# dedina sa skladá vedľa doterajšej scény (alebo je už poskladaná) a potom sa len vymenia
+	var d: Dedina = await _ziskaj_dedinu()
 	if miestnost:
 		miestnost.queue_free()
 		miestnost = null
@@ -728,25 +901,10 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	namontovane = {}
 	svetla = {}
 	_obrysy.clear()
-	var hv: Dictionary = citaj_postup("hviezdy", {})
-	var odomk: int = citaj_postup("odomknute", 0)
-	if argy.has("dedina_stav"):
-		# test: postup bez zápisu (N odomknutých, hotové s rôznym počtom hviezdičiek)
-		odomk = int(argy["dedina_stav"])
-		hv = {}
-		for j in odomk:
-			hv[str(j)] = [3, 2, 3, 1][j % 4]
-	var d := Dedina.new()
-	d.name = "Dedina"
-	d.set_meta("hra", self)
-	d.set_meta("hviezdy", hv)
 	miestnost = d
-	add_child(d)
-	var vedl := []
-	for j in kapitoly.size():
-		if je_vedlajsia(j):
-			vedl.append({"kap": j, "od": int(kapitoly[j].get("od", 0)), "dedina": str(kapitoly[j].get("dedina", ""))})
-	d.postav({"odomknute": odomk, "hviezdy": hv, "vedlajsie": vedl})
+	d.name = "Dedina"
+	d.visible = true
+	d.process_mode = Node.PROCESS_MODE_INHERIT
 	for dv in d.dvere:
 		klik.append({"uzol": dv["uzol"], "druh": "dom", "kap": dv["kap"]})
 	zv.dazd_vypni()
@@ -852,6 +1010,11 @@ func _uvolni_neskor() -> void:
 	for f in 3:
 		await get_tree().process_frame
 	var pred := Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0
+	if miestnost:
+		var t0 := Time.get_ticks_usec()
+		var prib: int = Miestnost.Z.podrz_programy(miestnost)
+		if argy.has("cas_prechodov"):
+			print("TEST PRECH   druhy povrchov: +%d, spolu %d (%.1f ms)" % [prib, Miestnost.Z._drzane.size(), (Time.get_ticks_usec() - t0) / 1000.0])
 	var n := Miestnost.Z.uvolni_nepouzite()
 	if argy.has("pamat_test"):
 		await get_tree().process_frame
@@ -1272,6 +1435,7 @@ func _process(_dt: float) -> void:
 		if _texty_snimka % 20 == 0:
 			_skontroluj_texty()
 	_menu_pohyb(_dt)
+	_priprav_vopred(_dt)
 	for id in namontovane:
 		var dv = namontovane[id]
 		if not is_instance_valid(dv):
@@ -2436,6 +2600,7 @@ func _skontroluj_koniec() -> void:
 		return
 	if kap_i != kde or miestnost != izba:
 		return
+	_priprav_dedinu()   # kým hráč číta záver a hodnotenie, dedina sa potichu poskladá
 	hrac.aktivny = false
 	await ui.dialog(_vety(k.get("outro", [])))
 	if kap_i != kde or miestnost != izba:
@@ -3501,6 +3666,196 @@ func _pribeh_test() -> void:
 	print("TEST PRIBEH HOTOVO zle=", zle)
 
 
+## --zataz_supis: čo je v scéne – trojuholníky, počet uzlov a tiene podľa povrchu (ide aj bez grafiky).
+func _zataz_supis() -> void:
+	var druhy := {}
+	var vsetky: Array = miestnost.find_children("*", "GeometryInstance3D", true, false)
+	for g in vsetky:
+		if not g.is_visible_in_tree():
+			continue
+		var tr := 0
+		var ks := 1
+		var siet: Mesh = null
+		if g is MeshInstance3D:
+			siet = g.mesh
+		elif g is MultiMeshInstance3D and g.multimesh:
+			siet = g.multimesh.mesh
+			ks = g.multimesh.instance_count if g.multimesh.visible_instance_count < 0 else g.multimesh.visible_instance_count
+		if siet == null:
+			continue
+		for i in siet.get_surface_count():
+			var ar := siet.surface_get_arrays(i)
+			var ix = ar[Mesh.ARRAY_INDEX]
+			tr += (ix.size() if ix != null and ix.size() > 0 else ar[Mesh.ARRAY_VERTEX].size()) / 3
+		var m: Material = g.material_override if g.material_override else (g.get_active_material(0) if g is MeshInstance3D and siet.get_surface_count() > 0 else siet.surface_get_material(0))
+		var kl := "?"
+		if m is ShaderMaterial:
+			kl = "shader " + m.shader.resource_path.get_file() + (m.shader.code.left(0) if m.shader.resource_path != "" else " (z kódu)")
+		elif m is BaseMaterial3D:
+			var tx: Texture2D = m.albedo_texture
+			kl = (tx.resource_path.get_file().left(12) if tx and tx.resource_path != "" else ("textúra" if tx else "farba")) + (" priehľadné %d" % m.transparency if m.transparency != 0 else "")
+		if g is MultiMeshInstance3D:
+			kl = "MM " + kl
+		if not druhy.has(kl):
+			druhy[kl] = {"n": 0, "tr": 0, "tien": 0, "mena": {}, "ks": 0}
+		var q: Dictionary = druhy[kl]
+		q["n"] += 1
+		q["ks"] += ks
+		q["tr"] += tr * ks
+		if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			q["tien"] += tr * ks
+		var u: Node = g
+		var cesta := str(g.name)
+		for j in 3:
+			u = u.get_parent()
+			if u == miestnost or u == null:
+				break
+			cesta = str(u.name) + "/" + cesta
+		q["mena"][cesta.replace("@", "").left(46)] = tr * ks
+	var ks2: Array = druhy.keys()
+	ks2.sort_custom(func(x, y): return druhy[x]["tr"] > druhy[y]["tr"])
+	print("TEST SUPIS uzlov=", vsetky.size(), " trojuholníkov=", druhy.values().reduce(func(s, x): return s + x["tr"], 0), " v tieňoch=", druhy.values().reduce(func(s, x): return s + x["tien"], 0))
+	for x in ks2.slice(0, 26):
+		var q: Dictionary = druhy[x]
+		var mena: Array = q["mena"].keys()
+		mena.sort_custom(func(a, b): return q["mena"][a] > q["mena"][b])
+		print("TEST SUPIS %7d tr, tieň %7d, %3d uzlov, %5d ks  %s | %s" % [q["tr"], q["tien"], q["n"], q["ks"], x, ", ".join(mena.slice(0, 3).map(func(a): return "%s=%d" % [a, q["mena"][a]]))])
+
+
+## --zataz_test=x,z,yaw,pitch: koľko percent času snímky zoberie každý efekt a každý druh povrchu. Meria sa aj softvérovou
+## grafikou – čísla sú len pomery, no ukážu, čo je drahé.
+func _zataz_test() -> void:
+	if ui.obr:
+		ui.obr.visible = false
+	var c: Array = Array(str(argy["zataz_test"]).split(",")).map(func(x): return float(x))
+	if c.size() == 4:
+		hrac.umiestni(Vector3(c[0], 0, c[1]), c[2])
+		hrac.pitch = c[3]
+		hrac._otoc()
+	hrac.aktivny = false
+	var meraj := func() -> float:
+		# prvé snímky po zmene prekladajú shadre, preto sa nerátajú; z ďalších platí najrýchlejšia
+		for i in 3:
+			await get_tree().process_frame
+		var naj := 1e9
+		for i in 4:
+			var t0 := Time.get_ticks_usec()
+			await get_tree().process_frame
+			naj = minf(naj, (Time.get_ticks_usec() - t0) / 1000.0)
+		return naj
+	for i in 6:
+		await get_tree().process_frame
+	var e: Environment = miestnost.env
+	var svetla_v: Array = miestnost.find_children("*", "Light3D", true, false).filter(func(l): return l.visible and not (l is DirectionalLight3D))
+	var skusky: Array = []
+	for p in ["volumetric_fog_enabled", "ssao_enabled", "ssil_enabled", "ssr_enabled", "sdfgi_enabled", "glow_enabled", "fog_enabled", "adjustment_enabled"]:
+		if e.get(p):
+			skusky.append([p, func(): e.set(p, false), func(): e.set(p, true)])
+	if miestnost.get("kam_atr") and miestnost.kam_atr.dof_blur_far_enabled:
+		skusky.append(["rozostrenie diaľky", func(): miestnost.kam_atr.dof_blur_far_enabled = false, func(): miestnost.kam_atr.dof_blur_far_enabled = true])
+	for dl in miestnost.find_children("*", "DirectionalLight3D", true, false):
+		if dl.shadow_enabled:
+			skusky.append(["tiene mesiaca", func(): dl.shadow_enabled = false, func(): dl.shadow_enabled = true])
+	skusky.append(["svetlá (%d)" % svetla_v.size(), func(): svetla_v.map(func(l): l.visible = false), func(): svetla_v.map(func(l): l.visible = true)])
+	skusky.append(["čelovka", func(): hrac.celovka.visible = false, func(): hrac.celovka.visible = true])
+	if hrac.ruky:
+		skusky.append(["ruky", func(): hrac.ruky.visible = false, func(): hrac.ruky.visible = true])
+	skusky.append(["obrazovka", func(): ui.hud.visible = false, func(): ui.hud.visible = true])
+	var druhy := {}
+	for g in miestnost.find_children("*", "GeometryInstance3D", true, false):
+		if not g.is_visible_in_tree():
+			continue
+		var m: Material = g.material_override
+		if m == null and g is MeshInstance3D and g.mesh and g.mesh.get_surface_count() > 0:
+			m = g.get_active_material(0)
+		var kl: String = g.get_class() + ": "
+		if m is ShaderMaterial:
+			kl += m.shader.resource_path.get_file()
+		elif m is BaseMaterial3D:
+			var tx: Texture2D = m.albedo_texture
+			kl += (tx.resource_path.get_file() if tx and tx.resource_path != "" else ("textúra" if tx else "farba")) + (" priehľadné" if m.transparency != 0 else "")
+		else:
+			kl += "?"
+		if not druhy.has(kl):
+			druhy[kl] = []
+		druhy[kl].append(g)
+	for kl in druhy:
+		var zoz: Array = druhy[kl]
+		skusky.append([kl + " (%d×)" % zoz.size(), func(): zoz.map(func(g): g.visible = false), func(): zoz.map(func(g): g.visible = true)])
+	for i in 25:
+		await get_tree().process_frame
+	var zaklad: float = await meraj.call()
+	print("TEST ZATAZ základ %.0f ms, druhov povrchov %d" % [zaklad, druhy.size()])
+	var vys: Array = []
+	for s in skusky:
+		s[1].call()
+		var bez: float = await meraj.call()
+		s[2].call()
+		var po: float = await meraj.call()
+		vys.append([100.0 * ((zaklad + po) / 2.0 - bez) / ((zaklad + po) / 2.0), s[0]])
+		zaklad = po
+	vys.sort()
+	vys.reverse()
+	print("TEST ZATAZ základ na konci %.0f ms" % zaklad)
+	for x in vys.slice(0, 30):
+		print("TEST ZATAZ %5.1f %%  %s" % x)
+
+
+## --cas_skriptov: koľko milisekúnd na snímku zoberie každý skript (volá sa priamo, 400×) a koľko kreslenie obrazovky
+## (snímky so skrytou a zobrazenou časťou sa striedajú, počíta sa medián rozdielov).
+func _cas_skriptov() -> void:
+	hrac.aktivny = true
+	await get_tree().create_timer(2.0).timeout
+	var skupiny := {}
+	for u in get_tree().root.find_children("*", "", true, false):
+		if u.get_script():
+			var c: String = u.get_script().resource_path.get_file()
+			for fn in ["_process", "_physics_process"]:
+				if u.has_method(fn) and (u.is_processing() if fn == "_process" else u.is_physics_processing()):
+					var kl := c + ("" if fn == "_process" else " (fyzika)")
+					if not skupiny.has(kl):
+						skupiny[kl] = []
+					skupiny[kl].append([u, fn])
+	var vys: Array = []
+	for c in skupiny:
+		var v: Array = []
+		for kolo in 8:
+			var t0 := Time.get_ticks_usec()
+			for i in 50:
+				for x in skupiny[c]:
+					if is_instance_valid(x[0]):
+						x[0].call(x[1], 0.0167)
+			v.append((Time.get_ticks_usec() - t0) / 50000.0)
+			await get_tree().process_frame
+		v.sort()
+		vys.append([v[v.size() / 2], c, skupiny[c].size()])
+	vys.sort()
+	vys.reverse()
+	for x in vys:
+		print("TEST CAS %7.3f ms  %s (%d×)" % x)
+	# kreslenie častí obrazovky
+	for nazov_casti in ["hud", "_minimapa_ram", "ciele_dediny", "prve_kroky"]:
+		var u = ui.get(nazov_casti) if nazov_casti in ui else null
+		if u == null or not (u is CanvasItem) or not u.is_visible_in_tree():
+			continue
+		var v: Array = []
+		for kolo in 40:
+			var c2: Array = []
+			for ano in [true, false]:
+				u.modulate.a = 1.0
+				u.visible = ano
+				for i in 2:
+					await get_tree().process_frame
+				var t0 := Time.get_ticks_usec()
+				for i in 6:
+					await get_tree().process_frame
+				c2.append((Time.get_ticks_usec() - t0) / 6000.0)
+			v.append(c2[0] - c2[1])
+		u.visible = true
+		v.sort()
+		print("TEST CAS %7.3f ms  kreslenie: %s" % [v[v.size() / 2], nazov_casti])
+
+
 ## --rada_zily[=zle] (spolu s --vsetko): zapojí všetky prístroje aj rozvádzač len podľa rady na obrazovke zapájania –
 ## kryt, osadenie ističov, fázy, žily, žľab aj skrutky, myšou presne tam, kam ukazuje značka. So „zle“ sú žily,
 ## prístroje na lište aj fázy najprv poprehadzované a rada ich musí napraviť.
@@ -3625,6 +3980,8 @@ func _zapoj_podla_rady(d: String) -> void:
 ## --mp_spolu (hostiteľ aj hosť): kamaráti zapájajú naraz, každý polovicu prístrojov. Na konci musí byť všetko
 ## zapojené u oboch rovnako a nikomu nesmie zmiznúť hotová práca.
 func _mp_spolu_test() -> void:
+	while miestnost == null or _spustam or not v_kapitole:
+		await get_tree().process_frame   # hosť ešte načítava kapitolu
 	if siet.som_hostitel:
 		for id in miestnost.kontajnery:
 			await _otvor(miestnost.kontajnery[id])
@@ -4221,7 +4578,72 @@ func _tex_diag() -> void:
 		print("TEXDELTA %-26s -%.1f MB (ostáva %.1f MB)" % [k[0], pred - float(tm.call()), tm.call()])
 
 
+## Koľko kresliacich postupov grafická karta vyrobila od minula: pri načítaní siete (na pozadí),
+## pri vložení do scény a až pri kreslení (to by hráč pocítil ako seknutie).
+var _postupy_pred := [0, 0, 0]
+
+func _postupy() -> String:
+	var ter := [Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE, Performance.PIPELINE_COMPILATIONS_DRAW].map(func(m): return int(Performance.get_monitor(m)))
+	var v := "načítanie +%d, vloženie +%d, kreslenie +%d" % [ter[0] - _postupy_pred[0], ter[1] - _postupy_pred[1], ter[2] - _postupy_pred[2]]
+	_postupy_pred = ter
+	return v
+
+
+func _cas_prechodov() -> void:
+	# ako dlho trvá prechod dom → dedina → ďalší dom a ako dlho hra pritom „zamrzne“ (najdlhšia snímka)
+	Engine.max_fps = 60   # ako na obrazovke – inak by samotné kreslenie bralo vláknam procesor
+	var naj := [0.0]
+	var bezi := [true]
+	var sledovac := func():
+		var p := Time.get_ticks_usec()
+		while bezi[0]:
+			await get_tree().process_frame
+			var te := Time.get_ticks_usec()
+			naj[0] = maxf(naj[0], (te - p) / 1000.0)
+			p = te
+	sledovac.call()
+	for i in int(argy.get("cas_prechodov", "6")):
+		for kam in ["kapitola", "dedina"]:
+			naj[0] = 0.0
+			var t0 := Time.get_ticks_msec()
+			if kam == "kapitola":
+				await spusti(i, false)
+			else:
+				await spusti_dedinu(i)
+			var cas: int = Time.get_ticks_msec() - t0
+			await get_tree().create_timer(1.0).timeout
+			print("TEST PRECH %s %d: %5d ms, najdlhšie zamrznutie %5.0f ms, kresliace postupy: %s" % [kam, i + 1, cas, naj[0], _postupy()])
+			# hráč medzitým číta hodnotenie alebo kráča – vtedy sa chystá ďalšie miesto
+			naj[0] = 0.0
+			if kam == "kapitola":
+				hotovo = true
+				_priprav_dedinu()
+			elif i + 1 < kapitoly.size():
+				hrac.umiestni(miestnost.pred_dverami(i + 1)[0], 0.0)
+			await get_tree().create_timer(float(argy.get("prestavka", "4"))).timeout
+			print("TEST PRECH   medzitým najdlhšia snímka %5.0f ms%s" % [naj[0], (", dedina " + ("stojí" if _dedina_vopred and _dedina_vopred.hotova else "nestojí")) if kam == "kapitola" else ""])
+	bezi[0] = false
+
+
 func _testovacie_kroky() -> void:
+	if argy.has("postupy"):
+		print("TEST POSTUPY po stavbe: ", _postupy())
+		for f in 4:
+			await get_tree().process_frame
+		print("TEST POSTUPY prvé snímky: ", _postupy())
+		await get_tree().create_timer(20.0).timeout
+		print("TEST POSTUPY neskôr: ", _postupy(), " pamäť textúr %d MB, sietí %d MB" % [Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0])
+		get_tree().quit()
+		return
+	if argy.has("supis_zdrojov"):
+		# vývoj: čo všetko scéna načíta z balíka (pre zdroje_scen.gd)
+		await get_tree().create_timer(2.0).timeout
+		for zk in Miestnost.Z.zaznam:
+			print("ZDROJ ", zk)
+		Miestnost.Z.podrz_programy(get_tree().root)
+		print("DRUHY ", Miestnost.Z.uloz_druhy())
+		get_tree().quit()
+		return
 	if argy.has("trailer"):
 		await preload("res://skripty/trailer.gd").new(self).natoc(str(argy["trailer"]))
 		get_tree().quit()
@@ -5513,6 +5935,15 @@ func _testovacie_kroky() -> void:
 				print("TEST UI ", c.get_class(), " „", str(c.text).replace("\n", " ").substr(0, 60), "“ → „", c.tr(c.text).replace("\n", " ").substr(0, 60) if c.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED else "-", "“")
 	if argy.has("vypis"):
 		print("TEST nacitane mont=", namontovane.keys(), " kable=", kable.keys(), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]), " tp=", tp.size(), " hlavny=", hlavny, " svieti=", svieti, " inv=", inv)
+	if argy.has("cas_prechodov"):
+		await _cas_prechodov()
+	if argy.has("zataz_supis"):
+		await get_tree().create_timer(1.0).timeout
+		_zataz_supis()
+	if argy.has("zataz_test"):
+		await _zataz_test()
+	if argy.has("cas_skriptov"):
+		await _cas_skriptov()
 	if argy.has("meraj_cas"):
 		var t0 := Time.get_ticks_usec()
 		for i in 200:
@@ -7134,6 +7565,10 @@ func vrat_veci(nechaj: Dictionary) -> void:
 		ui.obnov()
 
 
+func _exit_tree() -> void:
+	Miestnost.Z.zastav()   # vlákna na pozadí dokončia rozrobené
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_zapis_stav()
@@ -7144,6 +7579,8 @@ func _notification(what: int) -> void:
 
 ## Pozadie hlavného menu: posledná kapitola v tme, kamera pomaly obchádza miestnosť.
 func pozadie_menu() -> void:
+	_zahod_dedinu_vopred()
+	_vopred_menu = false
 	v_kapitole = false
 	if v_dedine and miestnost:
 		miestnost.queue_free()
@@ -7162,6 +7599,8 @@ func _menu_pohyb(_dt: float) -> void:
 	var len_menu: bool = ui != null and ui.menu.visible and ui.titul.visible
 	if argy.has("bez_3d"):
 		len_menu = true   # snímky obrazoviek bez čakania na 3D (vývoj)
+	if _nacitava:
+		len_menu = true   # za načítacou obrazovkou netreba nič kresliť
 	if vp.disable_3d != len_menu:
 		vp.disable_3d = len_menu
 

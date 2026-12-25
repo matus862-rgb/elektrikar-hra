@@ -2704,6 +2704,7 @@ var ciele_dediny = null      # karta „Čaká na teba“: ďalšia zákazka, vz
 var _mapa_okno: PanelContainer
 var _mapa_velka: Control
 var _clona: ColorRect
+var _nacitavanie: Control
 var _ulohy_pred := true
 var _hud_dedina := false
 
@@ -2846,6 +2847,16 @@ func zatmi(cas: float) -> void:
 	await tw.finished
 
 
+## Za tmou sa niečo načítava: názov miesta a bežiaci prúd ("" = skryť).
+func nacitavam(miesto: String) -> void:
+	_clona_pripravena()
+	if miesto != "":
+		_clona.visible = true
+		_clona.color.a = 1.0
+		move_child(_clona, -1)
+	_nacitavanie.ukaz(miesto)
+
+
 func rozjasni(cas: float) -> void:
 	if _clona == null:
 		return
@@ -2867,3 +2878,6 @@ func _clona_pripravena() -> void:
 	_clona.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clona.visible = false
 	add_child(_clona)
+	_nacitavanie = preload("res://skripty/nacitavanie.gd").new()
+	_clona.add_child(_nacitavanie)
+

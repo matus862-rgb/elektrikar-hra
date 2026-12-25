@@ -169,7 +169,7 @@ func _stav_dalsie(chyba: int, rd: Array) -> Array:
 func _process(dt: float) -> void:
 	if hra == null or ui == null:
 		return
-	var v_hre: bool = ui.v_hre() and hra.hrac != null and hra.miestnost != null and not hra.v_dedine
+	var v_hre: bool = ui.v_hre() and hra.hrac != null and hra.miestnost != null and not hra.v_dedine and hra.k.has("wires")
 	if v_hre and is_instance_valid(hra.hrac):
 		var p: Vector3 = hra.hrac.global_position
 		if _minule is Vector3:

@@ -63,43 +63,76 @@ static func existuje(rel: String) -> bool:
 ## takže nabudúce sa už len načíta – bez dekódovania JPG a kompresie.
 static func textura(rel: String, srgb := true, max_rozmer := 0) -> Texture2D:
 	var k := rel + ("|s" if srgb else "|l") + ("|%d" % max_rozmer if max_rozmer > 0 else "")
+	if zaznam != null:
+		zaznam["T:" + k] = true
 	if _tex.has(k):
 		return _tex[k]
-	var t: Texture2D = null
-	if existuje(rel):
-		var odlozena := _cesta_odlozenej(rel, srgb, max_rozmer)
-		if odlozena != "" and FileAccess.file_exists(odlozena):
-			var r = ResourceLoader.load(odlozena, "", ResourceLoader.CACHE_MODE_IGNORE)
-			if r is Texture2D:
-				t = r
-		if t == null:
-			var img := Image.load_from_file(cesta(rel))
-			if img:
-				if max_rozmer > 0 and maxi(img.get_width(), img.get_height()) > max_rozmer:
-					# povrchy videné z diaľky (dedina): menšia textúra stačí a zaberie 4× menej pamäte
-					var f := float(max_rozmer) / maxi(img.get_width(), img.get_height())
-					img.resize(maxi(4, int(img.get_width() * f)), maxi(4, int(img.get_height() * f)), Image.INTERPOLATE_LANCZOS)
-				if img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
-					# kompresia potrebuje rozmery deliteľné 4 (napr. 2048 × 1971 → 2048 × 1972)
-					img.resize(maxi(4, (img.get_width() + 3) / 4 * 4), maxi(4, (img.get_height() + 3) / 4 * 4), Image.INTERPOLATE_BILINEAR)
-				img.generate_mipmaps()
-				komprimuj(img, Image.COMPRESS_SOURCE_NORMAL if rel.contains("_nor") else (Image.COMPRESS_SOURCE_SRGB if srgb else Image.COMPRESS_SOURCE_GENERIC))
-				t = ImageTexture.create_from_image(img)
-				if odlozena != "" and img.is_compressed():
-					DirAccess.make_dir_recursive_absolute(odlozena.get_base_dir())
-					ResourceSaver.save(t, odlozena, ResourceSaver.FLAG_COMPRESS)
+	var r := _vezmi_pripravene("T:" + k)
+	var t: Texture2D = r[0] if r[1] else _nacitaj_texturu(rel, srgb, max_rozmer)
 	_tex[k] = t
 	return t
+
+
+## Samotné načítanie textúry. Beží aj na pozadí – nesmie siahať na spoločné slovníky.
+static func _nacitaj_texturu(rel: String, srgb: bool, max_rozmer: int, len_na_disk := false) -> Texture2D:
+	if not existuje(rel):
+		return null
+	var odlozena := _cesta_odlozenej(rel, srgb, max_rozmer)
+	if odlozena != "" and FileAccess.file_exists(odlozena):
+		var r = ResourceLoader.load(odlozena, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if r is Image:
+			return ImageTexture.create_from_image(r)
+		if r is Texture2D:
+			return r   # odložené staršou verziou hry
+	var img := Image.load_from_file(cesta(rel))
+	if img == null:
+		return null
+	if max_rozmer > 0 and maxi(img.get_width(), img.get_height()) > max_rozmer:
+		# povrchy videné z diaľky (dedina): menšia textúra stačí a zaberie 4× menej pamäte
+		var f := float(max_rozmer) / maxi(img.get_width(), img.get_height())
+		img.resize(maxi(4, int(img.get_width() * f)), maxi(4, int(img.get_height() * f)), Image.INTERPOLATE_LANCZOS)
+	if img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
+		# kompresia potrebuje rozmery deliteľné 4 (napr. 2048 × 1971 → 2048 × 1972)
+		img.resize(maxi(4, (img.get_width() + 3) / 4 * 4), maxi(4, (img.get_height() + 3) / 4 * 4), Image.INTERPOLATE_BILINEAR)
+	img.generate_mipmaps()
+	komprimuj(img, Image.COMPRESS_SOURCE_NORMAL if rel.contains("_nor") else (Image.COMPRESS_SOURCE_SRGB if srgb else Image.COMPRESS_SOURCE_GENERIC))
+	if odlozena != "" and img.is_compressed():
+		_odloz(img, odlozena)   # obrázok, nie textúra – tú by bolo treba čítať späť z grafickej karty
+	return null if len_na_disk else ImageTexture.create_from_image(img)
+
+
+## Odloží pripravený zdroj na disk. Najprv pod dočasným menom, aby po páde alebo vypnutí
+## počítača nezostal polovičný súbor, ktorý by sa nabudúce nedal prečítať. Bez balenia: textúry sú už
+## skomprimované pre grafickú kartu, baliť ich znova trvá aj 0,7 s a nič neušetrí.
+static func _odloz(r: Resource, kam: String) -> void:
+	DirAccess.make_dir_recursive_absolute(kam.get_base_dir())
+	var docasny := kam.get_basename() + ".%d.tmp.%s" % [OS.get_thread_caller_id(), kam.get_extension()]
+	if ResourceSaver.save(r, docasny) != OK \
+			or DirAccess.rename_absolute(docasny, kam) != OK:
+		DirAccess.remove_absolute(docasny)
 
 
 ## Kam sa odloží pripravená textúra: meno podľa súboru, jeho veľkosti a času zmeny
 ## (keď sa textúra v balíku zmení, pripraví sa nanovo).
 static func _cesta_odlozenej(rel: String, srgb: bool, max_rozmer := 0) -> String:
-	if DisplayServer.get_name() == "headless":
+	if not _odklada():
 		return ""   # skúšky bez grafickej karty si nič neodkladajú
 	var c := cesta(rel)
 	var kl := "%s|%s|%d|%d|%d|v1" % [rel, srgb, FileAccess.get_modified_time(c), FileAccess.get_size(c), max_rozmer]
 	return "user://textury_cache/%s.res" % kl.md5_text()
+
+
+static func _cesta_odlozeneho_modelu(rel: String) -> String:
+	var c := cesta(rel)
+	return "user://modely_cache/%s.scn" % ("%s|%d|%d|v1" % [rel, FileAccess.get_modified_time(c), FileAccess.get_size(c)]).md5_text()
+
+
+static var _ma_displej := -1
+
+static func _odklada() -> bool:
+	if _ma_displej < 0:
+		_ma_displej = 0 if DisplayServer.get_name() == "headless" else 1
+	return _ma_displej == 1
 
 
 ## Uvoľní z pamäte textúry a materiály, ktoré už žiadna scéna nepoužíva (drží ich len
@@ -124,6 +157,7 @@ static func uvolni_nepouzite() -> int:
 			_mdl.erase(id)
 			_mdl_gen.erase(id)
 			n += 1
+	n += _zahod_nepouzite_vopred()
 	_generacia += 1
 	return n
 
@@ -133,7 +167,7 @@ static func uvolni_nepouzite() -> int:
 static func komprimuj(img: Image, zdroj: int) -> void:
 	if img.is_compressed() or img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
 		return
-	if DisplayServer.get_name() != "headless" and not RenderingServer.has_os_feature("s3tc"):
+	if _odklada() and not RenderingServer.has_os_feature("s3tc"):
 		return
 	img.compress(Image.COMPRESS_S3TC, zdroj)
 
@@ -230,22 +264,345 @@ static func povrch_izby(typ: String, druh: int, farba: Color, nast := {}) -> Mat
 ## Model .glb z balik/modely – vráti novú kópiu alebo null.
 static func model(id: String) -> Node3D:
 	_mdl_gen[id] = _generacia
+	if zaznam != null:
+		zaznam["M:" + id] = true
 	if not _mdl.has(id):
-		var rel := "modely/%s.glb" % id
-		var sc: PackedScene = null
-		if existuje(rel):
-			var doc := GLTFDocument.new()
-			var st := GLTFState.new()
-			if doc.append_from_file(cesta(rel), st) == OK:
-				var n := doc.generate_scene(st)
-				if n:
-					_oprav_textury(n)
-					sc = PackedScene.new()
-					sc.pack(n)
-					n.free()
-		_mdl[id] = sc
+		var r := _vezmi_pripravene("M:" + id)
+		_mdl[id] = r[0] if r[1] else _nacitaj_model(id)
 	var p: PackedScene = _mdl[id]
 	return p.instantiate() if p else null
+
+
+## Samotné načítanie modelu (beží aj na pozadí). Rozbalený model s pripravenými textúrami
+## sa odloží na disk – prečítať ho odtiaľ je mnohonásobne rýchlejšie než rozbaľovať .glb.
+static func _nacitaj_model(id: String) -> PackedScene:
+	var rel := "modely/%s.glb" % id
+	if not existuje(rel):
+		return null
+	var odlozeny := ""
+	if _odklada():
+		odlozeny = _cesta_odlozeneho_modelu(rel)
+		if FileAccess.file_exists(odlozeny):
+			var r = ResourceLoader.load(odlozeny, "", ResourceLoader.CACHE_MODE_IGNORE)
+			if r is PackedScene:
+				return r
+	var doc := GLTFDocument.new()
+	var st := GLTFState.new()
+	if doc.append_from_file(cesta(rel), st) != OK:
+		return null
+	var n := doc.generate_scene(st)
+	if n == null:
+		return null
+	_oprav_textury(n)
+	var sc := PackedScene.new()
+	sc.pack(n)
+	n.free()
+	if odlozeny != "":
+		_odloz(sc, odlozeny)
+	return sc
+
+
+# --- príprava na pozadí --------------------------------------------------------------
+# Kým hráč číta hodnotenie, kráča dedinou alebo je v menu, vedľajšie vlákna načítajú, čo bude
+# treba na ďalšom mieste. Prechod potom nestojí na disku a rozbaľovaní.
+# Kľúč: "T:materialy/x_diff.jpg|s|1024" (textúra) alebo "M:model" (model).
+
+static var zaznam = null            # vývoj: slovník, do ktorého sa zapisuje, čo scéna použila
+static var _zamok := Mutex.new()    # chráni _vopred, _robi_sa, _rad, _beru a _koniec
+static var _vopred := {}            # kľúč → pripravený zdroj
+static var _robi_sa := {}           # kľúč → true (len na disk) / false (do pamäte), práve sa načítava
+static var _rad: Array = []         # kľúče, ktoré čakajú na načítanie: [kľúč, len_na_disk]
+static var _vlakna: Array[Thread] = []
+static var _beru := 0               # koľko vlákien ešte berie z radu
+static var vlakien := 0             # vývoj: presný počet vlákien (0 = podľa procesora)
+static var _koniec := false
+static var _odkladam := false
+
+
+## Zaradí zdroje na prípravu. len_na_disk: nenechá ich v pamäti, iba ich odloží na disk
+## (po prvom spustení alebo po aktualizácii, aby ani prvá návšteva nič nerozbaľovala).
+## potichu: hráč práve hrá – pracuje len jedno vlákno, aby sa obraz nezasekával.
+static func priprav(kluce: Array, len_na_disk := false, potichu := false) -> void:
+	if len_na_disk and not _odklada():
+		return
+	koren()   # cesty musia byť známe, skôr než sa rozbehnú vlákna
+	var nove := []
+	_zamok.lock()
+	for k: String in kluce:
+		if _vopred.has(k) or _robi_sa.get(k, true) == false:
+			continue
+		if not len_na_disk and (_tex.has(k.substr(2)) if k[0] == "T" else _mdl.has(k.substr(2))):
+			if k[0] == "M":
+				_mdl_gen[k.substr(2)] = _generacia   # nech sa medzitým neuvoľní
+			continue
+		nove.append([k, len_na_disk])
+	if len_na_disk:
+		_rad.append_array(nove)
+	elif not nove.is_empty():
+		# to, čo treba hneď, ide pred odkladaním na disk
+		var mam := {}
+		for n in nove:
+			mam[n[0]] = true
+		_rad = nove + _rad.filter(func(r): return not mam.has(r[0]))
+	var treba := not _rad.is_empty()
+	_zamok.unlock()
+	if treba:
+		_rozbehni(potichu)
+
+
+static func _rozbehni(potichu := false) -> void:
+	_uprac_vlakna()
+	var najviac := vlakien if vlakien > 0 else clampi(OS.get_processor_count() / 2, 1, 3)
+	if potichu:
+		najviac = 1
+	_zamok.lock()
+	# počíta sa, koľko ich ešte berie z radu – vlákno, ktoré práve končí, už nič nové nevezme
+	var novych := 0 if _rad.is_empty() else najviac - _beru
+	_beru += maxi(0, novych)
+	_zamok.unlock()
+	for i in novych:
+		var v := Thread.new()
+		if v.start(_pracuj, Thread.PRIORITY_LOW) == OK:
+			_vlakna.append(v)
+		else:
+			_zamok.lock()
+			_beru -= 1
+			_zamok.unlock()
+
+
+static func _uprac_vlakna() -> void:
+	for v: Thread in _vlakna.duplicate():
+		if not v.is_alive():
+			v.wait_to_finish()
+			_vlakna.erase(v)
+
+
+## Vlákno na pozadí: berie z radu, kým je čo.
+static func _pracuj() -> void:
+	while true:
+		_zamok.lock()
+		if _koniec or _rad.is_empty():
+			_beru -= 1
+			_zamok.unlock()
+			return
+		var r: Array = _rad.pop_front()
+		var k: String = r[0]
+		if _vopred.has(k) or _robi_sa.has(k):
+			var pockat: bool = not r[1] and _robi_sa.get(k, false)
+			if pockat:
+				_rad.push_back(r)   # práve sa odkladá na disk – o chvíľu sa odtiaľ prečíta
+			_zamok.unlock()
+			if pockat:
+				OS.delay_msec(5)
+			continue
+		if r[1]:
+			if _odkladam:
+				_rad.push_front(r)   # odkladanie na disk robí naraz len jedno vlákno
+				_beru -= 1
+				_zamok.unlock()
+				return
+			_odkladam = true
+		_robi_sa[k] = r[1]
+		_zamok.unlock()
+		var zdroj: Resource = null
+		var casti := k.substr(2).split("|")
+		var hned: bool = r[1] and _je_odlozene(k, casti)
+		if hned:
+			pass
+		elif k[0] == "M":
+			zdroj = _nacitaj_model(casti[0])
+		else:
+			zdroj = _nacitaj_texturu(casti[0], casti[1] == "s", int(casti[2]) if casti.size() > 2 else 0, r[1])
+		_zamok.lock()
+		_robi_sa.erase(k)
+		if r[1]:
+			_odkladam = false
+		else:
+			_vopred[k] = zdroj
+		_zamok.unlock()
+		if r[1] and not hned:
+			OS.delay_msec(15)   # odkladanie na disk nikam neponáhľa, hra má prednosť
+
+
+static func _je_odlozene(k: String, casti: PackedStringArray) -> bool:
+	var c := _kam_odlozit(k, casti)
+	return c == "" or FileAccess.file_exists(c)
+
+
+static func _kam_odlozit(k: String, casti: PackedStringArray) -> String:
+	if k[0] == "M":
+		var rel := "modely/%s.glb" % casti[0]
+		return _cesta_odlozeneho_modelu(rel) if existuje(rel) else ""
+	return _cesta_odlozenej(casti[0], casti[1] == "s", int(casti[2]) if casti.size() > 2 else 0) if existuje(casti[0]) else ""
+
+
+## Po prvom spustení a po aktualizácii: na pozadí odloží na disk všetko, čo hra používa, a zmaže
+## odložené veci, ktoré patria k starým verziám súborov. Keď je na disku málo miesta, nerobí nič.
+static func odloz_vsetko(kluce: Array) -> void:
+	if not _odklada() or kluce.is_empty():
+		return
+	var platne := {}
+	for k: String in kluce:
+		platne[_kam_odlozit(k, k.substr(2).split("|")).get_file()] = true
+	var stare := Time.get_unix_time_from_system() - 30 * 86400
+	for d in ["user://textury_cache", "user://modely_cache"]:
+		DirAccess.make_dir_recursive_absolute(d)
+		for s in DirAccess.get_files_at(d):
+			var c: String = d.path_join(s)
+			if s.contains(".tmp.") or (not platne.has(s) and FileAccess.get_modified_time(c) < stare):
+				DirAccess.remove_absolute(c)
+	var dir := DirAccess.open("user://")
+	if dir == null or dir.get_space_left() < 3 * 1024 * 1024 * 1024:
+		return
+	priprav(kluce, true)
+
+
+## Vráti [zdroj, true], ak bol pripravený na pozadí. Ak sa práve načítava, chvíľu počká –
+## je to stále rýchlejšie, než začať odznova. Ak ešte len čaká v rade, vyradí ho.
+static func _vezmi_pripravene(k: String) -> Array:
+	while true:
+		_zamok.lock()
+		if _vopred.has(k):
+			var z = _vopred[k]
+			_vopred.erase(k)
+			_zamok.unlock()
+			return [z, true]
+		if not _robi_sa.has(k):
+			if not _rad.is_empty():
+				_rad = _rad.filter(func(r): return r[0] != k)
+			_zamok.unlock()
+			return [null, false]
+		_zamok.unlock()
+		# vlákno môže čakať na odpoveď od vykresľovania – to beží tu, v hlavnom vlákne
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	return [null, false]
+
+
+## Je všetko z tohto zoznamu už v pamäti alebo pripravené?
+static func pripravene(kluce: Array) -> bool:
+	_zamok.lock()
+	var ano := true
+	for k: String in kluce:
+		if not _vopred.has(k) and not (_tex.has(k.substr(2)) if k[0] == "T" else _mdl.has(k.substr(2))):
+			ano = false
+			break
+	_zamok.unlock()
+	return ano
+
+
+## Čo sa pripravilo pre predošlé miesto a hráč tam nešiel, uvoľní.
+static func _zahod_nepouzite_vopred() -> int:
+	_zamok.lock()
+	var n := _vopred.size()
+	_vopred.clear()
+	_rad = _rad.filter(func(r): return r[1])
+	_zamok.unlock()
+	return n
+
+
+## Pred ukončením hry: vlákna dokončia rozrobené a skončia.
+static func zastav() -> void:
+	_zamok.lock()
+	_koniec = true
+	_rad.clear()
+	_zamok.unlock()
+	while not _vlakna.is_empty():
+		_uprac_vlakna()
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	_zamok.lock()
+	_koniec = false
+	_vopred.clear()
+	_zamok.unlock()
+
+
+# --- programy pre grafickú kartu -------------------------------------------------------
+# Každý druh povrchu (priesvitný, s reliéfom, s textúrou zo sveta…) má vlastný program. Keď zanikne
+# posledný materiál toho druhu, Godot program zahodí a na ďalšom mieste ho vyrába odznova – to
+# predlžovalo prechody. Od každého druhu si preto hra nechá jeden prázdny materiál bez textúr.
+static var _drzane := {}
+static var _prepinace: Array = []     # vlastnosti, od ktorých závisí program (prepínače a výbery)
+static var _sloty_textur: Array = []
+
+static func _druh_materialu(m: BaseMaterial3D) -> String:
+	if _prepinace.is_empty():
+		for p in ClassDB.class_get_property_list("BaseMaterial3D", true):
+			if not (int(p["usage"]) & PROPERTY_USAGE_STORAGE):
+				continue
+			if int(p["type"]) in [TYPE_BOOL, TYPE_INT]:
+				_prepinace.append(p["name"])
+			elif int(p["type"]) == TYPE_OBJECT and str(p["hint_string"]).contains("Texture"):
+				_sloty_textur.append(p["name"])
+	var c := PackedStringArray([m.get_class()])
+	for p in _prepinace:
+		c.append(str(int(m.get(p))))
+	return ",".join(c)
+
+
+## Zapamätá si druhy povrchov, ktoré scéna používa. Vráti, koľko ich pribudlo.
+static func podrz_programy(scena: Node) -> int:
+	if not _odklada() and zaznam == null:
+		return 0
+	var videne := {}
+	var pred := _drzane.size()
+	for u in scena.find_children("*", "GeometryInstance3D", true, false):
+		var mm: Array = [u.material_override, u.material_overlay]
+		if u is MeshInstance3D and u.mesh != null:
+			for i in u.mesh.get_surface_count():
+				mm.append(u.get_active_material(i))
+		elif u is MultiMeshInstance3D and u.multimesh != null and u.multimesh.mesh != null:
+			for i in u.multimesh.mesh.get_surface_count():
+				mm.append(u.multimesh.mesh.surface_get_material(i))
+		for m in mm:
+			while m != null and not videne.has(m):
+				videne[m] = true
+				if m is BaseMaterial3D:
+					var k := _druh_materialu(m)
+					if not _drzane.has(k):
+						var kopia: BaseMaterial3D = m.duplicate()
+						kopia.next_pass = null
+						for s in _sloty_textur:
+							kopia.set(s, null)
+						_drzane[k] = kopia
+				elif m is ShaderMaterial and m.shader != null and m.shader.resource_path.begins_with("res://"):
+					_drzane[m.shader.resource_path] = m.shader
+				m = m.next_pass
+	return _drzane.size() - pred
+
+
+## Vývoj: druhy povrchov uloží do res://povrchy – hra ich potom pripravuje na pozadí už v menu.
+static func uloz_druhy() -> int:
+	var n := 0
+	DirAccess.make_dir_recursive_absolute("res://povrchy")
+	for k: String in _drzane:
+		var c := "res://povrchy/%s.tres" % k.md5_text().left(12)
+		if _drzane[k] is BaseMaterial3D and not FileAccess.file_exists(c):
+			ResourceSaver.save(_drzane[k], c)
+			n += 1
+	return n
+
+
+static var _programy: Array = []       # pripravené druhy povrchov – držia programy grafickej karty
+static var _programy_rad = null
+
+## Pripraví program pre ďalší druh povrchu, ktorý hra používa. Vyrába ho hlavné vlákno, preto sa
+## volá iba v menu, po jednom. false = všetky sú hotové.
+static func dalsi_program() -> bool:
+	if not _odklada():
+		return false
+	if _programy_rad == null:
+		_programy_rad = []
+		for s in ResourceLoader.list_directory("res://povrchy"):
+			_programy_rad.append("res://povrchy/" + s)
+		for s in ["povrch", "listie", "kabel", "koberec", "vyhlad_okno", "ruky", "ruky_potlac", "dazd_sklo", "kaluz", "zvyraznenie", "nocna_obloha", "obloha_dedina"]:
+			_programy_rad.append("res://shadery/%s.gdshader" % s)
+	if _programy_rad.is_empty():
+		return false
+	var r = ResourceLoader.load(_programy_rad.pop_front())
+	if r != null:
+		_programy.append(r)
+	return true
 
 
 ## Textúry modelov načítaných za behu nemajú mipmapy – pri pohybe by trblietali.

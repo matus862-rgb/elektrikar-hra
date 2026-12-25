@@ -368,11 +368,42 @@ static func _rur(g: Node3D, body: Array, r: float, mt: Material, seg := 10) -> v
 			TV.mi(g, s, mt, a)
 
 
+static var _vzor: PackedScene = null     # poskladané auto; ďalšie sú jeho kópie s iným lakom
+static var _vzor_farba := 0
+
+## Postaví auto do uzla g. Skladá sa zo stoviek plôch, preto sa tvar vyrobí iba raz.
 static func postav(g: Node3D, farba: int) -> void:
-	var t := Node3D.new()
-	t.name = "Karoseria"
-	g.add_child(t)
-	var lak: Material = _material("lak%x" % farba, func():
+	if _vzor == null:
+		var v := Node3D.new()
+		_zloz(v, farba)
+		for u in v.find_children("*", "", true, false):
+			if not u.is_queued_for_deletion():
+				u.owner = v
+		_vzor = PackedScene.new()
+		_vzor.pack(v)
+		_vzor_farba = farba
+		v.free()
+	var k := _vzor.instantiate()
+	var povodny := _lak(_vzor_farba)
+	var novy := _lak(farba)
+	for u in k.find_children("*", "", true, false):
+		if u is MeshInstance3D and u.material_override == povodny:
+			u.material_override = novy
+	for ch in k.get_children():
+		k.remove_child(ch)
+		_bez_vlastnika(ch)
+		g.add_child(ch)
+	k.free()
+
+
+static func _bez_vlastnika(u: Node) -> void:
+	u.owner = null
+	for ch in u.get_children():
+		_bez_vlastnika(ch)
+
+
+static func _lak(farba: int) -> Material:
+	return _material("lak%x" % farba, func():
 		var x := StandardMaterial3D.new()
 		x.albedo_color = Color.hex((farba << 8) | 0xff)
 		x.metallic = 0.35
@@ -381,6 +412,13 @@ static func postav(g: Node3D, farba: int) -> void:
 		x.clearcoat = 0.9
 		x.clearcoat_roughness = 0.07
 		return x)
+
+
+static func _zloz(g: Node3D, farba: int) -> void:
+	var t := Node3D.new()
+	t.name = "Karoseria"
+	g.add_child(t)
+	var lak: Material = _lak(farba)
 	var sklo: Material = _material("sklo", func():
 		var x := StandardMaterial3D.new()
 		x.albedo_color = Color(0.05, 0.07, 0.08, 0.72)
@@ -589,7 +627,7 @@ static func postav(g: Node3D, farba: int) -> void:
 ## Koleso: pneumatika s ryhami, oceľový disk s otvormi a strieborný kryt.
 static func _koleso(g: Node3D, p: Vector3, s: float) -> void:
 	var k := Node3D.new()
-	k.name = "Koleso"
+	k.name = "Koleso%d" % g.get_child_count()
 	g.add_child(k)
 	k.position = p
 	var guma := TV.mat(0x141516, 0.9)

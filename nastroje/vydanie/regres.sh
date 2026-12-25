@@ -25,4 +25,5 @@ b cudzi "TEST CUDZI" --kapitola=1 --vsetko --vyries --cudzi_test --jazyk=sk
 b mp_fuzz "MPF" --kapitola=9 --vsetko --vyries --mp_fuzz=600 --seed=3 --jazyk=sk
 d(){ echo "dvojica $*: $("$KOREN/nastroje/vydanie/dvojica.sh" "$@" | grep -E "hotové=|koniec=|zle|SCRIPT|zámok" | grep -oE "(hostiteľ|hosť) (hotové=[0-9/]+|kapitola [0-9]+ koniec=[a-z]+)|stratené=[0-9]+|stav=[0-9a-f]+|zle.*|SCRIPT.*|hlavný=[a-z]+" | tr '\n' ' ')" >> $O; }
 d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu=vypadok; d 9 --mp_spolu=zamok; d 1 --mp_pribeh=3
+"$KOREN/nastroje/vydanie/supis_zdrojov.sh" --over | tail -1 >> $O   # vie hra, čo má načítavať vopred?
 echo HOTOVO >> $O

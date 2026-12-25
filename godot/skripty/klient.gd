@@ -180,17 +180,20 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 	vz = VZHLADY[kto]
 	name = "Klient"
 	add_to_group("klienti")
+	# realistická postava (MakeHuman) z balíka, ak je k dispozícii
+	var mh := "clovek_" + kto
+	var m: Node3D = null
+	if Z.existuje("modely/%s.glb" % mh) and not "--bez_mh" in OS.get_cmdline_user_args():
+		m = Z.model(mh)
+	PST.len_kostra = m != null
 	if vz.has("pracovny"):
 		postava = PST.postav(PST.vzhlad({"zena": false, "vzhlad": vz["pracovny"]}))
 	else:
 		postava = PST.postav_obcana(vz)
+	PST.len_kostra = false
 	add_child(postava)
-	# realistická postava (MakeHuman) z balíka, ak je k dispozícii
-	var mh := "clovek_" + kto
-	if Z.existuje("modely/%s.glb" % mh) and not "--bez_mh" in OS.get_cmdline_user_args():
-		var m := Z.model(mh)
-		if m:
-			MHP.nasad(postava, m)
+	if m:
+		MHP.nasad(postava, m)
 	MHP.postoj_ruk(postava, str(vz.get("postoj", "vpredu")))
 	if str(vz.get("postoj", "")) == "barle":
 		_barle()

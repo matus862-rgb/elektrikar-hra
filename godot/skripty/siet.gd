@@ -166,7 +166,8 @@ func _process(dt: float) -> void:
 		zmena.emit()
 	if ws == null:
 		return
-	while ws.get_available_packet_count() > 0:
+	# kým sa načítava iná scéna, správy počkajú v rade (patria už do nej); spojenie medzitým žije ďalej
+	while ws.get_available_packet_count() > 0 and not hra._spustam:
 		var d = JSON.parse_string(ws.get_packet().get_string_from_utf8())
 		if d is Dictionary:
 			_sprava(d)

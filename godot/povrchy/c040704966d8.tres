@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+albedo_color = Color(0.92, 0.8, 0.7, 1)
+roughness_texture_channel = 1
+normal_enabled = true
+uv1_scale = Vector3(0.75, 0.75, 1)
+texture_filter = 5
