@@ -1032,6 +1032,40 @@ static func _hlava(h: Node3D, v: Dictionary, koza: Material, vlasy: Material, tm
 
 
 ## Pokrývka hlavy (prilba, šiltovka, zimná čiapka) do uzla h so stredom hlavy v HLAVA_STRED.
+static var _siltok_m: ArrayMesh = null
+
+## Šilt čiapky: prehnutý pás okolo čela, v strede najdlhší a po stranách ohnutý nadol.
+static func _siltok() -> ArrayMesh:
+	if _siltok_m:
+		return _siltok_m
+	const NA := 18
+	const NS := 5
+	const KRAJ := 1.12
+	var bod := func(i: int, j: int, spodok: bool) -> Vector3:
+		var a := lerpf(-KRAJ, KRAJ, float(i) / NA)
+		var s := float(j) / NS
+		var dlzka := 0.082 * pow(maxf(cos(a / KRAJ * PI * 0.5), 0.0), 0.5)
+		var von := Vector3(sin(a) * 0.4, 0, -1).normalized() * dlzka * s
+		var y := 0.153 - 0.024 * sin(a) * sin(a) * (0.25 + 0.75 * s) - 0.02 * s * s
+		return Vector3(sin(a) * 0.119, y - (0.0045 if spodok else 0.0), 0.004 - cos(a) * 0.125) + von
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stvorec := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, hladko: int) -> void:
+		st.set_smooth_group(hladko)
+		for q in [a, b, c, a, c, d]:
+			st.set_uv(Vector2(q.x, q.z) * 6.0)
+			st.add_vertex(q)
+	for i in NA:
+		for j in NS:
+			stvorec.call(bod.call(i, j, false), bod.call(i, j + 1, false), bod.call(i + 1, j + 1, false), bod.call(i + 1, j, false), 0)
+			stvorec.call(bod.call(i + 1, j, true), bod.call(i + 1, j + 1, true), bod.call(i, j + 1, true), bod.call(i, j, true), 1)
+		stvorec.call(bod.call(i, NS, false), bod.call(i, NS, true), bod.call(i + 1, NS, true), bod.call(i + 1, NS, false), 2)
+	st.generate_normals()
+	st.generate_tangents()
+	_siltok_m = st.commit()
+	return _siltok_m
+
+
 static func _pokryvka(h: Node3D, v: Dictionary) -> void:
 	match clampi(int(v.get("pokryvka", 0)), 0, POKRYVKY.size() - 1):
 		0:
@@ -1039,8 +1073,7 @@ static func _pokryvka(h: Node3D, v: Dictionary) -> void:
 		1:
 			var cm := _latka(PRILBY[int(v["prilba"])], 0.85)
 			_gula(h, 0.119, cm, Vector3(0, 0.144, 0.004), Vector3(1.0, 0.86, 1.06), true, Vector3.ZERO, 28)
-			var siltok := TV.cy(h, 0.086, 0.086, 0.008, cm, Vector3(0, 0.152, -0.122), Vector3(-0.14, 0, 0), 28)
-			siltok.scale = Vector3(1.0, 1.0, 0.62)
+			TV.mi(h, _siltok(), cm, Vector3.ZERO)
 			_gula(h, 0.009, cm, Vector3(0, 0.247, 0.004), Vector3(1, 0.6, 1))
 			TV.cy(h, 0.12, 0.12, 0.014, _latka(_int(Color.hex((PRILBY[int(v["prilba"])] << 8) | 0xff).darkened(0.25)), 0.9), Vector3(0, 0.15, 0.004)).scale = Vector3(1, 1, 1.06)
 		2:

@@ -193,6 +193,16 @@
    "n": "Majster Ondrej",
    "i": "O",
    "c": "#a0622d"
+  },
+  "f": {
+   "n": "Sused Fero",
+   "i": "F",
+   "c": "#5f7f2f"
+  },
+  "F": {
+   "n": "Učeň Fero",
+   "i": "F",
+   "c": "#2e5aa8"
   }
  },
  "PROLOG": [

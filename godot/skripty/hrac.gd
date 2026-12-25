@@ -134,6 +134,7 @@ func _otacanie_pri_okraji(dt: float) -> void:
 
 var _cel_rot := Quaternion.IDENTITY
 var _cel_ok := false
+var _cel_sila := 1.0
 
 
 ## Lúč čelovky mierne zaostáva za pohľadom (zotrvačnosť hlavy): pri rýchlom otočení
@@ -163,6 +164,17 @@ func _process(dt: float) -> void:
 	if uhol > 0.12:
 		_cel_rot = ciel.slerp(_cel_rot, 0.12 / uhol)   # nikdy nie viac ako asi 7°
 	celovka.global_basis = Basis(_cel_rot)
+	# pri rozhovore čelovku stlmí, nech nesvieti človeku rovno do očí
+	var h = get_parent()
+	var chce := 1.0
+	if h and "ui" in h and h.ui and h.ui._dlg_bezi:
+		var naj := 9.0
+		for q in get_tree().get_nodes_in_group("klienti"):
+			naj = minf(naj, kamera.global_position.distance_to(q.global_position + Vector3(0, 1.5, 0)))
+		chce = clampf(remap(naj, 1.2, 4.0, 0.3, 1.0), 0.3, 1.0)   # čím bližšie stojí, tým slabšie
+	if absf(_cel_sila - chce) > 0.001:
+		_cel_sila = move_toward(_cel_sila, chce, dt * 1.6)
+		celovka.light_energy = 5.0 * _cel_sila
 
 
 func _physics_process(dt: float) -> void:

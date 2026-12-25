@@ -41,6 +41,7 @@ var nocna := false          # hostiteľ založil nočnú poruchu (inak kapitolu)
 var druhy_porucha := false  # kamarátova hra vie nočné poruchy vo dvojici (staršie verzie nie)
 var skuska := false         # snímky a testy bez skutočného spojenia
 var _beh := 0               # poradie spustenej izby: oneskorené správy z predošlej sa zahodia
+var _zacate := false        # hosť už dostal od hostiteľa izbu
 var _cakam_start := false   # po výpadku: kým nepríde stav od hostiteľa, nič neposielaj
 var _vratil_sa := false     # hostiteľovi sa obnovilo spojenie: pošle kamarátovi, čo medzitým zmeškal
 var _umyselne := false      # hráč sa odpojil sám (menu), nepripájať znova
@@ -86,6 +87,7 @@ func pripoj(k: String) -> void:
 	kod = k.strip_edges().to_upper()
 	som_hostitel = false
 	_beh = 0
+	_zacate = false
 	_pripoj()
 
 
@@ -121,6 +123,18 @@ func _posli(o: Dictionary) -> void:
 
 func _predstav_sa() -> void:
 	_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {}), "por": 1})
+
+
+## Hosť bol v miestnosti skôr než hostiteľ (tomu práve vypadlo spojenie): jeho pozdrav nemal kto počuť a obaja by
+## čakali donekonečna. Kým nepríde izba, občas sa predstaví znova. Staršia hra by pri druhom pozdrave izbu stavala
+## dvakrát, tej preto necháme viac času.
+func _pripomen_sa() -> void:
+	var k := kod
+	get_tree().create_timer(3.0 if druhy_porucha else 12.0).timeout.connect(func():
+		if _zacate or som_hostitel or kod != k or druhy < 2 or not zapnute():
+			return
+		_predstav_sa()
+		_pripomen_sa())
 
 
 ## Zoznam otvorených hier – zavolá f(pole hier).
@@ -261,6 +275,8 @@ func _sprava(d: Dictionary) -> void:
 			if not (d.get("dat") is String and d["dat"] == hra.otlacok_dat):
 				# iné údaje kapitol (staršia verzia): stav by sa nemusel zhodovať
 				hra.ui.oznam(JZ.t("%s má inú verziu hry ako ty. Aktualizujte si ju obaja v hlavnom menu (zelený pruh „Je dostupná nová verzia“), inak sa vám hra môže rozchádzať.") % meno_druheho, 8.0)
+			if not som_hostitel and not _zacate:
+				_pripomen_sa()
 			if som_hostitel:
 				# hostiteľ pošle kapitolu a celý stav
 				var ch: int = get_meta("kapitola", 0)
@@ -295,6 +311,7 @@ func _sprava(d: Dictionary) -> void:
 			if ch_s < 0 or ch_s >= hra.kapitoly.size():
 				return   # kapitola, ktorú táto verzia hry nepozná
 			_cakam_start = false
+			_zacate = true
 			if _pokracuj_po_vypadku(d, ch_s):
 				return
 			aplikujem = true

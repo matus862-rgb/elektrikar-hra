@@ -7,6 +7,7 @@ const Miestnost := preload("res://skripty/miestnost.gd")
 const Dedina := preload("res://skripty/dedina.gd")
 const ZDROJE_SCEN := preload("res://skripty/zdroje_scen.gd")
 const POR := preload("res://skripty/porucha.gd")
+const FERO := preload("res://skripty/fero.gd")
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
@@ -164,7 +165,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
 	if argy.has("okno"):
@@ -231,6 +232,10 @@ func _ready() -> void:
 			await get_tree().create_timer(float(argy.get("cakaj_menu", "5"))).timeout
 			print("TEST PRECH v menu: pripravené %d, druhov povrchov %d, v rade %d" % [Miestnost.Z._vopred.size(), Miestnost.Z._programy.size(), Miestnost.Z._rad.size()])
 			await _cas_prechodov()
+			get_tree().quit()
+			return
+		if argy.has("fero_test"):
+			await _fero_test()
 			get_tree().quit()
 			return
 		if argy.has("poruchy_pribeh"):
@@ -487,6 +492,88 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	hrac.aktivny = true
 	if stav is Dictionary and not (siet and siet.zapnute()) and not porucha.has("nova"):
 		ui.oznam(JZ.t("Pokračuješ tam, kde si skončil{a|}."), 3.6)
+	if not argy.has("snimka"):
+		zachyt_mys()
+
+
+var fero = null            # sused Fero pri dome s poruchou (klient.gd), len v dedine
+var _fero_volal := false   # už na hráča zakýval
+
+
+## Pri dome s poruchou postáva sused Fero.
+func _postav_fera(d) -> void:
+	fero = null
+	_fero_volal = false
+	if d.porucha_kap < 0 or argy.has("bez_klienta"):
+		return
+	for dv in d.dvere:
+		if int(dv["kap"]) != d.porucha_kap or not is_instance_valid(dv["uzol"]):
+			continue
+		var uz: Node3D = dv["uzol"]
+		var von: Vector3 = dv["spawn"] - uz.global_position
+		von.y = 0.0
+		if von.length() < 0.5:
+			return
+		von = von.normalized()
+		var bok := von.cross(Vector3.UP).normalized()
+		var kl = preload("res://skripty/klient.gd").new()
+		d.add_child(kl)
+		# bokom od chodníka k dverám, aby nezavadzal
+		var kde := _volne_v_dedine(uz.global_position + von * 2.3 + bok * 1.9)
+		kl.nastav(self, "F" if FERO.je_ucen(int(citaj_postup("fero", 0))) else "f", kde, true)
+		kl.name = "Fero"
+		fero = kl
+		klik.append({"uzol": kl.postava, "druh": "fero"})
+		if not ui.riadok_dialogu.is_connected(_riadok_dialogu):
+			ui.riadok_dialogu.connect(_riadok_dialogu)
+		return
+
+
+func _meno_fera() -> String:
+	return str(CH.get(fero.kto, {}).get("n", "Fero")) if fero and is_instance_valid(fero) else ""
+
+
+## Keď má Fero čo povedať, na hráča zakýva, len čo príde bližšie.
+func _fero_vola() -> void:
+	if _fero_volal or fero == null or not is_instance_valid(fero) or not hrac.aktivny or ui._dlg_bezi or hrac.global_position.distance_to(fero.global_position) > 8.0:
+		return
+	_fero_volal = true
+	if not FERO.caka(int(citaj_postup("fero", 0)), POR.opravene(citaj_postup("poruchy", {}))):
+		return
+	preload("res://skripty/postava.gd").ukon(fero.postava, "zamavaj")
+	ui.oznam("%s: %s" % [_meno_fera(), JZ.t("Haló! Poď sem na chvíľu.")], 4.0)
+
+
+## Rozhovor so susedom Ferom: najprv to nové, potom prizná, čo v dome robil.
+func _rozhovor_fero() -> void:
+	if fero == null or not is_instance_valid(fero) or ui._dlg_bezi or miestnost.porucha_kap < 0:
+		return
+	var d = miestnost
+	_fero_volal = true
+	var povedane := int(citaj_postup("fero", 0))
+	var nove: bool = FERO.caka(povedane, POR.opravene(citaj_postup("poruchy", {})))
+	var riadky: Array = []
+	if nove:
+		riadky = FERO.rozhovor(povedane)
+	else:
+		var i: int = d.porucha_kap
+		var st = nacitaj_stav()
+		if st == null or not st.has("porucha") or int(st["i"]) != i:
+			st = POR.vyrob(kapitoly[i], i, int(citaj_postup("poruchy", {}).get("n", 0)))
+		if st.is_empty():
+			return
+		riadky = FERO.stopa(st["porucha"], fero.kto)
+	hrac.aktivny = false
+	_pozri_na(fero.hlava_bod(), 0.7)
+	await ui.dialog(riadky)
+	if miestnost != d or not v_dedine:
+		return
+	if nove:
+		zapis_postup("fero", povedane + 1)
+		if povedane + 1 == FERO.UCEN_OD:
+			ui.oznam(JZ.t("Fero sa stal učňom v dielni majstra Ondreja."), 6.0)
+			zv.hraj("pip", -9.0, 1.5)
+	hrac.aktivny = true
 	if not argy.has("snimka"):
 		zachyt_mys()
 
@@ -808,6 +895,7 @@ func spusti_poruchu(i: int, n := -1, chyb := 0) -> void:
 	if st.is_empty():
 		await spusti(i, false)
 		return
+	st["porucha"]["ucen"] = FERO.je_ucen(int(citaj_postup("fero", 0)))
 	await spusti(i, false, st)
 	uloz()
 	await _uvod_poruchy()
@@ -829,6 +917,7 @@ func spusti_poruchu_dvojica(i := -1, n := -1) -> bool:
 	var st := POR.vyrob(kapitoly[i], i, n)
 	if st.is_empty():
 		return false
+	st["porucha"]["ucen"] = FERO.je_ucen(int(citaj_postup("fero", 0)))
 	siet.nastav_hru(i, true)
 	await spusti(i, false, st)
 	if siet.druhy >= 2:
@@ -1202,6 +1291,8 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	var oslava: bool = z_kapitoly >= 0 and z_kapitoly == hlavnych() - 1 and not argy.has("bez_klienta") and not po_poruche
 	if z_kapitoly >= 0 and z_kapitoly < kapitoly.size() and not argy.has("bez_klienta") and not oslava:
 		maval = _klient_na_rozlucku(d, z_kapitoly)
+	if not oslava:
+		_postav_fera(d)
 	if hrac.ruky:
 		hrac.ruky.drz(null, IT)
 	ui.zacni_dedinu()
@@ -1717,6 +1808,8 @@ func _process(_dt: float) -> void:
 			_skontroluj_texty()
 	_menu_pohyb(_dt)
 	_priprav_vopred(_dt)
+	if v_dedine and fero != null:
+		_fero_vola()
 	if not porucha.is_empty() and not hotovo and not porucha.has("cas_pevny") and (ui.v_hre() or siet.zapnute() and siet.druhy >= 2):
 		porucha["cas"] = float(porucha["cas"]) + _dt
 	for id in namontovane:
@@ -1767,7 +1860,7 @@ func _process(_dt: float) -> void:
 				continue
 			if c["druh"] == "kont" and miestnost.kontajnery[c["id"]]["otvoreny"]:
 				continue
-			if c["druh"] == "klient":
+			if c["druh"] in ["klient", "fero"]:
 				continue   # zákazníkovi sa prihovára len zameraním
 			var up: Vector3 = obrys(u).get_center()
 			var dxz := Vector2(up.x - hp.x, up.z - hp.z).length()
@@ -1985,6 +2078,8 @@ func _meno_ciela(c: Dictionary) -> String:
 			return "Predmet"
 		"klient":
 			return _meno_klienta()
+		"fero":
+			return _meno_fera()
 		"kont":
 			var dr: String = miestnost.kontajnery[c["id"]]["druh"]
 			return JZ.t(preload("res://skripty/nadoby.gd").meno(k)) if dr == "crate" else (JZ.t("Kufrík") if dr == "tool" else "Skrinka")
@@ -2065,6 +2160,8 @@ func _text_vyzvy() -> String:
 			return _kl() + JZ.t(" – pozrieť")
 		"klient":
 			return _kl() + JZ.t(" – prihovoriť sa: ") + _meno_klienta()
+		"fero":
+			return _kl() + JZ.t(" – prihovoriť sa: ") + _meno_fera()
 		"kont":
 			var c: Dictionary = miestnost.kontajnery[ciel["id"]]
 			return "" if c["otvoreny"] else _kl() + JZ.t(" – otvoriť")
@@ -2136,6 +2233,8 @@ func pouzi() -> void:
 			_svorka(ciel["id"])
 		"klient":
 			_prihovor()
+		"fero":
+			_rozhovor_fero()
 
 
 func je_kabel(t) -> bool:
@@ -4382,6 +4481,85 @@ func _poruchy_pribeh(kolko: int) -> void:
 	print("TEST PORP HOTOVO domy=", domy.map(func(x): return x + 1), " zle=", zle)
 
 
+## --fero_test: rozhovory so susedom Ferom po poradí v dedine – stojí pri dome s poruchou, dá sa k nemu prísť,
+## zakýva, povie nové veci, potom prezradí druh chýb a nakoniec chodí v prilbe ako učeň.
+func _fero_test() -> void:
+	var hv := {}
+	for i in kapitoly.size():
+		hv[str(i)] = 3
+	zapis_postup("hviezdy", hv)
+	zapis_postup("odomknute", hlavnych())
+	zapis_postup("dedina_videna", true)
+	zapis_postup("fero_videny", true)
+	zapis_postup("fero", 0)
+	_zmaz_subor(SUBOR_STAV)
+	var zle := 0
+	var riadky: Array = []
+	var zber := func(kto: String, dlzka: int): riadky.append([kto, dlzka])
+	ui.riadok_dialogu.connect(zber)
+	for t in [0, 0, 1, 3, 5, 8, 11, 15, 16, 20]:
+		zapis_postup("poruchy", {"n": t, "posl": (t * 5) % 13})
+		await spusti_dedinu(-1)
+		await get_tree().create_timer(0.3).timeout
+		if fero == null or not is_instance_valid(fero):
+			print("TEST FERO zle: pri ", t, " nie je v dedine")
+			zle += 1
+			continue
+		var pred := int(citaj_postup("fero", 0))
+		var caka_nove: bool = FERO.caka(pred, t)
+		var dv: Array = miestnost.pred_dverami(miestnost.porucha_kap)
+		var od_dveri: float = Vector2(fero.global_position.x - dv[0].x, fero.global_position.z - dv[0].z).length()
+		if od_dveri > 5.0 or od_dveri < 0.8 or absf(fero.global_position.y) > 1.2:
+			print("TEST FERO zle: stojí divne, od dverí ", od_dveri, " výška ", fero.global_position.y)
+			zle += 1
+		if fero.kto != ("F" if pred >= FERO.UCEN_OD else "f"):
+			print("TEST FERO zle: vzhľad ", fero.kto, " pri ", pred)
+			zle += 1
+		presun_k_domu(miestnost.porucha_kap)
+		await get_tree().create_timer(1.2).timeout
+		var volal: String = ui.oznam_l.text if ui.oznam_panel.visible else ""
+		var c = null
+		for x in klik:
+			if x["druh"] == "fero":
+				c = x
+		var vidi := false
+		var bod: Vector3 = fero.hlava_bod() - Vector3(0, 0.3, 0)
+		for i in 24:
+			if vidi or c == null:
+				break
+			# postaví sa oproti nemu z rôznych strán – tam, kde naozaj je voľné miesto
+			var chce := Vector3(bod.x + sin(TAU * i / 24.0) * (1.2 if i % 2 == 0 else 1.6), 0.1, bod.z + cos(TAU * i / 24.0) * (1.2 if i % 2 == 0 else 1.6))
+			var kde := _volne_v_dedine(chce)
+			if Vector2(kde.x - chce.x, kde.z - chce.z).length() > 0.05 or absf(kde.y - fero.global_position.y) > 0.6:
+				continue
+			hrac.umiestni(kde, atan2(kde.x - bod.x, kde.z - bod.z))
+			var oko: Vector3 = hrac.kamera.global_position
+			hrac.pitch = atan2(bod.y - oko.y, Vector2(bod.x - oko.x, bod.z - oko.z).length())
+			hrac._otoc()
+			for q in 3:
+				await get_tree().process_frame
+			vidi = ciel == c
+		if not vidi:
+			print("TEST FERO zle: nedá sa osloviť pri ", t, " dom ", miestnost.porucha_kap + 1)
+			zle += 1
+			continue
+		var vyzva := _text_vyzvy()
+		riadky.clear()
+		pouzi()
+		var kym := Time.get_ticks_msec() + 20000
+		while Time.get_ticks_msec() < kym and (ui._dlg_bezi or riadky.is_empty() or not hrac.aktivny):
+			await get_tree().create_timer(0.15).timeout
+			if ui._dlg_bezi:
+				ui.dalej.emit()
+		var po := int(citaj_postup("fero", 0))
+		if po != pred + (1 if caka_nove else 0) or riadky.size() < 2 or not hrac.aktivny:
+			print("TEST FERO zle: po rozhovore ", pred, "→", po, " viet ", riadky.size())
+			zle += 1
+		print("TEST FERO opravené=%d dom=%d %s rozhovor=%d→%d viet=%d výzva=„%s“ volal=„%s“ od dverí %.1f m" % [t, miestnost.porucha_kap + 1, fero.kto, pred, po, riadky.size(), vyzva, volal, od_dveri])
+	ui.riadok_dialogu.disconnect(zber)
+	print("TEST FERO HOTOVO zle=", zle)
+
+
 func _rada_zily_test() -> void:
 	Engine.time_scale = 8.0
 	await _vyries()              # káble a merania; prístroje v rozvádzači a žily sa hneď odpoja
@@ -5324,6 +5502,8 @@ func _cas_prechodov() -> void:
 
 
 func _testovacie_kroky() -> void:
+	if argy.has("fero_hovor") and v_dedine:
+		ui.dialog(FERO.rozhovor(int(argy["fero_hovor"])))   # snímka rozhovoru
 	if argy.has("kamarat"):
 		# snímky hry vo dvojici bez spojenia: --kamarat=x,z,otočenie[,vec v ruke]
 		var kk: PackedStringArray = str(argy["kamarat"]).split(",")

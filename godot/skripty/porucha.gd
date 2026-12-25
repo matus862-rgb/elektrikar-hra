@@ -483,7 +483,13 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 		r.append(["o", JZ.t("{N}, volal mi Fero. Vraj ide po domoch a dolaďuje, čo si {urobila|urobil}. Radšej sa tam ponáhľaj.")])
 	elif n == DVOJICA:
 		r.append(["o", JZ.t("Dvaja na jednu poruchu? Dobre. Jeden nech prikladá skúšačku a druhý stojí pri rozvádzači. A dohovárajte sa nahlas!")])
+	var ucen: bool = p.get("ucen", false) is bool and p.get("ucen", false)   # Fero sa už učí u majstra Ondreja
 	r.append([kto, _rod([
+		JZ.t("Fero tu včera menil zásuvku ako učeň. Skoro to mal dobre."),
+		JZ.t("Ondrej sem poslal Fera na skúšku. Vraj to máš po ňom skontrolovať."),
+		JZ.t("Fero sa ospravedlňuje. Vraj meral, len zabudol, čo nameral."),
+		JZ.t("Fero ti nechal odkaz: „Vypol som istič, zmeral som, a aj tak to nejde.“"),
+	][n % 4] if ucen else [
 		JZ.t("Ešteže si tu! Bol tu sused Fero, že mi zapojenie doladí. Odvtedy to nefunguje."),
 		JZ.t("Fero sa len pozrel, ako to máš pekne spravené. No a potom vytiahol skrutkovač."),
 		JZ.t("Ja som Ferovi hovoril<a|>, nech na to nesiaha. Vraj tomu rozumie."),
@@ -504,7 +510,7 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 		JZ.t("Pozriem sa na to. A Ferovi zatiaľ schovajte skrutkovač."),
 		JZ.t("Najprv premeriam, kam až prúd ide. Potom sa uvidí."),
 		JZ.t("Žiadny strach, čo Fero doladil, to ja odladím."),
-	][n % 3]])
+	][n % 3] if not ucen or n % 3 > 0 else JZ.t("Pozriem sa na to. A Ferovi potom ukážem, kde spravil chybu.")])
 	return r
 
 
@@ -518,6 +524,19 @@ static func _rod(veta: String, kto: String) -> String:
 
 static func zaver(p: Dictionary, kto: String) -> Array:
 	var n := int(p["n"])
+	if p.get("ucen", false) is bool and p.get("ucen", false):
+		return [
+			[kto, _rod([
+				JZ.t("Poviem Ferovi, čo mal zle. Nech sa učí."),
+				JZ.t("Vidíš, aj chyba je na niečo dobrá. Fero ju už druhý raz nespraví."),
+				JZ.t("Fero si to príde odfotiť. Vraj si na to vedie zošit."),
+				JZ.t("Pochválil<a|> som Fera, že to skoro mal. Skoro sa rozplakal."),
+			][n % 4], kto)],
+			["e", [
+				JZ.t("Pošlite ho za mnou, ukážem mu to."),
+				JZ.t("Hotovo, premerané, všetko drží. Dobrú noc!"),
+			][n % 2]],
+		]
 	return [
 		[kto, _rod([
 			JZ.t("No vidíš, už to ide. Ferovi poviem, že nabudúce nech radšej doladí svoj bicykel."),

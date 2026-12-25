@@ -60,6 +60,12 @@ const VZHLADY := {
 	# majster Ondrej – starý elektrikár v montérkach, o barlách, pravá noha v sadre (záverečná oslava)
 	"O": {"zena": false, "pracovny": {"stary": true, "plet": 1, "ucs": 0, "fv": 5, "brada": 2, "bunda": 0, "prilba": 0, "odev": 0, "tricko": 1,
 		"pokryvka": 3, "vyska": 1, "stavba": 2, "tvar": 2, "oci": 0}, "svetlo": "", "postoj": "barle"},
+	# sused Fero – domáci kutil v lacláčoch a šiltovke; ruky za chrbtom, niečo tam schováva
+	"f": {"zena": false, "pracovny": {"plet": 6, "ucs": 7, "fv": 4, "brada": 1, "bunda": 6, "prilba": 5, "odev": 1, "tricko": 5,
+		"pokryvka": 1, "vyska": 2, "stavba": 0, "tvar": 0, "oci": 2, "pehy": true}, "svetlo": "", "postoj": "vzadu"},
+	# Fero ako učeň majstra Ondreja: montérková bunda a prilba
+	"F": {"zena": false, "pracovny": {"plet": 6, "ucs": 7, "fv": 4, "brada": 0, "bunda": 0, "prilba": 0, "odev": 0, "tricko": 5,
+		"pokryvka": 0, "vyska": 2, "stavba": 0, "tvar": 0, "oci": 2, "pehy": true}, "svetlo": "", "postoj": "vpredu"},
 	# deti zo škôlky (záverečná oslava)
 	"d1": {"zena": true, "dieta": true, "plet": 0, "fv": 3, "ucs": 4, "tvar": 1, "oci": 1, "vyska": 1, "stavba": 1, "pehy": true,
 		"obcan": {"typ": "mikina", "horny": 0xd94b5a, "spodok": "nohavice", "spodny": 0x3b5578, "obuv": "tenisky", "obuv_c": 0xf0e8e0,
@@ -186,7 +192,9 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 	if Z.existuje("modely/%s.glb" % mh) and not "--bez_mh" in OS.get_cmdline_user_args():
 		m = Z.model(mh)
 	PST.len_kostra = m != null
-	if vz.has("pracovny"):
+	if vz.has("pracovny") and m == null:
+		postava = PST.postav_hraca(PST.vzhlad({"zena": bool(vz["zena"]), "vzhlad": vz["pracovny"]}))   # skladačka ako hráč
+	elif vz.has("pracovny"):
 		postava = PST.postav(PST.vzhlad({"zena": false, "vzhlad": vz["pracovny"]}))
 	else:
 		postava = PST.postav_obcana(vz)
