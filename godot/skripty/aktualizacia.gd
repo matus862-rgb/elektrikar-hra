@@ -9,6 +9,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 
 signal zmena
 
+var verzia := ""          # číslo novej verzie zo zoznamu na serveri (1.131, 1.132, …)
 var manifest_url := "https://raw.githubusercontent.com/matus862-rgb/elektrikar-hra/main/manifest.json"
 
 var stav := "nic"        # nic | hladam | dostupna | stahujem | hotovo | chyba
@@ -76,6 +77,7 @@ func skontroluj() -> void:
 	if not (m is Dictionary):
 		_nastav("nic")
 		return
+	verzia = str(m.get("hver", ""))
 	var idx := _index()
 	_treba = []
 	velkost = 0

@@ -84,6 +84,8 @@ var _navrch_svg := ""     # skrutky a skrutkovač nad snímkou krytu
 var _tex2: Texture2D
 signal zmena
 
+var poradca = null       # vrstva s radou: ukáže ďalšiu žilu a kam patrí
+
 
 func nastav(hra, zariadenie: String) -> void:
 	h = hra
@@ -113,6 +115,10 @@ func nastav(hra, zariadenie: String) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
+	if poradca == null:
+		poradca = preload("res://skripty/zapojenie_rada.gd").new()
+		add_child(poradca)
+		poradca.priprav(self)
 
 
 func _exit_tree() -> void:
@@ -808,40 +814,32 @@ func _svg_box() -> String:
 	if lay.is_empty():
 		_t(180, 150, JZ.t("Ešte tu nie je žiadna WAGO svorka."), 13, "#eef0f2", F4)
 		_t(180, 170, JZ.t("Pridaj ju tlačidlami hore."), 11, "#dfe2e5", F4)
-	var iso_k: Array = cs.filter(func(q): return p.get(q["k"]) == "X").map(func(q): return q["k"])
+	var volne := _volne_cesty()
+	var kon := _konce()
+	var navrchu := ""      # voľné a ťahané konce sú vždy nad ostatnými, aby sa dali chytiť
 	for i in ws.size():
 		var w: String = ws[i]
 		var x: float = 360.0 * (i + 1) / (ws.size() + 1)
 		var s: bool = h.el.odizolovany(id, w)
 		var cc: Array = cs.filter(func(q): return q["w"] == w)
-		var top := 470.0 if s else 400.0
-		o += _plast(x, top, 560, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
+		o += _plast(x, 470.0 if s else 400.0, 560, _hex(int(h.IT[cc[0]["kabel"]].get("col", 0xd9d8d0))))
 		if not s:
 			continue
 		for j in cc.size():
 			var q: Dictionary = cc[j]
-			var sx: float = x + (j - (q["n"] - 1) / 2.0) * 6
+			var ex: float = kon[q["k"]].x
+			var ey: float = kon[q["k"]].y
+			if volne.has(q["k"]):
+				o += _zila(_zaoblena(volne[q["k"]], 11.0), q["farba"]) + _med(ex, ey, ey + 12, 4.5)
+				continue
 			var drag: bool = tah != null and tah["k"] == q["k"]
-			var ex: float = x + (j - (q["n"] - 1) / 2.0) * 22
-			var ey := 392.0
-			var tid = p.get(q["k"])
 			if drag:
 				ex = tah["pos"].x
 				ey = tah["pos"].y
-			elif tid == "X":
-				ex = 296 + iso_k.find(q["k"]) * 26
-				ey = 58
-			elif tid != null:
-				for t in T:
-					if t["id"] == tid:
-						ex = t["x"]
-						ey = t["y"]
+			var sx: float = x + (j - (q["n"] - 1) / 2.0) * (9.0 if q["n"] < 4 else 7.0)
 			var d := "M%s 470 C%s 410 %s %s %s %s" % [_f(sx), _f(sx), _f(ex), _f(ey + 80), _f(ex), _f(ey + 12)]
-			if tid == "X" and not drag:
-				# do izolácie hore vpravo vedie žila popri pravej stene krabice – nekríži WAGO svorky ani ich nápisy
-				var bok := 347.0 - iso_k.find(q["k"]) * 2.5
-				d = "M%s 470 C%s 420 %s 330 %s 290 L%s 78 Q%s 76 %s %s" % [_f(sx), _f(sx), _f(bok), _f(bok), _f(bok), _f(ex), _f(ex), _f(ey + 12)]
-			o += _zila(d, q["farba"]) + _med(ex, ey, ey + 12, 8.0 if drag else 4.5)
+			navrchu += _zila(d, q["farba"]) + _med(ex, ey, ey + 12, 8.0 if drag else 4.5)
+	o += navrchu
 	if otvorenie < 1.0:
 		o += _pod_kryt(ws, cs, 340.0)
 	o += _kabel_stitky(ws, cs)
@@ -1247,18 +1245,24 @@ func _volna_pod(q: Vector2) -> Variant:
 	return null
 
 
-## Trasy priložených žíl, ktoré ešte nie sú v žľabe: zvislo z kábla, vo vlastnej dráhe nabok a zvislo
-## na svorku. Každá má svoju dráhu a poradie dráh sa volí tak, aby sa čo najmenej križovali.
+## Trasy priložených žíl v krabici a v rozvádzači (tam len tých, čo ešte nie sú v žľabe): zvislo z kábla,
+## vo vlastnej dráhe nabok a zvislo na svorku. Poradie dráh sa volí tak, aby sa čo najmenej križovali.
 func _volne_cesty() -> Dictionary:
 	var out := {}
-	if id != "panel":
+	var krab := a == "box"
+	if id != "panel" and not krab:
 		return out
 	var p: Dictionary = h.el.tp(id)
 	var R := _rt()
 	var cs := _cs()
 	var ws := _ws(cs)
 	var kon := _konce()
-	var z: Array = []      # [kľúč, x pri kábli, koniec]
+	var lay: Array = h.el.box_layout(id) if krab else []
+	var spodok := 142.0       # spodná hrana najnižšej svorky v krabici
+	for l in lay:
+		spodok = maxf(spodok, l["y"] + 54.0)
+	var z: Array = []         # [kľúč, x pri kábli, x zvislice hore, zvyšok trasy až po svorku]
+	var izo := 0
 	for i in ws.size():
 		if not h.el.odizolovany(id, ws[i]):
 			continue
@@ -1266,44 +1270,114 @@ func _volne_cesty() -> Dictionary:
 		var cc: Array = cs.filter(func(q): return q["w"] == ws[i])
 		for j in cc.size():
 			var k: String = cc[j]["k"]
-			if p.has(k) and kon.has(k) and not R.has(k) and not (tah != null and tah["k"] == k):
-				z.append([k, x + (j - (cc[j]["n"] - 1) / 2.0) * (9.0 if cc[j]["n"] < 4 else 7.0), kon[k]])
+			if not p.has(k) or not kon.has(k) or (tah != null and tah["k"] == k):
+				continue
+			if not krab and R.has(k):
+				continue
+			var e: Vector2 = kon[k] + Vector2(0, 12)
+			var zv: Array = [e]
+			if krab and p[k] == "X":
+				# do izolácie hore vpravo vedie žila popri pravej stene krabice: pod svorkami sa vyhne skrutke veka,
+				# potom ide medzi svorkami a stenou
+				var bok := 344.0 - izo * 7.0
+				izo += 1
+				zv = [Vector2(bok, 151.0 - izo * 2.0), Vector2(bok + 14.0, 145.0 - izo * 2.0), Vector2(bok + 14.0, 79.0 - izo * 3.0), Vector2(e.x, 79.0 - izo * 3.0), e]
+			elif krab:
+				zv = _obchadzka(lay, str(p[k]), e)
+			z.append([k, x + (j - (cc[j]["n"] - 1) / 2.0) * (9.0 if cc[j]["n"] < 4 else 7.0), zv[0].x, zv])
 	if z.is_empty():
 		return out
-	# koľkokrát sa skrížia, keď má žila a vyššiu dráhu než b
-	var kriz := func(a, b) -> int:
-		var n := 0
-		var a0: float = minf(a[1], a[2].x)
-		var a1: float = maxf(a[1], a[2].x)
-		var b0: float = minf(b[1], b[2].x)
-		var b1: float = maxf(b[1], b[2].x)
-		if a[1] > b0 and a[1] < b1:
-			n += 1             # spodná zvislica žily a pretne dráhu b
-		if b[2].x > a0 and b[2].x < a1:
-			n += 1             # horná zvislica žily b pretne dráhu a
-		return n
-	z.sort_custom(func(a, b): return absf(a[2].x - a[1]) > absf(b[2].x - b[1]))
-	for kolo in z.size():
+	z = _poradie_drah(z)
+	var dole := 470.0 if krab else 650.0
+	var y_hore := spodok + 26.0 if krab else 324.0
+	var y_dole := 356.0 if krab else KONCE_Y - 10.0
+	var krok := minf(15.0, (y_dole - y_hore) / z.size())
+	var y0 := (y_dole + y_hore) / 2.0 - krok * (z.size() - 1) / 2.0
+	for i in z.size():
+		var y := y0 + i * krok
+		var b := PackedVector2Array([Vector2(z[i][1], dole)])
+		if absf(z[i][2] - z[i][1]) < 16.0:
+			# takmer rovno: namiesto schodíka mierny oblúk
+			var pol := minf(46.0, y_dole - y_hore)
+			b.append(Vector2(z[i][1], y + pol))
+			b.append(Vector2(z[i][2], maxf(y - pol, y_hore - 20.0)))
+		else:
+			b.append(Vector2(z[i][1], y))
+			b.append(Vector2(z[i][2], y))
+		b.append_array(PackedVector2Array(z[i][3]))
+		out[z[i][0]] = b
+	return out
+
+
+## Koniec trasy na svorku v krabici: keď je pod ňou iná svorka, žila ju obíde z boku – nejde cez ňu.
+func _obchadzka(lay: Array, tid: String, e: Vector2) -> Array:
+	var cast := tid.split(":")
+	var moja = null
+	for l in lay:
+		if cast.size() == 3 and str(l["w"]["id"]) == cast[1]:
+			moja = l
+	if moja == null:
+		return [e]
+	for l in lay:
+		if l["y"] > moja["y"] + 30.0 and e.x > l["x"] - 5.0 and e.x < l["x"] + l["wd"] + 5.0:
+			var d := int(cast[2])
+			var vlavo: float = l["x"] - 8.0 - d * 7.0
+			var vpravo: float = l["x"] + l["wd"] + 8.0 + d * 7.0
+			var gx := vlavo if e.x - vlavo < vpravo - e.x and vlavo > 4.0 else vpravo
+			var gy: float = moja["y"] + 60.0 + d * 3.0
+			return [Vector2(gx, gy), Vector2(e.x, gy), e]
+	return [e]
+
+
+## Zoradí dráhy zhora nadol. Žila = [kľúč, x dole, x hore, …]; skúša presunúť každú žilu na lepšie miesto,
+## kým to uberá kríženia alebo miesta, kde by dve žily bežali po sebe.
+func _poradie_drah(z: Array) -> Array:
+	z.sort_custom(func(m, n): return absf(m[2] - m[1]) > absf(n[2] - n[1]))
+	var n := z.size()
+	var cena: Array = []      # cena[i][j] = koľko prekáža, keď má žila i vyššiu dráhu než j
+	for i in n:
+		var r := PackedInt32Array()
+		for j in n:
+			var c := 0
+			if i != j:
+				var m0: float = minf(z[i][1], z[i][2])
+				var m1: float = maxf(z[i][1], z[i][2])
+				var n0: float = minf(z[j][1], z[j][2])
+				var n1: float = maxf(z[j][1], z[j][2])
+				if z[i][1] > n0 - 4.0 and z[i][1] < n1 + 4.0:
+					c += 2         # spodná zvislica žily i pretne dráhu j
+				if z[j][2] > m0 - 4.0 and z[j][2] < m1 + 4.0:
+					c += 2         # horná zvislica žily j pretne dráhu i
+				if absf(z[i][1] - z[j][2]) < 7.0:
+					c += 5         # zvislice by išli po sebe
+			r.append(c)
+		cena.append(r)
+	var por: Array = range(n)
+	for kolo in 12:
 		var zmena := false
-		for i in z.size() - 1:
-			if kriz.call(z[i + 1], z[i]) < kriz.call(z[i], z[i + 1]):
-				var t = z[i]
-				z[i] = z[i + 1]
-				z[i + 1] = t
+		for zdroj in n:
+			var v: int = por[zdroj]
+			var naj := 0
+			var kam := zdroj
+			var d := 0
+			for c in range(zdroj + 1, n):
+				d += cena[por[c]][v] - cena[v][por[c]]
+				if d < naj:
+					naj = d
+					kam = c
+			d = 0
+			for c in range(zdroj - 1, -1, -1):
+				d += cena[v][por[c]] - cena[por[c]][v]
+				if d < naj:
+					naj = d
+					kam = c
+			if kam != zdroj:
+				por.remove_at(zdroj)
+				por.insert(kam, v)
 				zmena = true
 		if not zmena:
 			break
-	var krok := minf(15.0, 124.0 / z.size())
-	var y0 := (KONCE_Y - 10.0 + 324.0) / 2.0 - krok * (z.size() - 1) / 2.0
-	for i in z.size():
-		var e: Vector2 = z[i][2]
-		var y := y0 + i * krok
-		if absf(e.x - z[i][1]) < 16.0:
-			# takmer rovno: namiesto schodíka mierny oblúk
-			out[z[i][0]] = PackedVector2Array([Vector2(z[i][1], 650), Vector2(z[i][1], y + 46), Vector2(e.x, y - 46), Vector2(e.x, e.y + 12)])
-			continue
-		out[z[i][0]] = PackedVector2Array([Vector2(z[i][1], 650), Vector2(z[i][1], y), Vector2(e.x, y), Vector2(e.x, e.y + 12)])
-	return out
+	return por.map(func(i): return z[i])
 
 
 ## Lomená čiara so zaoblenými rohmi – drôt sa neohýba do ostrého uhla.
@@ -1463,7 +1537,7 @@ func _gui_input(e: InputEvent) -> void:
 			queue_redraw()
 		elif wdrag != null:
 			var wd := 16.0 + int(wdrag["w"]["n"]) * 14
-			wdrag["w"]["x"] = clamp(q0.x - wdrag["dx"], 16.0, 344.0 - wd)
+			wdrag["w"]["x"] = clamp(q0.x - wdrag["dx"], 4.0, 344.0 - wd)
 			wdrag["w"]["y"] = clamp(q0.y - wdrag["dy"], 84.0, 226.0)
 			queue_redraw()
 		elif jdrag != null:
@@ -1598,7 +1672,7 @@ func _stlac_box(q: Vector2) -> bool:
 			var posl: Dictionary = lay[lay.size() - 1]
 			var koliz := false
 			for o in lay.slice(0, lay.size() - 1):
-				if posl["x"] < o["x"] + o["wd"] + 6 and posl["x"] + posl["wd"] + 6 > o["x"] and posl["y"] < o["y"] + 60 and posl["y"] + 60 > o["y"]:
+				if posl["x"] < o["x"] + o["wd"] + 1 and posl["x"] + posl["wd"] + 1 > o["x"] and posl["y"] < o["y"] + 60 and posl["y"] + 60 > o["y"]:
 					koliz = true
 			if posl["y"] > 220 or koliz:
 				zoz.erase(w)

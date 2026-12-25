@@ -9,7 +9,9 @@ const F7 := preload("res://pisma/Barlow-SemiBold.ttf")
 const FC := preload("res://pisma/BarlowCondensed-ExtraBold.ttf")
 ## Kapitoly s kartou: nadpis a počet krokov. V prvej sa učí ovládanie, v ďalších dvoch to, čo je v nich nové.
 const KARTY := [["Prvé kroky", 9], ["Nové: istič v rozvádzači", 8], ["Nové: chránič a tri fázy", 8],
-	["Nové: zásuvka do mokra", 8], ["Nové: práca vonku", 8], ["Nové: dva ističe, dva obvody", 8]]
+	["Nové: zásuvka do mokra", 8], ["Nové: práca vonku", 8], ["Nové: dva ističe, dva obvody", 8],
+	["Nové: bojler s chráničom", 8], ["Nové: motor na tri fázy", 8], ["Nové: svetlo z dvoch miest", 8],
+	["Nové: sporák na tri fázy", 8], ["Nové: dve skupiny svetiel", 8], ["Nové: prázdny rozvádzač", 8]]
 const TICHO := 100.0        # po koľkých sekundách bez postupu sa ozve pripomienka
 
 var hra

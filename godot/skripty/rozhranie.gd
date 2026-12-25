@@ -348,7 +348,7 @@ func _obnov_aktual() -> void:
 	var mb := func(n: int) -> String: return (JZ.t("%.1f MB") % (n / 1048576.0)).replace(".", "," if JZ.kod != "en" else ".")
 	match a.stav:
 		"dostupna":
-			vb.add_child(_label(JZ.t("Je dostupná nová verzia hry"), 22, Color.WHITE))
+			vb.add_child(_label((JZ.t("Je dostupná nová verzia hry") + " " + a.verzia).strip_edges(), 22, Color.WHITE))
 			if a.sprava != "":
 				var pozn := _label(a.sprava, 15, Color(1, 1, 1, 0.8))
 				pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -809,7 +809,7 @@ func ukaz_uvod() -> void:
 		hra.zv.hraj("cvak", -10.0, 1.1)
 		_zavri_uvod())
 	ttl.add_child(play)
-	var ver := _label(JZ.t("Elektrikár 2.0 · hra beží bez internetu"), 14, Color(1, 1, 1, 0.55))
+	var ver := _label(JZ.t("Verzia %s · hra beží bez internetu") % str(ProjectSettings.get_setting("application/config/version", "")), 14, Color(1, 1, 1, 0.55))
 	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN

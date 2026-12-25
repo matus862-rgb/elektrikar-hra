@@ -157,7 +157,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "rada_zily", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
 	if argy.has("okno"):
@@ -3336,6 +3336,113 @@ func _rad_snimok() -> void:
 	print("TEST RAD hotovo")
 
 
+## --rada_zily[=zle]: zapojí všetky prístroje aj rozvádzač len podľa rady na obrazovke zapájania (myšou presne tam,
+## kam ukazuje značka; treba aj --vsetko). So „zle“ sú žily najprv poprehadzované a rada ich musí napraviť.
+func _rada_zily_test() -> void:
+	await _vyries()              # káble, prístroje a merania; samotné žily sa hneď odpoja
+	if hlavny:
+		prepni_istic("main")
+	rt.clear()
+	wg.clear()
+	bh.clear()
+	var spolu := {"zil": 0, "zle": 0}
+	for d in el.zariadenia():
+		el.kryt(d)["st"] = "off"
+		el.kryt(d)["s"] = el.kryt(d)["s"].map(func(_x): return 0)
+		var zily: Array = el.zily(d)
+		for c in zily:
+			odiz[d + "@" + c["k"].split("#")[0]] = true
+		el.tp(d).clear()
+		if str(argy["rada_zily"]) == "zle":
+			_poprehadzuj(d, zily)
+		ui.obr.otvor_zapojenie(d)
+		await get_tree().process_frame
+		var kr = null
+		for n in ui.obr.find_children("*", "Control", true, false):
+			if n.get_script() == preload("res://skripty/zapojenie_kresba.gd") and not n.is_queued_for_deletion():
+				kr = n
+		var tahov := 0
+		while not el.vsetko_zapojene(d) or not el.chyby(d).is_empty():
+			tahov += 1
+			if tahov > zily.size() * 5 + 12:
+				break
+			var txt: String = kr.poradca.porad()
+			var b: Dictionary = kr.poradca.bod
+			if argy.has("kroky_log"):
+				print("TEST RADA %s: %s" % [d, txt])
+			if b.is_empty() or b["kam"].is_empty():
+				print("TEST RADA zle: bez cieľa ", d, " ", txt)
+				break
+			var klik := func(q: Vector2, dole: bool) -> void:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = dole
+				e.position = (q - kr.zo) * kr.S * kr.zk
+				kr._gui_input(e)
+			var ciel: Vector2 = b["kam"][0][0]
+			if b.get("zlab", false):
+				klik.call(b["od"] + Vector2(0, 40), true)
+				if kr.sel_w == null:
+					kr.sel_w = b["k"]
+				klik.call(ciel, true)
+			elif int(b.get("wago", 0)) > 0 or b.get("od") == null:
+				klik.call(ciel, true)
+			else:
+				klik.call(b["od"] + Vector2(0, 4), true)
+				var mm := InputEventMouseMotion.new()
+				mm.position = (ciel + Vector2(0, 4) - kr.zo) * kr.S * kr.zk
+				kr._gui_input(mm)
+				klik.call(ciel + Vector2(0, 4), false)
+			klik.call(Vector2(-900, -900), false)
+			for i in 3:
+				await get_tree().process_frame
+			while kr.anim != null:
+				await get_tree().process_frame
+		spolu["zil"] += zily.size()
+		var chyb: Array = el.chyby(d)
+		if not el.vsetko_zapojene(d) or not chyb.is_empty():
+			spolu["zle"] += 1
+			print("TEST RADA zle: ", d, " zapojene=", el.vsetko_zapojene(d), " chyby=", chyb)
+		ui.obr.zavri()
+	print("TEST RADA ZILY kapitola=", kap_i + 1, " žíl=", spolu["zil"], " zle=", spolu["zle"])
+
+
+## Náhodne zlé zapojenie pre skúšku rady.
+func _poprehadzuj(d: String, zily: Array) -> void:
+	if el.pristroj(d) == "box":
+		wg[d] = []
+		for i in 4:
+			wg[d].append({"id": "t%d" % i, "n": [2, 3, 2, 5][i]})
+	var volne: Array = []
+	for t in el.svorky(d):
+		for i in int(t.get("cap", 1)):
+			volne.append(t["id"])
+	volne.shuffle()
+	for c in zily:
+		if not volne.is_empty() and randf() < 0.75:
+			el.tp(d)[c["k"]] = volne.pop_back()
+
+
+## --krabica_test=posun|pol|izo – ťažšie stavy krabice pre snímku: svorka posunutá pod ostatné, len časť žíl
+## zapojená, dve žily v izolácii (spolu s --vyries a --obrazovka=box --kryt=dole).
+func _krabica_test(d: String, druh: String) -> void:
+	var zily: Array = el.zily(d).map(func(z): return z["k"])
+	if druh == "posun":
+		var lay: Array = el.box_layout(d)
+		for l in lay:
+			l["w"]["x"] = l["x"]
+			l["w"]["y"] = l["y"]
+		lay[1]["w"]["x"] = lay[0]["x"] + 14.0
+		lay[1]["w"]["y"] = 170.0
+	elif druh == "pol":
+		for i in zily.size():
+			if i % 2 == 1:
+				el.tp(d).erase(zily[i])
+	elif druh == "izo":
+		el.tp(d)[zily[0]] = "X"
+		el.tp(d)[zily[zily.size() - 1]] = "X"
+
+
 func _vyries() -> void:
 	_rk("zaciatok")
 	# 1. vypnúť hlavný vypínač a overiť skúšačkou
@@ -4524,6 +4631,8 @@ func _testovacie_kroky() -> void:
 		print("TEST UP kryt=", el.kryt("panel")["st"], " hotove=", el.hotove("panel"))
 		if not argy.has("snimka"):
 			ui.obr.zavri()
+	if argy.has("rada_zily"):
+		await _rada_zily_test()
 	if argy.has("ui_zapoj"):
 		# zapojenie prístroja ako hráč: myšou skrutky, žily na svorky, kryt
 		for w in k.get("wires", []):
@@ -5053,6 +5162,8 @@ func _testovacie_kroky() -> void:
 				for z in zz.slice(1):
 					if EL.zaklad(z["rola"]) in ["N", "PE"]:
 						el.tp(d)[z["k"]] = EL.zaklad(z["rola"])
+			if argy.has("krabica_test") and wg.has(d):
+				_krabica_test(d, str(argy["krabica_test"]))
 			ui.obr.otvor_zapojenie(d)
 		elif d == "panel":
 			prepni_istic("main")
@@ -5066,6 +5177,8 @@ func _testovacie_kroky() -> void:
 				ui.obr.otvor_zapojenie("panel")   # zapájanie žíl na svorky a lišty
 		else:
 			ui.obr.otvor_zapojenie(d)
+	if argy.has("poradit") and ui.obr.porad.is_valid():
+		ui.obr.porad.call()
 	if argy.has("schema"):
 		ui.obr._ukaz_schemu(argy["obrazovka"])
 	if argy.has("koniec"):

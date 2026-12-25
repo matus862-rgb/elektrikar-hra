@@ -4,6 +4,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 
 const UI := preload("res://skripty/rozhranie.gd")
 const E := preload("res://skripty/elektrina.gd")
+const Klavesy := preload("res://skripty/klavesy.gd")
 
 var h       # hra
 
@@ -70,9 +71,17 @@ func _ready() -> void:
 
 
 func _input(e: InputEvent) -> void:
-	if visible and e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
+	if not visible or not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	if e.physical_keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		zavri()
+	elif druh == "zapojenie" and Klavesy.je(e, "rada") and porad.is_valid():
+		get_viewport().set_input_as_handled()
+		porad.call()
+
+
+var porad := Callable()      # rada na otvorenej obrazovke zapájania
 
 
 func otvorena() -> bool:
@@ -666,6 +675,17 @@ func _zapojenie() -> void:
 	zk.add_theme_constant_override("margin_top", 8)
 	zk.add_child(zoznam)
 	prava.add_child(zk)
+	# rada: čo je práve na rade a prečo (tlačidlo alebo kláves Rada); zmizne, keď hráč niečo zmení
+	var rp := PanelContainer.new()
+	var rs := _styl(Color(0.945, 0.824, 0.125, 0.13), Color(0.945, 0.824, 0.125, 0.75), 12)
+	rs.set_content_margin_all(12)
+	rp.add_theme_stylebox_override("panel", rs)
+	var rt := _l("", 16, Color.hex(0xf6e9b0ff))
+	rt.custom_minimum_size = Vector2(270, 0)
+	rt.add_theme_font_override("font", PISMO_TUCNE)
+	rp.add_child(rt)
+	rp.visible = false
+	prava.add_child(rp)
 	# legenda „Farby žíl“ (ako v pôvodnej hre, skrytá, kým ju nezapneš)
 	var leg := PanelContainer.new()
 	var ls := _styl(Color.hex(0xf2efe8ff), Color(0, 0, 0, 0), 14)
@@ -697,7 +717,7 @@ func _zapojenie() -> void:
 	var medzera := Control.new()
 	medzera.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	prava.add_child(medzera)
-	var hint := _l(JZ.t("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť"), 13, Color.hex(0xa7abb1ff))
+	var hint := _l(JZ.t("Nevieš, kam žila patrí? Rada ti to ukáže.") + "\n" + JZ.t("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť"), 13, Color.hex(0xa7abb1ff))
 	hint.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(hint)
 	var b_sch := _tl(JZ.t("📘 Schéma zapojenia"), func(): _ukaz_schemu(id))
@@ -710,9 +730,26 @@ func _zapojenie() -> void:
 		b_sch.add_theme_color_override(fc, Color.hex(0x1a1300ff))
 	b_sch.add_theme_font_override("font", PISMO_TUCNE)
 	prava.add_child(b_sch)
-	prava.add_child(_tl(JZ.t("Farby žíl"), func():
+	porad = func():
+		rt.text = kr.poradca.porad()
+		rp.visible = true
+		leg.visible = false
+		zk.visible = true
+		hint.visible = false
+		if h.zv:
+			h.zv.hraj("cvak", -18.0, 1.7)
+	var dvojica := HBoxContainer.new()
+	dvojica.add_theme_constant_override("separation", 8)
+	var b_rad := _tl("%s   %s" % [JZ.t("Rada"), Klavesy.nazov("rada")], func(): porad.call())
+	var b_far := _tl(JZ.t("Farby žíl"), func():
 		leg.visible = not leg.visible
-		zk.visible = not leg.visible))
+		zk.visible = not leg.visible
+		rp.visible = false)
+	for b in [b_rad, b_far]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_stretch_ratio = 1.0
+		dvojica.add_child(b)
+	prava.add_child(dvojica)
 	var b_odiz := _tl(JZ.t("Odizolovať"), kr.odizoluj)
 	var b_kryt := _tl(JZ.t("Nasadiť veko") if h.el.pristroj(id) == "box" else JZ.t("Nasadiť kryt"), kr.nasad_kryt)
 	prava.add_child(b_odiz)
@@ -745,6 +782,8 @@ func _zapojenie() -> void:
 		_zvyrazni_tl(b_hot, teraz == "")
 	obnov.call()
 	kr.zmena.connect(func():
+		rp.visible = false
+		hint.visible = true
 		h.uloz()
 		h.ui.obnov()
 		obnov.call())

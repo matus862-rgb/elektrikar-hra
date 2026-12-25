@@ -117,9 +117,16 @@ func box_layout(id: String) -> Array:
 	for w in box_wago(id):
 		if w.get("x") != null:
 			fixed.append({"x": float(w["x"]), "y": float(w["y"]), "wd": 16.0 + int(w["n"]) * 14})
+	# svorky stoja vedľa seba v jednom rade, medzery sa zmenšia podľa toho, koľko ich je – žily potom nemusia
+	# obchádzať spodný rad
+	var sirka := 0.0
+	for w in box_wago(id):
+		sirka += 16.0 + int(w["n"]) * 14
+	var medz := 4.0 if not fixed.is_empty() else clampf(floorf((340.0 - sirka) / maxf(box_wago(id).size() - 1, 1.0)), 2.0, 6.0)
+	var okraj := 10.0 if sirka + medz * (box_wago(id).size() - 1) <= 330.0 else 4.0
 	var hit := func(x: float, y: float, wd: float) -> bool:
 		for o in fixed + out:
-			if x < o["x"] + o["wd"] + 6 and x + wd + 6 > o["x"] and y < o["y"] + 60 and y + 60 > o["y"]:
+			if x < o["x"] + o["wd"] + medz and x + wd + medz > o["x"] and y < o["y"] + 60 and y + 60 > o["y"]:
 				return true
 		return false
 	for w in box_wago(id):
@@ -128,19 +135,19 @@ func box_layout(id: String) -> Array:
 			out.append({"w": w, "x": float(w["x"]), "y": float(w["y"]), "wd": wd})
 			continue
 		var ok := false
-		var x := 24.0
+		var x := okraj
 		var y := 88.0
 		while y <= 228 and not ok:
-			x = 24.0
-			while x + wd <= 338:
+			x = okraj
+			while x + wd <= 344:
 				if not hit.call(x, y, wd):
 					ok = true
 					break
-				x += 8
+				x += 1
 			if not ok:
 				y += 70
 		if not ok:
-			x = 24.0
+			x = okraj
 			y = 228.0
 		out.append({"w": w, "x": x, "y": y, "wd": wd})
 	return out
