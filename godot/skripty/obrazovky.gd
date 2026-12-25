@@ -800,7 +800,7 @@ func _zapojenie() -> void:
 	porad = func():
 		rt.text = kr.poradca.porad()
 		if not h.porucha.is_empty() and id in h.POR.zle(h):
-			h.porucha["rady"] = int(h.porucha["rady"]) + 1   # rada ukázala chybu: tá stojí hviezdičku
+			h.prezradene()   # rada ukázala chybu: tá stojí hviezdičku
 		rp.visible = true
 		leg.visible = false
 		zk.visible = true

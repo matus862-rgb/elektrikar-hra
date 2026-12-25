@@ -20,14 +20,15 @@ for v in pribeh_test pribeh_test=vedlajsia; do D=$(mktemp -d)
   HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b "$v" "PRIBEH (HOTOVO|zle)" --$v --jazyk_prvy=sk; rm -rf "$D"; done
 # zapojenie len podľa rady na obrazovke zapájania, od prvej skrutky, aj s poprehadzovanými žilami a prístrojmi
 for n in 3 9 11 12; do for v in rada_zily rada_zily=zle; do b "$v-$n" "RADA ZILY|RADA zle" --kapitola=$n --vsetko --$v --jazyk=sk; done; done
-# nočné poruchy: v každom dome jedna až tri chyby, potom päť za sebou z dediny aj s odchodom do menu
-L=$L "$KOREN/nastroje/vydanie/poruchy.sh" 0,1,2,5,9 >> $O
+# nočné poruchy (od 1000 pre dvojicu): v každom dome jedna až tri chyby, potom päť za sebou z dediny aj s odchodom do menu
+L=$L "$KOREN/nastroje/vydanie/poruchy.sh" 0,1,2,5,9,1000,1001,1004 >> $O
 D=$(mktemp -d); mkdir -p "$D/godot/app_userdata/Elektrikár"; printf '[nastavenia]\n\njazyk="sk"\n' > "$D/godot/app_userdata/Elektrikár/nastavenia.cfg"
 HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b poruchy_pribeh "PORP (HOTOVO|zle)" --poruchy_pribeh=5; rm -rf "$D"
 # uloženie po prechode do ďalšej kapitoly a hra vo dvojici cez miestny server
 b cudzi "TEST CUDZI" --kapitola=1 --vsetko --vyries --cudzi_test --jazyk=sk
 b mp_fuzz "MPF" --kapitola=9 --vsetko --vyries --mp_fuzz=600 --seed=3 --jazyk=sk
+b mp_fuzz_por "MPF" --kapitola=3 --porucha=1 --mp_fuzz=800 --seed=1 --jazyk=sk
 d(){ echo "dvojica $*: $("$KOREN/nastroje/vydanie/dvojica.sh" "$@" | grep -E "hotové=|koniec=|zle|SCRIPT|zámok" | grep -oE "(hostiteľ|hosť) (hotové=[0-9/]+|kapitola [0-9]+ koniec=[a-z]+)|stratené=[0-9]+|stav=[0-9a-f]+|zle.*|SCRIPT.*|hlavný=[a-z]+" | tr '\n' ' ')" >> $O; }
-d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu=vypadok; d 9 --mp_spolu=zamok; d 1 --mp_pribeh=3
+d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu=vypadok; d 9 --mp_spolu=vypadok_h; d 9 --mp_spolu=zamok; d 1 --mp_pribeh=3; d 1 --mp_poruchy=6
 "$KOREN/nastroje/vydanie/supis_zdrojov.sh" --over | tail -1 >> $O   # vie hra, čo má načítavať vopred?
 echo HOTOVO >> $O

@@ -8,6 +8,7 @@ extends RefCounted
 const JZ := preload("res://skripty/jazyk.gd")
 const EL := preload("res://skripty/elektrina.gd")
 const OD_KAPITOLY := 6          # poruchy sa začnú objavovať po šiestej kapitole príbehu
+const DVOJICA := 1000           # čísla porúch pre dvojicu (1000, 1001, …), aby sa nepomiešali s tými, čo každý rieši sám
 const FUNKCNE := ["L", "N", "1", "2", "3", "U", "V", "W"]   # svorky, cez ktoré ide spotrebičom prúd
 const TROJFAZOVE := {"stove": ["1", "2", "3"], "siren": ["U", "V", "W"], "motor": ["U", "V", "W"]}
 
@@ -265,6 +266,8 @@ static func moznosti(h) -> Array:
 
 ## Koľko chýb Fero narobil – pribúdajú s počtom opravených porúch.
 static func pocet_chyb(n: int) -> int:
+	if n >= DVOJICA:
+		return 2 if n - DVOJICA < 4 else 3   # dvaja hľadajú naraz: hneď od začiatku má každý čo robiť
 	return 1 if n < 3 else (2 if n < 8 else 3)
 
 
@@ -303,6 +306,7 @@ static func vyrob(kap: Dictionary, i: int, n: int, chyb := 0) -> Dictionary:
 		var pr: String = pristroje[rng.randi() % pristroje.size()]
 		vhodne = vhodne.filter(func(m): return m["d"] == pr)
 		vybrane.append(vhodne[rng.randi() % vhodne.size()])
+	var kolka := n % DVOJICA
 	var chyby: Array = []
 	var povolene: Array = []
 	for v in vybrane:
@@ -326,10 +330,10 @@ static func vyrob(kap: Dictionary, i: int, n: int, chyb := 0) -> Dictionary:
 						m["on"] = false   # vypadol a nikto ho odvtedy nenahodil
 		chyby.append({"d": v["d"], "c": v["c"], "druh": v["druh"], "text": text})
 		# Fero nerád doťahuje skrutky: prvé poruchy prezradí povolený kryt, neskôr už len občas
-		if v["d"] != "panel" and (n < 3 or rng.randf() < 0.25):
+		if v["d"] != "panel" and (kolka < 3 or rng.randf() < 0.25):
 			povolene.append(v["d"])
 			h.el.kryt(v["d"])["st"] = "loose"
-			h.el.kryt(v["d"])["s"] = [3, 3] if n < 2 else [2, 3]
+			h.el.kryt(v["d"])["s"] = [3, 3] if kolka < 2 else [2, 3]
 	st["v"] = 1
 	st["inv"] = {"tester": 1, "wago": 1}
 	st["metre"] = {}
@@ -351,6 +355,20 @@ static func vyrob(kap: Dictionary, i: int, n: int, chyb := 0) -> Dictionary:
 	st["poz"] = [0, 1.8, 0]
 	st["porucha"] = {"n": n, "chyby": chyby, "cas": 0.0, "rady": 0, "stupen": 0, "meral": 0, "nova": true, "povolene": povolene, "istice": h.porucha["istice"]}
 	return st
+
+
+## Opis chýb v práve zvolenom jazyku (uložená porucha alebo porucha od kamaráta, ktorý hrá v inom jazyku).
+static func preloz(p: Dictionary, kap: Dictionary, i: int) -> void:
+	var st := vyrob(kap, i, int(p["n"]), p["chyby"].size())
+	for c in p["chyby"]:
+		for q in (st["porucha"]["chyby"] if not st.is_empty() else []):
+			if q["d"] == c["d"] and q["c"] == c["c"] and q["druh"] == c["druh"]:
+				c["text"] = q["text"]
+
+
+## Koľko porúch hráč opravil spolu – sám aj s kamarátom.
+static func opravene(p: Dictionary) -> int:
+	return int(p.get("n", 0)) + int(p.get("dv", 0))
 
 
 ## Je porucha v uloženom stave v poriadku? (Poškodený súbor nesmie zhodiť hru.)
@@ -463,6 +481,8 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 	var r: Array = []
 	if n == 0:
 		r.append(["o", JZ.t("{N}, volal mi Fero. Vraj ide po domoch a dolaďuje, čo si {urobila|urobil}. Radšej sa tam ponáhľaj.")])
+	elif n == DVOJICA:
+		r.append(["o", JZ.t("Dvaja na jednu poruchu? Dobre. Jeden nech prikladá skúšačku a druhý stojí pri rozvádzači. A dohovárajte sa nahlas!")])
 	r.append([kto, _rod([
 		JZ.t("Ešteže si tu! Bol tu sused Fero, že mi zapojenie doladí. Odvtedy to nefunguje."),
 		JZ.t("Fero sa len pozrel, ako to máš pekne spravené. No a potom vytiahol skrutkovač."),
@@ -478,7 +498,7 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 	if not pz[1].is_empty():
 		v.append(JZ.t("Nefunguje: %s.") % _mena(h, pz[1]))
 	r.append([kto, " ".join(v)])
-	if n < 3:
+	if n % DVOJICA < 3:
 		r.append([kto, JZ.t("Naposledy sa hrabal tu: %s.") % h.nazov(p["chyby"][0]["d"])])
 	r.append(["e", [
 		JZ.t("Pozriem sa na to. A Ferovi zatiaľ schovajte skrutkovač."),

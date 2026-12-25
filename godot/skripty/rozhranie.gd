@@ -657,6 +657,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 		[JZ.t("Svorky:"), JZ.t("otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne.")],
 		[JZ.t("Rada"), JZ.t("(%s alebo tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť.") % Klavesy.nazov("rada")],
 		[JZ.t("Dedina:"), JZ.t("po dokončení zákazky vyjdi dverami von do Lipovca. Domy so žltou značkou čakajú na elektrikára – podíď k dverám a stlač %s. Mapa dediny je na klávese %s, malá mapka v rohu ukazuje, kam sa pozeráš. Na mape klikni na dom a ocitneš sa pred jeho dverami.") % [Klavesy.nazov("pouzit"), Klavesy.nazov("mapa")]],
+		[JZ.t("Nočné poruchy:"), JZ.t("po %d. kapitole v dedine pribudne dom s červenou značkou: sused Fero tam niečo „doladil“. Prikladaj skúšačku k prístrojom, zisti, kam až prúd ide, a zle zapojenú žilu oprav. Hľadať môžete aj dvaja – v menu Hra s kamarátom.") % hra.POR.OD_KAPITOLY],
 	]
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -1027,14 +1028,22 @@ func ukaz_koniec_kapitoly() -> void:
 		_mb(JZ.t("Vyjsť do dediny"), JZ.t("Lipovec · vyber si ďalšiu zákazku") if not posledna else JZ.t("Lipovec · celá dedina svieti"), func(): hra.ukaz_vychod(), true)
 	if vedlajsia:
 		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
-	elif not posledna:
+		return
+	# kto hru vytvoril, môže namiesto ďalšej kapitoly vybrať aj nočnú poruchu
+	var dom_p: int = hra.dom_dvojice() if spolu and (hra.siet.druhy < 2 or hra.siet.som_hostitel and hra.siet.druhy_porucha) else -1
+	var porucha_b := func(hlavne: bool) -> void:
+		if dom_p >= 0:
+			_mb(JZ.t("Nočná porucha"), JZ.t(str(hra.kapitoly[dom_p]["short"])), func(): hra.spusti_poruchu_dvojica(), hlavne)
+	if not posledna:
 		if spolu and hra.siet.druhy >= 2 and not hra.siet.som_hostitel:
 			menu_stlpec.add_child(_label(JZ.t("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril – počkaj na neho."), 16, MUT))
 		else:
 			_mb(JZ.t("Ďalšia kapitola"), "", func(): hra.spusti_spolocne(hra.kap_i + 1), spolu)
+		porucha_b.call(false)
 		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 	else:
-		_mb(JZ.t("Do menu"), "", func(): ukaz_menu(hra.kapitoly), spolu)
+		porucha_b.call(true)
+		_mb(JZ.t("Do menu"), "", func(): ukaz_menu(hra.kapitoly), spolu and dom_p < 0)
 
 
 ## Pauza počas hry.
@@ -1270,6 +1279,21 @@ func ukaz_online(kapitoly: Array) -> void:
 			S.zaloz(i)
 			obnov_stav.call())
 		mriezka.add_child(b)
+	var dom_p: int = hra.dom_dvojice()
+	if dom_p >= 0:
+		menu_stlpec.add_child(_label(JZ.t("Alebo spolu nájdite, čo Fero doladil:"), 16, Color(1, 1, 1, 0.65)))
+		var bp := Button.new()
+		bp.name = "PoruchaDvojica"
+		bp.text = "%s · %s" % [JZ.t("Nočná porucha"), JZ.t(kapitoly[dom_p]["short"])]
+		bp.custom_minimum_size = Vector2(574, 38)
+		bp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		bp.pressed.connect(func():
+			S.odpoj()
+			S.zaloz(dom_p, "", true)
+			obnov_stav.call())
+		menu_stlpec.add_child(bp)
+	else:
+		menu_stlpec.add_child(_label(JZ.t("Nočné poruchy sa vo dvojici odomknú po %d. kapitole.") % hra.POR.OD_KAPITOLY, 14, Color(1, 1, 1, 0.45)))
 	menu_stlpec.add_child(_label(JZ.t("Pripojiť sa kódom:"), 16, Color(1, 1, 1, 0.65)))
 	var riadok := HBoxContainer.new()
 	var kod := LineEdit.new()
@@ -2621,6 +2645,9 @@ func ukaz_opravenu_poruchu() -> void:
 	_vycisti_menu()
 	menu.visible = true
 	_h2(JZ.t(str(hra.k.get("short", ""))), JZ.t("Porucha opravená"))
+	var spolu: bool = hra.siet and hra.siet.zapnute()
+	if spolu:
+		menu_stlpec.add_child(_label(JZ.t("Porucha sa započítala obom."), 16, PE2))
 	var hr := HBoxContainer.new()
 	hr.add_theme_constant_override("separation", 8)
 	var pocet: int = hra.hviezdy()
@@ -2634,7 +2661,7 @@ func ukaz_opravenu_poruchu() -> void:
 		tw.tween_property(hz, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if i < pocet:
 			tw.tween_callback(func(): hra.zv.hraj("pip", -12.0, 1.0 + i * 0.15))
-	var hl := _label(JZ.t("Našiel si to bez prezradenia a bez zásahu!") if pocet == 3 and not hra.hrdina["zena"] else (JZ.t("Našla si to bez prezradenia a bez zásahu!") if pocet == 3 else (JZ.t("Prezradené miesto chyby stojí hviezdičku.") if int(hra.porucha["rady"]) > 0 and int(hra.stat.get("zasahy", 0)) == 0 else JZ.t("Hotovo, ale opatrne nabudúce."))), 16, MUT)
+	var hl := _label(JZ.t("Našli ste to bez prezradenia a bez zásahu!") if pocet == 3 and spolu else JZ.t("Našiel si to bez prezradenia a bez zásahu!") if pocet == 3 and not hra.hrdina["zena"] else (JZ.t("Našla si to bez prezradenia a bez zásahu!") if pocet == 3 else (JZ.t("Prezradené miesto chyby stojí hviezdičku.") if int(hra.porucha["rady"]) > 0 and int(hra.stat.get("zasahy", 0)) == 0 else JZ.t("Hotovo, ale opatrne nabudúce."))), 16, MUT)
 	hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hr.add_child(hl)
 	menu_stlpec.add_child(hr)
@@ -2653,9 +2680,14 @@ func ukaz_opravenu_poruchu() -> void:
 		v.add_child(lt)
 	menu_stlpec.add_child(p)
 	var cas := int(hra.porucha["cas"])
-	var n := int(hra.citaj_postup("poruchy", {}).get("n", 0))
+	var n: int = POR.opravene(hra.citaj_postup("poruchy", {}))
 	menu_stlpec.add_child(_label(JZ.t("Čas opravy: %d:%02d") % [cas / 60, cas % 60] + "     " + JZ.t("Opravené poruchy: %d") % n + "     " + POR.hodnost(n), 16, MUT))
-	_mb(JZ.t("Vyjsť do dediny"), JZ.t("Fero medzitým niekde určite niečo dolaďuje"), func(): hra.ukaz_vychod(), true)
+	if not spolu:
+		_mb(JZ.t("Vyjsť do dediny"), JZ.t("Fero medzitým niekde určite niečo dolaďuje"), func(): hra.ukaz_vychod(), true)
+	elif hra.siet.druhy >= 2 and not hra.siet.som_hostitel:
+		menu_stlpec.add_child(_label(JZ.t("Ďalšiu poruchu spúšťa ten, kto hru vytvoril – počkaj na neho."), 16, MUT))
+	elif hra.dom_dvojice() >= 0:
+		_mb(JZ.t("Ďalšia porucha"), JZ.t(str(hra.kapitoly[hra.dom_dvojice()]["short"])), func(): hra.spusti_poruchu_dvojica(), true)
 	_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 
 
