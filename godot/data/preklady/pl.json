@@ -1031,5 +1031,11 @@
 "Nasaď kryt": "Załóż osłonę",
 "Dotiahni skrutky": "Dokręć śruby",
 "Osaď nové ističe do rozvádzača (%d/%d)": "Zamontuj nowe wyłączniki w rozdzielnicy (%d/%d)",
-"Všetko je pod prúdom.": "Wszystko jest pod napięciem."
+"Všetko je pod prúdom.": "Wszystko jest pod napięciem.",
+"Nové: zásuvka do mokra": "Nowość: gniazdo do mokrych miejsc",
+"Nové: práca vonku": "Nowość: praca na zewnątrz",
+"Nové: dva ističe, dva obvody": "Nowość: dwa wyłączniki, dwa obwody",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.": "Otwórz rozdzielnicę, odkręć osłonę i przeciągnij z tacki na wolne miejsce szyny DIN: %s. Potem połącz jego górny zacisk z fazą L1, L2 lub L3.",
+"V rozvádzači klikni na „%s“, odskrutkuj kryt a pripoj žily: fázu na spodnú svorku 2 ističa, modrú na lištu N (pri chrániči na jeho svorku N), zelenožltú na PE. Potom ich ulož do žľabu.": "W rozdzielnicy kliknij „%s”, odkręć osłonę i podłącz żyły: fazę do dolnego zacisku 2 wyłącznika, niebieską do szyny N (przy różnicówce do jej zacisku N), żółto-zieloną do PE. Potem ułóż je w korytku.",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho tri horné svorky prepoj na L1, L2 a L3 a modrú svorku na lištu N.": "Otwórz rozdzielnicę, odkręć osłonę i przeciągnij z tacki na wolne miejsce szyny DIN: %s. Potem połącz jego trzy górne zaciski z L1, L2 i L3, a niebieski zacisk z szyną N."
 }

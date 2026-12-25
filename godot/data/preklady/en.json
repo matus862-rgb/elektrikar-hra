@@ -1031,5 +1031,11 @@
 "Nasaď kryt": "Put the cover on",
 "Dotiahni skrutky": "Tighten the screws",
 "Osaď nové ističe do rozvádzača (%d/%d)": "Fit the new breakers in the panel (%d/%d)",
-"Všetko je pod prúdom.": "Everything is powered."
+"Všetko je pod prúdom.": "Everything is powered.",
+"Nové: zásuvka do mokra": "New: a wet-area socket",
+"Nové: práca vonku": "New: working outdoors",
+"Nové: dva ističe, dva obvody": "New: two breakers, two circuits",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.": "Open the panel, unscrew the cover and drag from the tray to a free spot on the DIN rail: %s. Then connect its top terminal to phase L1, L2 or L3.",
+"V rozvádzači klikni na „%s“, odskrutkuj kryt a pripoj žily: fázu na spodnú svorku 2 ističa, modrú na lištu N (pri chrániči na jeho svorku N), zelenožltú na PE. Potom ich ulož do žľabu.": "In the panel click “%s”, unscrew the cover and connect the wires: phase to the breaker's bottom terminal 2, blue to the N bar (with an RCD to its N terminal), green-yellow to PE. Then lay them in the duct.",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho tri horné svorky prepoj na L1, L2 a L3 a modrú svorku na lištu N.": "Open the panel, unscrew the cover and drag from the tray to a free spot on the DIN rail: %s. Then connect its three top terminals to L1, L2 and L3 and the blue terminal to the N bar."
 }

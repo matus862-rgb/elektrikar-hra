@@ -243,6 +243,28 @@ func treba_osadit() -> int:
 	return h.k.get("panelMounts", []).size()
 
 
+## Na čo je nový prístroj: názvy obvodov kapitoly, ktoré potrebujú tento druh a ešte ho nemajú.
+func naco(t: String) -> String:
+	var n: Array = []
+	for c in h.k.get("circ", []):
+		if c.get("need") == t and not c.has("pre"):
+			n.append(JZ.t(c["n"]))
+	return ", ".join(n) if not n.is_empty() else str(MT[t]["lab"])
+
+
+## Prístroje, ktoré ešte treba osadiť: „Chránič s ističom B16 / 30 mA (Čerpadlo), …“
+func chyba_osadit(len_druh := "") -> String:
+	var osad: Array = h.mods.filter(func(m): return m.get("inv", false)).map(func(m): return m["t"])
+	var n: Array = []
+	for x in h.k.get("panelMounts", []):
+		var i := osad.find(I2M[x])
+		if i >= 0:
+			osad.remove_at(i)
+		elif len_druh == "" or I2M[x] == len_druh:
+			n.append("%s (%s)" % [h.IT[x]["n"], naco(I2M[x])])
+	return ", ".join(n)
+
+
 func osadene() -> int:
 	return h.mods.filter(func(m): return m.get("inv", false)).size()
 

@@ -1031,5 +1031,11 @@
 "Nasaď kryt": "Abdeckung aufsetzen",
 "Dotiahni skrutky": "Schrauben festziehen",
 "Osaď nové ističe do rozvádzača (%d/%d)": "Neue Schutzschalter im Verteiler einsetzen (%d/%d)",
-"Všetko je pod prúdom.": "Alles steht unter Strom."
+"Všetko je pod prúdom.": "Alles steht unter Strom.",
+"Nové: zásuvka do mokra": "Neu: Steckdose für Nassräume",
+"Nové: práca vonku": "Neu: Arbeit im Freien",
+"Nové: dva ističe, dva obvody": "Neu: zwei Schutzschalter, zwei Stromkreise",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.": "Öffne den Verteiler, schraube die Abdeckung ab und ziehe aus der Schale auf einen freien Platz der Hutschiene: %s. Verbinde dann die obere Klemme mit Phase L1, L2 oder L3.",
+"V rozvádzači klikni na „%s“, odskrutkuj kryt a pripoj žily: fázu na spodnú svorku 2 ističa, modrú na lištu N (pri chrániči na jeho svorku N), zelenožltú na PE. Potom ich ulož do žľabu.": "Klick im Verteiler auf „%s“, schraub die Abdeckung ab und schließ die Adern an: Phase an die untere Klemme 2 des Schutzschalters, Blau an die N-Schiene (beim FI an seine Klemme N), Grün-Gelb an PE. Leg sie dann in den Kanal.",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho tri horné svorky prepoj na L1, L2 a L3 a modrú svorku na lištu N.": "Öffne den Verteiler, schraube die Abdeckung ab und ziehe aus der Schale auf einen freien Platz der Hutschiene: %s. Verbinde dann die drei oberen Klemmen mit L1, L2 und L3 und die blaue Klemme mit der N-Schiene."
 }

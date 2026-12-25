@@ -1031,5 +1031,11 @@
 "Nasaď kryt": "Tedd fel a burkolatot",
 "Dotiahni skrutky": "Húzd meg a csavarokat",
 "Osaď nové ističe do rozvádzača (%d/%d)": "Tedd be az új kismegszakítókat az elosztóba (%d/%d)",
-"Všetko je pod prúdom.": "Minden áram alatt van."
+"Všetko je pod prúdom.": "Minden áram alatt van.",
+"Nové: zásuvka do mokra": "Új: aljzat nedves helyre",
+"Nové: práca vonku": "Új: munka a szabadban",
+"Nové: dva ističe, dva obvody": "Új: két kismegszakító, két áramkör",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.": "Nyisd ki az elosztót, csavarozd le a burkolatot, és húzd a tálcáról a DIN-sín szabad helyére: %s. Utána kösd a felső kapcsát az L1, L2 vagy L3 fázisra.",
+"V rozvádzači klikni na „%s“, odskrutkuj kryt a pripoj žily: fázu na spodnú svorku 2 ističa, modrú na lištu N (pri chrániči na jeho svorku N), zelenožltú na PE. Potom ich ulož do žľabu.": "Az elosztóban kattints ide: „%s”, csavarozd le a burkolatot, és kösd be az ereket: a fázist a kismegszakító alsó 2-es kapcsára, a kéket az N sínre (FI-relénél annak N kapcsára), a zöld-sárgát a PE sínre. Utána fektesd őket a csatornába.",
+"Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho tri horné svorky prepoj na L1, L2 a L3 a modrú svorku na lištu N.": "Nyisd ki az elosztót, csavarozd le a burkolatot, és húzd a tálcáról a DIN-sín szabad helyére: %s. Utána kösd a három felső kapcsát az L1, L2 és L3 fázisra, a kék kapcsot pedig az N sínre."
 }

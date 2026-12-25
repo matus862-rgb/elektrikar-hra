@@ -1303,7 +1303,8 @@ func _process(_dt: float) -> void:
 				continue   # zákazníkovi sa prihovára len zameraním
 			var up: Vector3 = obrys(u).get_center()
 			var dxz := Vector2(up.x - hp.x, up.z - hp.z).length()
-			if dxz < bd:
+			# len to, čo hráč naozaj vidí: vec za chrbtom alebo pod nohami mimo obrazu sa neponúka
+			if dxz < bd and kam.is_position_in_frustum(up):
 				bd = dxz
 				ciel = c
 	_obnov_duchov()
@@ -6649,9 +6650,11 @@ func _rada() -> Array:
 		if not namontovane.has(m["id"]):
 			return [JZ.t("Vyber %s v inventári a namier na modrý krúžok, kam patrí.") % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
 	if el.osadene() < el.treba_osadit():
-		return [pin if pin != "" else JZ.t("Otvor rozvádzač, odskrutkuj kryt a potiahni nový istič z tácky na voľné miesto DIN lišty. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3."), pp]
+		return [pin if pin != "" else (JZ.t("Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho tri horné svorky prepoj na L1, L2 a L3 a modrú svorku na lištu N.") if el.chyba_osadit() == el.chyba_osadit("rcbo3") else JZ.t("Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.")) % el.chyba_osadit(), pp]
 	for m in mods:
-		if m.get("inv", false) and (m["in"].has(0) or not m.get("nin", true)):
+		if m.get("inv", false) and not m["in"].has(0) and not m.get("nin", true):
+			return [pin if pin != "" else JZ.t("Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."), pp]
+		if m.get("inv", false) and m["in"].has(0):
 			return [pin if pin != "" else JZ.t("Nový istič ešte nemá prívod: v rozvádzači potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3."), pp]
 	for w in k["wires"]:
 		if not kable.has(w[0] + "|" + w[1]):
@@ -6672,7 +6675,7 @@ func _rada() -> Array:
 			if tx2 != "":
 				return [tx2, pp]
 			if d == "panel":
-				return [JZ.t("Do rozvádzača siahneš až pri vypnutom hlavnom vypínači.") if hlavny else (JZ.t("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE.") if not okP else (JZ.t("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho.") if el.vsetko_zapojene("panel") else JZ.t("Otvor rozvádzač (Otvoriť rozvádzač: DIN lišta a svorky), odskrutkuj kryt a zapoj: fáza na svorku 2 ističa, modrý na lištu N, zelenožltý na PE. Žily potom ulož do žľabu."))), [svorky["panel"]["p"]]]
+				return [JZ.t("Do rozvádzača siahneš až pri vypnutom hlavnom vypínači.") if hlavny else (JZ.t("Za vypnutým hlavným vypínačom zmeraj výstup proti N aj PE.") if not okP else (JZ.t("Rozvádzač: žily sú zapojené. Nasaď kryt a priskrutkuj ho.") if el.vsetko_zapojene("panel") else JZ.t("V rozvádzači klikni na „%s“, odskrutkuj kryt a pripoj žily: fázu na spodnú svorku 2 ističa, modrú na lištu N (pri chrániči na jeho svorku N), zelenožltú na PE. Potom ich ulož do žľabu.") % JZ.t("Zapojiť žily (svorky a lišty)"))), [svorky["panel"]["p"]]]
 			var bd: Array = [svorky[d]["p"]] if svorky.has(d) else []
 			if el.vsetko_zapojene(d):
 				return [JZ.t("%s: žily sú zapojené. Nasaď kryt a priskrutkuj ho.") % nazov(d), bd]

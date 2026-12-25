@@ -1,0 +1,18 @@
+#!/bin/bash
+# širšie skúšky; výsledok /tmp/testy/regres.txt
+. "$(dirname "$0")/cesty.sh"; cd "$PROJ"; L=/tmp/testy; mkdir -p $L; O=$L/regres.txt; : > $O
+b(){ m=$1; v=$2; shift 2; timeout -s KILL 300 "$G" --headless --path . -- "$@" > "$L/r_$m.log" 2>&1; echo "$m: $(grep -E "$v" "$L/r_$m.log" | tail -2 | cut -c1-200 | tr '\n' ' ') err=$(grep -c 'SCRIPT ERROR' "$L/r_$m.log")" >> $O; }
+J=(sk cs de en pl hu)
+for n in 1 2 3 4 5 6 7 8 9 10 11 12 13; do b "kap$n" "TEST hotovo|TEST MUT presunov" --kapitola=$n --vsetko --vyries --mutacie --jazyk=${J[$((n%6))]}; done
+b menu_chaos "TEST MC hotové" --menu_chaos=60 --seed=2 --jazyk=sk
+b chaos10 "TEST CH hotové" --kapitola=10 --vsetko --chaos=300 --seed=5
+b chaos4 "TEST CH hotové" --kapitola=4 --vsetko --chaos=300 --seed=7
+b dedina "TEST DED problémy" --dedina=0 --dedina_stav=6 --dedina_test
+for n in 1 12 13; do b "vychod$n" "TEST VYCHOD v_ded" --kapitola=$n --vsetko --vyries --vychod_test; done
+b postup "TEST POSTUP" --test_postup
+b klienti "KLIENTI_VSETCI|SVETLO obyv" --kapitola=1 --klienti_vsetci
+b oslava "TEST OSLAVA" --dedina=12 --dedina_stav=13 --oslava_hned --oslava_test
+b skok "TEST SKOK" --kapitola=1 --skok_test
+b postavy "POSTAVY_VSETKY" --kapitola=1 --postavy_vsetky
+b cup "CUP predvolene" --kapitola=1 --cup_test
+echo HOTOVO >> $O
