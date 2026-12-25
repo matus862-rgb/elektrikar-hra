@@ -1059,5 +1059,22 @@
 "Nové: dve skupiny svetiel": "New: two groups of lights",
 "Nové: prázdny rozvádzač": "New: an empty board",
 "Jej miesto zatiaľ drží iná žila, preto ju teraz len odpoj.": "Another wire is still in its place, so just disconnect this one for now.",
-"Verzia %s · hra beží bez internetu": "Version %s · the game runs without internet"
+"Verzia %s · hra beží bez internetu": "Version %s · the game runs without internet",
+"Potiahni z tácky na DIN lištu: %s.": "Drag from the tray onto the DIN rail: %s.",
+"Miesta je presne toľko, koľko treba, ukladaj prístroje tesne vedľa seba.": "There is exactly enough room, so place the devices side by side without gaps.",
+"Kam ho dáš, je na tebe.": "Where you put it is up to you.",
+"Na lište nie je dosť miesta vedľa seba pre: %s. Posuň osadené prístroje tesne k sebe.": "There isn't enough space in a row on the rail for: %s. Move the fitted devices close together.",
+"Trojfázový prístroj %s: jeho tri horné svorky prepoj na tri rôzne fázy – prvú na L1, druhú na L2, tretiu na L3.": "Three-phase device %s: connect its three top terminals to three different phases – the first to L1, the second to L2, the third to L3.",
+"Prepoj vstup prístroja %s na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe.": "Connect the input of the %s to a phase: drag from its top terminal to busbar L1, L2 or L3. Which phase you choose is up to you.",
+"Na tomto prístroji sú už žily. Najprv ich odpoj, potom ho môžeš posunúť.": "This device already has wires. Disconnect them first, then you can move it.",
+"kostra": "frame",
+"Na lište nie je dosť miesta vedľa seba pre: %s. Vráť osadený prístroj do tácky a poukladaj ich nanovo tesne vedľa seba.": "There isn't enough space in a row on the rail for: %s. Put a fitted device back on the tray and arrange them again side by side.",
+"Najprv z neho odpoj žily.": "Disconnect its wires first.",
+"{N}, tu zase Lucia od prístrešku! V novej kuchyni nám ešte chýba sporák, zásuvky pri linke a svetlo. A v nedeľu prídu hostia…": "{N}, it’s Lucia with the carport again! In our new kitchen we’re still missing the cooker, the worktop sockets and the light. And guests are coming on Sunday…",
+"Dobrý večer, ja som Lucia. Do domu sa ešte len sťahujeme, ale auto už parkuje pod novým prístreškom a večer tu nevidno ani na kľučku.": "Good evening, I’m Lucia. We’re only just moving in, but the car is already parked under the new carport, and in the evening you can’t even see the door handle.",
+"Kuchyňa je ako z katalógu, {N}! Ale auto parkuje pod novým prístreškom a večer tu nevidno ani na kľučku.": "The kitchen looks like something out of a catalogue, {N}! But the car is parked under the new carport, and in the evening you can’t even see the door handle.",
+"Čaká na teba": "Waiting for you",
+"%d m": "%d m",
+"Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.": "The cooker is three-phase: the three phases go to terminals L1, L2 and L3, the neutral to N and the earth to PE.",
+"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "This device doesn't need a neutral, the current returns between the three phases."
 }

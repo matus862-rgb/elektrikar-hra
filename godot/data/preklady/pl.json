@@ -1059,5 +1059,22 @@
 "Nové: dve skupiny svetiel": "Nowe: dwie grupy świateł",
 "Nové: prázdny rozvádzač": "Nowe: pusta rozdzielnica",
 "Jej miesto zatiaľ drží iná žila, preto ju teraz len odpoj.": "Jej miejsce zajmuje jeszcze inna żyła, więc na razie tylko ją odłącz.",
-"Verzia %s · hra beží bez internetu": "Wersja %s · gra działa bez internetu"
+"Verzia %s · hra beží bez internetu": "Wersja %s · gra działa bez internetu",
+"Potiahni z tácky na DIN lištu: %s.": "Przeciągnij z tacki na szynę DIN: %s.",
+"Miesta je presne toľko, koľko treba, ukladaj prístroje tesne vedľa seba.": "Miejsca jest dokładnie tyle, ile trzeba, układaj aparaty ciasno obok siebie.",
+"Kam ho dáš, je na tebe.": "Gdzie go umieścisz, zależy od ciebie.",
+"Na lište nie je dosť miesta vedľa seba pre: %s. Posuň osadené prístroje tesne k sebe.": "Na szynie brakuje miejsca w jednym ciągu na: %s. Zsuń zamontowane aparaty ciasno do siebie.",
+"Trojfázový prístroj %s: jeho tri horné svorky prepoj na tri rôzne fázy – prvú na L1, druhú na L2, tretiu na L3.": "Aparat trójfazowy %s: połącz jego trzy górne zaciski z trzema różnymi fazami – pierwszy z L1, drugi z L2, trzeci z L3.",
+"Prepoj vstup prístroja %s na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe.": "Połącz wejście aparatu %s z fazą: przeciągnij z jego górnego zacisku na szynę L1, L2 lub L3. Którą fazę wybierzesz, zależy od ciebie.",
+"Na tomto prístroji sú už žily. Najprv ich odpoj, potom ho môžeš posunúť.": "Do tego aparatu są już podłączone żyły. Najpierw je odłącz, potem możesz go przesunąć.",
+"kostra": "obudowa",
+"Na lište nie je dosť miesta vedľa seba pre: %s. Vráť osadený prístroj do tácky a poukladaj ich nanovo tesne vedľa seba.": "Na szynie brakuje miejsca w jednym ciągu na: %s. Odłóż zamontowany aparat na tackę i ułóż je od nowa ciasno obok siebie.",
+"Najprv z neho odpoj žily.": "Najpierw odłącz od niego żyły.",
+"{N}, tu zase Lucia od prístrešku! V novej kuchyni nám ešte chýba sporák, zásuvky pri linke a svetlo. A v nedeľu prídu hostia…": "{N}, tu znowu Lucia od wiaty! W nowej kuchni brakuje nam jeszcze kuchenki, gniazdek przy blacie i światła. A w niedzielę przychodzą goście…",
+"Dobrý večer, ja som Lucia. Do domu sa ešte len sťahujeme, ale auto už parkuje pod novým prístreškom a večer tu nevidno ani na kľučku.": "Dobry wieczór, jestem Lucia. Dopiero się wprowadzamy, ale auto stoi już pod nową wiatą, a wieczorem nie widać tu nawet klamki.",
+"Kuchyňa je ako z katalógu, {N}! Ale auto parkuje pod novým prístreškom a večer tu nevidno ani na kľučku.": "Kuchnia jak z katalogu, {N}! Ale auto stoi pod nową wiatą, a wieczorem nie widać tu nawet klamki.",
+"Čaká na teba": "Czeka na ciebie",
+"%d m": "%d m",
+"Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.": "Kuchenka jest trójfazowa: trzy fazy podłącz do zacisków L1, L2 i L3, neutralny do N, a ochronny do PE.",
+"Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.": "To urządzenie nie potrzebuje przewodu neutralnego, prąd wraca między trzema fazami."
 }

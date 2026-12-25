@@ -3224,7 +3224,17 @@
    ],
    [
     "l",
-    "{N}? Tu Lucia, minulý týždeň sme mali svadbu. V novej kuchyni nám chýba sporák, zásuvky pri linke a svetlo. Hostia prídu v nedeľu…"
+    "{N}? Tu Lucia, minulý týždeň sme mali svadbu. V novej kuchyni nám chýba sporák, zásuvky pri linke a svetlo. Hostia prídu v nedeľu…",
+    {
+     "nie": 12
+    }
+   ],
+   [
+    "l",
+    "{N}, tu zase Lucia od prístrešku! V novej kuchyni nám ešte chýba sporák, zásuvky pri linke a svetlo. A v nedeľu prídu hostia…",
+    {
+     "ak": 12
+    }
    ],
    [
     "e",
@@ -4985,7 +4995,17 @@
   "intro": [
    [
     "l",
-    "Ešte sa sťahujeme, ale auto už parkuje pod novým prístreškom. Večer tu nevidno ani na kľučku."
+    "Dobrý večer, ja som Lucia. Do domu sa ešte len sťahujeme, ale auto už parkuje pod novým prístreškom a večer tu nevidno ani na kľučku.",
+    {
+     "nie": 9
+    }
+   ],
+   [
+    "l",
+    "Kuchyňa je ako z katalógu, {N}! Ale auto parkuje pod novým prístreškom a večer tu nevidno ani na kľučku.",
+    {
+     "ak": 9
+    }
    ],
    [
     "l",

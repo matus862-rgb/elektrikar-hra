@@ -62,30 +62,30 @@ func porad() -> String:
 		elif not t["ok"] and (zla == null or ciele[zla["k"]]["plna"] and not t["plna"]):
 			zla = c
 	if kr.kryt_stav() != "off":
-		if zla != null and kr.kryt_stav() == "on":
-			bod = {"od": null, "kam": kr._skrutky().map(func(s): return [s, 15.0])}
-			return JZ.t("Pod krytom je ešte žila na zlom mieste. Odskrutkuj kryt a daj si poradiť znova.")
-		var chce := 2 if kr.kryt_stav() == "loose" else 0
+		# skrutky, ktorých sa ešte treba dotknúť: pri zlej žile alebo nedokončenej práci von, inak dotiahnuť
+		var von: bool = kr.kryt_stav() == "on" and (zla != null or not el.hotove(id))
 		var sk: Array = kr._skrutky()
 		var s: Array = el.kryt(id)["s"]
 		var kde: Array = []
 		for i in sk.size():
-			if int(s[i]) != chce and not el.hotove(id):
+			if von and int(s[i]) != 0 or kr.kryt_stav() == "loose" and int(s[i]) != 2:
 				kde.append([sk[i], 15.0])
 		bod = {"od": null, "kam": kde}
+		if zla != null and kr.kryt_stav() == "on":
+			return JZ.t("Pod krytom je ešte žila na zlom mieste. Odskrutkuj kryt a daj si poradiť znova.")
 		return kr.krok_text()
 	if id == "panel":
-		var pristroje := _pristroje()
-		if not pristroje.is_empty():
-			bod = {"od": null, "kam": pristroje}
-			return kr.krok_text()
+		var pr := pristroj_na_rade()
+		if not pr.is_empty():
+			bod = {"od": pr.get("od"), "kam": pr["kam"], "tahaj": pr.has("od") and not pr.has("zila")}
+			return pr["text"]
 	if kr.sel_w != null:
 		bod = {"od": null, "kam": [[Vector2(28, 430), 24.0], [Vector2(332, 430), 24.0]]}
 		return kr.krok_text()
 	var ws: Array = kr._ws(cs)
 	for w in ws:
 		if not el.odizolovany(id, w):
-			bod = {"od": null, "kam": []}
+			bod = {"od": null, "kam": [], "tlacidlo": "odizoluj"}
 			for i in ws.size():
 				if not el.odizolovany(id, ws[i]):
 					bod["kam"].append([Vector2(360.0 * (i + 1) / (ws.size() + 1), 608.0 if id == "panel" else 408.0), 20.0])
@@ -103,7 +103,8 @@ func porad() -> String:
 		for q in cs:
 			if not kr._rt().has(q["k"]):
 				bod = {"k": q["k"], "zlab": true, "od": kr._konce().get(q["k"]), "kam": [[Vector2(28, 430), 24.0], [Vector2(332, 430), 24.0]]}
-				break
+				return kr.krok_text()
+	bod = {"od": null, "kam": [], "tlacidlo": "kryt"}
 	return kr.krok_text()
 
 
@@ -300,22 +301,119 @@ func _ciel_panel(c: Dictionary) -> Dictionary:
 	return {"ok": ok, "svorka": tid, "kam": [[b, 12.0]], "text": _popis(c) + " " + JZ.t("Patrí sem: %s.") % kde}
 
 
-## Nové prístroje v rozvádzači, ktoré ešte treba osadiť, prepojiť na fázu alebo na nulák.
-func _pristroje() -> Array:
+## Čo treba spraviť s novými prístrojmi v rozvádzači: osadiť, posunúť k sebe, prepojiť na fázu alebo na nulák.
+## {"text", "od": bod (odkiaľ ťahať; chýba, keď stačí kliknúť), "kam": [[bod, polomer]]}; prázdne = všetko hotové.
+func pristroj_na_rade() -> Dictionary:
 	var el = kr.h.el
-	if not kr._tray().is_empty() and el.osadene() < el.treba_osadit():
-		var r: Rect2 = kr._tray_rects()[0][1]
-		return [[r.get_center(), maxf(r.size.x, 40.0) * 0.62]]
+	var tacka: Array = kr._tray()
+	if not tacka.is_empty() and el.osadene() < el.treba_osadit():
+		return _osad(tacka)
 	for m in kr.h.mods:
 		if m["t"] == "main" or not m.get("inv", false):
 			continue
-		if int(m["in"].min()) == 0:
-			for i in m["in"].size():
-				if int(m["in"][i]) == 0:
-					return [[Vector2(kr._pk._mx(m, i), kr.MY + 8), 12.0]]
+		var f: Array = m["in"].map(func(x): return int(x))
+		for i in f.size():
+			if f[i] == 0 or f.count(f[i]) > 1:
+				var tri := f.size() > 1
+				var faza := 0
+				if tri:
+					faza = i + 1 if not f.has(i + 1) else [1, 2, 3].filter(func(x): return not f.has(x))[0]
+				else:
+					faza = _volna_faza()
+				var od := Vector2(kr._pk._mx(m, i), kr.MY + 8)
+				var text := JZ.t("Trojfázový prístroj %s: jeho tri horné svorky prepoj na tri rôzne fázy – prvú na L1, druhú na L2, tretiu na L3.") if tri else JZ.t("Prepoj vstup prístroja %s na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe.")
+				return {"text": text % E.MT[m["t"]]["lab"], "od": od, "kam": [[Vector2(od.x, kr.BUSY[faza]), 7.0]]}
 		if m["t"] in ["rcbo", "rcbo3"] and not m.get("nin", false):
-			return [[Vector2(kr._pk._nx(m), kr.MY + 8), 12.0]]
-	return []
+			return {"text": JZ.t("Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."), "kam": [[Vector2(kr._pk._nx(m), kr.MY + 8), 12.0]]}
+	return {}
+
+
+## Fáza, na ktorej je zatiaľ najmenej prístrojov – záťaž sa tak rozloží.
+func _volna_faza() -> int:
+	var n := [99, 0, 0, 0]
+	for m in kr.h.mods:
+		if m["t"] != "main":
+			for x in m["in"]:
+				if int(x) > 0:
+					n[int(x)] += 1
+	return n.find(n.min())
+
+
+## Kam na DIN lištu dať prvý prístroj zo zoznamu, aby sa zmestili aj všetky ostatné. -1 = nezmestia sa.
+func _slot(obs: Array, sirky: Array) -> int:
+	if sirky.is_empty():
+		return 0
+	var w: int = sirky[0]
+	for s in range(4, 13 - w):
+		if range(s, s + w).any(func(x): return obs[x]):
+			continue
+		var dalej := obs.duplicate()
+		for x in range(s, s + w):
+			dalej[x] = true
+		if sirky.size() == 1 or _slot(dalej, sirky.slice(1)) >= 0:
+			return s
+	return -1
+
+
+func _osad(tacka: Array) -> Dictionary:
+	var el = kr.h.el
+	var obs: Array = el.obsadenie().map(func(x): return x != null)
+	var sirky: Array = tacka.map(func(x): return int(E.MT[E.I2M[x]]["w"]))
+	var stred := func(s: int, w: int) -> Vector2: return Vector2(kr.RX + (s + w / 2.0) * kr.SW, kr.MY + 40.0)
+	var meno: String = "%s (%s)" % [kr.h.IT[tacka[0]]["n"], el.naco(E.I2M[tacka[0]])]
+	var s0 := _slot(obs, sirky)
+	if s0 >= 0:
+		var r: Rect2 = kr._tray_rects()[0][1]
+		var volne: int = obs.slice(4).count(false)
+		var spolu: int = sirky.reduce(func(m, n): return m + n, 0)
+		var text := JZ.t("Potiahni z tácky na DIN lištu: %s.") % meno + " "
+		text += JZ.t("Miesta je presne toľko, koľko treba, ukladaj prístroje tesne vedľa seba.") if volne <= spolu else JZ.t("Kam ho dáš, je na tebe.")
+		return {"text": text, "od": r.get_center(), "kam": [[stred.call(s0, sirky[0]), maxf(12.0, sirky[0] * kr.SW * 0.42)]]}
+	# medzery sú rozdrobené: ktorý osadený prístroj a kam posunúť, aby sa zmestil aj zvyšok
+	var text2 := JZ.t("Na lište nie je dosť miesta vedľa seba pre: %s. Posuň osadené prístroje tesne k sebe.") % meno
+	var naj = null
+	var kam := Vector2.ZERO
+	var r2 := 12.0
+	for so_zilami in [false, true]:
+		for m in kr.h.mods:
+			if naj != null or m["t"] == "main" or not m.get("inv", false) or _ma_zily(m) != so_zilami:
+				continue
+			var w: int = E.MT[m["t"]]["w"]
+			var bez: Array = el.obsadenie(m).map(func(x): return x != null)
+			for s in range(4, 13 - w):
+				if naj != null or s == int(m["slot"]) or range(s, s + w).any(func(x): return bez[x]):
+					continue
+				var po := bez.duplicate()
+				for x in range(s, s + w):
+					po[x] = true
+				if _slot(po, sirky) >= 0:
+					naj = m
+					kam = stred.call(s, w)
+					r2 = maxf(12.0, w * kr.SW * 0.42)
+	if naj == null:
+		# jedno posunutie nestačí: vyber prístroj späť do tácky, potom sa dajú poukladať nanovo
+		for so_zilami in [false, true]:
+			for m in kr.h.mods:
+				if naj == null and m["t"] != "main" and m.get("inv", false) and _ma_zily(m) == so_zilami:
+					naj = m
+		kam = kr._tray_rects()[0][1].get_center()
+		r2 = 30.0
+		text2 = JZ.t("Na lište nie je dosť miesta vedľa seba pre: %s. Vráť osadený prístroj do tácky a poukladaj ich nanovo tesne vedľa seba.") % meno
+	if naj == null:
+		return {"text": text2, "kam": []}
+	if _ma_zily(naj):
+		var p: Dictionary = el.tp("panel")
+		var cs: Array = kr._cs()
+		for c in cs:
+			var v := str(p.get(c["k"], ""))
+			if v.begins_with("o:%s:" % naj["id"]) or v == "n:" + str(naj["id"]):
+				return {"text": text2 + " " + JZ.t("Najprv z neho odpoj žily."), "od": kr._konce().get(c["k"]), "kam": [[_volny_koniec(c, kr._ws(cs)), 14.0]], "zila": true}
+	return {"text": text2, "od": stred.call(int(naj["slot"]), int(E.MT[naj["t"]]["w"])), "kam": [[kam, r2]]}
+
+
+func _ma_zily(m: Dictionary) -> bool:
+	var p: Dictionary = kr.h.el.tp("panel")
+	return p.values().any(func(v): return str(v).begins_with("o:%s:" % m["id"]) or str(v) == "n:" + str(m["id"]))
 
 
 func _draw() -> void:

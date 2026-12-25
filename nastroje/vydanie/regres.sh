@@ -15,4 +15,9 @@ b oslava "TEST OSLAVA" --dedina=12 --dedina_stav=13 --oslava_hned --oslava_test
 b skok "TEST SKOK" --kapitola=1 --skok_test
 b postavy "POSTAVY_VSETKY" --kapitola=1 --postavy_vsetky
 b cup "CUP predvolene" --kapitola=1 --cup_test
+# celý príbeh na jeden záťah ako úplne nový hráč (prázdny domovský priečinok), raz aj s vedľajšou úlohou hneď po 5. kapitole
+for v in pribeh_test pribeh_test=vedlajsia; do D=$(mktemp -d)
+  HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b "$v" "PRIBEH (HOTOVO|zle)" --$v --jazyk_prvy=sk; rm -rf "$D"; done
+# zapojenie len podľa rady na obrazovke zapájania, od prvej skrutky, aj s poprehadzovanými žilami a prístrojmi
+for n in 3 9 11 12; do for v in rada_zily rada_zily=zle; do b "$v-$n" "RADA ZILY|RADA zle" --kapitola=$n --vsetko --$v --jazyk=sk; done; done
 echo HOTOVO >> $O

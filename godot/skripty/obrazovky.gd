@@ -538,9 +538,13 @@ func _ukaz_schemu(id: String) -> void:
 	karta2.add_theme_stylebox_override("panel", ks)
 	cc.add_child(karta2)
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(900, 820)
+	sc.custom_minimum_size = Vector2(900, 764)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	karta2.add_child(sc)
+	# tlačidlo je pod posuvnou časťou, aby ho bolo vidno vždy
+	var stlp := VBoxContainer.new()
+	stlp.add_theme_constant_override("separation", 12)
+	karta2.add_child(stlp)
+	stlp.add_child(sc)
 	var v := VBoxContainer.new()
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 10)
@@ -568,7 +572,7 @@ func _ukaz_schemu(id: String) -> void:
 	var cl := _tl(JZ.t("Rozumiem, idem zapájať"), func(): vrstva.queue_free(), true)
 	cl.custom_minimum_size = Vector2(320, 52)
 	cl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(cl)
+	stlp.add_child(cl)
 	vrstva.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and not karta2.get_global_rect().has_point(ev.global_position):
 			vrstva.queue_free())

@@ -2689,6 +2689,7 @@ func _input(e: InputEvent) -> void:
 # --- dedina Lipovec: horný panel, mapa, malá mapka, zatmenie pri prechode ------------------
 var mapa_b: Button
 var _minimapa_ram: Control
+var ciele_dediny = null      # karta „Čaká na teba“: ďalšia zákazka, vzdialenosť a smer
 var _mapa_okno: PanelContainer
 var _mapa_velka: Control
 var _clona: ColorRect
@@ -2702,6 +2703,11 @@ func zacni_dedinu() -> void:
 	menu.visible = false
 	hud.visible = true
 	hud_dediny(true)
+	if ciele_dediny == null:
+		ciele_dediny = preload("res://skripty/ciele_dediny.gd").new()
+		ciele_dediny.priprav(hra)
+		hud.add_child(ciele_dediny)
+	ciele_dediny.obnov()
 	obnov_lampu()
 	vyzva("")
 
@@ -2723,6 +2729,8 @@ func hud_dediny(zap: bool) -> void:
 		ulohy.visible = _ulohy_pred
 	mapa_b.visible = zap
 	_minimapa_ram.visible = zap
+	if not zap and ciele_dediny:
+		ciele_dediny.visible = false
 	if not zap and _mapa_okno:
 		_mapa_okno.visible = false
 

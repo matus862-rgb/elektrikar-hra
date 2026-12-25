@@ -250,14 +250,9 @@ func krok_text() -> String:
 	if anim != null:
 		return "…"
 	if id == "panel":
-		var tray := _tray()
-		if not tray.is_empty() and h.el.osadene() < h.el.treba_osadit():
-			return JZ.t("Potiahni nový prístroj z tácky na voľné miesto DIN lišty. Kam ho dáš, je na tebe.")
-		for m in h.mods:
-			if m["t"] != "main" and m.get("inv", false) and int(m["in"].min()) == 0:
-				return JZ.t("Prepoj vstup ističa na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe.")
-			if m.get("inv", false) and m["t"] in ["rcbo", "rcbo3"] and not m.get("nin", false):
-				return JZ.t("Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou.")
+		var pr: Dictionary = poradca.pristroj_na_rade()
+		if not pr.is_empty():
+			return pr["text"]
 		if sel_w != null:
 			return JZ.t("Teraz klikni na ľavý alebo pravý žľab – tam žilu uložíš.")
 		if un:
@@ -298,7 +293,7 @@ func postup() -> Array:
 	out.append([JZ.t("Odskrutkuj veko") if box else JZ.t("Odskrutkuj kryt"), st == "off" or vsetko, ""])
 	if id == "panel" and h.el.treba_osadit() > 0:
 		var nove: Array = h.mods.filter(func(m): return m.get("inv", false))
-		var spojene := nove.filter(func(m): return not m["in"].has(0) and not m["in"].has(0.0) and (not _isR(m) or m.get("nin", false))).size()
+		var spojene := nove.filter(func(m): return not m["in"].any(func(x): return int(x) == 0 or m["in"].count(x) > 1) and (not _isR(m) or m.get("nin", false))).size()
 		out.append([JZ.t("Osaď nové prístroje"), nove.size() >= h.el.treba_osadit(), "%d / %d" % [nove.size(), h.el.treba_osadit()]])
 		out.append([JZ.t("Prepoj ich na fázu"), spojene >= h.el.treba_osadit(), "%d / %d" % [spojene, h.el.treba_osadit()]])
 	var od := ws.filter(func(w): return h.el.odizolovany(id, w)).size()
@@ -1624,7 +1619,7 @@ func _pusti(q: Vector2) -> void:
 		var t: String = md["t"]
 		var w: int = E.MT[t]["w"]
 		var m = md.get("m")
-		if md["pos"].y > MY - 30 and md["pos"].y < MY + 110:
+		if md["pos"].y > MY - 30 and md["pos"].y < MY + 110 and md["pos"].x < TACKA_X - 12:
 			var s: int = clampi(roundi((md["pos"].x - RX) / SW - w / 2.0), 4, 12 - w)
 			var o: Array = h.el.obsadenie(m)
 			var volne := true
@@ -1767,10 +1762,12 @@ func _stlac_panel(q: Vector2) -> bool:
 					var v := str(h.el.tp(id)[kk])
 					if v.begins_with("o:%s:" % m3["id"]) or v == "n:" + m3["id"]:
 						pripojene = true
-				if not pripojene:
-					mdrag = {"m": m3, "t": m3["t"], "pos": q}
-					queue_redraw()
+				if pripojene:
+					h.ui.oznam(JZ.t("Na tomto prístroji sú už žily. Najprv ich odpoj, potom ho môžeš posunúť."))
 					return true
+				mdrag = {"m": m3, "t": m3["t"], "pos": q}
+				queue_redraw()
+				return true
 	return false
 
 

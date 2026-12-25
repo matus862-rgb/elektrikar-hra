@@ -157,7 +157,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "rada_zily", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "rada_kroky", "rada_zily", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
 	if argy.has("okno"):
@@ -213,6 +213,10 @@ func _ready() -> void:
 		else:
 			_jazyk_pre_spustac()
 		ui.ukaz_menu(kapitoly)
+		if argy.has("pribeh_test"):
+			await _pribeh_test()
+			get_tree().quit()
+			return
 		if argy.has("menu_chaos"):
 			await _menu_chaos(int(argy["menu_chaos"]), int(argy.get("seed", "1")))
 			get_tree().quit()
@@ -431,7 +435,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		await ui.titulok_kapitoly(i, hlavnych(), JZ.t(str(k.get("short", k.get("name", "")))), je_vedlajsia(i))
 	if s_dialogom:
 		hrac.aktivny = false
-		var riadky: Array = (PROLOG if i == 0 else []) + k.get("intro", [])
+		var riadky: Array = (PROLOG if i == 0 else []) + _vety(k.get("intro", []))
 		if klient and is_instance_valid(klient):
 			_pozri_na(klient.hlava_bod(), 1.1)
 		await ui.dialog(riadky)
@@ -483,6 +487,15 @@ func _klient_na_rozlucku(d, kap: int) -> bool:
 	return false
 
 
+## Vety, ktoré sedia k tomu, čo už hráč urobil. Tretia položka riadku je podmienka: {"ak": i} = zákazka i je hotová,
+## {"nie": i} = ešte nie je (vedľajšiu úlohu si hráč môže nechať na hocikedy).
+func _vety(riadky: Array) -> Array:
+	var hv: Dictionary = citaj_postup("hviezdy", {})
+	return riadky.filter(func(r):
+		var p: Dictionary = r[2] if r.size() > 2 and r[2] is Dictionary else {}
+		return (not p.has("ak") or hv.has(str(int(p["ak"])))) and (not p.has("nie") or not hv.has(str(int(p["nie"])))))
+
+
 ## Zákazník kapitoly: prvý z domácich, kto hovorí v úvode (nie majster po telefóne).
 func _klient_kapitoly(kap: Dictionary) -> String:
 	var KL := preload("res://skripty/klient.gd")
@@ -524,6 +537,8 @@ func _riadok_dialogu(kto: String, dlzka: int) -> void:
 ## o barlách, deti zo škôlky, krátky príhovor a potom ohňostroj nad kultúrnym domom.
 func _zaverecna_oslava(d) -> void:
 	var KL := preload("res://skripty/klient.gd")
+	if ui.ciele_dediny:
+		ui.ciele_dediny.visible = false      # počas osláv sa nepracuje
 	# hráč stojí na námestí a pozerá ku kultúrnemu domu, nad ním bude ohňostroj (stromček a kostol vpravo)
 	var P := Vector3(6.0, 0.1, -7.0)
 	var yaw := 0.0
@@ -577,6 +592,9 @@ func _zaverecna_oslava(d) -> void:
 	oh.spusti()
 	_pozri_na(Vector3(2.0, 25.0, -58.0), 1.8)
 	ui.oznam(JZ.t("Koniec príbehu. Ďakujeme, že si hral{a|} Elektrikára! V Lipovci môžeš ostať a zákazky si zopakovať."), 9.0)
+	await get_tree().create_timer(14.0).timeout
+	if is_instance_valid(oh) and v_dedine and ui.ciele_dediny:
+		ui.ciele_dediny.obnov()
 
 
 ## Voľné miesto na zemi v dedine blízko bodu p (nie v strome, lavičke či stĺpe) a výška zeme.
@@ -2393,7 +2411,7 @@ func _skontroluj_koniec() -> void:
 		zapis_postup("posledna", min(kap_i + 1, hlavnych() - 1))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SUBOR_STAV))
 	hrac.aktivny = false
-	await ui.dialog(k.get("outro", []))
+	await ui.dialog(_vety(k.get("outro", [])))
 	ui.ukaz_koniec_kapitoly()
 
 
@@ -3336,25 +3354,158 @@ func _rad_snimok() -> void:
 	print("TEST RAD hotovo")
 
 
-## --rada_zily[=zle]: zapojí všetky prístroje aj rozvádzač len podľa rady na obrazovke zapájania (myšou presne tam,
-## kam ukazuje značka; treba aj --vsetko). So „zle“ sú žily najprv poprehadzované a rada ich musí napraviť.
+## --pribeh_test: celý príbeh na jeden záťah tak, ako ho zažije hráč: hlavné tlačidlo v menu, dialógy, dvanásť zákaziek,
+## východ dverami, dedina, ďalší dom so žltou značkou, vedľajšia úloha a záverečná oslava. Sleduje aj pamäť.
+## Spúšťa sa s prázdnym domovským priečinkom (HOME=/tmp/…) a s --jazyk_prvy=sk, aby začínal úplne nový hráč.
+var _pribeh_vety: Array = []
+
+
+func _pribeh_test() -> void:
+	Engine.time_scale = float(argy.get("rychlo", "8")) if str(argy.get("rychlo", "8")).is_valid_float() else 8.0
+	ui.riadok_dialogu.connect(func(kto, _n):
+		if kto != "":
+			_pribeh_vety.append("%s: %s" % [kto, ui.dlg_text.text]))
+	var pokracuje := [true]
+	var dalej := func() -> void:
+		while pokracuje[0]:
+			await get_tree().create_timer(0.35).timeout
+			if ui._dlg_bezi:
+				ui.dalej.emit()
+	dalej.call()
+	var cakaj := func(podm: Callable, s: float) -> bool:
+		var do_ms := Time.get_ticks_msec() + int(s * 1000.0)
+		while not podm.call():
+			if Time.get_ticks_msec() > do_ms:
+				return false
+			await get_tree().process_frame
+		return true
+	var zle := 0
+	ui.ukaz_menu(kapitoly)
+	# nový hráč ide stále hlavným (modrým) tlačidlom, kým sa nezačne prvá kapitola
+	for krok in 12:
+		await get_tree().create_timer(1.0).timeout
+		if v_kapitole or _spustam:
+			break
+		var hl = null
+		var napisy: Array = []
+		for bt in ui.menu.find_children("*", "Button", true, false):
+			if bt.is_visible_in_tree():
+				var np: Array = bt.find_children("*", "Label", true, false).map(func(l): return l.text)
+				napisy.append(("*" if bt.has_meta("hlavne") else "") + (bt.text if bt.text != "" else " ".join(np)))
+				if hl == null and bt.has_meta("hlavne") and not bt.disabled:
+					hl = bt
+		print("TEST PRIBEH obrazovka ", krok + 1, ": ", napisy)
+		if hl:
+			hl.pressed.emit()
+	var poradie: Array = range(hlavnych())
+	if str(argy["pribeh_test"]) == "vedlajsia":
+		poradie.insert(5, hlavnych())      # vedľajšiu úlohu spraví hneď, ako sa odomkne
+	for n in poradie.size():
+		var i: int = poradie[n]
+		if not await cakaj.call(func(): return v_kapitole and not _spustam and kap_i == i and hrac != null and hrac.aktivny and not ui._dlg_bezi, 90.0):
+			print("TEST PRIBEH zle: kapitola ", i + 1, " sa nezačala (v_kapitole=", v_kapitole, " kap=", kap_i + 1, " dialóg=", ui._dlg_bezi, ")")
+			zle += 1
+			break
+		var uvod := _pribeh_vety.size()
+		if argy.has("kroky_log"):
+			print("TEST PRIBEH ", i + 1, " úvod: ", _pribeh_vety)
+		_pribeh_vety.clear()
+		for id in miestnost.kontajnery:
+			await _otvor(miestnost.kontajnery[id])
+		for c in klik.duplicate():
+			if c["druh"] == "predmet":
+				await _zober(c)
+		for c in klik.duplicate():
+			if c["druh"] == "miesto":
+				sel = c["m"]["acc"]
+				if inv.get(sel, 0) > 0:
+					await _montuj(c["m"])
+		await _vyries()
+		if not await cakaj.call(func(): return ui.menu.visible and hotovo and not ui._dlg_bezi, 60.0):
+			print("TEST PRIBEH zle: kapitola ", i + 1, " neskončila (svieti=", svieti, " hotovo=", hotovo, " chyba=", posledna_chyba, ")")
+			zle += 1
+			break
+		var tl := ""
+		for bt in ui.menu.find_children("*", "Button", true, false):
+			if bt.has_meta("hlavne") and bt.is_visible_in_tree():
+				tl = JZ.t("Vyjsť do dediny")
+				bt.pressed.emit()
+				break
+		await get_tree().process_frame
+		if tl == "" or miestnost == null or miestnost.vychod == null:
+			print("TEST PRIBEH zle: kapitola ", i + 1, " nemá cestu von")
+			zle += 1
+			break
+		await _vyjdi_von()
+		if not await cakaj.call(func(): return v_dedine and not _spustam, 60.0):
+			print("TEST PRIBEH zle: po kapitole ", i + 1, " nie som v dedine")
+			zle += 1
+			break
+		var stavy: Dictionary = miestnost.stav_kapitol
+		if argy.has("kroky_log"):
+			print("TEST PRIBEH ", i + 1, " záver: ", _pribeh_vety)
+		print("TEST PRIBEH kap=%d viet úvod=%d záver=%d hviezdy=%d objekty=%d uzly=%d siroty=%d pamäť=%.0f MB dedina=%s" % [i + 1, uvod, _pribeh_vety.size(), int(citaj_postup("hviezdy", {}).get(str(i), 0)), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), OS.get_static_memory_usage() / 1048576.0, str(stavy)])
+		_pribeh_vety.clear()
+		await get_tree().create_timer(3.0).timeout
+		if n + 1 < poradie.size():
+			_vojdi(poradie[n + 1])
+	# záverečná oslava
+	if zle == 0:
+		var ok: bool = await cakaj.call(func(): return miestnost and miestnost.has_node("Ohnostroj") and not ui._dlg_bezi and hrac.aktivny, 90.0)
+		await get_tree().create_timer(6.0).timeout
+		print("TEST PRIBEH oslava=", ok, " viet=", _pribeh_vety.size(), " ľudí=", get_tree().get_nodes_in_group("klienti").size())
+		if not ok:
+			zle += 1
+		# vedľajšia úloha po príbehu
+		for j in kapitoly.size():
+			if je_vedlajsia(j):
+				_pribeh_vety.clear()
+				_vojdi(j)
+				var vs: bool = await cakaj.call(func(): return v_kapitole and not _spustam and kap_i == j and hrac.aktivny and not ui._dlg_bezi, 60.0)
+				print("TEST PRIBEH vedľajšia=", vs, " ", _pribeh_vety)
+				if not vs:
+					zle += 1
+	pokracuje[0] = false
+	Engine.time_scale = 1.0
+	print("TEST PRIBEH HOTOVO zle=", zle)
+
+
+## --rada_zily[=zle] (spolu s --vsetko): zapojí všetky prístroje aj rozvádzač len podľa rady na obrazovke zapájania –
+## kryt, osadenie ističov, fázy, žily, žľab aj skrutky, myšou presne tam, kam ukazuje značka. So „zle“ sú žily,
+## prístroje na lište aj fázy najprv poprehadzované a rada ich musí napraviť.
 func _rada_zily_test() -> void:
-	await _vyries()              # káble, prístroje a merania; samotné žily sa hneď odpoja
+	Engine.time_scale = 8.0
+	await _vyries()              # káble a merania; prístroje v rozvádzači a žily sa hneď odpoja
 	if hlavny:
 		prepni_istic("main")
 	rt.clear()
 	wg.clear()
 	bh.clear()
+	odiz.clear()
+	tp.clear()
+	var zle: bool = str(argy["rada_zily"]) == "zle"
+	for m in mods.duplicate():
+		if m.get("inv", false):
+			el.vyber(m)
+	if zle:
+		# časť prístrojov osadí „hráč“ s medzerami a na jednu fázu
+		for pr in k.get("panelMounts", []):
+			if randf() < 0.6:
+				var vs: Array = el.volne_sloty(EL.I2M[pr])
+				if not vs.is_empty():
+					var m: Dictionary = el.osad(pr, vs.pick_random())
+					if randf() < 0.5:
+						m["in"] = m["in"].map(func(_x): return 1)
 	var spolu := {"zil": 0, "zle": 0}
 	for d in el.zariadenia():
-		el.kryt(d)["st"] = "off"
-		el.kryt(d)["s"] = el.kryt(d)["s"].map(func(_x): return 0)
+		el.kryt(d)["st"] = "on"
+		el.kryt(d)["s"] = el.kryt(d)["s"].map(func(_x): return 2)
 		var zily: Array = el.zily(d)
-		for c in zily:
-			odiz[d + "@" + c["k"].split("#")[0]] = true
-		el.tp(d).clear()
-		if str(argy["rada_zily"]) == "zle":
+		if zle:
 			_poprehadzuj(d, zily)
+			for c in zily:
+				if el.tp(d).has(c["k"]):
+					odiz[d + "@" + c["k"].split("#")[0]] = true
 		ui.obr.otvor_zapojenie(d)
 		await get_tree().process_frame
 		var kr = null
@@ -3362,15 +3513,15 @@ func _rada_zily_test() -> void:
 			if n.get_script() == preload("res://skripty/zapojenie_kresba.gd") and not n.is_queued_for_deletion():
 				kr = n
 		var tahov := 0
-		while not el.vsetko_zapojene(d) or not el.chyby(d).is_empty():
+		while not el.hotove(d) or not el.chyby(d).is_empty():
 			tahov += 1
-			if tahov > zily.size() * 5 + 12:
+			if tahov > zily.size() * 5 + 60:
 				break
 			var txt: String = kr.poradca.porad()
 			var b: Dictionary = kr.poradca.bod
 			if argy.has("kroky_log"):
 				print("TEST RADA %s: %s" % [d, txt])
-			if b.is_empty() or b["kam"].is_empty():
+			if b.is_empty():
 				print("TEST RADA zle: bez cieľa ", d, " ", txt)
 				break
 			var klik := func(q: Vector2, dole: bool) -> void:
@@ -3379,32 +3530,46 @@ func _rada_zily_test() -> void:
 				e.pressed = dole
 				e.position = (q - kr.zo) * kr.S * kr.zk
 				kr._gui_input(e)
-			var ciel: Vector2 = b["kam"][0][0]
-			if b.get("zlab", false):
-				klik.call(b["od"] + Vector2(0, 40), true)
-				if kr.sel_w == null:
-					kr.sel_w = b["k"]
-				klik.call(ciel, true)
-			elif int(b.get("wago", 0)) > 0 or b.get("od") == null:
-				klik.call(ciel, true)
-			else:
-				klik.call(b["od"] + Vector2(0, 4), true)
+			var pohyb := func(q: Vector2) -> void:
 				var mm := InputEventMouseMotion.new()
-				mm.position = (ciel + Vector2(0, 4) - kr.zo) * kr.S * kr.zk
+				mm.position = (q - kr.zo) * kr.S * kr.zk
 				kr._gui_input(mm)
-				klik.call(ciel + Vector2(0, 4), false)
-			klik.call(Vector2(-900, -900), false)
+			if b.get("tlacidlo", "") == "odizoluj":
+				kr.odizoluj()
+			elif b.get("tlacidlo", "") == "kryt":
+				kr.nasad_kryt()
+			elif b["kam"].is_empty():
+				print("TEST RADA zle: bez cieľa ", d, " ", txt)
+				break
+			else:
+				var ciel: Vector2 = b["kam"][0][0]
+				if b.get("zlab", false):
+					klik.call(b["od"] + Vector2(0, 40), true)
+					if kr.sel_w == null:
+						kr.sel_w = b["k"]
+					klik.call(ciel, true)
+				elif b.get("tahaj", false):
+					klik.call(b["od"], true)
+					pohyb.call(ciel)
+					klik.call(ciel, false)
+				elif int(b.get("wago", 0)) > 0 or b.get("od") == null:
+					klik.call(ciel, true)
+				else:
+					klik.call(b["od"] + Vector2(0, 4), true)
+					pohyb.call(ciel + Vector2(0, 4))
+					klik.call(ciel + Vector2(0, 4), false)
+				klik.call(Vector2(-900, -900), false)
 			for i in 3:
 				await get_tree().process_frame
 			while kr.anim != null:
 				await get_tree().process_frame
 		spolu["zil"] += zily.size()
 		var chyb: Array = el.chyby(d)
-		if not el.vsetko_zapojene(d) or not chyb.is_empty():
+		if not el.hotove(d) or not chyb.is_empty():
 			spolu["zle"] += 1
-			print("TEST RADA zle: ", d, " zapojene=", el.vsetko_zapojene(d), " chyby=", chyb)
+			print("TEST RADA zle: ", d, " hotové=", el.hotove(d), " chyby=", chyb)
 		ui.obr.zavri()
-	print("TEST RADA ZILY kapitola=", kap_i + 1, " žíl=", spolu["zil"], " zle=", spolu["zle"])
+	print("TEST RADA ZILY kapitola=", kap_i + 1, " žíl=", spolu["zil"], " zle=", spolu["zle"], " lišta=", mods.map(func(m): return [m["t"], int(m["slot"]), m["in"]]))
 
 
 ## Náhodne zlé zapojenie pre skúšku rady.
@@ -5195,7 +5360,7 @@ func _testovacie_kroky() -> void:
 	if argy.has("dialog_uvod") and klient:
 		# úvod kapitoly so zákazníkom: kamera sa otočí k nemu a on rozpráva
 		_pozri_na(klient.hlava_bod(), 0.4)
-		ui.dialog(k.get("intro", []))
+		ui.dialog(_vety(k.get("intro", [])))
 	if argy.has("kontajnery"):
 		for kc in miestnost.kontajnery.values():
 			var vk = kc.get("veko")
@@ -6299,6 +6464,8 @@ func zmen_jazyk(kod: String) -> void:
 				k[kl] = nove[kl]
 	if ui:
 		ui.obnov()
+		if v_dedine and ui.ciele_dediny:
+			ui.ciele_dediny.obnov()
 
 
 func _otlacok_dat() -> String:

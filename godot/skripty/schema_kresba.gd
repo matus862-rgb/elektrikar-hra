@@ -32,7 +32,7 @@ const INTRO := {
 	"ledp": "LED panel: L, N a PE.",
 	"fan": "Ventilátor: fáza na L, nulák na N, ochranný na PE.",
 	"boiler": "Bojler má vlastný istič. Fáza na L, nulák na N a ochranný vodič na kostru PE – pri vode je to obzvlášť dôležité.",
-	"stove": "Sporák je trojfázový: tri fázy L1, L2, L3 na svorky 1, 2, 3, nulák na N a ochranný vodič na PE.",
+	"stove": "Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.",
 	"motor": "Motor (čerpadlo) je trojfázový: fázy L1, L2, L3 na svorky U1, V1, W1 a ochranný vodič na PE. Nulák motor nepotrebuje – zaizoluj ho.",
 	"siren": "Siréna sa zapája ako trojfázový motor: U1, V1, W1 a PE.",
 }
@@ -279,7 +279,9 @@ func _svg() -> String:
 		var kab: String = cc[0]["kabel"]
 		var lab := (JZ.t("%d žily") if cc.size() >= 2 and cc.size() <= 4 else JZ.t("%d žíl")) % cc.size()
 		if kab.length() >= 3 and kab.substr(0, 1) == "c":
-			lab = "%d×%s,%s%s" % [cc.size(), kab.substr(1, 1), kab.substr(2, 1), "-O" if kab.ends_with("o") else ""]
+			# c15 = 1,5 mm², c25 = 2,5 mm², c525 = päť žíl 2,5 mm²: prierez sú posledné dve číslice
+			var cis := kab.trim_prefix("c").trim_suffix("o")
+			lab = "%d×%s,%s%s" % [cc.size(), cis.substr(cis.length() - 2, 1), cis.right(1), "-O" if kab.ends_with("o") else ""]
 		_t(cx, by + 25, lab, 11, "#444444")
 		for j in cc.size():
 			var c: Dictionary = cc[j]
@@ -339,7 +341,13 @@ func text_bb() -> String:
 				for t in V["T"]:
 					if t["id"] == m:
 						nm = str(t["n"])
+						if t.get("iso", false):
+							nm = ""
 				kam = JZ.t("na svorku ") + nm
+				if nm == "":
+					# siréna a motor: nulák je v kábli, ale prístroj ho nepotrebuje
+					kam = JZ.t("zaizoluj (nikam ju nepripájaj)")
+					R0 = [R0[0], JZ.t("Tento prístroj nulák nepotrebuje, prúd sa vracia medzi troma fázami.")]
 		var farba: String = {"n": "#2f6fd6", "pe": "#2fa84a", "x": "#999999"}.get(_cls(c["rola"]), "#e0a83a")
 		out.append("[color=%s]▌[/color] [b]%s%s:[/b] %s → %s. %s\n" % [farba, R0[0], _cislo_vetvy(c["rola"]), who, kam, R0[1]])
 	var bs: Array = cs.map(func(c): return _zaklad(c["rola"]))
