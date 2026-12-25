@@ -2091,6 +2091,13 @@ func _svorka(id: String) -> void:
 			return
 		if not el.bezpecny(el.obvod_zariadenia(id)):
 			return
+		if id in porucha.get("povolene", []):
+			# Fero nechal skrutky na poslednom závite: kryt ostane hráčovi v ruke
+			porucha["povolene"].erase(id)
+			el.kryt(id)["st"] = "off"
+			el.kryt(id)["s"] = el.kryt(id)["s"].map(func(_v): return 0)
+			zv.hraj("kryt", -8.0, 1.1)
+			ui.oznam(JZ.t("%s: kryt držal len na poslednom závite. Tu niekto bol!") % nazov(id), 3.6)
 		ui.obr.otvor_zapojenie(id)
 		return
 	if caka == null:
@@ -4152,6 +4159,12 @@ func _oprav_poruchu() -> Array:
 	el.zmeraj(_bod("o:main:0"), _bod("PE"))
 	if not okP:
 		vady.append("nedá sa overiť beznapäťový stav")
+	for d in porucha.get("povolene", []).duplicate():
+		sel = null
+		_svorka(d)
+		if not ui.obr.visible or el.kryt(d)["st"] != "off":
+			vady.append("povolený kryt neodpadol: %s" % d)
+		ui.obr.zavri()
 	var poradie := 0
 	while not POR.zle(self).is_empty() and poradie < 8:
 		poradie += 1

@@ -278,6 +278,8 @@ func krok_text() -> String:
 	var nazov_kr := JZ.t("veko krabice") if a == "box" else "kryt"
 	if c["st"] == "on" and not vsetko:
 		return JZ.t("Najprv odskrutkuj %s: klikni na skrutky.") % nazov_kr if a == "box" else JZ.t("Najprv odskrutkuj kryt: klikni na každú skrutku.")
+	if c["st"] == "on" and not h.porucha.is_empty() and not h.hotovo:
+		return JZ.t("Kryt je priskrutkovaný. Ak sa chceš pozrieť dnu, klikni na skrutky.")
 	if c["st"] == "on":
 		return (JZ.t("Veko je priskrutkované. Hotovo.") if a == "box" else JZ.t("Kryt je priskrutkovaný. Hotovo."))
 	if c["st"] == "loose":
@@ -296,6 +298,8 @@ func krok_text() -> String:
 			return JZ.t("Pretiahni žily: fázu na svorku 2 ističa (spodná, výstup), modrú na lištu N (pri chrániči na jeho spodnú svorku N), zelenožltú na PE. Zostáva: %d.") % left
 		if ls:
 			return JZ.t("Ulož žily do žľabu: klikni na oranžovú žilu a potom na ľavý alebo pravý žľab. Zostáva: %d.") % ls
+		if not h.porucha.is_empty():
+			return _skontroluj_farby()
 		return JZ.t("Všetko je zapojené. Žily môžeš kedykoľvek preložiť. Nasaď kryt a priskrutkuj ho.")
 	if a == "box":
 		if un:
@@ -304,12 +308,21 @@ func krok_text() -> String:
 			return JZ.t("Pridaj WAGO svorky – vyber si, koľko dierok majú mať.")
 		if left:
 			return JZ.t("Zasuň žily do dierok WAGO. Do jednej svorky patria vždy rovnaké vodiče. Nevyužitú žilu zaizoluj. Zostáva: %d.") % left
+		if not h.porucha.is_empty():
+			return _skontroluj_farby()
 		return JZ.t("Všetko je zapojené. Nasaď veko a priskrutkuj ho.")
 	if un:
 		return JZ.t("Odizoluj káble: zlož plášť a obnaž konce žíl.")
 	if left:
 		return JZ.t("Pretiahni žily na svorky. Zostáva: %d.") % left
+	if not h.porucha.is_empty():
+		return _skontroluj_farby()
 	return JZ.t("Všetko je zapojené. Nasaď kryt a priskrutkuj ho.")
+
+
+## Pri nočnej poruche hra neprezradí, či je prístroj v poriadku – to, že sú žily zasunuté, ešte nič neznamená.
+func _skontroluj_farby() -> String:
+	return JZ.t("Všetky žily sú na svorkách. Pozri farby: patrí každá tam, kde je? Ak áno, nasaď kryt a priskrutkuj ho.")
 
 
 ## Postup prác pre zoznam vpravo: [názov, hotové, počet „2 / 6“ alebo ""]. Prvý nehotový je na rade.

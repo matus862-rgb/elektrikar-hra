@@ -1161,5 +1161,8 @@
 "Porucha: %s": "Fault: %s",
 "Porucha": "Fault",
 "Vypadli ističe: %s. Nedržia, ani keď ich zapnem.": "These breakers tripped: %s. They won't hold even when I switch them back on.",
-"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. A fault is waiting in the house with the red marker. The map is on the %s key."
+"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. A fault is waiting in the house with the red marker. The map is on the %s key.",
+"Kryt je priskrutkovaný. Ak sa chceš pozrieť dnu, klikni na skrutky.": "The cover is screwed on. If you want to look inside, click the screws.",
+"Všetky žily sú na svorkách. Pozri farby: patrí každá tam, kde je? Ak áno, nasaď kryt a priskrutkuj ho.": "All the wires are on terminals. Look at the colours: does each one belong where it is? If so, put the cover on and screw it down.",
+"%s: kryt držal len na poslednom závite. Tu niekto bol!": "%s: the cover was hanging by the last thread. Somebody has been here!"
 }

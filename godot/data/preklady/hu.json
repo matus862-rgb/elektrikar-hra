@@ -1161,5 +1161,8 @@
 "Porucha: %s": "Hiba: %s",
 "Porucha": "Hiba",
 "Vypadli ističe: %s. Nedržia, ani keď ich zapnem.": "Leoldtak ezek a kismegszakítók: %s. Akkor sem maradnak fent, ha felkapcsolom őket.",
-"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. A piros jelzésű házban hiba vár. A térkép a(z) %s billentyűn van."
+"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. A piros jelzésű házban hiba vár. A térkép a(z) %s billentyűn van.",
+"Kryt je priskrutkovaný. Ak sa chceš pozrieť dnu, klikni na skrutky.": "A fedél fel van csavarozva. Ha be akarsz nézni, kattints a csavarokra.",
+"Všetky žily sú na svorkách. Pozri farby: patrí každá tam, kde je? Ak áno, nasaď kryt a priskrutkuj ho.": "Minden ér kapocsban van. Nézd a színeket: mindegyik ott van, ahová tartozik? Ha igen, tedd fel a fedelet, és csavarozd le.",
+"%s: kryt držal len na poslednom závite. Tu niekto bol!": "%s: a fedelet már csak az utolsó menet tartotta. Itt járt valaki!"
 }

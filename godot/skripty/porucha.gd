@@ -304,6 +304,7 @@ static func vyrob(kap: Dictionary, i: int, n: int, chyb := 0) -> Dictionary:
 		vhodne = vhodne.filter(func(m): return m["d"] == pr)
 		vybrane.append(vhodne[rng.randi() % vhodne.size()])
 	var chyby: Array = []
+	var povolene: Array = []
 	for v in vybrane:
 		var p: Dictionary = h.el.tp(v["d"])
 		var zily: Array = h.el.zily(v["d"])
@@ -326,6 +327,7 @@ static func vyrob(kap: Dictionary, i: int, n: int, chyb := 0) -> Dictionary:
 		chyby.append({"d": v["d"], "c": v["c"], "druh": v["druh"], "text": text})
 		# Fero nerád doťahuje skrutky: prvé poruchy prezradí povolený kryt, neskôr už len občas
 		if v["d"] != "panel" and (n < 3 or rng.randf() < 0.25):
+			povolene.append(v["d"])
 			h.el.kryt(v["d"])["st"] = "loose"
 			h.el.kryt(v["d"])["s"] = [3, 3] if n < 2 else [2, 3]
 	st["v"] = 1
@@ -347,7 +349,7 @@ static func vyrob(kap: Dictionary, i: int, n: int, chyb := 0) -> Dictionary:
 	st["zem"] = {}
 	st["zdv"] = []
 	st["poz"] = [0, 1.8, 0]
-	st["porucha"] = {"n": n, "chyby": chyby, "cas": 0.0, "rady": 0, "stupen": 0, "meral": 0, "nova": true, "istice": h.porucha["istice"]}
+	st["porucha"] = {"n": n, "chyby": chyby, "cas": 0.0, "rady": 0, "stupen": 0, "meral": 0, "nova": true, "povolene": povolene, "istice": h.porucha["istice"]}
 	return st
 
 

@@ -1161,5 +1161,8 @@
 "Porucha: %s": "Störung: %s",
 "Porucha": "Störung",
 "Vypadli ističe: %s. Nedržia, ani keď ich zapnem.": "Diese LS-Schalter haben ausgelöst: %s. Sie halten auch nicht, wenn ich sie wieder einschalte.",
-"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. Im Haus mit der roten Markierung wartet eine Störung. Die Karte liegt auf der Taste %s."
+"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. Im Haus mit der roten Markierung wartet eine Störung. Die Karte liegt auf der Taste %s.",
+"Kryt je priskrutkovaný. Ak sa chceš pozrieť dnu, klikni na skrutky.": "Die Abdeckung ist festgeschraubt. Wenn du hineinsehen willst, klicke auf die Schrauben.",
+"Všetky žily sú na svorkách. Pozri farby: patrí každá tam, kde je? Ak áno, nasaď kryt a priskrutkuj ho.": "Alle Adern sitzen auf Klemmen. Sieh dir die Farben an: Gehört jede dorthin, wo sie ist? Wenn ja, setz die Abdeckung auf und schraub sie fest.",
+"%s: kryt držal len na poslednom závite. Tu niekto bol!": "%s: Die Abdeckung hing nur noch am letzten Gewindegang. Hier war jemand!"
 }

@@ -1161,5 +1161,8 @@
 "Porucha: %s": "Porucha: %s",
 "Porucha": "Porucha",
 "Vypadli ističe: %s. Nedržia, ani keď ich zapnem.": "Vypadly jističe: %s. Nedrží, ani když je zapnu.",
-"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. V domě s červenou značkou čeká porucha. Mapa je na klávese %s."
+"Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.": "Lipovec. V domě s červenou značkou čeká porucha. Mapa je na klávese %s.",
+"Kryt je priskrutkovaný. Ak sa chceš pozrieť dnu, klikni na skrutky.": "Kryt je přišroubovaný. Jestli se chceš podívat dovnitř, klikni na šrouby.",
+"Všetky žily sú na svorkách. Pozri farby: patrí každá tam, kde je? Ak áno, nasaď kryt a priskrutkuj ho.": "Všechny žíly jsou na svorkách. Podívej se na barvy: patří každá tam, kde je? Jestli ano, nasaď kryt a přišroubuj ho.",
+"%s: kryt držal len na poslednom závite. Tu niekto bol!": "%s: kryt držel jen na posledním závitu. Tady někdo byl!"
 }
