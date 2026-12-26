@@ -35,6 +35,8 @@ func postav(k: Dictionary) -> void:
 	# zariadenie izby: nábytok a drobnosti tam, kde nezavadzajú pri práci
 	if not "--bez_dekoru" in OS.get_cmdline_user_args():
 		preload("res://skripty/dekor.gd").new(self).zariad()
+	if not "--bez_zlucenia" in OS.get_cmdline_user_args():
+		TVARY.zluc(self)
 	_kolizie()
 
 
@@ -87,7 +89,7 @@ func valec(r: float, h: float, mat: Material, pos: Vector3, rodic: Node3D = null
 	cm.top_radius = r
 	cm.bottom_radius = r
 	cm.height = h
-	cm.radial_segments = 16
+	cm.radial_segments = 16 if r < 0.05 else (26 if r < 0.12 else 40)
 	mi.mesh = cm
 	mi.material_override = mat
 	mi.position = pos
@@ -218,7 +220,25 @@ func _linka(c: int) -> Material:
 	return Z.povrch_izby("plaster", 1, Color.hex((c << 8) | 0xff), {"premena": 0.0, "spina": 0.0, "kut": 0.0, "lesk": 0.45, "prekryv": 0.0})
 
 
+## Vrstvy na stene (náter, obklad): [stena alebo "" = všetky, od, do, výška od, výška do, hrúbka]
+var vrstvy: Array = []
+
+
+## O koľko je povrch steny v mieste prístroja pred holou stenou – náter spodku stien a obklad majú svoju hrúbku.
+## Bez posunu by sa zásuvka do nich vnorila: obklad by zakryl rámik a náter dno s dierkami.
+func povrch_v(m: Dictionary) -> float:
+	var o := 0.0
+	var a: float = m.get("a", 0.0)
+	var y: float = m.get("y", 0.0)
+	for v in vrstvy:
+		if (v[0] == "" or v[0] == m.get("wall", "")) and a + 0.04 > v[1] and a - 0.04 < v[2] and y + 0.04 > v[3] and y - 0.04 < v[4]:
+			o = maxf(o, v[5])
+	return o
+
+
 func _steny(mt: Material, y0: float, y1: float, z: float) -> void:
+	if z > 0.0:
+		vrstvy.append(["", -99.0, 99.0, y0, y1, z])
 	if mt is ShaderMaterial and not mt in mat_drazky:
 		mat_drazky.append(mt)
 	for st in ["back", "left", "right", "front"]:
@@ -359,7 +379,7 @@ func _povrchy() -> void:
 		# na šatníku staré kufre
 		preload("res://skripty/dekor.gd").new(self)._model_do("vintage_suitcase", gs, Vector3(0, 1.988, 0.02), 0.0, 0.7)
 		var gl := skupina(Vector3(1.68, 0.9, -2.74), 0.3)
-		model_do("stolova_lampa", gl, Vector3(0.22, 0.43, 0.22))
+		preload("res://skripty/spotrebice.gd").lampicka(gl, Vector3.ZERO, 0x7a3b2a)
 		_koberec(Vector3(0.3, 0, 0.2), Vector2(2.2, 1.5), Color(0.45, 0.09, 0.08), Color(0.12, 0.14, 0.26), Color(0.82, 0.68, 0.42))
 	if kap.get("short", "") == "Zbrojnica pred polnocou":
 		# žlté vyznačenie miesta pre čerpadlo a hadice na betóne (ošúchaná farba)
@@ -881,17 +901,21 @@ func _dom_a_plot(kap: Dictionary) -> void:
 	zlab.rotation.z = PI / 2
 	var zvod := valec(0.045, 3.5, foto("metal_009", Vector2(0.3, 3), Color(0.62, 0.64, 0.66), true), Vector3(W + 0.35, 1.8, -D + 0.12))
 	zvod.name = "Zvod"
-	# drevený plot: stĺpiky, dve priečky a latky s medzerami
-	var dr := foto("weathered_brown_planks", Vector2(0.4, 2), Color(0.82, 0.74, 0.66))
+	# drevený plot: stĺpiky, dve priečky a latky s medzerami; líce latiek je presne v rovine steny,
+	# aby zásuvka a rúrky na plote neboli schované za latkami
+	var A := preload("res://skripty/nabytok.gd").new(self)
 	for i in 4:
-		kvader(0.1, 2.05, 0.1, dr, Vector3(-W - 0.02, 1.02, -3 + i * 2.0))
+		A.tram(0.1, 2.05, 0.1, Color(0.52, 0.43, 0.35), Vector3(-W - 0.125, 1.02, -3 + i * 2.0), self)
 	for y in [0.45, 1.6]:
-		kvader(0.05, 0.1, 6.0, dr, Vector3(-W + 0.05, y, 0))
+		A.tram(0.05, 0.1, 6.0, Color(0.52, 0.43, 0.35), Vector3(-W - 0.05, y, 0), self)
 	var z := -2.95
+	var j := 0
 	while z < 3.0:
 		var v := 1.85 + 0.08 * sin(z * 3.1)
-		kvader(0.025, v, 0.11, dr, Vector3(-W + 0.09, v / 2, z))
+		var o := 0.9 + 0.2 * fposmod(j * 0.618, 1.0)      # každá latka trochu inak vyblednutá
+		A.tram(0.025, v, 0.11, Color(0.64 * o, 0.53 * o, 0.43 * o), Vector3(-W - 0.0125, v / 2, z), self)
 		z += 0.15
+		j += 1
 
 
 ## Otvorí alebo zavrie dvierka rozvádzača.
@@ -913,6 +937,18 @@ const LESK_PODLAHY := {"tile": 0.55, "parquet": 0.72, "wood": 0.82, "lino": 0.62
 ## Kvalita grafiky: 0 nízka, 1 stredná, 2 vysoká, 3 ultra (globálne osvetlenie)
 static var kvalita := 2
 static var jas := 1.0  # nastavenie jasu (expozícia)
+static var opengl := false      # starý počítač bez Vulkanu a DirectX 12: jednoduchšie vykresľovanie je svetlejšie
+
+
+## Expozícia obrazu: vonku trochu vyššia než v izbe, podľa jasu z nastavení.
+static func expozicia(vonku := false) -> float:
+	# v náhradnej grafike sa svetlá z viacerých lámp sčítavajú silnejšie, preto je rozsvietená izba stlmená viac
+	return (1.45 if vonku else 1.35) * jas * ((0.36 if rozsvietene and not vonku else 0.62) if opengl else 1.0)
+
+
+static var rozsvietene := false   # v izbe svieti aspoň jedno svietidlo
+
+
 var env: Environment
 var hmla_zaklad := 0.018   # prach vo vzduchu v tme (po rozsvietení sa vzduch „vyčistí“)
 var kam_atr: CameraAttributesPractical
@@ -992,7 +1028,7 @@ func _svetla() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_BG
 	# filmové podanie farieb
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.35 * jas
+	env.tonemap_exposure = expozicia()
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.08
@@ -1514,7 +1550,7 @@ func _okno(a: float, y: float, stena: String) -> void:
 				bez_rad = true
 		if y > 1.25 and not bez_rad and not kap.get("env", "") in ["garden", "cellar"]:
 			var rg := Node3D.new()
-			rg.position = Vector3(0, -(y - 0.4) + 0.2 + 0.27, 0.04)
+			rg.position = Vector3(0, minf(0.87, y - 0.9) - y, 0.04)      # nízke okno: radiátor nižšie, aby nestál pred sklom
 			g.add_child(rg)
 			radiatory.append(rg)
 			if not model_do("radiator_clankovy", rg, Vector3(0.9, 0.62, 0.1), Vector3(0, -0.31, 0), true):

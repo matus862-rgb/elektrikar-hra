@@ -65,10 +65,27 @@ static func postav(m, g: Node3D, w: float, hl: float, v: float, svieti_hviezda :
 	_poriadok(m, g, Vector3(w * 0.27, 1.62, 0.0))
 	# odpadkový kôš na bočnej stene a stĺpik so značkou zastávky
 	var ks := Vector3(sx - 0.42, 0.0, hl - 0.32)
-	m.valec(0.15, 0.5, _mat(0x3f6a45, 0.55), ks + Vector3(0, 0.45, 0), g)
-	m.valec(0.158, 0.025, plech, ks + Vector3(0, 0.7, 0), g)
-	m.valec(0.13, 0.01, _mat(0x111213, 0.95), ks + Vector3(0, 0.709, 0), g)
-	m.valec(0.022, 0.24, plech, ks + Vector3(0, 0.1, 0), g)
+	var zel := TV.plast(0x2f5b3a, 0.5, 0.25)
+	var tm := _mat(0x111213, 0.95)
+	TV.lathe(g, [[0.0, 0.2], [0.128, 0.2], [0.136, 0.206], [0.142, 0.24], [0.15, 0.66], [0.157, 0.672], [0.161, 0.684], [0.157, 0.696], [0.149, 0.692], [0.145, 0.67], [0.138, 0.5]], zel, ks, Vector3.ZERO, 40)
+	TV.cy(g, 0.14, 0.138, 0.004, tm, ks + Vector3(0, 0.52, 0), Vector3.ZERO, 32)
+	for i in 18:                                    # zvislé prelisy
+		var u := TAU * i / 18.0
+		var l := TV.rb(g, 0.012, 0.36, 0.006, 0.0025, zel, ks + Vector3(sin(u) * 0.148, 0.45, cos(u) * 0.148))
+		l.rotation = Vector3(0.0, u, 0.0)
+	TV.lathe(g, [[0.0, 0.0], [0.075, 0.0], [0.075, 0.008], [0.026, 0.012], [0.023, 0.02], [0.023, 0.2], [0.0, 0.2]], plech, ks, Vector3.ZERO, 24)
+	for i in 4:
+		TV.cy(g, 0.007, 0.007, 0.007, plech, ks + Vector3(cos(i * PI / 2 + 0.78) * 0.055, 0.0115, sin(i * PI / 2 + 0.78) * 0.055), Vector3.ZERO, 6)
+	# v koši pokrčený papier a téglik
+	var pap := _mat(0xe6e2d8, 0.9)
+	for q in [[-0.05, 0.03, 0.05], [0.055, -0.05, 0.042], [0.02, 0.07, 0.036]]:
+		var sm := SphereMesh.new()
+		sm.radius = q[2]
+		sm.height = q[2] * 1.7
+		sm.radial_segments = 7
+		sm.rings = 4
+		TV.mi(g, sm, pap, ks + Vector3(q[0], 0.545, q[1]), Vector3(q[0] * 20.0, q[1] * 30.0, 0.4))
+	TV.lathe(g, [[0.0, 0.0], [0.024, 0.0], [0.034, 0.088], [0.036, 0.09], [0.033, 0.088], [0.023, 0.004], [0.0, 0.004]], TV.plast(0xb23a2c, 0.5, 0.2), ks + Vector3(0.05, 0.545, 0.03), Vector3(0.7, 0.2, 0.5), 20)
 	prek.append(AABB(ks - Vector3(0.17, 0, 0.17), Vector3(0.34, 0.75, 0.34)))
 	var st := Vector3((sx + 0.55) * (1.0 if znacka_vpravo else -1.0), 0.0, hl + 0.25)
 	m.valec(0.03, 2.75, _mat(0xa9afb4, 0.35, 1.0), st + Vector3(0, 1.375, 0), g)

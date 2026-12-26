@@ -292,6 +292,82 @@ static func mat(c: int, drs := 0.6) -> StandardMaterial3D:
 	return m
 
 
+static func papier_mat(obrazok: String, drs := 0.8) -> StandardMaterial3D:
+	var k := "papier|%s|%s" % [obrazok, drs]
+	if not _mat.has(k):
+		var m := StandardMaterial3D.new()
+		var img: Image = (load(obrazok) as Texture2D).get_image()
+		if img.is_compressed():
+			img.decompress()
+		if not img.has_mipmaps():
+			img.generate_mipmaps()
+		m.albedo_texture = ImageTexture.create_from_image(img)
+		m.albedo_color = Color(0.86, 0.86, 0.86)      # čistá biela by sa pod čelovkou vypálila
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		m.roughness = drs
+		_mat[k] = m
+	return _mat[k]
+
+
+## Papier (oznam, plagát, kalendár, menovka): výrez z obrázka textury/papiere.png; vyrez je v bodoch obrázka 1024 × 1024.
+static func papier(r: Node3D, w: float, h: float, vyrez: Rect2, p: Vector3, nakrivo := 0.0, obrazok := "res://textury/papiere.png", drs := 0.8) -> MeshInstance3D:
+	var a := vyrez.position / 1024.0
+	var b := vyrez.end / 1024.0
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-w / 2, h / 2, 0), Vector3(w / 2, h / 2, 0), Vector3(w / 2, -h / 2, 0), Vector3(-w / 2, -h / 2, 0)])
+	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
+	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var x := mi(r, am, papier_mat(obrazok, drs), p, Vector3(0, 0, nakrivo))
+	x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return x
+
+
+## Zlúči nepomenované siete s rovnakým materiálom pod každým uzlom do jednej – predmet z dvadsiatich dielov sa potom
+## kreslí na pár ťahov. Pohyblivé časti (vlastný uzol) a pomenované diely ostávajú samostatné.
+static func zluc(uzol: Node) -> void:
+	var skup := {}
+	for c in uzol.get_children():
+		if c is MeshInstance3D:
+			var x: MeshInstance3D = c
+			if x.mesh == null or x.material_override == null or x.skin != null or not x.visible or x.get_child_count() > 0 or x.transparency > 0.0:
+				continue
+			if not str(x.name).trim_prefix("@").begins_with("MeshInstance3D") or not x.get_meta_list().is_empty() or x.get_script() != null:
+				continue
+			if x.mesh.get_surface_count() != 1 or x.visibility_range_end > 0.0:
+				continue
+			if x.mesh is ArrayMesh and ((x.mesh as ArrayMesh).surface_get_primitive_type(0) != Mesh.PRIMITIVE_TRIANGLES or not ((x.mesh as ArrayMesh).surface_get_format(0) & Mesh.ARRAY_FORMAT_INDEX)):
+				continue
+			var druh: int = (x.mesh as ArrayMesh).surface_get_format(0) & (Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2 | Mesh.ARRAY_FORMAT_BONES) if x.mesh is ArrayMesh else -1
+			var k := "%d|%d|%d|%d|%d" % [x.material_override.get_instance_id(), x.cast_shadow, x.layers, x.gi_mode, druh]
+			if not skup.has(k):
+				skup[k] = []
+			skup[k].append(x)
+		elif c is Node3D and c.get_class() == "Node3D" and c.get_script() == null:
+			zluc(c)
+	for k in skup:
+		var z: Array = skup[k]
+		if z.size() < 2:
+			continue
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for x in z:
+			st.append_from(x.mesh, 0, x.transform)
+		var novy := MeshInstance3D.new()
+		novy.mesh = st.commit()
+		novy.material_override = z[0].material_override
+		novy.cast_shadow = z[0].cast_shadow
+		novy.layers = z[0].layers
+		novy.gi_mode = z[0].gi_mode
+		for x in z:
+			uzol.remove_child(x)
+			x.free()
+		uzol.add_child(novy)
+
+
 static func mi(r: Node3D, mesh: Mesh, m: Material, p: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
 	var x := MeshInstance3D.new()
 	x.mesh = mesh
@@ -343,6 +419,39 @@ static func napis(r: Node3D, text: String, sirka: float, vyska: float, pozadie: 
 	if pozadie.a < 0.01:
 		x.visible = false
 	return x
+
+
+## Hladká nádoba zo sľučiek zaoblených obdĺžnikov [šírka, hĺbka, polomer rohu, výška]; posledná sa uzavrie dnom.
+static func misa(r: Node3D, slucky: Array, m: Material, p: Vector3, seg := 8) -> MeshInstance3D:
+	var rady := []
+	for s in slucky:
+		var b := PackedVector3Array()
+		for roh in 4:
+			var sx: float = [1, -1, -1, 1][roh]
+			var sz: float = [1, 1, -1, -1][roh]
+			for i in seg + 1:
+				var u: float = PI / 2 * (roh + float(i) / seg)
+				b.append(Vector3(sx * (s[0] / 2.0 - s[2]) + cos(u) * s[2], s[3], sz * (s[1] / 2.0 - s[2]) + sin(u) * s[2]))
+		rady.append(b)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var n: int = rady[0].size()
+	for k in rady.size() - 1:
+		for i in n:
+			var j := (i + 1) % n
+			for v in [rady[k][i], rady[k][j], rady[k + 1][i], rady[k][j], rady[k + 1][j], rady[k + 1][i]]:
+				st.set_uv(Vector2(v.x, v.z))
+				st.add_vertex(v)
+	var dno: PackedVector3Array = rady[-1]
+	var stred := Vector3(0, dno[0].y, 0)
+	for i in n:
+		for v in [dno[i], dno[(i + 1) % n], stred]:
+			st.set_uv(Vector2(v.x, v.z))
+			st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	return mi(r, st.commit(), m, p)
 
 
 ## Hlavička skrutky (v smere +Z).

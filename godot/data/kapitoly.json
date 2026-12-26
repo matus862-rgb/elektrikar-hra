@@ -506,7 +506,7 @@
    {
     "t": "c15",
     "at": [
-     1.9,
+     1.5,
      0.91,
      -2.7
     ],
@@ -1108,14 +1108,14 @@
    [
     "shelf",
     3.78,
-    -0.6,
+    -0.45,
     "R"
    ],
    [
     "bottles",
     3.75,
     0.43,
-    -0.6
+    -0.45
    ],
    [
     "puddle",
@@ -1203,8 +1203,8 @@
     "t": "ip44",
     "at": [
      3.75,
-     0.997,
-     -0.2
+     0.962,
+     -0.17
     ]
    },
    {
@@ -3220,7 +3220,7 @@
   "outro": [
    [
     "z",
-    "Zapnem pri triede, vypnem pri kabinete, aj naopak! Deti budú nadšené."
+    "Zapnem pri triede, vypnem pri kabinete, aj naopak! A už svieti aj stromček. Deti budú nadšené."
    ],
    [
     "l",
@@ -3536,7 +3536,7 @@
    {
     "t": "socket",
     "at": [
-     1.2,
+     0.35,
      0.91,
      -2.7
     ]
@@ -4123,7 +4123,7 @@
   "outro": [
    [
     "j",
-    "Čerpadlo hučí a kravy pijú! Svetlo v maštali aj reflektor zvlášť, presne ako som chcel. Tu máš syr a fľašu mlieka."
+    "Čerpadlo hučí a kravy pijú! Aj sliepkam už hreje lampa. Svetlo v maštali aj reflektor zvlášť, presne ako som chcel. Tu máš syr a fľašu mlieka."
    ],
    [
     "m",

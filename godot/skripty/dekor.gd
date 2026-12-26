@@ -6,6 +6,7 @@ extends RefCounted
 ## na zemi ani na chodníku od začiatku k rozvádzaču a k dverám.
 
 const JZ := preload("res://skripty/jazyk.gd")
+const ZELEN := preload("res://skripty/zelen.gd")
 const TV := preload("res://skripty/tvary.gd")
 const Z := preload("res://skripty/zdroje.gd")
 const PST := preload("res://skripty/postava.gd")
@@ -27,12 +28,12 @@ const PLANY := {
 	"Voda v pivnici": ["regal_obsah", "zavaraniny", "zemiaky", "vrecia", "demizon", "debna_stara", "kade", "kos_prutie", "vedro"],
 	"Maštaľ u gazdu Jana": ["kurin", "konvy", "furik", "vidly_stena", "lano_lampas", "vedro_dreveny", "dojacia_stolicka", "vrecia",
 		"gumaky", "lopata", "metla"],
-	"Zbrojnica pred polnocou": ["regal_obsah", "cizmy", "kuzele", "pohare", "vesiak_bundy", "pec_sud", "kanister_zeleny", "kalendar"],
+	"Zbrojnica pred polnocou": ["regal_obsah", "cizmy", "kuzele", "pohare", "vesiak_bundy", "pec_sud", "kanister_zeleny", "kalendar", "plagat"],
 	"Kompresor v dielni": ["regal_obsah", "skrina_naradie", "vozik_naradie", "vrtacka_stojan", "kanistre", "bateria", "pec_sud", "disk",
-		"pila", "metla", "stolicka", "kalendar", "kos_odpadky"],
+		"pila", "metla", "stolicka", "kalendar", "kos_odpadky", "plagat"],
 	"Nová škôlka": ["hracky", "kocky", "lopta", "macko", "vesiak_detsky", "kvetina"],
 	"Chodba v škole": ["aktovky", "kvetina", "pohare", "kos_odpadky"],
-	"Katarínska zábava": ["stol_vino", "girlandy", "transparent", "vesiak_stojan", "kvetina", "debna_flase"],
+	"Katarínska zábava": ["stol_vino", "girlandy", "transparent", "vesiak_stojan", "kvetina", "debna_flase", "plagat", "fotky"],
 	"Bojler na fare": ["kos_pradlo", "stolicka_kup", "polica_kozmetika", "kriz_maly", "oval_foto"],
 	"Dvor pred jarmokom": ["kvetinace", "konva", "trpaslik", "furik", "hadica", "stolicky_zahradne", "gumaky", "lopata",
 		"bicykel_zastupca"],
@@ -445,59 +446,6 @@ static func _img_tex(img: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Stará fotka v sépii: krajina, dom alebo dvojica (len obrysy, nikto konkrétny).
-static func foto_textura(seed_: int) -> ImageTexture:
-	var k := "foto%d" % seed_
-	if _tex.has(k):
-		return _tex[k]
-	var w := 72
-	var h := 96
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_
-	var druh := seed_ % 3
-	var horizont := rng.randf_range(0.5, 0.62)
-	for y in h:
-		for x in w:
-			var u := float(x) / w
-			var v := float(y) / h
-			var t := 0.72 - v * 0.25 if v < horizont else 0.45 + (v - horizont) * 0.4
-			if druh == 1:
-				# dom so strechou
-				var dom := u > 0.25 and u < 0.75 and v > 0.42 and v < horizont + 0.08
-				var strecha := v > 0.25 and v <= 0.42 and absf(u - 0.5) < (v - 0.25) * 1.5
-				if dom:
-					t = 0.62
-					if absf(u - 0.38) < 0.05 and v > 0.5 and v < 0.58:
-						t = 0.25
-					if absf(u - 0.62) < 0.05 and v > 0.5 and v < 0.58:
-						t = 0.25
-				elif strecha:
-					t = 0.3
-			elif druh == 2:
-				# dvojica (obrysy postáv)
-				for s in [-1, 1]:
-					var cx: float = 0.5 + s * 0.14
-					var hlava := Vector2((u - cx) / 0.07, (v - 0.34) / 0.07).length() < 1.0
-					var telo := absf(u - cx) < 0.11 - (0.03 if s < 0 else 0.0) and v > 0.4 and v < 0.95
-					if hlava or telo:
-						t = 0.22 if s > 0 else 0.3
-			else:
-				# kopce a strom
-				var kopec := 0.55 + 0.06 * sin(u * 7.0 + seed_)
-				if v > kopec:
-					t = 0.38 + (v - kopec) * 0.3
-				if Vector2((u - 0.7) / 0.1, (v - 0.4) / 0.14).length() < 1.0:
-					t = 0.25
-			# zrnitosť, vinetácia, zažltnutie
-			var vin := 1.0 - 0.6 * pow(Vector2(u - 0.5, v - 0.5).length() * 1.4, 2.0)
-			t = clampf((t + rng.randf_range(-0.04, 0.04)) * vin, 0.03, 1.0)
-			img.set_pixel(x, y, Color(t * 1.05 + 0.04, t * 0.92 + 0.02, t * 0.7))
-	var tx := _img_tex(img)
-	_tex[k] = tx
-	return tx
-
-
 ## Tanier s ľudovým vzorom (modrý lem, červené a modré kvety).
 static func tanier_textura(seed_: int) -> ImageTexture:
 	var k := "tanier%d" % seed_
@@ -538,50 +486,6 @@ static func tanier_textura(seed_: int) -> ImageTexture:
 			c = c.lerp(c * 0.92, rng.randf() * 0.5)
 			c.a = 1.0 if r <= 0.985 else 0.0
 			img.set_pixel(x, y, c)
-	var tx := _img_tex(img)
-	_tex[k] = tx
-	return tx
-
-
-## Nástenný kalendár: obrázok hore, mriežka dní, červený pásik.
-static func kalendar_textura(seed_: int) -> ImageTexture:
-	var k := "kal%d" % seed_
-	if _tex.has(k):
-		return _tex[k]
-	var w := 96
-	var h := 140
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	img.fill(Color(0.96, 0.95, 0.92))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_
-	var hora := Color(0.42, 0.52, 0.62)
-	for y in 62:
-		for x in w:
-			var u := float(x) / w
-			var v := float(y) / 62.0
-			var c := Color(0.55, 0.68, 0.85).lerp(Color(0.9, 0.85, 0.75), v)
-			var vrch := 0.45 + 0.25 * absf(fmod(u * 2.3 + seed_ * 0.1, 1.0) - 0.5)
-			if v > vrch:
-				c = hora.lerp(Color(0.92, 0.94, 0.97), clampf((0.62 - v) * 3.0, 0.0, 1.0)) if v < 0.62 else Color(0.2, 0.42, 0.25).lerp(Color(0.12, 0.25, 0.15), v)
-			if x > 4 and x < w - 4 and y > 4:
-				img.set_pixel(x, y, c)
-	for x in range(4, w - 4):
-		for y in range(66, 74):
-			img.set_pixel(x, y, Color(0.72, 0.12, 0.1))
-	for r in 5:
-		for s in 7:
-			var x0 := 6 + s * 12
-			var y0 := 80 + r * 11
-			var vik := s >= 5
-			for yy in 7:
-				for xx in 8:
-					img.set_pixel(x0 + xx, y0 + yy, Color(0.82, 0.3, 0.26) if vik else Color(0.58, 0.58, 0.6))
-	# zakrúžkovaný deň
-	var cx := 6 + 3 * 12 + 4
-	var cy := 80 + 3 * 11 + 3
-	for i in 40:
-		var a := TAU * i / 40.0
-		img.set_pixel(clampi(cx + int(cos(a) * 7), 0, w - 1), clampi(cy + int(sin(a) * 6), 0, h - 1), Color(0.15, 0.2, 0.6))
 	var tx := _img_tex(img)
 	_tex[k] = tx
 	return tx
@@ -880,7 +784,7 @@ func _p_fotky() -> void:
 		g.add_child(r)
 		TV.rb(r, p[2] + 0.04, p[3] + 0.04, 0.018, 0.004, ram if i != 1 else zlato, Vector3(0, 0, 0.009))
 		TV.rb(r, p[2] + 0.005, p[3] + 0.005, 0.004, 0.002, TV.mat(0xe9e2d0, 0.8), Vector3(0, 0, 0.018))
-		_quad(r, p[2] - 0.04, p[3] - 0.05, _textura_mat(foto_textura(i + 3 * (abs(hash(kap.get("short", ""))) % 5)), 0.5), Vector3(0, 0.005, 0.0205))
+		_foto(r, FOTKY_IZBY.get(str(kap.get("short", "")), [7, 1, 2])[i], p[2] - 0.04, p[3] - 0.05, Vector3(0, 0.005, 0.0205))
 		_quad(r, p[2] - 0.035, p[3] - 0.045, _sklo(Color(1, 1, 1, 0.06)), Vector3(0, 0.005, 0.022))
 	PST._zluc_uzol(g)
 
@@ -964,12 +868,23 @@ func _p_kalendar() -> void:
 	var g := _na_stenu(0.34, 0.5, 1.5, 1.7, ["left", "right", "back", "front"])
 	if g == null:
 		return
-	var papier := _textura_mat(kalendar_textura(abs(hash(kap.get("short", ""))) % 97), 0.85)
-	var q := _quad(g, 0.3, 0.44, papier, Vector3(0, 0, 0.004))
-	q.rotation.z = _rng.randf_range(-0.03, 0.03)
+	# do Katarínskej zábavy je v dedine november, potom december
+	var november: bool = str(kap.get("short", "")) in ["Tma u pani Hrušovej", "Zásuvky u Kováčovcov", "Zbrojnica pred polnocou"]
+	TV.papier(g, 0.3, 0.44, Rect2(264 if november else 0, 640, 260, 380), Vector3(0, 0, 0.004), _rng.randf_range(-0.03, 0.03))
 	TV.bx(g, Vector3(0.31, 0.012, 0.006), TV.kov(0x9a9a9a, 0.4), Vector3(0, 0.22, 0.006))
 	TV.cy(g, 0.004, 0.004, 0.02, TV.kov(0x777777, 0.4), Vector3(0, 0.245, 0.01), Vector3(PI / 2, 0, 0), 6)
 	PST._zluc_uzol(g)
+
+
+## Fotografia z obrázka textury/fotky.png (0 susedia, 1 rodina, 2 deti, 3 babka, 4 farár, 5 vnučka, 6 hasič, 7 kostol, 8 svadba).
+const FOTKY_IZBY := {"Tma u pani Hrušovej": [7, 1, 2], "Katarínska zábava": [0, 7, 6]}
+
+
+func _foto(g: Node3D, c: int, w: float, h: float, p: Vector3) -> void:
+	# z fotky sa ukáže toľko, koľko sa zmestí do rámu bez natiahnutia
+	var sir := minf(256.0, 340.0 * w / h)
+	var vys := minf(340.0, 256.0 * h / w)
+	TV.papier(g, w, h, Rect2((c % 4) * 256 + (256.0 - sir) / 2.0, (c / 4) * 340 + (340.0 - vys) / 2.0, sir, vys), p, 0.0, "res://textury/fotky.png", 0.5)
 
 
 ## Muškáty v hlinenom kvetináči na každom okne (červené kvety, zúbkované listy).
@@ -1014,20 +929,9 @@ func _kabat(par: Node3D, p: Vector3, ry: float, farba: int) -> void:
 func _muskat(g: Node3D, p: Vector3, i: int, kvet_c := 0xc8192a) -> void:
 	var hlina := _hlina()
 	var list_ := TV.mat(0x3c6b2c, 0.75)
-	var kvet := TV.mat(kvet_c, 0.6)
-	TV.lathe(g, [[0.0, 0.0], [0.065, 0.0], [0.085, 0.13], [0.092, 0.13], [0.092, 0.15], [0.0, 0.15]], hlina, p)
-	TV.cy(g, 0.08, 0.08, 0.01, TV.mat(0x3b2a1e, 0.95), p + Vector3(0, 0.14, 0))
-	for j in 9:
-		var a := TAU * j / 9.0 + i
-		var rr := 0.06 + (j % 3) * 0.025
-		var lp := PST._gula(g, 0.035, list_, p + Vector3(cos(a) * rr, 0.17 + (j % 2) * 0.03, sin(a) * rr * 0.7), Vector3(1.2, 0.35, 1.2), false, Vector3.ZERO, 10)
-		lp.rotation.z = (j % 3) * 0.2
-	for j in 5:
-		var a := TAU * j / 5.0 + i * 0.7
-		var c := p + Vector3(cos(a) * 0.06, 0.27 + (j % 2) * 0.05, sin(a) * 0.04)
-		_rurka(g, p + Vector3(0, 0.15, 0), c, 0.004, list_, 6)
-		for kk in 6:
-			PST._gula(g, 0.016, kvet, c + Vector3(cos(kk) * 0.018, sin(kk * 1.7) * 0.01 + 0.012, sin(kk) * 0.018), Vector3.ONE, false, Vector3.ZERO, 8)
+	TV.lathe(g, [[0.0, 0.0], [0.065, 0.0], [0.085, 0.13], [0.092, 0.13], [0.092, 0.15], [0.081, 0.15], [0.079, 0.13], [0.0, 0.13]], hlina, p, Vector3.ZERO, 32)
+	TV.cy(g, 0.08, 0.08, 0.01, TV.mat(0x3b2a1e, 0.95), p + Vector3(0, 0.134, 0))
+	ZELEN.muskat(g, p + Vector3(0, 0.137, 0), i, Color.hex((kvet_c << 8) | 0xff), list_)
 
 
 ## Reflexný pás (svieti, keď naň padne svetlo baterky).
@@ -1139,62 +1043,6 @@ func _hrdza(farba := Color(0.75, 0.68, 0.62)) -> Material:
 ## Starý natretý drevený nábytok (oprýskaný náter).
 func _nater_stary(c: int) -> Material:
 	return _sada("distressed_painted_planks", Color.hex((c << 8) | 0xff), 0.9, _nater(c))
-
-
-# --- obrázky ---------------------------------------------------------------------------------
-
-## Svadobná fotka (farebná, mierne vyblednutá): ženích a nevesta v záhrade – len obrysy.
-static func svadba_textura() -> ImageTexture:
-	if _tex.has("svadba"):
-		return _tex["svadba"]
-	var w := 96
-	var h := 128
-	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	for y in h:
-		for x in w:
-			var t := float(y) / h
-			var c := Color(0.5, 0.64, 0.5).lerp(Color(0.84, 0.86, 0.74), clampf(t * 1.3 - 0.1, 0.0, 1.0))
-			if y > 112:
-				c = Color(0.42, 0.55, 0.3)
-			# ženích
-			var gx := 37.0
-			if Vector2(x - gx, y - 36).length() < 7.0:
-				c = Color(0.88, 0.71, 0.6)
-			if Vector2(x - gx, y - 33).length() < 7.6 and y < 33:
-				c = Color(0.2, 0.14, 0.1)
-			var sir := 10.0 + (y - 45) * 0.05
-			if y >= 45 and absf(x - gx) < sir:
-				c = Color(0.13, 0.14, 0.19)
-				if y < 64 and absf(x - gx) < (y - 45) * 0.22:
-					c = Color(0.95, 0.95, 0.93)
-				if y > 47 and y < 60 and absf(x - gx) < 1.2:
-					c = Color(0.55, 0.12, 0.15)
-			# nevesta
-			var bx := 60.0
-			var vlasy := Vector2(x - bx, y - 38).length() < 7.8 and y < 41
-			if vlasy:
-				c = Color(0.55, 0.38, 0.22)
-			if Vector2(x - bx, y - 40).length() < 6.8:
-				c = Color(0.92, 0.76, 0.66)
-			var sat := 7.0 + maxf(0.0, y - 62) * 0.32
-			if y >= 48 and absf(x - bx) < sat:
-				c = Color(0.97, 0.96, 0.93).darkened(0.05 * absf(x - bx) / sat)
-			# závoj
-			var zav := (y > 32 and y < 100 and x > bx - 2 and x < bx + 9.0 + (y - 32) * 0.12)
-			if zav and not (Vector2(x - bx, y - 40).length() < 6.8):
-				c = c.lerp(Color(1, 1, 1), 0.45)
-			# kytica
-			if Vector2(x - 52, y - 72).length() < 6.0:
-				c = Color(0.82, 0.24, 0.34) if rng.randf() < 0.6 else Color(0.95, 0.8, 0.85)
-			# vyblednutie a zrno
-			c = c.lerp(Color(0.95, 0.88, 0.74), 0.12)
-			var zr := rng.randf_range(-0.025, 0.025)
-			img.set_pixel(x, y, Color(c.r + zr, c.g + zr, c.b + zr))
-	var tx := _img_tex(img)
-	_tex["svadba"] = tx
-	return tx
 
 
 ## Kockovaná látka (kapsa na pokrievku zaváraniny).
@@ -1469,7 +1317,7 @@ func _p_svadba_foto() -> void:
 		return
 	TV.rb(g, 0.4, 0.5, 0.026, 0.006, TV.kov(0xb5904a, 0.35), Vector3(0, 0, 0.013))
 	TV.rb(g, 0.34, 0.44, 0.006, 0.002, TV.mat(0xf3efe4, 0.9), Vector3(0, 0, 0.026))
-	_quad(g, 0.27, 0.36, _textura_mat(svadba_textura(), 0.5), Vector3(0, 0, 0.0295))
+	_foto(g, 8, 0.27, 0.36, Vector3(0, 0, 0.0295))
 	_quad(g, 0.34, 0.44, _sklo(Color(0.9, 0.95, 1.0, 0.08)), Vector3(0, 0, 0.031))
 	PST._zluc_uzol(g)
 
@@ -2296,37 +2144,33 @@ func _p_kriz_maly() -> void:
 	_kriz(g, 0.6)
 
 
-## Hlinené kvetináče: muškát, buxus a levanduľa (na dvore pri dome).
+## Hlinené kvetináče: muškát, guľatá tuja a levanduľa (na dvore pri dome).
 func _p_kvetinace() -> void:
 	var g := _pri_stene(1.2, 0.45, 0.8, ["back", "left", "right", "front"])
 	if g == null:
 		return
 	var hlina := _hlina()
 	var zem := TV.mat(0x3b2a1e, 0.95)
-	# veľký kvetináč s buxusom
+	# veľký kvetináč s guľatou tujou
 	var p1 := Vector3(-0.38, 0, 0.22)
-	TV.lathe(g, [[0.0, 0.0], [0.13, 0.0], [0.17, 0.32], [0.185, 0.32], [0.185, 0.36], [0.0, 0.36]], hlina, p1, Vector3.ZERO, 24)
-	TV.cy(g, 0.165, 0.165, 0.01, zem, p1 + Vector3(0, 0.35, 0), Vector3.ZERO, 24)
-	var bux := [TV.mat(0x2d5a26, 0.75), TV.mat(0x3a6b2c, 0.75), TV.mat(0x24481f, 0.8)]
-	PST._gula(g, 0.19, bux[0], p1 + Vector3(0, 0.55, 0), Vector3(1, 0.95, 1), false, Vector3.ZERO, 20)
-	for i in 22:
-		var u := _rng.randf() * TAU
-		var v := _rng.randf_range(-1.1, 1.3)
-		var smer := Vector3(cos(u) * cos(v), sin(v), sin(u) * cos(v))
-		PST._gula(g, _rng.randf_range(0.04, 0.065), bux[i % 3], p1 + Vector3(0, 0.55, 0) + smer * 0.17, Vector3.ONE, false, Vector3.ZERO, 8)
+	TV.lathe(g, [[0.0, 0.0], [0.13, 0.0], [0.17, 0.32], [0.185, 0.32], [0.185, 0.36], [0.166, 0.36], [0.162, 0.325], [0.0, 0.325]], hlina, p1, Vector3.ZERO, 24)
+	TV.cy(g, 0.163, 0.163, 0.01, zem, p1 + Vector3(0, 0.335, 0), Vector3.ZERO, 24)
+	ZELEN.gula_tuja(g, p1 + Vector3(0, 0.56, 0), 0.24)
+	for i in 66:
+		_rng.randf()      # ostatné veci v izbe ostávajú tam, kde boli
 	_rurka(g, p1 + Vector3(0, 0.35, 0), p1 + Vector3(0, 0.42, 0), 0.015, _drevo(Color(0.45, 0.32, 0.2)), 6)
 	# muškát
 	_muskat(g, Vector3(0.0, 0.0, 0.2), 3, 0xe0457a)
 	# levanduľa
 	var p3 := Vector3(0.36, 0, 0.21)
-	TV.lathe(g, [[0.0, 0.0], [0.1, 0.0], [0.13, 0.22], [0.14, 0.22], [0.14, 0.25], [0.0, 0.25]], hlina, p3, Vector3.ZERO, 22)
-	TV.cy(g, 0.125, 0.125, 0.01, zem, p3 + Vector3(0, 0.24, 0), Vector3.ZERO, 22)
+	TV.lathe(g, [[0.0, 0.0], [0.1, 0.0], [0.13, 0.22], [0.14, 0.22], [0.14, 0.25], [0.124, 0.25], [0.12, 0.225], [0.0, 0.225]], hlina, p3, Vector3.ZERO, 22)
+	TV.cy(g, 0.121, 0.121, 0.01, zem, p3 + Vector3(0, 0.232, 0), Vector3.ZERO, 22)
 	var stonka := TV.mat(0x7f9a6a, 0.8)
 	var fial := TV.mat(0x7a5aa8, 0.7)
 	for i in 26:
 		var u := _rng.randf() * TAU
 		var r := sqrt(_rng.randf()) * 0.09
-		var a := p3 + Vector3(cos(u) * r * 0.5, 0.25, sin(u) * r * 0.5)
+		var a := p3 + Vector3(cos(u) * r * 0.5, 0.235, sin(u) * r * 0.5)
 		var b := p3 + Vector3(cos(u) * (r + 0.06), 0.45 + _rng.randf() * 0.1, sin(u) * (r + 0.06))
 		_rurka(g, a, b, 0.0025, stonka, 4)
 		_rurka(g, b, b + (b - a).normalized() * 0.06, 0.008, fial, 6)
@@ -2584,7 +2428,12 @@ func _p_nastenka() -> void:
 	nap.text = texty[absi(hash(str(kap.get("short", "")))) % texty.size()]
 	nap.font = load("res://pisma/Barlow-SemiBold.ttf")
 	nap.font_size = 64
-	nap.pixel_size = 0.0018
+	nap.outline_size = 0
+	# celý nápis sa musí zmestiť na plátno
+	var sir := 1.0
+	for ria in nap.text.split("\n"):
+		sir = maxf(sir, nap.font.get_string_size(ria, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x)
+	nap.pixel_size = minf(0.0018, 0.6 / sir)
 	nap.line_spacing = -6.0
 	nap.modulate = modra
 	nap.shaded = true
@@ -2622,6 +2471,7 @@ func _p_polica_korenie() -> void:
 		n.font = load("res://pisma/BarlowCondensed-SemiBold.ttf")
 		n.font_size = 48
 		n.pixel_size = 0.0007
+		n.outline_size = 0
 		n.modulate = Color(0.1, 0.2, 0.5)
 		n.shaded = true
 		n.position = p + Vector3(0, 0.07, 0.0462)
@@ -2770,7 +2620,37 @@ func _p_skrina_modra() -> void:
 
 
 func _p_oval_foto() -> void:
-	_model_na_stenu("hanging_picture_frame_03", 1.55, 1.85, ["right", "left", "back", "front"], 0.0, 0.85)
+	var g := _model_na_stenu("hanging_picture_frame_03", 1.55, 1.85, ["right", "left", "back", "front"], 0.0, 0.85)
+	if g == null:
+		return
+	# do oválneho rámu patrí fotka z dediny (v modeli je pohľadnica z ďalekej cudziny)
+	var c: int = {"Tma u pani Hrušovej": 6, "Bojler na fare": 7, "Zvonček u suseda Fera": 3}.get(str(kap.get("short", "")), 7)
+	for mi in g.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			var pov: Material = (mi as MeshInstance3D).mesh.surface_get_material(i)
+			if pov and "artwork" in pov.resource_name:
+				var mt: StandardMaterial3D = TV.papier_mat("res://textury/fotky.png", 0.5).duplicate()
+				var sc := Vector3(244.0 / 1024.0 / 0.713, 340.0 / 1024.0 / 0.991, 1.0)
+				mt.uv1_scale = sc
+				mt.uv1_offset = Vector3((c % 4 * 256 + 6) / 1024.0 - 0.1436 * sc.x, (c / 4) * 340 / 1024.0 - 0.006 * sc.y, 0)
+				(mi as MeshInstance3D).set_surface_override_material(i, mt)
+
+
+## Plagát prilepený lepiacou páskou.
+func _p_plagat() -> void:
+	var g := _na_stenu(0.46, 0.56, 1.45, 1.75, ["front", "right", "left", "back"])
+	if g == null:
+		return
+	var c: int = {"Katarínska zábava": 6, "Zbrojnica pred polnocou": 7, "Kompresor v dielni": 5}.get(str(kap.get("short", "")), 6)
+	var sikmo := _rng.randf_range(-0.03, 0.03)
+	TV.papier(g, 0.42, 0.525, Rect2((c % 4) * 256, (c / 4) * 320, 256, 320), Vector3(0, 0, 0.003), sikmo)
+	var paska := StandardMaterial3D.new()
+	paska.albedo_color = Color(0.86, 0.82, 0.66, 0.55)
+	paska.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paska.roughness = 0.35
+	for s in [Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, -1)]:
+		_quad(g, 0.07, 0.024, paska, Vector3(s.x * 0.2, s.y * 0.25, 0.0045), Vector3(0, 0, -s.x * s.y * 0.75 + sikmo))
+	PST._zluc_uzol(g)
 
 
 func _p_propan() -> void:
@@ -2924,8 +2804,21 @@ func _p_stol_fero() -> void:
 	var h := bb.size.z * 0.5 + 0.012
 	var l := bb.size.x * 0.5
 	_model_do("Television_01", g, Vector3(-l + 0.36, v, h - 0.06), PI - 0.35, 0.86)      # otočený zadkom, bez krytu
-	var kryt := _drevo(Color(0.42, 0.24, 0.13), 3.0)
-	TV.rb(g, 0.44, 0.02, 0.36, 0.012, kryt, Vector3(-l + 0.3, 0.02, h + 0.36)).rotation.y = 0.3
+	# zadný kryt televízora opretý o nohu stola: vypuklý, s vetracími štrbinami a dierami po skrutkách
+	var kr := Node3D.new()
+	g.add_child(kr)
+	kr.position = Vector3(-l + 0.3, 0.0, h + 0.36)
+	kr.rotation.y = 0.3
+	var kryt := TV.plast(0x2b2a29, 0.6, 0.15)
+	var dier := TV.mat(0x070708, 0.95)
+	TV.rb(kr, 0.46, 0.014, 0.36, 0.006, kryt, Vector3(0, 0.009, 0))
+	TV.misa(kr, [[0.4, 0.3, 0.03, 0.012], [0.38, 0.28, 0.03, 0.045], [0.33, 0.23, 0.03, 0.075], [0.3, 0.2, 0.03, 0.082]], kryt, Vector3.ZERO)
+	for rad in 2:
+		for k in 13:
+			TV.rb(kr, 0.0055, 0.0012, 0.062, 0.0005, dier, Vector3(-0.108 + k * 0.018, 0.0822, -0.042 + rad * 0.084))
+	for sx in [-0.213, 0.213]:
+		for sz in [-0.163, 0.163]:
+			TV.cy(kr, 0.005, 0.005, 0.0012, dier, Vector3(sx, 0.0165, sz), Vector3.ZERO, 12)
 	_model_do("vintage_electric_kettle", g, Vector3(l - 0.19, v, h - 0.19), 0.7, 0.9)
 	_model_do("mantel_clock_01", g, Vector3(0.09, v, h - 0.2), -0.1, 0.8)
 	_model_do("klieste", g, Vector3(0.02, v, h + 0.2), 0.5, 1.0)
@@ -3062,8 +2955,10 @@ func _p_regal_obsah() -> void:
 			for q in kap.get("furn", []):
 				if str(q[0]) == "helmets" and absf(float(q[2]) - y) < 0.35 and absf(float(q[3]) - z0) < 0.5:
 					obs.append([-0.9, 0.9])
-				if str(q[0]) == "bottles" and absf(float(q[2]) - y) < 0.3:
-					obs.append([-0.9, 0.9])
+				if str(q[0]) == "bottles":
+					for rad in preload("res://skripty/nabytok.gd").FLASE:
+						if absf(rad[0] - y) < 0.1:
+							obs.append([rad[1] - 0.03, rad[2] + 0.03])
 			var u := -0.72 + _rng.randf_range(0.0, 0.08)
 			while u < 0.6:
 				var druh: String = druhy[poradie % druhy.size()]

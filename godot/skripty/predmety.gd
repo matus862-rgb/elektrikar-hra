@@ -391,6 +391,12 @@ static func namontuj(t: String, it: Dictionary) -> Node3D:
 	var g := Node3D.new()
 	if t in DETAIL:
 		g.add_child(zariadenie(t))
+		if t == "motor" and PR.miesto != "Maštaľ u gazdu Jana":
+			# od konca rúrky ide do svorkovnice motora ohybná hadica s vývodkami
+			var ci := TV.mat(0x1b1d20, 0.7)
+			PR.drot(g, [Vector3(0, 0.25, 0.018), Vector3(0, 0.2, 0.022), Vector3(-0.012, 0.155, 0.045), Vector3(-0.05, 0.135, 0.09), Vector3(-0.1, 0.15, 0.12)], 0.0075, ci, 10)
+			TV.cy(g, 0.012, 0.012, 0.022, TV.plast(0x9aa0a6, 0.5, 0.2), Vector3(0, 0.236, 0.018), Vector3.ZERO, 12)
+			TV.rb(g, 0.06, 0.04, 0.05, 0.006, ci, Vector3(-0.115, 0.15, 0.135))
 		return g
 	var p := vytvor(t, it)
 	g.add_child(p)

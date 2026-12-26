@@ -29,7 +29,7 @@ for f in glob.glob(D + '/skripty/*.gd'):
     if os.path.basename(f) in ('trailer.gd',): continue
     for m in re.finditer(r'JZ\.t\(\s*"((?:[^"\\]|\\.)*)"', src): texty.setdefault(odkoduj(m.group(1)), os.path.basename(f))
     # polia viet, ktoré sa prekladajú až pri zobrazení
-    if os.path.basename(f) in ('fero.gd', 'klient.gd', 'schema_kresba.gd'):
+    if os.path.basename(f) in ('fero.gd', 'klient.gd', 'schema_kresba.gd', 'novinky.gd'):
         for m in re.finditer(r'"((?:[^"\\\n]|\\.){12,})"', src):
             s = odkoduj(m.group(1))
             if ' ' in s and re.search('[ľščťžýáíéúäôňĺŕ]', s) and s[0] not in ':,)]}\'' and not s.startswith('res:'): texty.setdefault(s, os.path.basename(f))

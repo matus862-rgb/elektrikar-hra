@@ -128,6 +128,7 @@ func postav(k: Dictionary) -> void:
 	_okolie()
 	await _oddych()
 	await _zivot_ulice()
+	_tancovacka()
 	_kolizie_dediny()
 	await _oddych()
 	await _zlep()
@@ -250,7 +251,7 @@ func _prostredie() -> void:
 	env.ambient_light_energy = 0.55
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.45 * jas
+	env.tonemap_exposure = expozicia(true)
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.1
@@ -1024,7 +1025,8 @@ func _predzahradka(b: Dictionary) -> void:
 		return
 	var plot_z := d * 0.5 + k_plotu
 	var g := skupina(Vector3(b["x"], 0, b["z"]), b["ry"])
-	var drevo := _svet("weathered_brown_planks" if b["typ"] in ["stary", "stodola", "pivnica"] else "planks_037a", 1.0, Color(0.62, 0.5, 0.4) if b["typ"] != "novy" else Color(0.35, 0.36, 0.38))
+	# laty majú vlákna po dĺžke (drevo z dosiek by na nich robilo priečne pásy)
+	var drevo := _svet("oak_veneer_01", 1.1, Color(0.44, 0.38, 0.33) if b["typ"] in ["stary", "stodola", "pivnica"] else (Color(0.46, 0.36, 0.28) if b["typ"] != "novy" else Color(0.3, 0.31, 0.33)))
 	var dlzka := w + 3.0
 	var branka := 1.3
 	# laty v dvoch častiach (vľavo a vpravo od bránky)
@@ -1049,6 +1051,14 @@ func _predzahradka(b: Dictionary) -> void:
 		var l2: float = dlzka * 0.5 - (x_dv + branka * 0.5)
 		kvader(l1, 0.07, 0.04, drevo, Vector3(-dlzka * 0.5 + l1 * 0.5, y, plot_z - 0.03), g)
 		kvader(l2, 0.07, 0.04, drevo, Vector3(x_dv + branka * 0.5 + l2 * 0.5, y, plot_z - 0.03), g)
+	# pri novších domoch rastú za plotom tuje (na strane, kde nie sú smetné nádoby)
+	if b["typ"] == "novy":
+		var od := -dlzka * 0.5 + 0.15
+		var po := x_dv - branka * 0.5 - 0.35
+		if po - od > 1.5:
+			var zp := skupina(Vector3((od + po) * 0.5, 0, plot_z - 0.42), PI / 2, g)
+			preload("res://skripty/zelen.gd").plot(zp, po - od, 1.28, 0.56, -1.0)
+			pevne.append(_aabb_sveta(b, Vector3((od + po) * 0.5, 0.65, plot_z - 0.42), Vector3(po - od, 1.3, 0.6)))
 	# stĺpiky bránky a bočné ploty
 	for sx in [-1.0, 1.0]:
 		kvader(0.14, 1.25, 0.14, _svet("rustic_stone_wall_02", 0.8, Color(0.6, 0.58, 0.55)), Vector3(x_dv + sx * branka * 0.5, 0.62, plot_z), g)
@@ -1301,6 +1311,49 @@ func _lampa_na_stlpe(p: Vector3, y: float) -> void:
 		_blik_zvuk = bz
 
 
+## Keď je v kultúrnom dome zapojený reproduktor, na námestí spoza múrov tlmene počuť tancovačku.
+func _tancovacka() -> void:
+	if stav_kapitol.get(5, "") != "hotovo":
+		return
+	var st = load("res://zvuky/polka.ogg")
+	var h = get_meta("hra", null)
+	if st == null or h == null:
+		return
+	st.loop = true
+	if AudioServer.get_bus_index("ZaStenou") < 0:
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, "ZaStenou")
+		var lp := AudioEffectLowPassFilter.new()
+		lp.cutoff_hz = 520.0
+		lp.resonance = 0.4
+		AudioServer.add_bus_effect(i, lp)
+	for b in budovy:
+		if int(b["kap"]) == 5:
+			var a := AudioStreamPlayer3D.new()
+			a.name = "Tancovacka"
+			a.stream = st
+			a.bus = "ZaStenou"
+			a.unit_size = 7.0
+			a.max_distance = 34.0
+			a.volume_db = linear_to_db(maxf(float(h.nastavenia.get("hudba", 45.0)) / 100.0, 0.0001)) + 1.0
+			a.position = Vector3(float(b["x"]), 2.0, float(b["z"]) + float(b["d"]) * 0.5)
+			a.autoplay = true
+			add_child(a)
+			# blízko kultúrneho domu hudba v pozadí ustúpi, aby sa dve skladby nebili
+			var cas := Timer.new()
+			cas.wait_time = 0.4
+			cas.autostart = true
+			a.add_child(cas)
+			cas.timeout.connect(func():
+				if h.hrac and is_instance_valid(h.hrac) and h.zv:
+					var d: float = Vector2(h.hrac.global_position.x - a.global_position.x, h.hrac.global_position.z - a.global_position.z).length()
+					h.zv.stlm_hudbu(d < (19.0 if h.zv.stlmena else 16.0)))
+			a.tree_exiting.connect(func():
+				if is_instance_valid(h) and h.zv:
+					h.zv.stlm_hudbu(false))
+
+
 ## Kandeláber na námestí (nižší, s guľou).
 func _kandelaber(p: Vector3) -> void:
 	var kov := _jednofarebny(0x23262b, 0.4, 0.7)
@@ -1520,13 +1573,13 @@ void fragment() {
 	return m
 
 
-static var _listie_tex: Texture2D
+static var _listie_tex := {}     # cesta → hotová textúra s vlastnými mipmapami
 
 ## Textúra s priehľadnosťou, ktorej mipmapy zachovávajú pokrytie: v každej menšej úrovni sa
 ## priehľadnosť zosilní tak, aby nad prahom ostal rovnaký podiel pixelov ako v plnom rozlíšení.
 static func _textura_listia(cesta: String) -> Texture2D:
-	if _listie_tex:
-		return _listie_tex
+	if _listie_tex.has(cesta):
+		return _listie_tex[cesta]
 	var t: Texture2D = load(cesta) if ResourceLoader.exists(cesta) else null
 	if t == null:
 		return null
@@ -1564,8 +1617,8 @@ static func _textura_listia(cesta: String) -> Texture2D:
 		for k in n:
 			var idx := off + k * 4 + 3
 			data[idx] = mini(255, int(data[idx] * mierka))
-	_listie_tex = ImageTexture.create_from_image(Image.create_from_data(w, h, true, Image.FORMAT_RGBA8, data))
-	return _listie_tex
+	_listie_tex[cesta] = ImageTexture.create_from_image(Image.create_from_data(w, h, true, Image.FORMAT_RGBA8, data))
+	return _listie_tex[cesta]
 
 
 ## Listnatý strom v zime: holé konáre (rozvetvené valčeky v jednej sieti).
@@ -1593,11 +1646,13 @@ func _konar(st: SurfaceTool, od: Vector3, smer: Vector3, dlzka: float, r: float,
 	if uroven >= 4:
 		return
 	var n := 3 if uroven < 3 else 2
-	for i in n:
+	# hlavný konár pokračuje ďalej z konca (kmeň sa nekončí odrezaným pahýľom), ostatné sú odbočky
+	_konar(st, do_ - ohyb * r * 0.3, (ohyb + Vector3(rng.randf_range(-0.22, 0.22), 0.12, rng.randf_range(-0.22, 0.22))).normalized(), dlzka * rng.randf_range(0.62, 0.74), r * 0.67, uroven + 1, rng)
+	for i in n - 1:
 		var odklon := rng.randf_range(0.45, 0.85)
 		var okolo := rng.randf() * TAU
 		var kolmy := smer.cross(Vector3.RIGHT if absf(smer.x) < 0.9 else Vector3.FORWARD).normalized()
-		var novy := smer.rotated(kolmy, odklon).rotated(smer, okolo + i * TAU / n).normalized()
+		var novy := smer.rotated(kolmy, odklon).rotated(smer, okolo + i * TAU / (n - 1)).normalized()
 		novy = (novy + Vector3.UP * 0.35).normalized()
 		# odbočky vyrastajú z druhej polovice konára (presne na jeho zalomenej osi)
 		_konar(st, stred.lerp(do_, rng.randf_range(0.15, 1.0)), novy, dlzka * rng.randf_range(0.55, 0.72), r * 0.62, uroven + 1, rng)
@@ -2556,7 +2611,7 @@ func _pristresok(kap_i: int) -> void:
 	var p := PRISTRESOK
 	var g := skupina(p, 0.0)
 	g.name = "Pristresok"
-	var drevo := _svet("planks_037a", 1.0, Color(0.72, 0.56, 0.42))
+	var drevo := _svet("oak_veneer_01", 1.1, Color(0.46, 0.34, 0.26))
 	var hotovo: bool = stav_kapitol.get(kap_i, "") == "hotovo"
 	# štyri stĺpy, väznice, krokvy a priesvitná strecha (mierne dozadu)
 	for sx in [-1.8, 1.8]:
@@ -2631,8 +2686,13 @@ func _vchod_ulohy(kap_i: int, id: String, g: Node3D, kde: Vector3, sirka: float,
 func _tabulka_ulohy(kap_i: int, g: Node3D, kde: Vector3, otoc := 0.0) -> void:
 	var t := skupina(kde, otoc, g)
 	var dr := _svet("planks_037a", 1.0, Color(0.55, 0.42, 0.32))
-	kvader(0.08, 1.5, 0.08, dr, Vector3(0, 0.75, 0), t)
+	var ram := _svet("oak_veneer_01", 1.1, Color(0.4, 0.29, 0.21))
+	kvader(0.08, 1.5, 0.08, ram, Vector3(0, 0.75, 0.0), t)
 	kvader(1.2, 0.8, 0.05, dr, Vector3(0, 1.45, -0.05), t)
+	# rám okolo tabuľky
+	for s in [-1.0, 1.0]:
+		kvader(1.28, 0.06, 0.07, ram, Vector3(0, 1.45 + s * 0.4, -0.055), t)
+		kvader(0.06, 0.86, 0.07, ram, Vector3(s * 0.61, 1.45, -0.055), t)
 	var h = get_meta("hra", null)
 	var meno: String = JZ.t(str(h.kapitoly[kap_i]["short"])) if h else ""
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")

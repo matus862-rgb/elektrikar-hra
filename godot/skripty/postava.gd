@@ -855,7 +855,7 @@ static func _zluc_uzol(uzol: Node) -> void:
 			_zluc_uzol(c)
 	var skup := {}
 	for c in uzol.get_children():
-		if c is MeshInstance3D and not (str(c.name) in ["Viecko", "Pera", "Usta"]) and c.mesh != null and c.material_override != null and c.mesh.get_surface_count() == 1:
+		if c is MeshInstance3D and not (str(c.name) in ["Viecko", "Pera", "Usta", "Listie"]) and c.mesh != null and c.material_override != null and c.mesh.get_surface_count() == 1:
 			var k: int = c.material_override.get_instance_id()
 			if not skup.has(k):
 				skup[k] = []

@@ -8,6 +8,7 @@ const Dedina := preload("res://skripty/dedina.gd")
 const ZDROJE_SCEN := preload("res://skripty/zdroje_scen.gd")
 const POR := preload("res://skripty/porucha.gd")
 const FERO := preload("res://skripty/fero.gd")
+var spotr = preload("res://skripty/spotrebice.gd").new(self)   # lampička, kanvica… pri zásuvkách
 var samo = preload("res://skripty/samocinne.gd").new(self)   # snímač, zvonček, nabíjačka
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
@@ -83,15 +84,20 @@ var zdvihnute: Array = []   # id vyhodených vecí, ktoré už niekto zdvihol
 var _id_zem := 0
 var _ulozit := false
 const SUBOR_POSTUP := "user://postup.cfg"
-const SUBOR_STAV := "user://rozohrana.json"
+const SUBOR_STAV := "user://rozohrana.json"     # do verzie 1.140: jediná rozohraná kapitola
+const STAVY := "user://rozohrane"                # každá kapitola má vlastné uloženie, rozrobená porucha tiež
 
 
 var aktual: Node   # aktualizácia novej hry z menu
+var vykon: Node    # meranie plynulosti
 
 
 func _ready() -> void:
 	aktual = preload("res://skripty/aktualizacia.gd").new()
 	add_child(aktual)
+	vykon = preload("res://skripty/vykon.gd").new()
+	vykon.hra = self
+	add_child(vykon)
 	# Okno spustené z Elektrikára niekedy ostane za ním – vytiahni ho dopredu.
 	get_tree().create_timer(0.6).timeout.connect(func():
 		DisplayServer.window_move_to_foreground()
@@ -160,15 +166,20 @@ func _ready() -> void:
 	add_child(ui)
 	if not await _over_licenciu():
 		return
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_priprav_opengl()
 	if argy.has("mpserver"):
 		siet.SERVER = argy["mpserver"]
 		siet.WS = "ws"
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "otvor_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
 			argy.erase(x)
+	if argy.has("bez_kreslenia"):
+		# snímky na serveri bez grafickej karty: kým sa hrá a čaká, nič sa nekreslí (spolu s --fixed-fps 60, len OpenGL)
+		RenderingServer.render_loop_enabled = false
 	if argy.has("okno"):
 		# test: iná veľkosť okna (pomer strán 4:3, 21:9, malý notebook…)
 		var wh: PackedStringArray = str(argy["okno"]).split("x")
@@ -220,7 +231,7 @@ func _ready() -> void:
 		if not _jazyk_ulozeny and JZ.JAZYKY.map(func(j): return j[0]).has(z_instalacie):
 			# jazyk si hráč vybral už pri inštalácii hry
 			zmen_jazyk(z_instalacie)
-		elif not _jazyk_ulozeny and not argy.has("menu") and not argy.has("menu_chaos"):
+		elif not _jazyk_ulozeny and not argy.has("menu") and not argy.has("menu_chaos") and not argy.has("stavy_test"):
 			# prvé spustenie: najprv jazyk (predvolený podľa systému)
 			zmen_jazyk(JZ.zo_systemu())
 			ui.ukaz_vyber_jazyka()
@@ -247,6 +258,10 @@ func _ready() -> void:
 			await _pribeh_test()
 			get_tree().quit()
 			return
+		if argy.has("stavy_test"):
+			await _stavy_test()
+			get_tree().quit()
+			return
 		if argy.has("menu_chaos"):
 			await _menu_chaos(int(argy["menu_chaos"]), int(argy.get("seed", "1")))
 			get_tree().quit()
@@ -260,6 +275,7 @@ func _ready() -> void:
 		if argy.has("obrazovka_menu"):
 			match argy["obrazovka_menu"]:
 				"kapitoly": ui.ukaz_kapitoly(kapitoly)
+				"novinky": ui.ukaz_novinky(kapitoly)
 				"pomoc": ui.ukaz_pomoc(func(): pass)
 				"hrdina": ui.ukaz_hrdinu(kapitoly)
 				"hrdina_telo", "hrdina_tvar", "hrdina_vlasy", "hrdina_odev":
@@ -433,6 +449,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	miestnost.name = "Miestnost"
 	add_child(miestnost)
 	miestnost.postav(k)
+	spotr.nova_izba()
 	miestnost.blesk.connect(zv.hrom)
 	if k.get("storm", false):
 		zv.dazd_zapni(k.get("env") == "garden")
@@ -566,8 +583,8 @@ func _rozhovor_fero() -> void:
 		riadky = FERO.rozhovor(povedane)
 	else:
 		var i: int = d.porucha_kap
-		var st = nacitaj_stav()
-		if st == null or not st.has("porucha") or int(st["i"]) != i:
+		var st = rozohrana_porucha()
+		if st == null or int(st["i"]) != i:
 			st = POR.vyrob(kapitoly[i], i, int(citaj_postup("poruchy", {}).get("n", 0)))
 		if st.is_empty():
 			return
@@ -860,8 +877,8 @@ func _stav_dediny() -> Dictionary:
 func dom_s_poruchou(odomk: int, hv: Dictionary) -> int:
 	if odomk < POR.OD_KAPITOLY or siet and siet.zapnute() or argy.has("bez_poruch"):
 		return -1
-	var st = nacitaj_stav()
-	if st != null and st.has("porucha"):
+	var st = rozohrana_porucha()
+	if st != null:
 		return int(st["i"])
 	var p: Dictionary = citaj_postup("poruchy", {})
 	var n := int(p.get("n", 0))
@@ -894,8 +911,8 @@ func _dom_na_rade(domy: Array, druh: String, n: int, posledny: int) -> int:
 func spusti_poruchu(i: int, n := -1, chyb := 0) -> void:
 	if _spustam:
 		return
-	var st = nacitaj_stav()
-	if n < 0 and st != null and st.has("porucha") and int(st["i"]) == i:
+	var st = rozohrana_porucha()
+	if n < 0 and st != null and int(st["i"]) == i:
 		await spusti(i, false, st)   # rozrobená porucha pokračuje
 		return
 	if n < 0:
@@ -973,6 +990,8 @@ func _uvod_poruchy() -> void:
 ## Kapitola alebo porucha odznova (pauza, úraz).
 func odznova() -> bool:
 	if porucha.is_empty():
+		if not (siet and siet.zapnute()):
+			zmaz_stav()
 		return await spusti_spolocne(kap_i, false)
 	var n := int(porucha["n"])
 	if siet and siet.zapnute():
@@ -982,11 +1001,11 @@ func odznova() -> bool:
 	return true
 
 
-## Rozohraná hra sa po dokončení zmaže. Vo dvojici sa neukladá, preto tam môže čakať iná, vlastná – tá ostane.
+## Rozohraná hra sa po dokončení zmaže. Vo dvojici sa neukladá, preto tam môže čakať iná, vlastná porucha – tá ostane.
 func _zmaz_rozohrane() -> void:
-	if siet and siet.zapnute():
-		var st = nacitaj_stav()
-		if st != null and (int(st["i"]) != kap_i or int(st.get("porucha", {}).get("n", -1)) != int(porucha.get("n", -1))):
+	if siet and siet.zapnute() and not porucha.is_empty():
+		var st = rozohrana_porucha()
+		if st != null and (int(st["i"]) != kap_i or int(st["porucha"].get("n", -1)) != int(porucha.get("n", -1))):
 			return
 	zmaz_stav()
 
@@ -1238,7 +1257,7 @@ func _ziskaj_dedinu() -> Dedina:
 	return d
 
 
-func spusti_dedinu(z_kapitoly := -1) -> void:
+func spusti_dedinu(z_kapitoly := -1, nehotova := false) -> void:
 	if _spustam:
 		return
 	_spustam = true
@@ -1299,8 +1318,8 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 	klient = null
 	var maval := false
 	# po poslednej kapitole príbehu: záverečná oslava na námestí (inak zákazník máva pred domom)
-	var oslava: bool = z_kapitoly >= 0 and z_kapitoly == hlavnych() - 1 and not argy.has("bez_klienta") and not po_poruche
-	if z_kapitoly >= 0 and z_kapitoly < kapitoly.size() and not argy.has("bez_klienta") and not oslava:
+	var oslava: bool = z_kapitoly >= 0 and z_kapitoly == hlavnych() - 1 and not argy.has("bez_klienta") and not po_poruche and not nehotova
+	if z_kapitoly >= 0 and z_kapitoly < kapitoly.size() and not argy.has("bez_klienta") and not oslava and not nehotova:
 		maval = _klient_na_rozlucku(d, z_kapitoly)
 	if not oslava:
 		_postav_fera(d)
@@ -1315,6 +1334,8 @@ func spusti_dedinu(z_kapitoly := -1) -> void:
 		zachyt_mys()
 	if oslava:
 		_zaverecna_oslava(d)
+	elif nehotova:
+		ui.oznam(JZ.t("Rozrobená práca na teba počká: %s.") % JZ.t(str(kapitoly[z_kapitoly]["short"])), 4.5)
 	elif not bool(citaj_postup("dedina_videna", false)):
 		zapis_postup("dedina_videna", true)
 		ui.oznam(JZ.t("Vitaj v Lipovci! Domy so žltou značkou čakajú na elektrikára. Mapa je na klávese %s.") % Klavesy.nazov("mapa"), 6.5)
@@ -1492,7 +1513,20 @@ func _vojdi(i: int) -> void:
 	if i == miestnost.porucha_kap:
 		spusti_poruchu(i)
 	else:
-		spusti(i)
+		vstup(i)
+
+
+## Hráč príde do domu: rozrobená práca pokračuje, kde skončila, inak sa začína od úvodu.
+func vstup(i: int, s_dialogom := true) -> void:
+	var st = null if siet and siet.zapnute() else nacitaj_stav(i)
+	await spusti(i, s_dialogom and st == null, st)
+
+
+## Z rozrobenej práce von do dediny (z pauzy). Všetko počká uložené.
+func odist_do_dediny() -> void:
+	_zapis_stav()
+	ui.menu.visible = false
+	spusti_dedinu(kap_i, true)
 
 
 ## Rýchly presun z mapy: hráč sa ocitne pred dverami vybraného domu.
@@ -1543,6 +1577,7 @@ func _predmety() -> void:
 	for pi in k.get("items", []).size():
 		var it: Dictionary = k["items"][pi]
 		var o := P.vytvor(it["t"], IT)
+		P.TV.zluc(o)
 		o.set_meta("info", {"t": it["t"], "extra": it.get("extra"), "idx": pi})
 		if it.has("in"):
 			var c: Dictionary = miestnost.kontajnery[it["in"]]
@@ -1559,7 +1594,8 @@ func _predmety() -> void:
 				_tien_pod(o)
 			klik.append({"uzol": o, "druh": "predmet", "t": it["t"], "extra": it.get("extra")})
 	for d in k.get("decoys", []):
-		var o := P.vytvor(d["t"], IT)
+		var o := preload("res://skripty/nalezy.gd").postav(kap_i, d["t"])
+		P.TV.zluc(o)
 		miestnost.add_child(o)
 		o.position = Vector3(d["at"][0], d["at"][1], d["at"][2])
 		klik.append({"uzol": o, "druh": "navnada", "msg": d["msg"]})
@@ -2155,6 +2191,8 @@ func _text_vyzvy() -> String:
 			var meno_k := "%d · %s" % [ki + 1, JZ.t(str(kapitoly[ki]["short"]))]
 			if ki == miestnost.porucha_kap:
 				return _kl() + JZ.t(" – pozrieť sa na poruchu: ") + JZ.t(str(kapitoly[ki]["short"]))
+			if rozohrana(ki) and not (siet and siet.zapnute()):
+				return _kl() + JZ.t(" – pokračovať v práci: ") + (JZ.t(str(kapitoly[ki]["short"])) if je_vedlajsia(ki) else meno_k)
 			if je_vedlajsia(ki):
 				match miestnost.stav_kapitol.get(ki, "zamknute"):
 					"zamknute":
@@ -2820,6 +2858,7 @@ func _aktualizuj_svetla() -> void:
 				# reflektor svieti len čipmi (násobí sa textúrou), sklo lampy celé – nech mu ostane tvar
 				kopia.emission_energy_multiplier = 5.0 if kopia.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY else 1.5
 				z.material_override = kopia
+	spotr.ukaz()
 	if miestnost.hviezda and is_instance_valid(miestnost.hviezda):
 		var oz = el.obvod_zariadenia("pz")
 		preload("res://skripty/zastavka.gd").hviezda_svieti(miestnost.hviezda, oz != null and svieti and (el.zivy(oz) if porucha.is_empty() else POR.funguje(self, "pz")))
@@ -2852,7 +2891,7 @@ var _adapt_tw: Tween
 func _adaptacia(svieti: bool) -> void:
 	if miestnost == null or miestnost.env == null:
 		return
-	var zaklad := 1.35 * Miestnost.jas
+	var zaklad := Miestnost.expozicia()
 	if _adapt_tw and _adapt_tw.is_valid():
 		_adapt_tw.kill()
 	miestnost.env.tonemap_exposure = zaklad * (1.75 if svieti else 0.5)
@@ -2860,11 +2899,35 @@ func _adaptacia(svieti: bool) -> void:
 	_adapt_tw.tween_property(miestnost.env, "tonemap_exposure", zaklad, 1.8 if svieti else 2.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
+var _odraz_tw: Tween
+
+
+## Rozsvietená izba je svetlá aj v kútoch: svetlo z lampy sa odrazí od stropu a stien. Ultra si odrazy počíta samo,
+## inde ich nahradí teplejšie a silnejšie okolité svetlo.
+func _odrazene_svetlo(svieti: bool) -> void:
+	var zahrada: bool = k.get("env") == "garden"
+	Miestnost.rozsvietene = svieti and not zahrada
+	var e: Environment = miestnost.env
+	var sila := float(k.get("amb", 0.38)) * 0.8
+	var farba := Color.hex(0x7f90b8ff)
+	if svieti and not zahrada and Miestnost.kvalita < 3 and not Miestnost.opengl:
+		sila += 0.3 if Miestnost.kvalita < 2 else 0.22
+		farba = Color(0.95, 0.84, 0.69)
+	if is_equal_approx(e.ambient_light_energy, sila) and e.ambient_light_color.is_equal_approx(farba):
+		return
+	if _odraz_tw and _odraz_tw.is_valid():
+		_odraz_tw.kill()
+	_odraz_tw = create_tween().set_parallel()
+	_odraz_tw.tween_property(e, "ambient_light_energy", sila, 0.5)
+	_odraz_tw.tween_property(e, "ambient_light_color", farba, 0.5)
+
+
 ## Pri rozsvietenej izbe je vzduch čistý: prach v hmle je pekný v lúči čelovky,
 ## no pri svetle zo stropu by izbu zbelel a zmazal kontrast. Po zhasnutí sa vráti.
 func _ovzdusie(svieti: bool) -> void:
 	if miestnost == null or miestnost.env == null:
 		return
+	_odrazene_svetlo(svieti)
 	var ciel: float = miestnost.hmla_zaklad * (0.3 if svieti else 1.0)
 	if absf(miestnost.env.volumetric_fog_density - ciel) < 0.0001:
 		return
@@ -3475,11 +3538,14 @@ func _osad(m: Dictionary, zn: Node3D) -> Node3D:
 	var d := P.namontuj(acc, IT)
 	if _na_povrchu(m):
 		_na_povrch(d, acc)
+	P.TV.zluc(d)
 	miestnost.add_child(d)
 	d.global_transform = zn.global_transform
 	zn.queue_free()
 	namontovane[m["id"]] = d
 	var nn := K.normala(m["wall"])
+	if m.get("wall", "") != "ceil":
+		d.global_position += nn * miestnost.povrch_v(m)
 	var wp: Vector3 = Miestnost.wpos(m)
 	svorky[m["id"]] = {"p": wp + nn * 0.04, "wall": m["wall"]}
 	if m["wall"] != "ceil":
@@ -4218,6 +4284,117 @@ func _dokonci_po_chaose() -> void:
 
 
 ## Test: náhodné klikanie po menu, dialógoch a obrazovkách a náhodné klávesy.
+## --stavy_test: každá kapitola má vlastné uloženie, dá sa z nej odísť do dediny a vrátiť sa, Esc a F11 v menu.
+## Spúšťa sa s prázdnym domovským priečinkom (kontrola.sh).
+func _stavy_test() -> void:
+	var zle := []
+	var over := func(co: String, ok: bool):
+		if argy.has("kroky_log"):
+			print("TEST STAVY krok ", co, ": ", ok)
+		if not ok:
+			zle.append(co)
+	var klaves := func(kc: int, alt := false):
+		for pr in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = kc
+			ev.physical_keycode = kc
+			ev.alt_pressed = alt
+			ev.pressed = pr
+			Input.parse_input_event(ev)
+			await get_tree().process_frame
+		for x in 3:
+			await get_tree().process_frame
+	var cakaj := func(podm: Callable) -> bool:
+		var do_ms := Time.get_ticks_msec() + 40000
+		while not podm.call():
+			if ui._dlg_bezi:
+				ui.dalej.emit()
+			if Time.get_ticks_msec() > do_ms:
+				return false
+			await get_tree().process_frame
+		return true
+	var tlacidlo := func(text: String) -> bool:
+		for bt in ui.menu.find_children("*", "Button", true, false):
+			if bt.is_visible_in_tree() and (bt.text == text or bt.find_children("*", "Label", true, false).any(func(l): return l.text == text)):
+				bt.pressed.emit()
+				return true
+		return false
+	zapis_postup("odomknute", 3)
+	zapis_postup("hviezdy", {"0": 3, "1": 2, "2": 3})
+	zapis_postup("posledna", 3)
+	zapis_postup("dedina_videna", true)
+	# staré uloženie z verzie 1.140 sa presunie
+	DirAccess.make_dir_recursive_absolute(STAVY)
+	await spusti(1, false)
+	await cakaj.call(func(): return hrac.aktivny)
+	dostan("wago")
+	_ulozit = false
+	_zapis_stav()
+	DirAccess.rename_absolute(ProjectSettings.globalize_path(_subor_stavu(1, false)), ProjectSettings.globalize_path(SUBOR_STAV))
+	_rozohrane = null
+	over.call("staré uloženie sa neprenieslo", nacitaj_stav(1) != null and not FileAccess.file_exists(SUBOR_STAV) and rozohrana(1))
+	# druhá kapitola popri prvej
+	vstup(3)
+	over.call("kapitola 4 nenabehla", await cakaj.call(func(): return v_kapitole and not _spustam and kap_i == 3 and hrac.aktivny and not ui._dlg_bezi))
+	dostan("box")
+	_zapis_stav()
+	over.call("dve rozohrané kapitoly", rozohrana(1) and rozohrana(3) and int(nacitaj_stav()["i"]) == 3)
+	# z pauzy do dediny a späť cez dvere
+	await klaves.call(KEY_ESCAPE)
+	over.call("Esc neotvoril pauzu", ui.menu.visible)
+	await klaves.call(KEY_ESCAPE)
+	over.call("Esc nezavrel pauzu", not ui.menu.visible and hrac.aktivny)
+	ui.ukaz_pauzu()
+	over.call("chýba Odísť do dediny", tlacidlo.call(JZ.t("Odísť do dediny")))
+	over.call("neprišiel do dediny", await cakaj.call(func(): return v_dedine and not _spustam and hrac.aktivny))
+	await get_tree().create_timer(0.5).timeout
+	over.call("v dedine nemá čo mávať zákazník", klient == null)
+	for c in klik:
+		if c["druh"] == "dom" and int(c["kap"]) == 3:
+			ciel = c
+	over.call("výzva pri dverách: " + _text_vyzvy(), _text_vyzvy().contains(JZ.t(" – pokračovať v práci: ")))
+	_vojdi(3)
+	over.call("nevošiel do domu", await cakaj.call(func(): return v_kapitole and not _spustam and kap_i == 3 and hrac.aktivny))
+	over.call("stratil sa predmet", int(inv.get("box", 0)) == 1)
+	# kartička kapitoly pokračuje tam, kde sa skončilo
+	ui.ukaz_pauzu()
+	ui.ukaz_menu(kapitoly)
+	ui.ukaz_kapitoly(kapitoly)
+	await get_tree().process_frame
+	over.call("odznak Rozohraná", ui.menu.find_children("*", "Label", true, false).filter(func(l): return l.text == JZ.t("Rozohraná")).size() == 2)
+	over.call("kartička", tlacidlo.call(JZ.t(str(kapitoly[1]["short"]))))
+	over.call("kapitola 2 nenabehla", await cakaj.call(func(): return v_kapitole and not _spustam and kap_i == 1 and hrac.aktivny))
+	over.call("kapitola 2 nepokračuje", int(inv.get("wago", 0)) == 1)
+	# odznova až na druhý klik
+	ui.ukaz_pauzu()
+	tlacidlo.call(JZ.t("Reštartovať kapitolu"))
+	await get_tree().create_timer(0.3).timeout
+	over.call("odznova hneď na prvý klik", ui.menu.visible and int(inv.get("wago", 0)) == 1)
+	tlacidlo.call(JZ.t("Naozaj začať odznova?"))
+	await get_tree().create_timer(0.3).timeout
+	over.call("odznova nenabehla", await cakaj.call(func(): return v_kapitole and not _spustam and hrac.aktivny))
+	over.call("odznova nezahodila staré", int(inv.get("wago", 0)) == 0)
+	over.call("druhá kapitola zostala", rozohrana(3))
+	# späť klávesom Esc a celá obrazovka klávesom F11 a Alt + Enter
+	ui.ukaz_pauzu()
+	ui.ukaz_nastavenia(true)
+	var cela0 := bool(nastavenia["cela"])
+	await klaves.call(KEY_F11)
+	over.call("F11", bool(nastavenia["cela"]) != cela0 and ui.menu.find_child("Prepinac_cela", true, false).button_pressed != cela0)
+	await klaves.call(KEY_ENTER, true)
+	over.call("Alt + Enter", bool(nastavenia["cela"]) == cela0)
+	ui.menu.find_child("Posuvnik_hlasitost", true, false).value = 33.0
+	await get_tree().create_timer(0.9).timeout
+	var cf := ConfigFile.new()
+	cf.load("user://nastavenia.cfg")
+	over.call("posuvník sa neuložil sám", int(cf.get_value("nastavenia", "hlasitost", 0)) == 33)
+	await klaves.call(KEY_ESCAPE)
+	over.call("Esc z nastavení do pauzy", ui.menu.find_child("SirokeMenu", true, false) == null and ui.menu.visible)
+	await klaves.call(KEY_ESCAPE)
+	over.call("Esc z pauzy do hry", not ui.menu.visible)
+	print("TEST STAVY ", "OK" if zle.is_empty() else str(zle))
+
+
 func _menu_chaos(krokov: int, seed_: int) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_
@@ -4749,7 +4926,7 @@ func _poruchy_pribeh(kolko: int) -> void:
 	zapis_postup("odomknute", hlavnych())
 	zapis_postup("dedina_videna", true)
 	zapis_postup("poruchy", {})
-	zmaz_stav()
+	zmaz_stavy()
 	var pokracuje := [true]
 	var dalej := func() -> void:
 		while pokracuje[0]:
@@ -4786,8 +4963,8 @@ func _poruchy_pribeh(kolko: int) -> void:
 			ui.ukaz_pauzu()
 			ui.ukaz_menu(kapitoly)
 			await get_tree().create_timer(0.5).timeout
-			var st = nacitaj_stav()
-			if st == null or not st.has("porucha"):
+			var st = rozohrana_porucha()
+			if st == null:
 				print("TEST PORP zle: rozrobená porucha sa neuložila")
 				zle += 1
 				break
@@ -4833,7 +5010,7 @@ func _fero_test() -> void:
 	zapis_postup("dedina_videna", true)
 	zapis_postup("fero_videny", true)
 	zapis_postup("fero", 0)
-	zmaz_stav()
+	zmaz_stavy()
 	var zle := 0
 	var riadky: Array = []
 	var zber := func(kto: String, dlzka: int): riadky.append([kto, dlzka])
@@ -5334,7 +5511,7 @@ func _mp_poruchy_test(kolko: int) -> void:
 		if hviezdy() != (2 if nn == 0 or nn == 4 and not hos else 3):
 			chyba.call("hviezdičky %d" % hviezdy())
 		if not hos:
-			var st = nacitaj_stav()
+			var st = rozohrana_porucha()
 			if st == null or int(st["i"]) != 2 or int(st.get("porucha", {}).get("n", -1)) != 1:
 				chyba.call("stratila sa vlastná rozrobená porucha")
 		await get_tree().create_timer(8.0).timeout
@@ -5496,6 +5673,8 @@ func _vyries() -> void:
 	print("TEST svetla=", svietidla().map(func(x): return [x, svieti_svetlo(x)]), " vyp=", vyp)
 	print("TEST toci=", namontovane.keys().filter(func(x): return is_instance_valid(namontovane[x]) and namontovane[x].get_meta("toci", false)), " kaluze=", get_tree().get_nodes_in_group("kaluz").size())
 	print("TEST hotovo=", hotovo)
+	for sp in spotr._s:
+		print("TEST SPOTR %s=%s" % [sp["druh"], sp["ide"]])
 
 
 ## Skúška dediny: všetky dvere sa dajú zamerať, výzvy sedia, zamknutý dom nepustí,
@@ -5997,7 +6176,7 @@ func _testovacie_kroky() -> void:
 		odiz["box@test"] = true
 		print("TEST pred: kryt=", kryt, " odiz=", odiz, " inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny)
 		_zapis_stav()
-		await spusti(kap_i, false, nacitaj_stav())
+		await spusti(kap_i, false, rozohrana_porucha() if not porucha.is_empty() else nacitaj_stav(kap_i))
 		print("TEST po:   kryt=", kryt, " odiz=", odiz, " inv=", inv, " mont=", namontovane.keys(), " kable=", kable.keys(), " hlavny=", hlavny, " klik=", klik.size())
 	if argy.has("pozicia"):
 		var c: Array = Array(argy["pozicia"].split(",")).map(func(x): return float(x))
@@ -6261,6 +6440,9 @@ func _testovacie_kroky() -> void:
 		print("TEST MUT presunov=%d bez chyby=%d" % [spolu, prešlo.size()])
 		for x in prešlo:
 			print("TEST MUT   ", x)
+	if argy.has("zakrytie_test"):
+		load("res://skripty/skuska_zakrytia.gd").spusti(self)
+		get_tree().quit()
 	if argy.has("otvor_test"):
 		prepni_istic("main")
 		el.zmeraj(_bod("IN1"), _bod("N"))
@@ -6378,7 +6560,7 @@ func _testovacie_kroky() -> void:
 			var fa := FileAccess.open(SUBOR_STAV, FileAccess.WRITE)
 			fa.store_string(FileAccess.get_file_as_string(dir + "/" + f))
 			fa.close()
-			var st = nacitaj_stav()
+			var st = _citaj_stav(SUBOR_STAV)
 			if st == null:
 				print("TEST FZ <<< ", f, " zahodené")
 				continue
@@ -7131,6 +7313,9 @@ func _testovacie_kroky() -> void:
 		print("TEST K12 B otvorí=", okno_b, " I otvorí=", ui.batoh_okno != null and ui.batoh_okno.visible, " nazov=", Klavesy.nazov("s3"), "/", Klavesy.nazov("batoh"))
 		await stlac.call(KEY_I)
 		Klavesy.nastav({})
+	if argy.has("udaje"):
+		await get_tree().create_timer(float(argy["udaje"])).timeout
+		print("TEST UDAJE\n", vykon.udaje())
 	if argy.has("batoh"):
 		ui.obnov()
 		ui.ukaz_batoh()
@@ -7915,12 +8100,23 @@ func _testovacie_kroky() -> void:
 			# viac pohľadov za sebou: x,z,yaw,pitch;x,z,yaw,pitch… → súbor_0.png, súbor_1.png…
 			var cesta2: String = str(argy["snimka"]).trim_suffix(".png")
 			var pv := 0
+			# oči si po rozsvietení zvykajú asi dve sekundy – fotí sa až ustálený obraz
+			if argy.has("bez_kreslenia"):
+				for i in 170:
+					await get_tree().process_frame
+			if _adapt_tw and _adapt_tw.is_valid():
+				_adapt_tw.custom_step(5.0)
+			for tws in [_hmla_tw, _odraz_tw]:
+				if tws and tws.is_valid():
+					tws.custom_step(5.0)
 			for spec in str(argy["pohlady"]).split(";"):
 				var c: Array = Array(spec.split(",")).map(func(x): return float(x))
 				hrac.umiestni(Vector3(c[0], 0, c[1]), c[2])
 				hrac.pitch = c[3]
 				hrac._otoc()
-				for i in 14:
+				if argy.has("bez_kreslenia"):
+					RenderingServer.render_loop_enabled = true
+				for i in 14 if not argy.has("bez_kreslenia") else int(argy.get("kresli", 5)):
 					await get_tree().process_frame
 				get_viewport().get_texture().get_image().save_png("%s_%d.png" % [cesta2, pv])
 				print("POHLAD ", pv, " ", spec)
@@ -8207,27 +8403,115 @@ func _zapis_stav() -> void:
 	if siet and siet.zapnute():
 		siet.posli_stav(st)
 		return  # v hre s kamarátom sa rozohraná kapitola neukladá
+	st["cas"] = Time.get_unix_time_from_system()
 	# cez dočasný súbor – pád hry počas zápisu nesmie pokaziť rozohranú kapitolu
-	var docasny := SUBOR_STAV + ".novy"
+	var subor := _subor_stavu(kap_i, not porucha.is_empty())
+	var docasny := subor + ".novy"
+	DirAccess.make_dir_recursive_absolute(STAVY)
 	var f := FileAccess.open(docasny, FileAccess.WRITE)
 	if f:
 		var cele: bool = f.store_string(JSON.stringify(st)) and f.get_error() == OK
 		f.close()
 		if not cele:
 			return   # plný disk: predošlé uloženie radšej nechať
-		_zmaz_subor(SUBOR_STAV)
-		DirAccess.rename_absolute(ProjectSettings.globalize_path(docasny), ProjectSettings.globalize_path(SUBOR_STAV))
+		_zmaz_subor(subor)
+		DirAccess.rename_absolute(ProjectSettings.globalize_path(docasny), ProjectSettings.globalize_path(subor))
+		_rozohrane = null
 
 
+static func _subor_stavu(i: int, je_porucha: bool) -> String:
+	return STAVY + ("/porucha.json" if je_porucha else "/%d.json" % i)
+
+
+## Zmaže uloženie toho, čo hráč práve robí (dokončené, začaté odznova alebo prehraté).
 func zmaz_stav() -> void:
+	var subor := _subor_stavu(kap_i, not porucha.is_empty())
+	_zmaz_subor(subor)
+	_zmaz_subor(subor + ".novy")
+	_rozohrane = null
+
+
+## Zahodí rozrobenú prácu v jednej kapitole.
+func zmaz_kapitolu(i: int) -> void:
+	_zmaz_subor(_subor_stavu(i, false))
+	_zmaz_subor(_subor_stavu(i, false) + ".novy")
+	_rozohrane = null
+
+
+## Preč so všetkým rozrobeným (skúšky).
+func zmaz_stavy() -> void:
+	_zmaz_subor(SUBOR_STAV)
+	if DirAccess.dir_exists_absolute(STAVY):
+		for s in DirAccess.get_files_at(STAVY):
+			_zmaz_subor(STAVY.path_join(s))
+	_rozohrane = null
+
+
+## Uloženie rozohranej kapitoly; bez čísla to, na čom hráč robil naposledy (aj porucha).
+func nacitaj_stav(i := -1):
+	_prenes_stary_stav()
+	if i >= 0:
+		return _citaj_stav(_subor_stavu(i, false))
+	var naj = null
+	for s in _subory_stavov():
+		var d = _citaj_stav(STAVY.path_join(s))
+		if d != null and (naj == null or float(d.get("cas", 0.0)) > float(naj.get("cas", 0.0))):
+			naj = d
+	return naj
+
+
+func rozohrana_porucha():
+	_prenes_stary_stav()
+	var d = _citaj_stav(_subor_stavu(0, true))
+	return d if d != null and d.has("porucha") else null
+
+
+var _rozohrane = null      # kapitola → true; null = treba sa pozrieť na disk
+
+## Má hráč túto kapitolu rozrobenú?
+func rozohrana(i: int) -> bool:
+	if _rozohrane == null:
+		_prenes_stary_stav()
+		_rozohrane = {}
+		for s in _subory_stavov():
+			var d = _citaj_stav(STAVY.path_join(s))
+			if d != null and not d.has("porucha"):
+				_rozohrane[int(d["i"])] = true
+	return _rozohrane.has(i)
+
+
+func _subory_stavov() -> Array:
+	var o := {}
+	if not DirAccess.dir_exists_absolute(STAVY):
+		return []
+	for s in DirAccess.get_files_at(STAVY):
+		o[s.trim_suffix(".novy")] = true
+	return o.keys().filter(func(x): return str(x).ends_with(".json"))
+
+
+## Staršia verzia hry mala jediné uloženie: presunie sa na nové miesto, aby hráč o rozrobenú prácu neprišiel.
+func _prenes_stary_stav() -> void:
+	if not FileAccess.file_exists(SUBOR_STAV) and not FileAccess.file_exists(SUBOR_STAV + ".novy"):
+		return
+	var d = _citaj_stav(SUBOR_STAV)
+	if d != null:
+		var subor := _subor_stavu(int(d["i"]), d.has("porucha"))
+		if not FileAccess.file_exists(subor):
+			DirAccess.make_dir_recursive_absolute(STAVY)
+			var f := FileAccess.open(subor, FileAccess.WRITE)
+			if f == null:
+				return
+			d["cas"] = d.get("cas", FileAccess.get_modified_time(SUBOR_STAV))
+			f.store_string(JSON.stringify(d))
+			f.close()
 	_zmaz_subor(SUBOR_STAV)
 	_zmaz_subor(SUBOR_STAV + ".novy")
+	_rozohrane = null
 
 
-func nacitaj_stav():
-	var subor := SUBOR_STAV
+func _citaj_stav(subor: String):
 	if not FileAccess.file_exists(subor):
-		subor = SUBOR_STAV + ".novy"      # počítač sa vypol presne medzi zmazaním starého a premenovaním nového uloženia
+		subor += ".novy"      # počítač sa vypol presne medzi zmazaním starého a premenovaním nového uloženia
 		if not FileAccess.file_exists(subor):
 			return null
 	var d = JSON.parse_string(FileAccess.get_file_as_string(subor))
@@ -8365,7 +8649,7 @@ func spusti_spolocne(i: int, s_dialogom := true) -> bool:
 		await spusti(i, false)
 		siet.posli_start(i, {})
 		return true
-	await spusti(i, s_dialogom)
+	await vstup(i, s_dialogom)
 	return true
 
 
@@ -8840,6 +9124,8 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_zapis_stav()
+		if _uloz_caka:
+			uloz_nastavenia()
 	if what == NOTIFICATION_PREDELETE and argy.has("over_stav"):
 		print("TEST STAV overených uložení: ", _over_n)
 
@@ -9067,17 +9353,23 @@ func _stlp_rady(p: Vector3) -> void:
 	tw.tween_property(m, "albedo_color:a", 0.0, 3.5)
 	tw.tween_callback(mi.queue_free)
 
-func pouzi_nastavenia() -> void:
+## vsetko = aj grafika a okno; pri hlasitosti, jase či citlivosti sa vykresľovanie nemá čo prestavovať.
+func pouzi_nastavenia(vsetko := true) -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(max(float(nastavenia["hlasitost"]) / 100.0, 0.0001)))
 	Miestnost.kvalita = int(nastavenia["kvalita"])
 	if argy.has("kvalita"):
 		Miestnost.kvalita = int(argy["kvalita"])   # skúšky: vynútená kvalita platí aj po načítaní nastavení
 	Miestnost.jas = float(nastavenia.get("jas", 1.0))
 	if miestnost and miestnost.env:
-		miestnost.env.tonemap_exposure = 1.35 * Miestnost.jas
-	if miestnost:
-		miestnost.pouzi_kvalitu()
-	_pouzi_vykreslovanie()
+		miestnost.env.tonemap_exposure = Miestnost.expozicia(v_dedine)
+	if vsetko:
+		if miestnost:
+			miestnost.pouzi_kvalitu()
+			if not v_dedine and miestnost.env:
+				_odrazene_svetlo(_posledne_svieti)
+		_pouzi_vykreslovanie()
+	elif ui:
+		ui.ukaz_fps(bool(nastavenia.get("fps", false)))
 	if hrac:
 		hrac.citlivost = 0.0025 * float(nastavenia["citlivost"])
 		hrac.kamera.fov = float(nastavenia["fov"])
@@ -9089,6 +9381,8 @@ func pouzi_nastavenia() -> void:
 	if zv:
 		zv.nastav_hudbu(float(nastavenia.get("hudba", 45.0)))
 		zv.nastav_prostredie(float(nastavenia.get("prostredie", 40.0)))
+	if not vsetko:
+		return
 	var cela: bool = nastavenia["cela"]
 	var rezim := DisplayServer.WINDOW_MODE_FULLSCREEN if cela else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != rezim:
@@ -9151,7 +9445,28 @@ func _atlas_tienov() -> void:
 	get_viewport().positional_shadow_atlas_size = vel
 
 
+var _uloz_poradie := 0
+var _uloz_caka := false
+
+## Zmena v nastaveniach sa uloží sama, chvíľu po poslednom pohybe posuvníka.
+func uloz_nastavenia_neskor() -> void:
+	_uloz_poradie += 1
+	_uloz_caka = true
+	var p := _uloz_poradie
+	get_tree().create_timer(0.6).timeout.connect(func():
+		if p == _uloz_poradie and _uloz_caka:
+			uloz_nastavenia())
+
+
+## Celá obrazovka klávesom F11 alebo Alt + Enter.
+func prepni_celu() -> void:
+	nastavenia["cela"] = not bool(nastavenia["cela"])
+	pouzi_nastavenia()
+	uloz_nastavenia()
+
+
 func uloz_nastavenia() -> void:
+	_uloz_caka = false
 	if argy.has("menu_chaos"):
 		return   # náhodný test nesmie meniť uložené nastavenia
 	var cf := ConfigFile.new()
@@ -9167,6 +9482,19 @@ func uloz_nastavenia() -> void:
 
 ## Hru spúšťa Elektrikar.exe (spúšťač) s portom a kľúčom relácie. Hra sa ho opýta,
 ## či je licencia platná, a každé 4 sekundy mu dá vedieť, že beží.
+## Starý počítač bez Vulkanu a DirectX 12: tiene potrebujú väčší odstup od povrchu (inak sú na stenách bodky)
+## a hrany vyhladí grafická karta, lebo časové vyhladzovanie tu nie je.
+func _priprav_opengl() -> void:
+	Miestnost.opengl = true
+	get_viewport().msaa_3d = Viewport.MSAA_2X
+	get_tree().node_added.connect(func(n):
+		if n is Light3D:
+			(func():
+				if is_instance_valid(n):
+					n.shadow_bias = 0.12
+					n.shadow_normal_bias = 3.0).call_deferred())
+
+
 func _over_licenciu() -> bool:
 	var port := str(argy.get("port", ""))
 	var t := str(argy.get("t", ""))

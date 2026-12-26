@@ -258,7 +258,7 @@ func odizolovany(id: String, kabel: String) -> bool:
 
 func zariadenia() -> Array:
 	var s := {}
-	for w in h.k["wires"]:
+	for w in h.k.get("wires", []):
 		s[w[0]] = 1
 		s[w[1]] = 1
 	return s.keys()

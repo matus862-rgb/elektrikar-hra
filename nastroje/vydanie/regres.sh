@@ -4,6 +4,10 @@
 b(){ m=$1; v=$2; shift 2; timeout -s KILL 300 "$G" --headless --path . -- "$@" > "$L/r_$m.log" 2>&1; echo "$m: $(grep -E "$v" "$L/r_$m.log" | tail -2 | cut -c1-200 | tr '\n' ' ') err=$(grep -c 'SCRIPT ERROR' "$L/r_$m.log")" >> $O; }
 J=(sk cs de en pl hu)
 for n in $(seq 1 $KAPITOL); do b "kap$n" "TEST hotovo|TEST MUT presunov" --kapitola=$n --vsetko --vyries --mutacie --jazyk=${J[$((n%6))]}; done
+# v hotovej kapitole musí ísť každý spotrebič, ktorý je pri zásuvke
+echo "spotrebice: spolu=$(cat $L/r_kap*.log | grep -c 'TEST SPOTR') nejde=$(cat $L/r_kap*.log | grep -c 'TEST SPOTR.*=false')" >> $O
+# namontované prístroje nesmie zakrývať obklad, náter, nábytok ani záves
+for n in $(seq 1 $KAPITOL); do b "zakrytie$n" "TEST ZAKRYTIE" --kapitola=$n --vsetko --vyries --zakrytie_test --jazyk=sk; done
 b menu_chaos "TEST MC hotové" --menu_chaos=60 --seed=2 --jazyk=sk
 b chaos10 "TEST CH hotové" --kapitola=10 --vsetko --chaos=300 --seed=5
 b chaos4 "TEST CH hotové" --kapitola=4 --vsetko --chaos=300 --seed=7
@@ -22,6 +26,7 @@ b cup "CUP predvolene" --kapitola=1 --cup_test
 # celý príbeh na jeden záťah ako úplne nový hráč (prázdny domovský priečinok), raz aj s vedľajšou úlohou hneď po 5. kapitole
 for v in pribeh_test pribeh_test=vedlajsia; do D=$(mktemp -d)
   HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b "$v" "PRIBEH (HOTOVO|zle)" --$v --jazyk_prvy=sk; rm -rf "$D"; done
+D=$(mktemp -d); HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b stavy "TEST STAVY" --stavy_test --jazyk=sk; rm -rf "$D"   # každá kapitola má vlastné uloženie, Esc a F11 v menu
 # zapojenie len podľa rady na obrazovke zapájania, od prvej skrutky, aj s poprehadzovanými žilami a prístrojmi
 for n in 3 9 11 12 $(seq 14 $KAPITOL); do for v in rada_zily rada_zily=zle; do b "$v-$n" "RADA ZILY|RADA zle" --kapitola=$n --vsetko --$v --jazyk=sk; done; done
 # nočné poruchy (od 1000 pre dvojicu): v každom dome jedna až tri chyby, potom päť za sebou z dediny aj s odchodom do menu

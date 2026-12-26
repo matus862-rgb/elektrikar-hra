@@ -4,6 +4,7 @@
 [ -f /tmp/export/ElektrikarHra.exe ] || (cd /tmp/export && unzip -qo "$KOREN/godot/hra.zip" ElektrikarHra.exe)
 cp /tmp/export/ElektrikarHra.pck /tmp/export/predosly.pck 2>/dev/null || true
 VER=$(python3 -c "import sys; sys.path.insert(0,'$D'); import zoznam; print(zoznam.dalsia_verzia())"); echo "verzia $VER"
+grep -q "\"$VER\"" "$KOREN/godot/skripty/novinky.gd" || echo "POZOR: v skripty/novinky.gd chýba zoznam noviniek pre $VER"
 cd "$KOREN/godot"; timeout 300 "$G" --headless --path . --export-pack "Windows" /tmp/export/ElektrikarHra.pck >/dev/null 2>&1
 cd /tmp/export && rm -f hra.zip && zip -q -9 hra.zip ElektrikarHra.exe ElektrikarHra.pck && cp hra.zip "$KOREN/godot/hra.zip"
 cd "$KOREN"

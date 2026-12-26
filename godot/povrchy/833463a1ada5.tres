@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [resource]
-resource_name = "Base"
+resource_name = "pintura general"
 cull_mode = 2
-albedo_color = Color(0.9063318, 0.890823, 0.5051744, 1)
-roughness = 0.2
+albedo_color = Color(0.75400585, 0.74395037, 0.68905777, 1)
+roughness = 0.0
 texture_filter = 5

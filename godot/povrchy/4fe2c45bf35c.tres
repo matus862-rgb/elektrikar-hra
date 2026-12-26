@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+cull_mode = 2
+albedo_color = Color(0.7882353, 0.8, 0.8156863, 1)
+metallic = 0.85
+roughness = 0.35
+normal_enabled = true
+normal_scale = 0.5
+uv1_scale = Vector3(3, 3, 3)
+uv1_triplanar = true

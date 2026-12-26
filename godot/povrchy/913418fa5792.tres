@@ -5,6 +5,7 @@ vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
 roughness_texture_channel = 1
 normal_enabled = true
+uv1_scale = Vector3(0.9090909, 0.9090909, 0.9090909)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
 uv1_world_triplanar = true

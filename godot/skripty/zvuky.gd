@@ -31,11 +31,36 @@ func _ready() -> void:
 		hudba.play()
 
 
+var _hudba_v := 45.0
+var stlmena := false      # v izbe hrá iná hudba (reproduktor v kultúrnom dome)
+
+
 func nastav_hudbu(v: float) -> void:
+	_hudba_v = v
 	if hudba == null:
 		return
 	hudba.volume_db = linear_to_db(max(v / 100.0 * 0.6, 0.0001))
-	hudba.stream_paused = v <= 0.5
+	hudba.stream_paused = v <= 0.5 or stlmena
+
+
+## Hudba v pozadí plynulo ustúpi, keď hrá hudba priamo v izbe či na námestí, a potom pokračuje tam, kde prestala.
+var _stlm_tw: Tween
+
+
+func stlm_hudbu(ano: bool) -> void:
+	if stlmena == ano or hudba == null or not is_inside_tree():
+		return
+	stlmena = ano
+	if _stlm_tw and _stlm_tw.is_valid():
+		_stlm_tw.kill()
+	if _hudba_v <= 0.5:
+		return
+	var plna := linear_to_db(max(_hudba_v / 100.0 * 0.6, 0.0001))
+	hudba.stream_paused = false
+	_stlm_tw = create_tween()
+	_stlm_tw.tween_property(hudba, "volume_db", -50.0 if ano else plna, 1.2)
+	if ano:
+		_stlm_tw.tween_callback(func(): hudba.stream_paused = true)
 
 
 func nastav_prostredie(v: float) -> void:
