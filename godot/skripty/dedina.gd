@@ -35,6 +35,7 @@ const BUDOVY := [
 
 const ULICA_X := Vector2(-90.0, 95.0)
 const NAMESTIE := Rect2(-3.0, -24.5, 31.0, 20.0)   # x, z, šírka, hĺbka (námestie pred kultúrnym domom a kostolom)
+const CESTA_Y := 0.04            # výška povrchu cesty (autá stoja na ňom, nie v ňom)
 const LAMPY := [-66.0, -42.0, -18.0, 6.0, 30.0, 54.0, 78.0]
 const STLPY_NAMESTIE := [Vector2(9.0, -21.0), Vector2(26.0, -21.0)]
 
@@ -307,6 +308,13 @@ func _prostredie() -> void:
 	var el := deg_to_rad(17.0)
 	var k_mesiacu := Vector3(sin(az) * cos(el), sin(el), -cos(az) * cos(el))
 	mesiac.look_at_from_position(k_mesiacu * 10.0, Vector3.ZERO)
+	if opengl:
+		# bez objemovej hmly by bola noc na starom počítači čierna: opar nahradí obyčajná hmla, jasnejšia obloha a mesiac
+		env.background_energy_multiplier = 2.6
+		env.ambient_light_energy = 0.75
+		env.fog_light_color = Color(0.2, 0.235, 0.32)
+		env.fog_density = 0.011
+		mesiac.light_energy = 0.55
 
 
 ## Kvalita grafiky vonku. Ultra: všetko naplno – globálne osvetlenie (svetlo lámp sa odráža
@@ -331,13 +339,18 @@ func _zem() -> void:
 	var trava := _svet("withered_grass" if Z.ma_sadu("withered_grass") else "leafy_grass", 3.0, Color(0.62, 0.66, 0.55))
 	# steblá sa proti mesiacu neligocú ako hladina (bez toho vyzerala lúka ako modré jazero)
 	(trava as StandardMaterial3D).metallic_specular = 0.06
-	var pl := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(320, 160)
-	pl.mesh = pm
-	pl.material_override = trava
-	pl.position = Vector3(0, 0, 0)
-	add_child(pl)
+	# starý počítač (OpenGL) osvetlí jednu sieť najviac ôsmimi lampami, zem sa mu preto skladá z dielov
+	var nx := 16 if opengl else 1
+	var nz := 8 if opengl else 1
+	for ix in nx:
+		for iz in nz:
+			var pl := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(320.0 / nx, 160.0 / nz) + Vector2.ONE * 0.02   # malý presah, aby na spoji nebola čiara
+			pl.mesh = pm
+			pl.material_override = trava
+			pl.position = Vector3((ix + 0.5) * 320.0 / nx - 160.0, 0, (iz + 0.5) * 160.0 / nz - 80.0)
+			add_child(pl)
 	# ulica: mokrý asfalt s mlákami (odrážajú sa v ňom lampy)
 	var asf := StandardMaterial3D.new()
 	var at := _tex("res://textury/asfalt.png")
@@ -354,7 +367,7 @@ func _zem() -> void:
 	asf.uv1_world_triplanar = true
 	asf.uv1_scale = Vector3.ONE / 7.0
 	var dl := ULICA_X.y - ULICA_X.x
-	kvader(dl, 0.04, 6.0, asf, Vector3((ULICA_X.x + ULICA_X.y) * 0.5, 0.02, 0.0), null, false)
+	_pas_ulice(0.04, 6.0, asf, 0.02, 0.0)
 	# cesta pokračuje aj za dedinou – do tmy medzi poľami
 	kvader(ULICA_X.x + 158.0, 0.04, 6.0, asf, Vector3((ULICA_X.x - 158.0) * 0.5, 0.02, 0.0), null, false)
 	kvader(158.0 - ULICA_X.y, 0.04, 6.0, asf, Vector3((ULICA_X.y + 158.0) * 0.5, 0.02, 0.0), null, false)
@@ -371,9 +384,9 @@ func _zem() -> void:
 	(dlazba as StandardMaterial3D).roughness = 0.62   # vlhká dlažba po daždi – jemne sa leskne
 	var obrub := _jednofarebny(0x9c9a94, 0.8)
 	for s in [-1.0, 1.0]:
-		kvader(dl, 0.12, 1.6, dlazba, Vector3((ULICA_X.x + ULICA_X.y) * 0.5, 0.06, s * 3.85), null, false)
-		kvader(dl, 0.15, 0.14, obrub, Vector3((ULICA_X.x + ULICA_X.y) * 0.5, 0.075, s * 3.07), null, false)
-	# námestie: veľká dlažba, uprostred vianočný stromček
+		_pas_ulice(0.12, 1.6, dlazba, 0.06, s * 3.85)
+		_pas_ulice(0.15, 0.14, obrub, 0.075, s * 3.07)
+	# námestie: veľká dlažba, uprostred stará lipa s lavicou (namestie.gd)
 	var nd := _svet("large_floor_tiles_02", 2.4, Color(0.62, 0.6, 0.58))
 	(nd as StandardMaterial3D).roughness = 0.6
 	kvader(NAMESTIE.size.x, 0.1, NAMESTIE.size.y, nd, Vector3(NAMESTIE.position.x + NAMESTIE.size.x * 0.5, 0.05, NAMESTIE.position.y + NAMESTIE.size.y * 0.5), null, false)
@@ -384,6 +397,14 @@ func _zem() -> void:
 	_tvrde.append(Rect2(ULICA_X.x, -4.7, dl, 9.4))
 	_tvrde.append(Rect2(-158.0, -3.0, 316.0, 6.0))
 	_tvrde.append(NAMESTIE)
+
+
+## Pás pozdĺž celej ulice (cesta, chodník, obrubník); pre OpenGL po kusoch.
+func _pas_ulice(v: float, sirka: float, mat: Material, y: float, z: float) -> void:
+	var n := 8 if opengl else 1
+	var dl := (ULICA_X.y - ULICA_X.x) / n
+	for i in n:
+		kvader(dl + (0.02 if n > 1 else 0.0), v, sirka, mat, Vector3(ULICA_X.x + (i + 0.5) * dl, y, z), null, false)
 
 
 # --- budovy ------------------------------------------------------------------------
@@ -433,7 +454,7 @@ func _budova(b: Dictionary) -> void:
 		var vrch: float = h + (d if b.get("stit", false) else d) * 0.5 * tan(sklon) * 0.55
 		kvader(0.55, 1.6, 0.55, _svet("red_brick_03", 0.8, Color(0.8, 0.72, 0.68)), Vector3(w * 0.22, vrch, -d * 0.12), g)
 		kvader(0.68, 0.1, 0.68, _jednofarebny(0x55524e), Vector3(w * 0.22, vrch + 0.82, -d * 0.12), g)
-		# v decembri sa kúri – z väčšiny komínov sa dymí
+		# v novembri sa kúri – z väčšiny komínov sa dymí
 		if budovy.find(b) % 4 != 3:
 			_dym(g, Vector3(w * 0.22, vrch + 0.95, -d * 0.12))
 	# okná na priečelí (a na školách aj na poschodí)
@@ -675,11 +696,11 @@ func _okno_von(g: Node3D, x: float, y: float, z: float, svieti: bool, typ: Strin
 	var hsh := int(absf(x * 13.0 + z * 5.0 + g.position.x * 3.1 + g.position.z * 1.3))
 	if svieti:
 		var variant := int(absf(x * 7.0 + z * 3.0 + g.position.x * 1.7 + g.position.z)) % 3
-		# v niektorých oknách svieti adventná hviezda (izba za ňou je tmavá)
-		var hviezda := hsh % 5 == 0 and typ not in ["skola", "kulturny", "kostol", "dielna"]
-		sklo = _m("okno_svieti%d%s" % [variant, "h" if hviezda else ""], func():
+		# v niektorých oknách svieti len lampička na parapete (izba za ňou je tmavá)
+		var lampicka := hsh % 5 == 0 and typ not in ["skola", "kulturny", "kostol", "dielna"]
+		sklo = _m("okno_svieti%d%s" % [variant, "l" if lampicka else ""], func():
 			var m := StandardMaterial3D.new()
-			var gt := _okno_textura(variant, hviezda)
+			var gt := _okno_textura(variant, lampicka)
 			m.albedo_texture = gt
 			m.albedo_color = Color(0.16, 0.13, 0.1)
 			m.emission_enabled = true
@@ -736,7 +757,7 @@ func _roleta_textura(cast: float) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _okno_textura(variant: int, hviezda := false) -> ImageTexture:
+func _okno_textura(variant: int, lampicka := false) -> ImageTexture:
 	var w := 64
 	var h := 96
 	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
@@ -762,16 +783,17 @@ func _okno_textura(variant: int, hviezda := false) -> ImageTexture:
 				c = c * 0.35
 			if v > 0.9:
 				c = c * lerpf(1.0, 0.55, (v - 0.9) / 0.1)
-			if hviezda:
-				# adventná hviezda: osemcípa, teplá biela, s jemnou žiarou; izba za ňou tmavá
+			if lampicka:
+				# stolová lampička na parapete: tienidlo, nožička a žiara okolo; zvyšok izby je tmavý
 				var dx := px - w * 0.5
-				var dy := py - h * 0.36
-				var r := sqrt(dx * dx + dy * dy)
-				var uh := atan2(dy, dx)
-				var hrot := lerpf(5.0, 15.0, pow(0.5 + 0.5 * cos(8.0 * uh), 3.0))
-				c = c * 0.22 + Color(1.0, 0.8, 0.5) * exp(-r / 9.0) * 0.45
-				if r < hrot:
-					c = Color(1.0, 0.9, 0.68)
+				var dy := py - h * 0.72
+				var ziara := exp(-sqrt(dx * dx + dy * dy) / 17.0)
+				c = c * 0.2 + Color(1.0, 0.7, 0.36) * ziara * 0.62
+				var pol := 6.5 + (dy + 9.0) * 0.32      # tienidlo sa nadol rozširuje
+				if dy > -9.0 and dy < 6.0 and absf(dx) < pol:
+					c = Color(1.0, 0.84, 0.55) * (1.0 - 0.18 * absf(dx) / pol)
+				elif dy >= 6.0 and dy < 20.0 and absf(dx) < (1.3 if dy < 17.0 else 5.0):
+					c = Color(0.16, 0.09, 0.05)
 			img.set_pixel(px, py, Color(clampf(c.r, 0, 1), clampf(c.g, 0, 1), clampf(c.b, 0, 1)))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
@@ -998,7 +1020,7 @@ func _dvor_jarmok(b: Dictionary) -> void:
 		var s := skupina(Vector3(-2.6 + i * 2.6, 0, -1.0 + (i % 2) * 0.6), 0.0, g)
 		_fas.stanok(s, farby[i], i)
 	# svetielka natiahnuté nad stánkami
-	_svetielka_odkvap(g, 8.2, 2.86, 0.35, true, 3)
+	_svetielka_odkvap(g, 8.2, 2.86, 0.35, false, 3)
 	var tyc := _jednofarebny(0x4a3a2c, 0.85)
 	for sx in [-4.05, 4.05]:
 		valec(0.035, 3.0, tyc, Vector3(sx, 1.5, 0.35), g)
@@ -1090,6 +1112,7 @@ func _predzahradka(b: Dictionary) -> void:
 			var kol := valec(0.075, 0.05, _jednofarebny(0x111213, 0.8), nad + Vector3(sx, 0.075, -0.24), g)
 			kol.rotation.z = PI / 2
 		pevne.append(_aabb_sveta(b, nad + Vector3(0, 0.5, 0), Vector3(0.56, 1.0, 0.62)))
+		TVD.tien_zem(g, 0.5, 0.56, nad)
 	var farba_schr: int = [0x2f5d3a, 0x7a2e22, 0x2a4d7a, 0x55595e, 0x8a6a2a][i_b % 5]
 	var schr := Vector3(x_dv - branka * 0.5 - 0.32, 0, plot_z + 0.075)
 	kvader(0.3, 0.36, 0.12, _jednofarebny(farba_schr, 0.45, 0.35), schr + Vector3(0, 0.9, 0), g, false)
@@ -1122,10 +1145,13 @@ func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 	if h and kap_i < h.kapitoly.size():
 		meno = JZ.t(str(h.kapitoly[kap_i]["short"]))
 	var riadok3 := ""
+	var hv := -1
 	match stav:
 		"hotovo":
-			var n := int(get_meta("hviezdy", {}).get(str(kap_i), 0))
-			riadok3 = "★".repeat(n) + "☆".repeat(3 - n) if kap_i != porucha_kap else JZ.t("Porucha")
+			if kap_i == porucha_kap:
+				riadok3 = JZ.t("Porucha")
+			else:
+				hv = int(get_meta("hviezdy", {}).get(str(kap_i), 0))
 		"nova":
 			riadok3 = JZ.t("Nová zákazka")
 		_:
@@ -1133,7 +1159,7 @@ func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 	var l := Label3D.new()
 	l.font = PISMO
 	l.pixel_size = 0.0042
-	_text_tabule(l, [JZ.t("Vedľajšia úloha") if b.has("ved") else "%s %d" % [JZ.t("Kapitola"), kap_i + 1], meno, riadok3])
+	_text_tabule(l, [JZ.t("Vedľajšia úloha") if b.has("ved") else "%s %d" % [JZ.t("Kapitola"), kap_i + 1], meno, riadok3], hv)
 	l.modulate = Color(0.98, 0.95, 0.86)
 	l.outline_modulate = Color(0.12, 0.09, 0.06)
 	l.position = Vector3(0, 1.45, 0.085)
@@ -1143,7 +1169,8 @@ func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 
 ## Text na tabuľu 1,2 × 0,8 m: najväčšie písmo, pri ktorom sa celý zmestí (dlhé riadky sa
 ## zalomia medzi slovami) – v každom jazyku, aj keď je meno zákazky dlhé.
-func _text_tabule(l: Label3D, riadky: Array, max_w := 262.0, max_h := 176.0) -> void:
+## hviezdy ≥ 0: namiesto posledného riadku tri hviezdičky, získané zlaté a chýbajúce tmavé.
+func _text_tabule(l: Label3D, riadky: Array, hviezdy := -1, max_w := 262.0, max_h := 176.0) -> void:
 	var fs := 46
 	var vysledok := PackedStringArray()
 	while true:
@@ -1167,8 +1194,25 @@ func _text_tabule(l: Label3D, riadky: Array, max_w := 262.0, max_h := 176.0) -> 
 		fs -= 2
 	l.font_size = fs
 	l.outline_size = maxi(4, fs / 6)
+	if hviezdy >= 0:
+		vysledok[vysledok.size() - 1] = "\u00a0"      # miesto na hviezdičky (celkom prázdny riadok by sa nerátal)
 	l.text = "\n".join(vysledok)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	if hviezdy < 0:
+		return
+	var krok := PISMO.get_string_size("★", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 1.12 * l.pixel_size
+	for i in 3:
+		var h := Label3D.new()
+		h.font = PISMO
+		h.font_size = fs
+		h.pixel_size = l.pixel_size
+		h.text = "★"
+		h.modulate = Color(1.0, 0.82, 0.24) if i < hviezdy else Color(0.2, 0.16, 0.12)
+		h.outline_size = l.outline_size if i < hviezdy else 0
+		h.outline_modulate = Color(0.12, 0.09, 0.06)
+		h.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		h.position = Vector3((i - 1) * krok, -(vysledok.size() - 1) * 0.5 * PISMO.get_height(fs) * l.pixel_size, 0)
+		l.add_child(h)
 
 
 func _aabb_sveta(b: Dictionary, stred: Vector3, vel: Vector3) -> AABB:
@@ -1180,55 +1224,7 @@ func _aabb_sveta(b: Dictionary, stred: Vector3, vel: Vector3) -> AABB:
 # --- námestie --------------------------------------------------------------------
 
 func _namestie() -> void:
-	# vianočný stromček so svetielkami a hviezdou
-	var p := Vector3(12.5, 0, -13.0)
-	var rng_s := RandomNumberGenerator.new()
-	rng_s.seed = 77
-	_smrek(p, 6.6, 2.3, rng_s)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var gm := SphereMesh.new()
-	gm.radius = 0.04
-	gm.height = 0.08
-	gm.radial_segments = 6
-	gm.rings = 3
-	mm.mesh = gm
-	mm.instance_count = 140
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 24
-	for i in 140:
-		var t := float(i) / 140.0
-		var y := 0.9 + t * 5.1
-		var r := _smrek_polomer(y + 0.25, 6.6, 2.3) * rng.randf_range(0.86, 0.98)
-		var u := t * TAU * 9.0
-		mm.set_instance_transform(i, Transform3D(Basis(), p + Vector3(cos(u) * r, y, sin(u) * r)))
-		mm.set_instance_color(i, [Color(1.0, 0.75, 0.3), Color(1.0, 0.3, 0.2), Color(0.4, 0.7, 1.0), Color(1.0, 0.9, 0.6)][rng.randi() % 4])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = _svetielka_shader_mat(1.4, 1.0)   # blikajú a s konármi sa kývu vo vetre
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
-	var hv := MeshInstance3D.new()
-	hv.mesh = _hviezda_mesh(0.42, 0.18, 0.08)
-	hv.material_override = _ziari(Color(1.0, 0.85, 0.3), 5.0)
-	hv.position = p + Vector3(0, 6.75, 0)
-	hv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(hv)
-	var sl := OmniLight3D.new()
-	sl.light_color = Color.hex(0xffc878ff)
-	sl.light_energy = 1.2
-	sl.omni_range = 9.0
-	sl.position = p + Vector3(0, 3.5, 0)
-	add_child(sl)
-	pevne.append(AABB(p - Vector3(1.0, 0, 1.0), Vector3(2.0, 3.0, 2.0)))
-	# lavičky okolo
-	for a in [0.0, PI / 2, PI, 3 * PI / 2]:
-		var q := p + Vector3(cos(a), 0, sin(a)) * 4.6
-		var s := skupina(q, -a + PI / 2)
-		if not model_do("painted_wooden_bench", s, Vector3(1.6, 0.85, 0.6)):
-			kvader(1.6, 0.45, 0.5, _svet("planks_037a", 1.0), Vector3(0, 0.25, 0), s)
-		pevne.append(AABB(q - Vector3(0.8, 0, 0.8), Vector3(1.6, 1.0, 1.6)))
+	preload("res://skripty/namestie.gd").postav(self)
 
 
 # --- lampy a vedenie ---------------------------------------------------------------
@@ -1456,13 +1452,6 @@ func _smrek(p: Vector3, vyska: float, sirka: float, rng: RandomNumberGenerator) 
 	add_child(mi)
 
 
-## Polomer koruny smreku vo výške y (na svetielka vianočného stromčeka).
-func _smrek_polomer(y: float, vyska: float, sirka: float) -> float:
-	var y0 := vyska * 0.09
-	var t := clampf((y - y0) / (vyska - y0), 0.0, 1.0)
-	return (sirka * pow(1.0 - t, 0.85) + 0.3) * 0.86
-
-
 ## Jedna vetva: karta s ihličím v dvoch článkoch (pri kmeni ovisnutá, na konci sa dvíha),
 ## z oboch strán; normály von od kmeňa, pri kmeni tmavšia (tieň vnútri koruny).
 func _vetva_karta(st: SurfaceTool, zaklad: Vector3, az: float, ovis: float, dlzka: float, natocenie: float, odtien: float) -> void:
@@ -1497,7 +1486,6 @@ func _vetva_karta(st: SurfaceTool, zaklad: Vector3, az: float, ovis: float, dlzk
 ## Materiál ihličia: textúra vetvy s vlastnými mipmapami (aby koruna v diaľke neprerieďovala),
 ## mäkké svetlo cez ihličie a obe strany kariet.
 ## Vietor v korunách: vrcholky stromov sa pomaly kývu, konce konárov sa jemne chvejú.
-## Rovnaký posun majú aj svetielka na vianočnom stromčeku, aby ostali na konároch.
 const VIETOR_GLSL := """
 vec3 vietor_posun(vec3 w, float t) {
 	float k = clamp((w.y - 0.6) / 7.0, 0.0, 1.0);
@@ -1520,6 +1508,7 @@ uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_e
 uniform float prah = 0.4;
 uniform vec3 podsvit : source_color = vec3(0.04, 0.07, 0.03);
 uniform float sila_vetra = 1.0;
+uniform float hrana = 0.0;     // karta otočená k oku hranou sa stráca (inak z nej ostane dlhá čiara)
 """ + VIETOR_GLSL + """
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -1528,9 +1517,11 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(tex, UV);
 	ALBEDO = c.rgb * COLOR.rgb;
-	ALPHA = c.a;
+	float cez = abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), normalize(VERTEX)));
+	ALPHA = c.a * (hrana > 0.0 ? smoothstep(hrana * 0.5, hrana, cez) : 1.0);
 	ALPHA_SCISSOR_THRESHOLD = prah;
 	ROUGHNESS = 0.9;
+	SPECULAR = 0.06;   // inak ihličie proti mesiacu zbelie, akoby bolo zasnežené
 	BACKLIGHT = podsvit;
 }
 """
@@ -1540,7 +1531,7 @@ void fragment() {
 		return m)
 
 
-## Svetielka (stromček, odkvapy): každá žiarovka pomaly pulzuje vlastným tempom.
+## Žiarovky na reťazi nad stánkami.
 func _svetielka_shader_mat(jas: float, vietor: float) -> ShaderMaterial:
 	var sh: Shader = _m("svetielka_shader", func():
 		var x := ShaderMaterial.new()
@@ -1553,10 +1544,7 @@ uniform float sila_vetra = 0.0;
 varying float v_jas;
 """ + VIETOR_GLSL + """
 void vertex() {
-	float id = float(INSTANCE_ID);
-	float r = fract(sin(id * 12.9898 + 78.233) * 43758.5453);
-	float f = sin(TIME * (0.8 + r * 1.5) + r * 40.0);
-	v_jas = 0.45 + 0.55 * smoothstep(-0.4, 0.7, f);
+	v_jas = 1.0;
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX += transpose(mat3(MODEL_MATRIX)) * vietor_posun(w, TIME) * sila_vetra;
 }
@@ -1634,15 +1622,24 @@ func _listnaty_holy(p: Vector3, vyska: float, rng: RandomNumberGenerator) -> voi
 	add_child(mi)
 
 
+var _konce = null      # keď je pole, _konar doň zapisuje konce tenkých konárov (lístie lipy)
+
+
 func _konar(st: SurfaceTool, od: Vector3, smer: Vector3, dlzka: float, r: float, uroven: int, rng: RandomNumberGenerator) -> void:
 	# konár je jemne zalomený v polovici (skutočné konáre nie sú rovné tyče)
 	var ohyb := (smer + Vector3(rng.randf_range(-0.18, 0.18), rng.randf_range(-0.05, 0.12), rng.randf_range(-0.18, 0.18))).normalized()
 	var stred := od + smer * dlzka * 0.5
 	var do_ := stred + ohyb * dlzka * 0.5
 	var steny := 6 if uroven < 2 else (5 if uroven < 3 else 4)
-	_valcek(st, od, stred, r, r * 0.84, steny)
-	_valcek(st, stred, do_, r * 0.84, r * 0.68, steny)
+	if r > 0.25:
+		steny = 12
+	# v ohybe majú oba diely spoločný prstenec, inak by na vonkajšej strane ostala medzera
+	var spolu := (smer + ohyb).normalized()
+	_valcek(st, od, stred, r, r * 0.84, steny, smer, spolu)
+	_valcek(st, stred, do_, r * 0.84, r * 0.68, steny, spolu, ohyb)
 	smer = ohyb
+	if _konce != null and uroven >= 3:
+		_konce.append([do_, smer])
 	if uroven >= 4:
 		return
 	var n := 3 if uroven < 3 else 2
@@ -1658,16 +1655,22 @@ func _konar(st: SurfaceTool, od: Vector3, smer: Vector3, dlzka: float, r: float,
 		_konar(st, stred.lerp(do_, rng.randf_range(0.15, 1.0)), novy, dlzka * rng.randf_range(0.55, 0.72), r * 0.62, uroven + 1, rng)
 
 
-func _valcek(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, seg := 6) -> void:
+## Kúsok konára. os_a, os_b = smer konára na oboch koncoch (kolmo naň leží prstenec).
+func _valcek(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, seg := 6, os_a := Vector3.ZERO, os_b := Vector3.ZERO) -> void:
 	var os := (b - a).normalized()
-	var x := os.cross(Vector3.UP if absf(os.y) < 0.95 else Vector3.RIGHT).normalized()
-	var y := os.cross(x)
+	var pom := Vector3.UP if absf(os.y) < 0.8 else Vector3.RIGHT
+	var kr := []
+	for q in [[os_a, a, ra], [os_b, b, rb]]:
+		var o: Vector3 = os if q[0] == Vector3.ZERO else q[0]
+		var x := o.cross(pom).normalized()
+		var y := o.cross(x)
+		var body := []
+		for i in seg + 1:
+			var u := TAU * (i % seg) / seg
+			body.append(q[1] + (x * cos(u) + y * sin(u)) * q[2])
+		kr.append(body)
 	for i in seg:
-		var u0 := TAU * i / seg
-		var u1 := TAU * (i + 1) / seg
-		var d0 := x * cos(u0) + y * sin(u0)
-		var d1 := x * cos(u1) + y * sin(u1)
-		var v := [a + d0 * ra, a + d1 * ra, b + d1 * rb, b + d0 * rb]
+		var v := [kr[0][i], kr[0][i + 1], kr[1][i + 1], kr[1][i]]
 		for j in [0, 2, 1, 0, 3, 2]:
 			st.add_vertex(v[j])
 
@@ -1861,7 +1864,7 @@ func _auto_tik(dt: float) -> void:
 	if _auto == null or not is_instance_valid(_auto):
 		return
 	if _auto_test:
-		_auto.position = Vector3(_auto_x, 0.0, _auto_pruh(_auto_x))
+		_auto.position = Vector3(_auto_x, CESTA_Y, _auto_pruh(_auto_x))
 		_auto.rotation.y = atan2(-_auto_smer, -(_auto_pruh(_auto_x + 0.5) - _auto_pruh(_auto_x - 0.5)) * _auto_smer)
 		return
 	if _auto_pauza > 0.0:
@@ -1899,7 +1902,7 @@ func _auto_tik(dt: float) -> void:
 	_auto_x += _auto_v * dt * _auto_smer
 	z = _auto_pruh(_auto_x)
 	var dzdx := (_auto_pruh(_auto_x + 0.5) - _auto_pruh(_auto_x - 0.5))
-	_auto.position = Vector3(_auto_x, 0.0, z)
+	_auto.position = Vector3(_auto_x, CESTA_Y, z)
 	_auto.rotation.y = atan2(-_auto_smer, -dzdx * _auto_smer)
 	for k in _auto_kolesa:
 		(k as Node3D).rotation.x -= _auto_v * dt / 0.33
@@ -2001,6 +2004,15 @@ func otvor_dvere(kap_i: int) -> void:
 			tw.tween_property(d["pant"], "rotation:y", -1.45, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+
+## Výška povrchu pod bodom (dlažba námestia, chodník, cesta), aby postavy nestáli v dlažbe po členky.
+func zem_y(p: Vector3) -> float:
+	if NAMESTIE.has_point(Vector2(p.x, p.z)):
+		return 0.1
+	if p.x > ULICA_X.x and p.x < ULICA_X.y and absf(p.z) > 3.0 and absf(p.z) < 4.65:
+		return 0.12
+	return CESTA_Y if absf(p.z) < 3.0 else 0.0
+
 ## Kde sa hráč objaví pred dverami budovy (po kapitole) – poloha a smer pohľadu.
 func pred_dverami(kap_i: int) -> Array:
 	for d in dvere:
@@ -2022,7 +2034,7 @@ func _zlep() -> void:
 		var n: Node = mi.get_parent()
 		var pohyblive := false
 		while n != null and n != self:
-			if n.name in ["Pant", "Znacka", "Dvere", "Auto", "Hodiny", "Blik", "Hviezda"]:
+			if n.name in ["Pant", "Znacka", "Dvere", "Auto", "Hodiny", "Blik"]:
 				pohyblive = true
 				break
 			n = n.get_parent()
@@ -2366,12 +2378,7 @@ func _dym(g: Node3D, kde: Vector3) -> void:
 	g.add_child(p)
 
 
-## Materiál malých žiaroviek (vianočné svetielka) – svietia samé, bez zdroja svetla.
-func _svetielka_mat() -> Material:
-	return _m("svetielka", func(): return _svetielka_shader_mat(1.5, 1.0))
-
-
-## Reťaz vianočných svetielok pod odkvapom: medzi úchytmi sa jemne prevesí.
+## Reťaz teplých žiaroviek nad stánkami na jarmok: medzi úchytmi sa jemne prevesí.
 func _svetielka_odkvap(g: Node3D, w: float, y: float, z: float, farebne: bool, seed_: int, svieti := true) -> void:
 	var body := []
 	var x := -w * 0.5 + 0.2
@@ -2396,7 +2403,6 @@ func _svetielka_odkvap(g: Node3D, w: float, y: float, z: float, farebne: bool, s
 		mm.set_instance_color(i, farby[(i + seed_) % farby.size()] if farebne else Color(1.0, 0.82, 0.55))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	# menší jas než na stromčeku – malé žiarovky by inak splynuli do bielej a farby by sa stratili
 	if svieti:
 		mmi.material_override = _m("svetielka_odkvap", func(): return _svetielka_shader_mat(1.05, 0.0))
 	else:
@@ -2474,7 +2480,7 @@ func _drevo_pri_stene(g: Node3D, w: float, d: float, vpravo: bool) -> void:
 	kvader(0.55, 0.04, dl + 0.2, _svet("weathered_brown_planks", 1.0, Color(0.5, 0.42, 0.36)), stred + Vector3(sx * 0.04, 0.64, 0), g)
 
 
-## Detaily domu podľa toho, kto v ňom býva: svetielka, satelit, anténa, drevo na zimu.
+## Detaily domu podľa toho, kto v ňom býva: satelit, anténa, drevo na zimu.
 func _detaily_domu(g: Node3D, b: Dictionary) -> void:
 	var id: String = b["id"]
 	var w: float = b["w"]
@@ -2482,16 +2488,6 @@ func _detaily_domu(g: Node3D, b: Dictionary) -> void:
 	var h: float = b["h"]
 	var stit: bool = b.get("stit", false)
 	var sklon: float = b.get("sklon", 0.72)
-	# vianočné svetielka pod odkvapom (niekde farebné, niekde teplé biele)
-	var svetielka := {"kovac": true, "novy": false, "gregusova": true, "dom_a": false, "skolka": true, "urad": false, "dom_c": true}
-	if svetielka.has(id):
-		# kým dom nemá opravenú elektrinu, žiarovky na reťazi len visia
-		var prud: bool = int(b["kap"]) < 0 or b.has("ved") or stav_kapitol.get(int(b["kap"]), "zamknute") == "hotovo"
-		if stit:
-			_svetielka_odkvap(g, w, h - 0.32, d * 0.5 + 0.09, svetielka[id], budovy.find(b), prud)
-		else:
-			# tesne pod odkvapovým žľabom na kraji strechy (pod podbitím by ich nebolo vidno)
-			_svetielka_odkvap(g, w + 0.4, h - 0.45 * tan(sklon) - 0.2, d * 0.5 + 0.4, svetielka[id], budovy.find(b), prud)
 	# satelit na južnom priečelí (domy na severnej strane ulice)
 	if id in ["kovac", "fara", "skolka"]:
 		_satelit(g, Vector3(w * 0.5 - 0.7, h - 0.55, d * 0.5))
@@ -2540,7 +2536,7 @@ func _zivot_ulice() -> void:
 	var A := preload("res://skripty/nabytok.gd").new(self)
 	for pa in PARKUJUCE:
 		await _oddych()
-		A.auto(pa[0], pa[1], PI / 2 if pa[1] > 0.0 else -PI / 2, pa[2])
+		A.auto(pa[0], pa[1], PI / 2 if pa[1] > 0.0 else -PI / 2, pa[2]).position.y = CESTA_Y
 		pevne.append(AABB(Vector3(pa[0] - 2.3, 0, pa[1] - 0.95), Vector3(4.6, 1.5, 1.9)))
 	await _oddych()
 	_auto_vytvor()
@@ -2631,10 +2627,10 @@ func _pristresok(kap_i: int) -> void:
 	kvader(4.2, 0.02, 6.8, pk, Vector3(0, 2.8, 0), g, false)
 	# betónová príjazdová cesta až k chodníku
 	var dl_cesty := 6.5 + (p.z - 3.25 - 4.7)
-	kvader(3.6, 0.05, dl_cesty, _svet("concrete_floor_worn_001", 2.0, Color(0.6, 0.6, 0.6)), Vector3(0, 0.025, -(p.z - 3.25 - 4.7) * 0.5), g, false)
+	kvader(3.6, 0.05, dl_cesty, _svet("concrete_floor_worn_001", 2.0, Color(0.95, 0.94, 0.9)), Vector3(0, 0.025, -(p.z - 3.25 - 4.7) * 0.5), g, false)
 	_tvrde.append(Rect2(p.x - 1.8, p.z - (p.z - 3.25 - 4.7) * 0.5 - dl_cesty * 0.5, 3.6, dl_cesty))
 	# auto pod prístreškom (keď je hotovo, svieti nad ním reflektor)
-	preload("res://skripty/nabytok.gd").new(self).auto(p.x, p.z + 0.6, PI)
+	preload("res://skripty/nabytok.gd").new(self).auto(p.x, p.z + 0.6, PI).position.y = 0.05
 	if hotovo:
 		kvader(0.3, 0.22, 0.12, _ziari(Color(1.0, 0.96, 0.9), 6.0), Vector3(0, 2.4, 3.0), g, false)
 		var l := SpotLight3D.new()
@@ -2684,6 +2680,8 @@ func _vchod_ulohy(kap_i: int, id: String, g: Node3D, kde: Vector3, sirka: float,
 
 ## Drevená tabuľa pri mieste vedľajšej úlohy (číta sa z ulice, teda z -Z).
 func _tabulka_ulohy(kap_i: int, g: Node3D, kde: Vector3, otoc := 0.0) -> void:
+	if "--bez_tabul" in OS.get_cmdline_user_args():
+		return
 	var t := skupina(kde, otoc, g)
 	var dr := _svet("planks_037a", 1.0, Color(0.55, 0.42, 0.32))
 	var ram := _svet("oak_veneer_01", 1.1, Color(0.4, 0.29, 0.21))
@@ -2696,11 +2694,11 @@ func _tabulka_ulohy(kap_i: int, g: Node3D, kde: Vector3, otoc := 0.0) -> void:
 	var h = get_meta("hra", null)
 	var meno: String = JZ.t(str(h.kapitoly[kap_i]["short"])) if h else ""
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")
-	var riadok3: String = JZ.t("Porucha") if kap_i == porucha_kap else (JZ.t("Nová zákazka") if stav == "nova" else (JZ.t("Zamknuté") if stav == "zamknute" else "★".repeat(int(get_meta("hviezdy", {}).get(str(kap_i), 0)))))
+	var riadok3: String = JZ.t("Porucha") if kap_i == porucha_kap else (JZ.t("Nová zákazka") if stav == "nova" else (JZ.t("Zamknuté") if stav == "zamknute" else ""))
 	var l3 := Label3D.new()
 	l3.font = PISMO
 	l3.pixel_size = 0.0042
-	_text_tabule(l3, [JZ.t("Vedľajšia úloha"), meno, riadok3])
+	_text_tabule(l3, [JZ.t("Vedľajšia úloha"), meno, riadok3], int(get_meta("hviezdy", {}).get(str(kap_i), 0)) if riadok3 == "" else -1)
 	l3.modulate = Color(0.98, 0.95, 0.86)
 	l3.outline_modulate = Color(0.12, 0.09, 0.06)
 	l3.position = Vector3(0, 1.45, -0.085)
@@ -2725,7 +2723,7 @@ func _zastavka(kap_i: int) -> void:
 	var v := 2.6
 	var r: Dictionary = ZS.postav(self, g, 4.6, hl, v, hotovo, true)
 	if hotovo:
-		ZS.hviezda_svieti(r["hviezda"], true)
+		ZS.tabula_svieti(r["tabula"], true)
 	for b in r["prekazky"]:
 		# otočenie o 180°: x a z zmenia znamienko
 		var q: AABB = b
@@ -2790,7 +2788,7 @@ func _nabijacka(kap_i: int) -> void:
 	g.name = "Nabijacka"
 	var hotovo: bool = stav_kapitol.get(kap_i, "") == "hotovo"
 	# spevnený vjazd od chodníka a státie pri stene
-	var plocha_mat := _svet("concrete_floor_worn_001", 2.0, Color(0.56, 0.56, 0.56))
+	var plocha_mat := _svet("concrete_floor_worn_001", 2.0, Color(0.95, 0.94, 0.9))
 	kvader(2.8, 0.05, 6.6, plocha_mat, Vector3(-2.9, 0.025, -4.3), g, false)
 	kvader(5.6, 0.052, 3.2, plocha_mat, Vector3(-2.8, 0.026, 0.5), g, false)
 	_tvrde.append(Rect2(p.x - 4.3, p.z - 7.6, 2.8, 6.6))
@@ -2799,7 +2797,7 @@ func _nabijacka(kap_i: int) -> void:
 	for zz in [-0.75, 1.75]:
 		kvader(4.6, 0.004, 0.1, zelena, Vector3(-3.0, 0.054, zz), g, false)
 	var A := preload("res://skripty/nabytok.gd").new(self)
-	A.elektroauto(p.x - 3.22, p.z + 0.5, -PI / 2, false)
+	A.elektroauto(p.x - 3.22, p.z + 0.5, -PI / 2, false).position.y = 0.052
 	pevne.append(AABB(Vector3(p.x - 5.45, 0, p.z - 0.42), Vector3(4.4, 1.45, 1.84)))
 	# prístroje na stene hľadia od nej (−X)
 	var st := skupina(Vector3(-0.01, 0, 0), -PI / 2, g)
@@ -2850,26 +2848,6 @@ func _predlzovacka_z_okna(st: Node3D) -> void:
 	preload("res://skripty/pristroje.gd").drot(st, [Vector3(-1.62, 1.07, 0.0), Vector3(-1.6, 1.07, 0.1), Vector3(-1.56, 0.9, 0.13), Vector3(-1.5, 0.1, 0.16), Vector3(-1.2, 0.06, 0.5),
 		Vector3(-0.5, 0.06, 0.42), Vector3(0.05, 0.06, 0.74), Vector3(0.4, 0.09, 0.86), Vector3(0.5, 0.4, 0.93), Vector3(0.5, 0.6, 1.04)], 0.0065, o, 8)
 
-
-## Päťcípa hviezda (plochá, z oboch strán).
-func _hviezda_mesh(r: float, r2: float, hrubka: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var body := []
-	for i in 10:
-		var u := PI / 2 + i * PI / 5
-		var rr := r if i % 2 == 0 else r2
-		body.append(Vector3(cos(u) * rr, sin(u) * rr, 0))
-	for sz in [-1.0, 1.0]:
-		var stred := Vector3(0, 0, sz * hrubka * 0.5)
-		for i in 10:
-			var a: Vector3 = body[i] + Vector3(0, 0, sz * 0.0)
-			var b: Vector3 = body[(i + 1) % 10]
-			var tri := [stred, a, b] if sz > 0.0 else [stred, b, a]
-			for v in tri:
-				st.add_vertex(v)
-	st.generate_normals()
-	return st.commit()
 
 
 

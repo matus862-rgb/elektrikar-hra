@@ -133,12 +133,13 @@ func _draw() -> void:
 			if not mala:
 				_prekazky.append(Rect2(stred - Vector2(rr, rr), Vector2(rr, rr) * 2.0))
 				_popisy.append([stred, rr, JZ.t(str(hra.kapitoly[kap_i]["short"])), float(e["z"]) < 0.0])
-	# stromy a vianočný stromček
+	# stromy a lipa na námestí
 	for t in d.STROMY:
 		var sp := _na_mapu(Vector2(t[0], t[1]))
 		draw_circle(sp, (1.6 if mala else 2.2) * (m / 2.2 if not mala else 1.0) + 1.5, Color(0.16, 0.28, 0.18))
 	var vs := _na_mapu(Vector2(12.5, -13.0))
-	_hviezda(vs, 7.0 if mala else 10.0, Color(1.0, 0.85, 0.3))
+	draw_circle(vs, 5.0 if mala else 8.5, Color(0.72, 0.5, 0.18))
+	draw_circle(vs - Vector2(1.2, 1.2), 3.0 if mala else 5.0, Color(0.88, 0.66, 0.28))
 	# kostol: krížik
 	for e in d.budovy_mapa:
 		if e["druh"] == "budova" and e["typ"] == "kostol":
@@ -233,13 +234,6 @@ func _popis(stred: Vector2, rr: float, meno: String, sever: bool, m: float) -> v
 		var w := PISMO.get_string_size(riadky[i], HORIZONTAL_ALIGNMENT_LEFT, -1, vm).x
 		draw_string(PISMO, Vector2(obd.position.x + (w2 - w) * 0.5, obd.position.y + 1.0 + (i + 1) * (vm + 1.0) - 3.0), riadky[i], HORIZONTAL_ALIGNMENT_LEFT, -1, vm, Color(0.95, 0.94, 0.9))
 
-
-func _hviezda(c: Vector2, r: float, f: Color) -> void:
-	var body := PackedVector2Array()
-	for i in 10:
-		var u := -PI / 2 + i * PI / 5
-		body.append(c + Vector2(cos(u), sin(u)) * (r if i % 2 == 0 else r * 0.45))
-	draw_colored_polygon(body, f)
 
 
 

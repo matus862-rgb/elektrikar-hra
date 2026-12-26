@@ -20,8 +20,8 @@ static func _sada(id: String, w: float, h: float, farba: Color) -> Material:
 	return Z.material_sady(id, Vector2(w, h), farba) if Z.ma_sadu(id) else _mat(farba.to_rgba32() >> 8, 0.85)
 
 
-## w = šírka, hl = hĺbka, v = svetlá výška. Vráti {"hviezda": uzol, "prekazky": [AABB v miestnych súradniciach]}.
-static func postav(m, g: Node3D, w: float, hl: float, v: float, svieti_hviezda := false, znacka_vpravo := false) -> Dictionary:
+## w = šírka, hl = hĺbka, v = svetlá výška. Vráti {"tabula": uzol, "prekazky": [AABB v miestnych súradniciach]}.
+static func postav(m, g: Node3D, w: float, hl: float, v: float, svieti_tabula := false, znacka_vpravo := false) -> Dictionary:
 	var om := _sada("painted_plaster_wall", w * 0.5, v * 0.5, Color(0.86, 0.83, 0.74))
 	var omb := _sada("painted_plaster_wall", hl * 0.5, v * 0.5, Color(0.86, 0.83, 0.74))
 	var beton := _sada("concrete_floor_worn_001", w * 0.4, hl * 0.4, Color(0.78, 0.77, 0.74))
@@ -93,36 +93,44 @@ static func postav(m, g: Node3D, w: float, hl: float, v: float, svieti_hviezda :
 	m.kvader(0.38, 0.38, 0.004, _mat(0xf2f1ec, 0.5), st + Vector3(0, 2.45, 0.043), g, false)
 	_autobus(m, g, st + Vector3(0, 2.45, 0.047))
 	prek.append(AABB(st - Vector3(0.06, 0, 0.06), Vector3(0.12, 2.6, 0.12)))
-	# vianočná hviezda na okraji strechy
-	var hv := Node3D.new()
-	hv.name = "Hviezda"
-	g.add_child(hv)
-	hv.position = Vector3(sx - 0.7, v + 0.52, hl + 0.4)
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(0.85, 0.7, 0.25)
-	hm.metallic = 0.3
-	hm.roughness = 0.45
-	hm.emission = Color(1.0, 0.8, 0.32)
-	hm.emission_enabled = svieti_hviezda
-	hm.emission_energy_multiplier = 2.6
-	TV.mi(hv, _hviezda(0.34, 0.145, 0.09), hm, Vector3.ZERO)
-	m.valec(0.012, 0.4, plech, hv.position - Vector3(0, 0.34, 0.02), g)
-	return {"hviezda": hv, "prekazky": prek}
+	# svetelná tabuľa s menom zastávky na okraji strechy
+	var tb := Node3D.new()
+	tb.name = "Tabula"
+	g.add_child(tb)
+	tb.position = Vector3(sx - 1.45, v + 0.52, hl + 0.4)
+	for s in [-0.72, 0.72]:
+		m.valec(0.016, 0.42, plech, tb.position + Vector3(s, -0.36, -0.02), g)
+	TV.rb(tb, 2.0, 0.44, 0.13, 0.025, TV.plast(0xb9bec4, 0.4, 0.4), Vector3.ZERO)
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.8, 0.82, 0.84)
+	pm.roughness = 0.25
+	pm.emission = Color(0.86, 0.92, 1.0)
+	pm.emission_energy_multiplier = 1.1
+	for s in [1.0, -1.0]:
+		var pl := TV.rb(tb, 1.92, 0.36, 0.008, 0.012, pm, Vector3(0, 0, s * 0.066))
+		pl.name = "Panel" + str(int(s))
+		var tx := _text(tb, "LIPOVEC", Vector3(0, -0.012, s * 0.0715), 0.34, Color(0.04, 0.12, 0.36), Vector3(0, 0.0 if s > 0.0 else PI, 0))
+		tx.name = "Napis" + str(int(s))
+	tabula_svieti(tb, svieti_tabula)
+	return {"tabula": tb, "prekazky": prek}
 
 
-## Zažne alebo zhasne hviezdu (keď ide prúd do jej zásuvky).
-static func hviezda_svieti(hv: Node3D, ano: bool) -> void:
-	for x in hv.find_children("*", "MeshInstance3D", true, false):
-		(x.material_override as StandardMaterial3D).emission_enabled = ano
-	var l: OmniLight3D = hv.get_node_or_null("Svetlo")
+## Zažne alebo zhasne tabuľu (keď ide prúd do jej zásuvky).
+static func tabula_svieti(tb: Node3D, ano: bool) -> void:
+	for x in tb.get_children():
+		if x is MeshInstance3D and str(x.name).begins_with("Panel"):
+			(x.material_override as StandardMaterial3D).emission_enabled = ano
+		elif x is Label3D:
+			x.shaded = not ano
+	var l: OmniLight3D = tb.get_node_or_null("Svetlo")
 	if l == null and ano:
 		l = OmniLight3D.new()
 		l.name = "Svetlo"
-		l.light_color = Color(1.0, 0.82, 0.45)
-		l.light_energy = 0.9
+		l.light_color = Color(0.86, 0.92, 1.0)
+		l.light_energy = 0.7
 		l.omni_range = 4.5
-		l.position = Vector3(0, 0, 0.35)
-		hv.add_child(l)
+		l.position = Vector3(0, 0, 0.5)
+		tb.add_child(l)
 	if l:
 		l.visible = ano
 
@@ -182,27 +190,6 @@ static func _autobus(m, g: Node3D, p: Vector3) -> void:
 		var k = m.valec(0.03, 0.002, c, p + Vector3(s * 0.085, -0.06, 0.0005), g)
 		k.rotation.x = PI * 0.5
 
-
-## Päťcípa hviezda s vystúpeným stredom z oboch strán.
-static func _hviezda(r: float, r2: float, hrubka: float) -> ArrayMesh:
-	if _hv:
-		return _hv
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	for sz in [-1.0, 1.0]:
-		for i in 10:
-			var a := PI / 2 + i * PI / 5
-			var b := PI / 2 + (i + 1) * PI / 5
-			var ra := r if i % 2 == 0 else r2
-			var rb := r if i % 2 == 1 else r2
-			var A := Vector3(cos(a) * ra, sin(a) * ra, 0)
-			var B := Vector3(cos(b) * rb, sin(b) * rb, 0)
-			for v in ([Vector3(0, 0, sz * hrubka), B, A] if sz > 0.0 else [Vector3(0, 0, sz * hrubka), A, B]):
-				st.add_vertex(v)
-	st.generate_normals()
-	_hv = st.commit()
-	return _hv
 
 
 ## Mokrý asfalt ako na dedinskej ceste.

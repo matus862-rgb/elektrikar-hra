@@ -3220,7 +3220,7 @@
   "outro": [
    [
     "z",
-    "Zapnem pri triede, vypnem pri kabinete, aj naopak! A už svieti aj stromček. Deti budú nadšené."
+    "Zapnem pri triede, vypnem pri kabinete, aj naopak! A v akváriu zase bublá filter. Deti sa o rybičky veľmi báli."
    ],
    [
     "l",
@@ -5071,7 +5071,7 @@
    },
    {
     "id": "z",
-    "n": "Zásuvka na hviezdu",
+    "n": "Zásuvka pre tabuľu",
     "need": "rcbo",
     "devs": [
      "pz"
@@ -5165,7 +5165,7 @@
     "wall": "back",
     "a": 2.75,
     "y": 2.3,
-    "n": "Zásuvka na hviezdu",
+    "n": "Zásuvka pre tabuľu",
     "sn": "Zásuvka"
    }
   ],
@@ -5239,7 +5239,7 @@
     "x": 3.9,
     "z": 1.0,
     "r": -0.3,
-    "msg": "Vianočné ozdoby na zastávku. Hviezda už visí na streche, chýba jej len prúd."
+    "msg": "Obal od svetelnej tabule. Tabuľa už stojí na streche, chýba jej len prúd."
    }
   ],
   "items": [
@@ -5330,7 +5330,7 @@
    ],
    [
     "e",
-    "Prívod z rozvádzača na L, svietidlá na L'. A ešte zásuvka na vianočnú hviezdu."
+    "Prívod z rozvádzača na L, svietidlá na L'. A ešte zásuvka pre svetelnú tabuľu."
    ]
   ],
   "outro": [
@@ -5340,7 +5340,7 @@
    ],
    [
     "z",
-    "A tá hviezda! Teraz bude našu zastávku vidieť až zo Štiavnika."
+    "A tá svetelná tabuľa! Teraz bude našu zastávku vidieť až zo Štiavnika."
    ],
    [
     "o",

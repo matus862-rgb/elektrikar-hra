@@ -2,8 +2,18 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.142", [
+		"Na námestí rastie stará lipa s osvetlenou korunou. Okolo kmeňa je lavica a na dlažbu padá lístie.",
+		"V škole je akvárium s rybičkami a nad autobusovou zastávkou svieti tabuľa s názvom obce.",
+		"Z hry zmizla vianočná výzdoba. V Lipovci je teraz neskorá jeseň.",
+		"Tráva na dvoroch je zelená a v mesačnom svetle už nevyzerá ako sneh.",
+		"Hlavné menu aj výber kapitol majú nové obrázky dediny.",
+		"Autá, lavičky aj ľudia majú pod sebou tieň a autá stoja na ceste, nie v nej.",
+		"Tabule pred domami majú zlaté hviezdičky, takže hneď vidíš, koľko ti ich ešte chýba.",
+		"Na starších počítačoch bez podpory Vulkan je dedina jasnejšia a lampy aj čelovka svietia na celú cestu a trávu.",
+	]],
 	["1.141", [
-		"Keď zásuvka naozaj ide, hneď to vidno aj počuť: v kuchyni začne vrieť kanvica, v kultúrnom dome hrá hudba, v škole sa rozžiari vianočný stromček a na dvore svetelná reťaz.",
+		"Keď zásuvka naozaj ide, hneď to vidno aj počuť: v kuchyni začne vrieť kanvica, v kultúrnom dome hrá hudba, v škole ožije akvárium a na dvore sa rozsvietia žiarovky na altánku.",
 		"Rozrobená práca sa ukladá v každom dome zvlášť. Môžeš od nej odísť do dediny a vrátiť sa k nej neskôr.",
 		"Rozsvietená izba je svetlejšia aj v kútoch.",
 		"Zásuvky v dielni a na plote na dvore už nič nezakrýva.",

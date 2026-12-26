@@ -226,6 +226,11 @@ static func povrch(druh: String, w: float, h: float, farba: Color) -> StandardMa
 	if FOTO.has(druh):
 		var f: Array = FOTO[druh]
 		var tint: Color = farba if f[2] else Color.WHITE
+		if druh == "grass":
+			# jesenný trávnik: zelenší, tmavší a bez lesku, v mesačnom svetle inak vyzeral ako zasnežený
+			var tr := material_sady(f[0], Vector2(w / f[1], h / f[1]), Color(0.5, 0.62, 0.4))
+			tr.metallic_specular = 0.06
+			return tr
 		return material_sady(f[0], Vector2(w / f[1], h / f[1]), tint)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = farba
@@ -269,6 +274,8 @@ static func povrch_izby(typ: String, druh: int, farba: Color, nast := {}) -> Mat
 	m.set_shader_parameter("farba", farba if f[2] else Color.WHITE)
 	m.set_shader_parameter("dlazdica", float(nast.get("dlazdica", f[1])))
 	m.set_shader_parameter("druh", druh)
+	if typ in ["grass", "straw"]:
+		m.set_shader_parameter("odlesk", 0.06)
 	for p in nast:
 		if p != "dlazdica":
 			m.set_shader_parameter(p, nast[p])

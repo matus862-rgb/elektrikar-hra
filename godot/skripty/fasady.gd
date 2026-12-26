@@ -10,8 +10,8 @@ const ATLAS := preload("res://textury/fasady.png")
 ## Ako vyzerá ktorý dom: šambrána (farba alebo -1), tvar okna, delenie okna, okenice, dvere, rok v štíte…
 const DOMY := {
 	"jano": {"delenie": "tabulky", "ram": 0x4f3a29, "dvere": ["stodola"]},
-	"hrusova": {"sambrana": 0xf6f0e0, "okno": "obluk", "delenie": "tabulky", "ram": 0xe9e3d2, "okenice": 0x35614b, "dvere": ["panel", 0x35614b], "rok": "1926", "veniec": true},
-	"kovac": {"sambrana": 0xf7f1df, "okno": "usi", "delenie": "T", "dvere": ["panel", 0x6a3a22], "narozie": true, "veniec": true},
+	"hrusova": {"sambrana": 0xf6f0e0, "okno": "obluk", "delenie": "tabulky", "ram": 0xe9e3d2, "okenice": 0x35614b, "dvere": ["panel", 0x35614b], "rok": "1926"},
+	"kovac": {"sambrana": 0xf7f1df, "okno": "usi", "delenie": "T", "dvere": ["panel", 0x6a3a22], "narozie": true},
 	"dielna": {"delenie": "dve", "dvere": ["ocelove"]},
 	"kulturny": {"sambrana": 0xf3ead0, "okno": "obluk", "delenie": "T", "dvere": ["dvoj", 0x5a2a1c], "narozie": true, "pasy": true},
 	"kostol": {"dvere": []},
@@ -23,8 +23,8 @@ const DOMY := {
 	"zbrojnica": {"sambrana": -1, "delenie": "dve", "dvere": ["ocelove"], "pasy": true},
 	"urad": {"sambrana": 0xf8f1de, "okno": "usi", "delenie": "T", "dvere": ["panel", 0x47301f], "narozie": true},
 	"dom_a": {"sambrana": 0xf4ede0, "okno": "rovna", "delenie": "T", "dvere": ["domove"]},
-	"dom_b": {"sambrana": 0xf7f7f2, "okno": "obluk", "delenie": "tabulky", "ram": 0xe9e3d2, "okenice": 0x2f5680, "dvere": ["panel", 0x2f5680], "rok": "1931", "veniec": true},
-	"dom_c": {"sambrana": 0xe2cfae, "okno": "usi", "delenie": "T", "dvere": ["domove"], "veniec": true},
+	"dom_b": {"sambrana": 0xf7f7f2, "okno": "obluk", "delenie": "tabulky", "ram": 0xe9e3d2, "okenice": 0x2f5680, "dvere": ["panel", 0x2f5680], "rok": "1931"},
+	"dom_c": {"sambrana": 0xe2cfae, "okno": "usi", "delenie": "T", "dvere": ["domove"]},
 	"dom_d": {"sambrana": 0xf5eddb, "okno": "rovna", "delenie": "tabulky", "ram": 0x6b4a32, "okenice": 0x6b5a2c, "dvere": ["panel", 0x6b5a2c], "rok": "1919"},
 }
 
@@ -252,7 +252,7 @@ func okno(g: Node3D, x: float, y: float, z: float, w: float, v: float, sklo: Mat
 
 # --- dvere --------------------------------------------------------------------------------------
 
-## Vchodové dvere: krídlo do uzla pántu (otvára sa), zárubňa, strieška na vzperách, lampáš, veniec.
+## Vchodové dvere: krídlo do uzla pántu (otvára sa), zárubňa, strieška na vzperách a lampáš.
 func dvere(g: Node3D, b: Dictionary, pant: Node3D, x: float, sirka: float, vyska: float, zd: float, svieti: bool) -> void:
 	var s: Dictionary = dom(b["id"])
 	var ty: Array = s.get("dvere", ["domove"])
@@ -279,8 +279,6 @@ func dvere(g: Node3D, b: Dictionary, pant: Node3D, x: float, sirka: float, vyska
 			N.dvere(typ, za, kr)
 	# tmavá chodba za dverami
 	kv(g, Vector3(sirka, vyska - prah, 0.004), jf(0x0d0b09, 0.95), Vector3(x, (vyska + prah) / 2, zd + 0.043), false)
-	if s.get("veniec", false):
-		_veniec(pant, Vector3(sirka * 0.5, 1.62, 0.085))
 
 
 ## Natreté dvere s kazetami dole a zasklením hore; dvoj = dvojkrídlové.
@@ -384,61 +382,72 @@ func _moderne(za: Node3D, kr: Node3D, svieti: bool) -> void:
 	kv(za, Vector3(1.04, 0.07, 0.07), ra, Vector3(0, 2.055, 0.035))
 
 
-## Adventný veniec z ihličia s červenými bobuľami a mašľou.
-func _veniec(g: Node3D, p: Vector3) -> void:
-	var n := Node3D.new()
-	n.position = p
-	g.add_child(n)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 420:
-		var u := rng.randf() * TAU
-		var w := rng.randf() * TAU
-		var stred := Vector3(cos(u) * 0.135, sin(u) * 0.135, 0.0)
-		var von := (Vector3(cos(u), sin(u), 0) * cos(w) + Vector3.BACK * absf(sin(w))).normalized()
-		var smer := (von + Vector3(-sin(u), cos(u), 0) * 0.9 + Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.4, 0.4), 0)).normalized()
-		var a := stred + von * 0.02
-		var b := a + smer * rng.randf_range(0.035, 0.06)
-		var bok := smer.cross(von).normalized() * 0.0035
-		var c := Color(0.1, 0.24, 0.11).lerp(Color(0.2, 0.38, 0.17), rng.randf())
-		for v in [a - bok, b, a + bok, a + bok, b, a - bok]:
-			st.set_normal(von)
-			st.set_color(c)
-			st.set_uv(Vector2.ZERO)
-			st.add_vertex(v)
-	if not _mt.has("ihlicie"):
-		var x := StandardMaterial3D.new()
-		x.vertex_color_use_as_albedo = true
-		x.vertex_color_is_srgb = true
-		x.roughness = 0.9
-		x.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mt["ihlicie"] = x
-	TV.mi(n, st.commit(), _mt["ihlicie"], Vector3.ZERO)
+## Vrkoč cesnaku alebo cibule: hlávky po dvoch, stenčujúci sa vrkoč a slučka na zavesenie.
+func _vrkoc(g: Node3D, p: Vector3, n: int, cibula: bool) -> void:
+	var u := Node3D.new()
+	u.position = p
+	g.add_child(u)
+	var hlavky := [0xb06a26, 0xc07c34, 0x9c5a22] if cibula else [0xcfc3ab, 0xd8ccb8, 0xc2b196]
+	var st := TV.mat(0xb39a63, 0.95)
+	for i in n:
+		for s in [-1.0, 1.0]:
+			var x: float = s * 0.034 * (1.0 - 0.35 * i / n)
+			var h := TV.lathe(u, [[0.0, -0.026], [0.01, -0.027], [0.027, -0.012], [0.03, 0.0], [0.024, 0.015], [0.01, 0.027], [0.005, 0.042], [0.0, 0.043]], TV.plast(hlavky[(i * 2 + int(s > 0.0)) % 3], 0.6, 0.1), Vector3(x, -0.36 + i * 0.05 + (0.012 if s > 0.0 else 0.0), 0.03), Vector3(0.5, 0.0, -s * 0.7), 14)
+			h.scale = Vector3.ONE * (1.05 - 0.25 * i / n)
+		TV.rb(u, 0.036 - 0.014 * i / n, 0.052, 0.024, 0.01, st, Vector3(0, -0.345 + i * 0.05, 0.008)).rotation.z = 0.35 * (1 if i % 2 else -1)
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.112
-	tm.outer_radius = 0.158
-	tm.rings = 24
-	tm.ring_segments = 8
-	TV.mi(n, tm, TV.mat(0x16301a, 0.95), Vector3.ZERO, Vector3(PI / 2, 0, 0))
-	var cer := TV.plast(0xb3161c, 0.25, 0.7)
-	var gu := SphereMesh.new()
-	gu.radius = 0.0135
-	gu.height = 0.027
-	gu.radial_segments = 10
-	gu.rings = 6
-	for i in 9:
-		var u := i * TAU / 9.0 + 0.5
-		if absf(wrapf(u + PI / 2, -PI, PI)) < 0.4:
-			continue
-		TV.mi(n, gu, cer, Vector3(cos(u) * 0.135, sin(u) * 0.135, 0.032))
-	var ma := TV.mat(0xb0181e, 0.55)
+	tm.inner_radius = 0.014
+	tm.outer_radius = 0.021
+	tm.rings = 16
+	tm.ring_segments = 6
+	TV.mi(u, tm, st, Vector3(0, -0.34 + n * 0.05, 0.008), Vector3(PI / 2, 0, 0))
+
+
+## Veľké perníkové srdcia na stuhách, aké visia na jarmokoch.
+func _srdcia(g: Node3D, sx: float) -> void:
+	for k in 2:
+		var o := PackedVector2Array()
+		var o2 := PackedVector2Array()
+		for q in 28:
+			var u := TAU * q / 28.0
+			var c := Vector2(pow(sin(u), 3.0), 0.0625 * (13.0 * cos(u) - 5.0 * cos(2 * u) - 2.0 * cos(3 * u) - cos(4 * u)))
+			o.append(c * 0.105)
+			o2.append(c * 0.088)
+		var h := Node3D.new()
+		h.position = Vector3(sx - 0.12 + k * 0.24, 1.86, -0.44)
+		h.rotation = Vector3(-0.06, 0, (k * 2 - 1) * 0.06)
+		g.add_child(h)
+		tvar(h, o, 0.0, 0.018, jf(0x6a3512, 0.8), Vector3.ZERO)
+		tvar(h, o2, 0.018, 0.021, jf([0xf4efe4, 0xb3261e][k], 0.6), Vector3.ZERO)
+		for b in 9:
+			var u := TAU * b / 9.0
+			TV.cy(h, 0.007, 0.007, 0.006, jf([0xb3261e, 0xf4efe4][k], 0.6), Vector3(cos(u) * 0.045, sin(u) * 0.04 + 0.004, 0.022), Vector3(PI / 2, 0, 0), 10)
+		for s in [-1.0, 1.0]:
+			var l := TV.rb(h, 0.012, 0.22, 0.002, 0.0008, jf(0xb3261e, 0.7), Vector3(s * 0.034, 0.165, 0.008))
+			l.rotation.z = s * 0.33
+
+
+## Debnička s jablkami.
+func _jablka(g: Node3D, p: Vector3, farby: Array, sem: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = sem
+	var dr: Material = N.drevo("rough_wood", Color(0.86, 0.68, 0.48), 1.0)
+	var u := Node3D.new()
+	u.position = p
+	u.rotation.x = 0.28
+	g.add_child(u)
+	kv(u, Vector3(0.44, 0.012, 0.28), dr, Vector3(0, 0.006, 0))
 	for s in [-1, 1]:
-		var b := PackedVector2Array([Vector2(0, 0.0), Vector2(s * 0.05, 0.034), Vector2(s * 0.066, 0.004), Vector2(s * 0.05, -0.024)])
-		tvar(n, b, 0.034, 0.044, ma, Vector3(0, -0.13, 0))
-		tvar(n, PackedVector2Array([Vector2(0, 0), Vector2(s * 0.022, -0.004), Vector2(s * 0.052, -0.1), Vector2(s * 0.034, -0.088), Vector2(s * 0.016, -0.1)]), 0.03, 0.036, ma, Vector3(0, -0.13, 0))
-	TV.rb(n, 0.022, 0.022, 0.018, 0.006, ma, Vector3(0, -0.13, 0.042))
+		for k in 2:
+			N.lata(u, Vector3(0.46, 0.045, 0.012), dr, Vector3(0, 0.03 + k * 0.055, s * 0.146), 0, 0.003)
+			N.lata(u, Vector3(0.012, 0.045, 0.28), dr, Vector3(s * 0.226, 0.03 + k * 0.055, 0), 2, 0.003)
+	for r in 2:
+		for i in 15:
+			var v := rng.randf_range(0.031, 0.037)
+			var m := TV.plast(farby[rng.randi() % farby.size()], 0.28, 0.6)
+			var a := TV.lathe(u, [[0.0, -0.8], [0.25, -0.86], [0.7, -0.62], [0.98, 0.0], [0.86, 0.55], [0.45, 0.82], [0.16, 0.74], [0.0, 0.6]], m, Vector3(-0.176 + (i % 5) * 0.088 + rng.randf_range(-0.008, 0.008) + r * 0.02, 0.044 + r * 0.054, -0.094 + (i / 5) * 0.094 + rng.randf_range(-0.006, 0.006)), Vector3(rng.randf_range(-0.9, 0.9), rng.randf() * TAU, rng.randf_range(-0.9, 0.9)), 14)
+			a.scale = Vector3.ONE * v
+			TV.cy(a, 0.04, 0.05, 0.5, TV.mat(0x4a3018, 0.9), Vector3(0, 0.85, 0), Vector3(0.2, 0, 0.1), 5)
 
 
 ## Strieška nad dverami: drevená na šikmých vzperách so škridlami, pri verejných budovách sklená doska na tiahlach.
@@ -799,20 +808,20 @@ func stanok(s: Node3D, farba: int, i: int) -> void:
 				tvar(h, o, 0.0, 0.016, jf(0x6a3512, 0.8), Vector3.ZERO)
 				tvar(h, o2, 0.016, 0.019, jf([0xf4efe4, 0xb3261e, 0xf4efe4][k % 3], 0.6), Vector3.ZERO)
 		_:
-			# sviečky a ozdoby
-			for k in 7:
-				var v := 0.1 + 0.05 * (k % 3)
-				TV.cy(s, 0.028, 0.03, v, TV.mat([0xe9dfc4, 0xb3261e, 0x2f7f45][k % 3], 0.45), Vector3(-0.7 + k * 0.15, 0.965 + v / 2, 0.36 - (k % 2) * 0.14), Vector3.ZERO, 14)
+			# včelie sviečky a jablká z dedinských sadov
 			for k in 6:
-				var gu := SphereMesh.new()
-				gu.radius = 0.045
-				gu.height = 0.09
-				gu.radial_segments = 14
-				gu.rings = 8
-				TV.mi(s, gu, TV.plast([0xc8281c, 0xd9a52a, 0x2a5fae][k % 3], 0.12, 1.0), Vector3(0.42 + (k % 3) * 0.12, 1.01, 0.34 - (k / 3) * 0.12))
-	# na zadnej polici visia vence, pod nimi debničky
+				var v := 0.1 + 0.05 * (k % 3)
+				TV.cy(s, 0.024, 0.026, v, TV.mat([0xd9a441, 0xe3c37a, 0xc98f35][k % 3], 0.45), Vector3(-0.8 + k * 0.1, 0.965 + v / 2, 0.36 - (k % 2) * 0.14), Vector3.ZERO, 14)
+				TV.cy(s, 0.0012, 0.0012, 0.014, TV.mat(0x2a2420, 0.9), Vector3(-0.8 + k * 0.1, 0.972 + v, 0.36 - (k % 2) * 0.14), Vector3.ZERO, 5)
+			_jablka(s, Vector3(0.08, 0.97, 0.3), [0xb3241c, 0xc4402a, 0x9e1f22], 3)
+			_jablka(s, Vector3(0.62, 0.97, 0.3), [0xcfb83a, 0x9fb23c, 0xd8a33a], 4)
+	# nad zadnou policou visia vrkoče cesnaku, pod nimi sú debničky
 	for sx in [-0.5, 0.42]:
-		_veniec(s, Vector3(sx + i * 0.05, 1.75, -0.46))
+		if i == 1:
+			_srdcia(s, sx)
+		else:
+			for k in 3:
+				_vrkoc(s, Vector3(sx - 0.16 + k * 0.16, 2.08, -0.44), 7 - k % 2, i == 2)
 		for k in 3:
 			N.lata(s, Vector3(0.42, 0.06, 0.016), a, Vector3(sx, 1.5 + k * 0.07 - 0.0, -0.42), 0, 0.004)
 			N.lata(s, Vector3(0.42, 0.06, 0.016), b, Vector3(sx, 1.5 + k * 0.07, -0.62), 0, 0.004)

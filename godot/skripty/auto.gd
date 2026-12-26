@@ -628,6 +628,7 @@ static func _zloz(g: Node3D, farba: int, ev := false) -> void:
 	for sx in [-1.0, 1.0]:
 		for kz in KOLESA_Z:
 			_koleso(g, Vector3(sx * 0.757, Y_KOLESO, kz), sx)
+	preload("res://skripty/tvary.gd").tien_zem(g, 1.72, 4.25)
 
 
 ## Čím sa obecný elektromobil líši: hladké čelo so zásuvkou na nabíjanie, zelený pás po bokoch a nápis na dverách.

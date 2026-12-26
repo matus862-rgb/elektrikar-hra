@@ -626,6 +626,8 @@ func _obloha() -> void:
 	fn.seed = 3
 	var mt := ShaderMaterial.new()
 	mt.shader = preload("res://shadery/nocna_obloha.gdshader")
+	if opengl:
+		mt.set_shader_parameter("zosilnenie", 4.5)
 	var sf := SphereMesh.new()
 	sf.radius = 90.0
 	sf.height = 180.0
@@ -709,7 +711,7 @@ func _obzor(cesta: String, r: float, opak: int, zem: float, jas: Color, otoc: fl
 	var mt := StandardMaterial3D.new()
 	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mt.albedo_texture = tex
-	mt.albedo_color = jas
+	mt.albedo_color = jas * (2.6 if opengl else 1.0)
 	mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mt.alpha_scissor_threshold = 0.5
 	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -820,7 +822,7 @@ func _rimsa(farba: Color) -> void:
 
 
 ## Dvor: fasáda domu vzadu (omietka, tehlový sokel, odkvap so strechou) a drevený plot vľavo.
-var hviezda: Node3D = null      # vianočná hviezda na zastávke (svieti, keď ide prúd do jej zásuvky)
+var tabula: Node3D = null       # svetelná tabuľa na zastávke (svieti, keď ide prúd do jej zásuvky)
 
 
 var elektroauto: Node3D = null  # obecný elektromobil pri nabíjačke
@@ -845,7 +847,7 @@ func _zastavka_pri_ceste() -> void:
 	_obloha()
 	var g := skupina(Vector3(0, 0, -D))
 	var r: Dictionary = ZS.postav(self, g, 7.0, 1.95, H)
-	hviezda = r["hviezda"]
+	tabula = r["tabula"]
 	for b in r["prekazky"]:
 		pevne.append(AABB(b.position + g.position, b.size))
 	var dlazba := Z.povrch_izby("concrete", 0, Color.WHITE, {"izba_min": Vector3(-40, 0, -4), "izba_max": Vector3(40, 3, 3), "spina": 0.4}) if not Z.ma_sadu("concrete_pavement") else foto("concrete_pavement", Vector2(12, 1.6), Color(0.62, 0.64, 0.66))

@@ -175,7 +175,7 @@ func _ready() -> void:
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
 		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
-				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start"]:
+				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start", "dedina_hotove", "svetla_test"]:
 			argy.erase(x)
 	if argy.has("bez_kreslenia"):
 		# snímky na serveri bez grafickej karty: kým sa hrá a čaká, nič sa nekreslí (spolu s --fixed-fps 60, len OpenGL)
@@ -546,6 +546,7 @@ func _postav_fera(d) -> void:
 		d.add_child(kl)
 		# bokom od chodníka k dverám, aby nezavadzal
 		var kde := _volne_v_dedine(uz.global_position + von * 2.3 + bok * 1.9)
+		kde.y = d.zem_y(kde)
 		kl.nastav(self, "F" if FERO.je_ucen(int(citaj_postup("fero", 0))) else "f", kde, true)
 		kl.name = "Fero"
 		fero = kl
@@ -690,7 +691,7 @@ func _zaverecna_oslava(d) -> void:
 	var KL := preload("res://skripty/klient.gd")
 	if ui.ciele_dediny:
 		ui.ciele_dediny.visible = false      # počas osláv sa nepracuje
-	# hráč stojí na námestí a pozerá ku kultúrnemu domu, nad ním bude ohňostroj (stromček a kostol vpravo)
+	# hráč stojí na námestí a pozerá ku kultúrnemu domu, nad ním bude ohňostroj (lipa a kostol vpravo)
 	var P := Vector3(6.0, 0.1, -7.0)
 	var yaw := 0.0
 	hrac.umiestni(P, yaw)
@@ -717,6 +718,7 @@ func _zaverecna_oslava(d) -> void:
 		var poz: Vector3 = _volne_v_dedine(P + smer * float(x[2]))
 		var q = KL.new()
 		d.add_child(q)
+		poz.y = d.zem_y(poz)
 		q.nastav(self, str(x[0]), poz, true)
 		q.oslava(oh)
 		if x[0] == "O":
@@ -866,6 +868,10 @@ func _stav_dediny() -> Dictionary:
 		hv = {}
 		for j in odomk:
 			hv[str(j)] = [3, 2, 3, 1][j % 4]
+		if argy.has("dedina_hotove"):
+			hv = {}
+			for j2 in str(argy["dedina_hotove"]).split(",", false):
+				hv[j2] = 3
 	var vedl := []
 	for j in kapitoly.size():
 		if je_vedlajsia(j):
@@ -2859,9 +2865,9 @@ func _aktualizuj_svetla() -> void:
 				kopia.emission_energy_multiplier = 5.0 if kopia.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY else 1.5
 				z.material_override = kopia
 	spotr.ukaz()
-	if miestnost.hviezda and is_instance_valid(miestnost.hviezda):
+	if miestnost.tabula and is_instance_valid(miestnost.tabula):
 		var oz = el.obvod_zariadenia("pz")
-		preload("res://skripty/zastavka.gd").hviezda_svieti(miestnost.hviezda, oz != null and svieti and (el.zivy(oz) if porucha.is_empty() else POR.funguje(self, "pz")))
+		preload("res://skripty/zastavka.gd").tabula_svieti(miestnost.tabula, oz != null and svieti and (el.zivy(oz) if porucha.is_empty() else POR.funguje(self, "pz")))
 	if not porucha.is_empty():
 		_poruchove_kontrolky()
 	var nieco := false
@@ -2906,7 +2912,7 @@ var _odraz_tw: Tween
 ## inde ich nahradí teplejšie a silnejšie okolité svetlo.
 func _odrazene_svetlo(svieti: bool) -> void:
 	var zahrada: bool = k.get("env") == "garden"
-	Miestnost.rozsvietene = svieti and not zahrada
+	Miestnost.rozsvietene = svieti and (not zahrada or kap_i == 13)
 	var e: Environment = miestnost.env
 	var sila := float(k.get("amb", 0.38)) * 0.8
 	var farba := Color.hex(0x7f90b8ff)
@@ -6066,6 +6072,10 @@ func _testovacie_kroky() -> void:
 		return
 	if argy.has("tulanie"):
 		await _tulanie(float(str(argy["tulanie"]).split(":")[0]), int(argy.get("seed", "1")))
+	if argy.has("svetla_test"):
+		for i in 30:
+			await get_tree().process_frame
+		load("res://skripty/skuska_svetla.gd").spusti(self)
 	if argy.has("skok_test"):
 		# skok: výška výskoku, dopad späť na zem, v podrepe sa neskáče, kláves Medzera
 		hrac.aktivny = true
@@ -8067,7 +8077,7 @@ func _testovacie_kroky() -> void:
 			for zn2 in get_tree().get_nodes_in_group("znacky_dveri"):
 				zn2.visible = false
 			var bez_prudu := func():
-				# dedina pri výpadku: nesvietia lampy, okná ani stromček (len mesiac)
+				# dedina pri výpadku: nesvietia lampy ani okná (len mesiac)
 				for sv3 in miestnost.find_children("*", "Light3D", true, false):
 					if not sv3 is DirectionalLight3D:
 						sv3.visible = false
@@ -8079,6 +8089,8 @@ func _testovacie_kroky() -> void:
 						gi.visible = false
 			if argy.has("bez_prudu"):
 				bez_prudu.call()
+			for sn4 in miestnost.get("_snimace") if miestnost.get("_snimace") != null else []:
+				sn4["r"] = 999.0      # svetlá so snímačom svietia, aj keď pri nich nikto nestojí
 			var ki := 0
 			for spec in str(argy["kamery"]).split(";"):
 				var c: Array = Array(spec.split(",")).map(func(x): return float(x))
@@ -8089,6 +8101,7 @@ func _testovacie_kroky() -> void:
 				vk2.rotation = Vector3(c[4], c[3], 0)
 				vk2.fov = c[5]
 				vk2.make_current()
+				RenderingServer.render_loop_enabled = true
 				for i in 14:
 					await get_tree().process_frame
 					if argy.has("bez_prudu"):

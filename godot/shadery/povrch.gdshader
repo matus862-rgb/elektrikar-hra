@@ -22,6 +22,7 @@ uniform float skvrny = 0.0;      // mapy od vody na strope
 uniform float vlhkost = 0.0;     // vlhké spodky stien (pivnica)
 uniform float prekryv = 0.5;
 uniform vec2 mierka_uv = vec2(1.0);
+uniform float odlesk = 0.5;  // zrkadlový odlesk (tráva a seno takmer žiadny, inak proti mesiacu zbelejú)
 uniform float lesk = 1.0;    // násobí drsnosť (olejový náter < 1)
 uniform float trhliny = 0.0;  // vlasové praskliny v omietke
 uniform float valcek = 0.0;   // vzor od maliarskeho valčeka (staré dedinské izby a kuchyne)
@@ -283,6 +284,7 @@ void fragment() {
 	drs *= lesk;
 	ALBEDO = alb * mix(1.0, ao, 0.75);
 	NORMAL_MAP = nor;
+	SPECULAR = odlesk;
 	ROUGHNESS = drs;
 	AO = arm.r * ao;
 	AO_LIGHT_AFFECT = 0.25;

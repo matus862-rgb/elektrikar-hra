@@ -183,7 +183,7 @@ func natoc(sekvencia: String) -> void:
 			await _dvere()
 			await _rozsvietenie("tma")
 		"dedina12":
-			await _stromcek()
+			await _lipa()
 			await _auto()
 			await _hodiny()
 			await _rozsvietenie("svetlo")
@@ -255,7 +255,7 @@ func _dedina_zaber(fov: float) -> void:
 	_auto_stranou()
 
 
-## Od mesiaca nad strechami dole na námestie s kostolom a stromčekom.
+## Od mesiaca nad strechami dole na námestie s kostolom a starou lipou.
 func _nebo() -> void:
 	_dedina_zaber(50.0)
 	_auto_skry()
@@ -395,7 +395,7 @@ func _rozsvietenie(druh: String) -> void:
 	znacka("KON_rozsvietenie_" + druh)
 
 
-## Výpadok prúdu v celej dedine: zhasnú lampy aj okná (svieti len mesiac a stromček).
+## Výpadok prúdu v celej dedine: zhasnú lampy aj okná (svieti len mesiac).
 func _dedina_bez_pradu() -> void:
 	var d = hra.miestnost
 	for l in d.find_children("*", "Light3D", true, false):
@@ -467,7 +467,7 @@ func _auto() -> void:
 	znacka("KON_auto")
 
 
-func _stromcek() -> void:
+func _lipa() -> void:
 	_dedina_zaber(50.0)
 	_auto_skry()
 	var s := Vector3(12.5, 0, -13.0)
@@ -478,9 +478,9 @@ func _stromcek() -> void:
 		body.append([s + Vector3(sin(a) * r, 1.4 + i * 0.25, cos(a) * r), s + Vector3(0, 3.4, 0)])
 	_poloz(body, 0.0)
 	await usadit()
-	znacka("ZAC_stromcek")
+	znacka("ZAC_lipa")
 	await let(body, 5.0, 0.15)
-	znacka("KON_stromcek")
+	znacka("KON_lipa")
 
 
 ## Po kapitole 1: dom pani Hrušovej už svieti, kamera cúva na ulicu.

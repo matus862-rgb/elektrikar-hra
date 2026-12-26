@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.85
+roughness = 0.55
+normal_enabled = true
+normal_scale = 0.5
+uv1_scale = Vector3(3, 3, 3)
+uv1_triplanar = true

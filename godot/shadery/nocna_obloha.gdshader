@@ -3,6 +3,7 @@ shader_type spatial;
 // a slabá žiara svetiel dediny nad obzorom.
 render_mode unshaded, cull_front, fog_disabled, shadows_disabled, depth_draw_never;
 
+uniform float zosilnenie = 1.0;   // staršia grafika (OpenGL) má nižšiu expozíciu, obloha by v nej bola čierna
 varying vec3 smer;
 
 float nahoda(vec3 p) {
@@ -60,5 +61,5 @@ void fragment() {
 	c += vec3(0.034, 0.038, 0.050) * pas * smoothstep(0.25, 0.8, mrak) * (1.0 - 0.75 * prach) * hor;
 	vec3 h = hviezdy(d, 26.0, 0.62, bod) * 1.0 + hviezdy(d, 61.0, 0.66, bod) * 0.42 + hviezdy(d, 120.0, 0.72 - 0.35 * pas, bod) * 0.2;
 	c += h * smoothstep(0.0, 0.22, d.y);
-	ALBEDO = c;
+	ALBEDO = c * zosilnenie;
 }

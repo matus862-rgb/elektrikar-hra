@@ -868,9 +868,8 @@ func _p_kalendar() -> void:
 	var g := _na_stenu(0.34, 0.5, 1.5, 1.7, ["left", "right", "back", "front"])
 	if g == null:
 		return
-	# do Katarínskej zábavy je v dedine november, potom december
-	var november: bool = str(kap.get("short", "")) in ["Tma u pani Hrušovej", "Zásuvky u Kováčovcov", "Zbrojnica pred polnocou"]
-	TV.papier(g, 0.3, 0.44, Rect2(264 if november else 0, 640, 260, 380), Vector3(0, 0, 0.004), _rng.randf_range(-0.03, 0.03))
+	# v Lipovci je celý čas neskorý november
+	TV.papier(g, 0.3, 0.44, Rect2(264, 640, 260, 380), Vector3(0, 0, 0.004), _rng.randf_range(-0.03, 0.03))
 	TV.bx(g, Vector3(0.31, 0.012, 0.006), TV.kov(0x9a9a9a, 0.4), Vector3(0, 0.22, 0.006))
 	TV.cy(g, 0.004, 0.004, 0.02, TV.kov(0x777777, 0.4), Vector3(0, 0.245, 0.01), Vector3(PI / 2, 0, 0), 6)
 	PST._zluc_uzol(g)

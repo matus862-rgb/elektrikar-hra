@@ -227,6 +227,7 @@ func nastav(h, k_: String, poloha = null, bez_svetla := false) -> void:
 	cs.position = Vector3(0, 0.85, 0)
 	_telo.add_child(cs)
 	add_child(_telo)
+	TV.tien_zem(self, 0.5, 0.42, Vector3.ZERO, 0.6)
 	drzi = "" if bez_svetla else str(vz.get("svetlo", ""))
 	var tmavo: bool = not hra.svieti and not bez_svetla
 	if drzi != "":

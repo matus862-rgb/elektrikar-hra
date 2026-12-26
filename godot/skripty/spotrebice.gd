@@ -13,10 +13,11 @@ const KDE := {
 	4: [{"z": "pz", "druh": "girlanda", "p": Vector3(1.8, 0, 0.9)}],
 	5: [{"z": "s1", "druh": "reproduktor", "p": Vector3(2.74, 0, -2.5)}],
 	7: [{"z": "s1", "druh": "ponk", "p": Vector3(-0.72, 1.52, -2.985)}],
-	8: [{"z": "s1", "druh": "stromcek", "p": Vector3(3.5, 0, -0.45)}],
+	8: [{"z": "s1", "druh": "akvarium", "p": Vector3(3.76, 0, -0.45)}],
 	9: [{"z": "s1", "druh": "kanvica", "p": Vector3(-3.1, 0.91, -2.68)}, {"z": "s2", "druh": "chladnicka", "p": Vector3(2.02, 0.99, -2.93)}],
 	10: [{"z": "pz", "druh": "infra", "p": Vector3(2.0, 1.45, -2.35)}],
 	11: [{"z": "s1", "druh": "mesiacik", "p": Vector3.ZERO}],
+	13: [{"z": "pz", "druh": "tabula", "p": Vector3.ZERO}],
 	12: [{"z": "pz", "druh": "vysavac", "p": Vector3(-3.55, 0, -0.1)}],
 }
 
@@ -62,12 +63,14 @@ func nova_izba() -> void:
 				_cerpadlo(s, x["p"])
 			"chladnicka":
 				_chladnicka(s, x["p"])
+			"tabula":
+				_tabula(s)
 			"girlanda":
 				_girlanda(s, x["p"])
 			"reproduktor":
 				_reproduktor(s, x["p"])
-			"stromcek":
-				_stromcek(s, x["p"])
+			"akvarium":
+				_akvarium(s, x["p"])
 			"infra":
 				_infra(s, x["p"])
 			"vysavac":
@@ -116,6 +119,10 @@ func ukaz() -> void:
 					d.visible = on
 					if on:
 						h._hukot(d, 0.9, 0.7)
+			"akvarium":
+				s["g"].get_node("Akvarium/Bubliny").visible = on
+				if on:
+					h._hukot(s["g"].get_node("Akvarium"), 0.35, 1.6)
 			"mesiacik":
 				var t: Node3D = s["g"].get_node("Teleso")
 				t.visible = on
@@ -531,56 +538,193 @@ func _girlanda(s: Dictionary, p: Vector3) -> void:
 		cesta + [Vector3(z.x + 0.75, 0.008, z.z + 0.15), Vector3(z.x + 0.5, 0.0195, z.z + 0.2)])
 
 
-## Vianočný stromček na školskej chodbe.
-func _stromcek(s: Dictionary, p: Vector3) -> void:
+## Akvárium na školskej chodbe: rybičky, rastliny a kamene; pod prúdom svieti trubica v kryte a filter bublá.
+func _akvarium(s: Dictionary, p: Vector3) -> void:
 	var g: Node3D = s["g"]
 	var n := Node3D.new()
+	n.name = "Akvarium"
 	g.add_child(n)
 	n.position = p
+	n.rotation.y = -PI / 2          # čelo do chodby, zadnou stranou k stene
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5
-	var ded = load("res://skripty/dedina.gd").new()
-	for i in 2:      # dvojnásobne hustý, zblízka by cezeň bolo vidieť
-		ded._smrek(Vector3.ZERO, 5.2, 1.55, rng)
-	var mier := 0.3
-	var vys := 0.2
-	var ziar: Array = []
-	for i in 58:
-		var y := 0.62 + 4.3 * pow((i + 0.5) / 58.0, 1.15)
-		var a := i * 2.39996
-		var rr: float = ded._smrek_polomer(y, 5.2, 1.55) * 0.98
-		ziar.append(Vector3(cos(a) * rr * mier, vys + (y - 0.12) * mier, sin(a) * rr * mier))
-	ded.set_script(null)
-	ded.scale = Vector3.ONE * mier
-	ded.position.y = vys
-	n.add_child(ded)
-	# červený stojan
-	var cerv := TV.plast(0x9c1f1f, 0.3, 0.7)
-	TV.lathe(n, [[0.0, 0.0], [0.13, 0.0], [0.145, 0.015], [0.165, 0.2], [0.175, 0.205], [0.175, 0.225], [0.155, 0.225], [0.15, 0.2], [0.0, 0.2]], cerv, Vector3.ZERO, Vector3.ZERO, 32)
-	TV.cy(n, 0.15, 0.15, 0.012, TV.mat(0x4a3626, 0.95), Vector3(0, 0.2, 0), Vector3.ZERO, 24)
-	s["svieti"] = [_ziarovky(n, ziar, [Color(1.0, 0.18, 0.1), Color(1.0, 0.72, 0.25), Color(0.15, 0.75, 0.25), Color(0.2, 0.4, 1.0)], 0.0105, 1.9)]
-	# hviezda na vrchole
-	var zlata := _ziari(Color(0.95, 0.75, 0.25), Color(1.0, 0.72, 0.25), 2.2)
-	zlata.metallic = 0.6
-	zlata.roughness = 0.3
-	var hv := PackedVector2Array()
-	for i in 10:
-		var a := PI / 2 + i * TAU / 10
-		var rr := 0.07 if i % 2 == 0 else 0.03
-		hv.append(Vector2(cos(a), sin(a)) * rr)
-	var hm := TV.mi(n, _vytlac(hv, 0.014), zlata, Vector3(0.007, vys + 5.2 * mier + 0.05, 0))
-	hm.rotation.y = -PI / 2
-	s["svieti"].append(zlata)
+	rng.seed = 8
+	# skrinka s dvierkami
+	var dr: Material = h.miestnost.foto("oak_veneer_01", Vector2(1.6, 1.6), Color(0.86, 0.72, 0.55))
+	var tm := TV.mat(0x1b1c1e, 0.7)
+	TV.rb(n, 0.98, 0.06, 0.4, 0.004, tm, Vector3(0, 0.03, -0.01))
+	TV.rb(n, 1.02, 0.66, 0.42, 0.006, dr, Vector3(0, 0.39, 0))
+	for sx in [-0.253, 0.253]:
+		TV.rb(n, 0.496, 0.62, 0.018, 0.005, dr, Vector3(sx, 0.39, 0.216))
+		TV.cy(n, 0.011, 0.009, 0.024, TV.kov(0xb9bdc2, 0.3), Vector3(sx * 0.18, 0.42, 0.236), Vector3(PI / 2, 0, 0), 18)
+	TV.rb(n, 1.06, 0.028, 0.45, 0.005, dr, Vector3(0, 0.734, 0.005))
+	# nádrž
+	var W := 0.96
+	var V := 0.46
+	var L := 0.37
+	var y0 := 0.752
+	var sklo := StandardMaterial3D.new()
+	sklo.albedo_color = Color(0.75, 0.9, 0.86, 0.08)
+	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sklo.roughness = 0.03
+	sklo.metallic_specular = 0.7
+	for q in [[W, V, 0.006, 0, L / 2], [0.006, V, L, -W / 2, 0], [0.006, V, L, W / 2, 0]]:
+		TV.bx(n, Vector3(q[0], q[1], q[2]), sklo, Vector3(q[3], y0 + V / 2, q[4]))
+	var pozadie := StandardMaterial3D.new()
+	pozadie.albedo_color = Color(0.03, 0.12, 0.2)
+	pozadie.roughness = 0.5
+	pozadie.emission = Color(0.02, 0.14, 0.26)
+	pozadie.emission_energy_multiplier = 0.7
+	TV.bx(n, Vector3(W, V, 0.004), pozadie, Vector3(0, y0 + V / 2, -L / 2 - 0.002))
+	for x in [-1.0, 1.0]:      # silikónové rohy
+		for z in [-1.0, 1.0]:
+			TV.bx(n, Vector3(0.007, V, 0.007), tm, Vector3(x * W / 2, y0 + V / 2, z * L / 2))
+	TV.rb(n, W + 0.02, 0.018, L + 0.02, 0.004, tm, Vector3(0, y0 + 0.004, 0))
+	var voda := StandardMaterial3D.new()
+	voda.albedo_color = Color(0.12, 0.42, 0.45, 0.16)
+	voda.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	voda.roughness = 0.05
+	voda.render_priority = -1
+	voda.cull_mode = BaseMaterial3D.CULL_DISABLED
+	TV.bx(n, Vector3(W - 0.014, V - 0.07, L - 0.014), voda, Vector3(0, y0 + 0.012 + (V - 0.07) / 2, 0))
+	# piesok s kôpkou, kamene, črepník ako úkryt
+	var pies := TV.mat(0xb89c6c, 0.95)
+	TV.rb(n, W - 0.014, 0.05, L - 0.014, 0.012, pies, Vector3(0, y0 + 0.032, 0))
+	var kam := SphereMesh.new()
+	kam.radial_segments = 14
+	kam.rings = 8
+	for q in [[-0.3, 0.06, 0.055], [-0.22, -0.03, 0.04], [-0.36, -0.05, 0.045], [0.33, 0.08, 0.035], [0.27, 0.11, 0.022]]:
+		var x := TV.mi(n, kam, TV.mat([0x5d5f60, 0x77705f, 0x4b4f55][rng.randi() % 3], 0.85), Vector3(q[0], y0 + 0.06, q[1]), Vector3(rng.randf(), rng.randf() * 6.0, 0))
+		x.scale = Vector3(q[2] * 2.4, q[2] * 1.7, q[2] * 2.0)
+	var crep := TV.mat(0xa4532f, 0.9)
+	crep.cull_mode = BaseMaterial3D.CULL_DISABLED
+	TV.lathe(n, [[0.035, 0.0], [0.05, 0.085], [0.057, 0.085], [0.057, 0.1], [0.05, 0.1]], crep, Vector3(0.2, y0 + 0.085, -0.03), Vector3(PI / 2 - 0.1, 0.5, 0), 22)
+	# vodné rastliny: dlhé listy, ktoré sa jemne vlnia
+	var zel := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+void vertex() {
+	float k = UV.y * UV.y;
+	VERTEX.x += sin(TIME * 0.9 + UV.x * 40.0 + VERTEX.y * 9.0) * 0.014 * k;
+	VERTEX.z += cos(TIME * 0.7 + UV.x * 31.0) * 0.01 * k;
+}
+void fragment() {
+	ALBEDO = COLOR.rgb * mix(0.55, 1.15, UV.y);
+	ROUGHNESS = 0.6;
+	BACKLIGHT = vec3(0.12, 0.2, 0.04);
+}
+"""
+	zel.shader = sh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for trs in [[-0.42, -0.11, 13, 0.34, 0x3f7a2a], [-0.1, -0.13, 11, 0.3, 0x5a8f2f], [0.42, -0.1, 14, 0.35, 0x3a6f34], [0.08, 0.02, 9, 0.12, 0x7da23a], [-0.45, 0.09, 8, 0.16, 0x8a3b33], [0.12, -0.14, 9, 0.27, 0x2f6a3a]]:
+		for i in trs[2]:
+			var u := rng.randf() * TAU
+			var o := Vector3(trs[0] + cos(u) * 0.028, y0 + 0.05, trs[1] + sin(u) * 0.022)
+			var vys: float = trs[3] * rng.randf_range(0.6, 1.0)
+			var nak := Vector3(cos(u), 0, sin(u)) * vys * rng.randf_range(0.08, 0.26)
+			var bok := Vector3(-sin(u), 0, cos(u)) * 0.0055
+			var f := Color.hex((int(trs[4]) << 8) | 0xff) * rng.randf_range(0.8, 1.2)
+			var id := rng.randf()
+			for k in 5:
+				var a := k / 5.0
+				var b := (k + 1) / 5.0
+				var pa := o + Vector3(0, vys * a, 0) + nak * a * a
+				var pb := o + Vector3(0, vys * b, 0) + nak * b * b
+				var sa := sin(PI * clampf(a * 0.86 + 0.14, 0, 1))
+				var sb := sin(PI * clampf(b * 0.86 + 0.14, 0, 1))
+				for v in [[pa - bok * sa, a], [pa + bok * sa, a], [pb + bok * sb, b], [pa - bok * sa, a], [pb + bok * sb, b], [pb - bok * sb, b]]:
+					st.set_color(f)
+					st.set_uv(Vector2(id, v[1]))
+					st.set_normal(Vector3(cos(u) * 0.4, 0.6, 0.7).normalized())
+					st.add_vertex(Vector3(clampf(v[0].x, -W / 2 + 0.012, W / 2 - 0.012), minf(v[0].y, y0 + V - 0.075), clampf(v[0].z, -L / 2 + 0.012, L / 2 - 0.012)))
+	TV.mi(n, st.commit(), zel, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# filter v rohu a kryt so svetlom
+	TV.rb(n, 0.05, 0.24, 0.05, 0.008, tm, Vector3(-W / 2 + 0.036, y0 + V - 0.17, -L / 2 + 0.036))
+	TV.rb(n, W + 0.03, 0.055, L + 0.03, 0.012, tm, Vector3(0, y0 + V + 0.022, 0))
+	TV.rb(n, 0.12, 0.008, 0.05, 0.003, TV.plast(0x2c2f33, 0.5, 0.3), Vector3(0.3, y0 + V + 0.053, 0.06))
+	var trub := _ziari(Color(0.85, 0.88, 0.9), Color(0.86, 0.95, 1.0), 3.0)
+	TV.cy(n, 0.009, 0.009, W - 0.1, trub, Vector3(0, y0 + V - 0.018, 0.02), Vector3(0, 0, PI / 2), 12).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s["svieti"] = [trub, pozadie]
+	_rybky(n, y0, W, V, L, rng)
+	# bublinky od filtra: kreslia sa len pod prúdom
+	var bub := CPUParticles3D.new()
+	bub.name = "Bubliny"
+	bub.amount = 26
+	bub.lifetime = 2.1
+	bub.preprocess = 2.2             # nespustené čiastočky by engine kreslil čierne v mieste vzniku
+	bub.position = Vector3(-W / 2 + 0.05, y0 + 0.08, -0.06)
+	bub.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	bub.emission_sphere_radius = 0.008
+	bub.direction = Vector3.UP
+	bub.spread = 7.0
+	bub.gravity = Vector3.ZERO
+	bub.initial_velocity_min = 0.13
+	bub.initial_velocity_max = 0.165
+	bub.scale_amount_min = 0.5
+	bub.scale_amount_max = 1.2
+	var bm := SphereMesh.new()
+	bm.radius = 0.0034
+	bm.height = 0.0068
+	bm.radial_segments = 8
+	bm.rings = 4
+	var bmt := StandardMaterial3D.new()
+	bmt.albedo_color = Color(0.85, 0.96, 1.0, 0.55)
+	bmt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmt.roughness = 0.05
+	bm.material = bmt
+	bub.mesh = bm
+	bub.visible = false
+	bub.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(bub)
 	var l := OmniLight3D.new()
-	l.omni_range = 2.8
-	l.omni_attenuation = 0.9
-	_svetlo(s, l, 0.35, p + Vector3(-0.5, 0.9, 0.05))
-	l.light_color = Color(1.0, 0.66, 0.42)
+	l.omni_range = 2.6
+	l.omni_attenuation = 1.0
+	_svetlo(s, l, 0.55, p + Vector3(-0.28, y0 + V * 0.62, 0))
+	l.light_color = Color(0.62, 0.88, 1.0)
 	var z: Vector3 = s["zas"]
-	var od := p + Vector3(-0.1, 0.012, -0.14)
-	_snura(s, od, [Vector3(z.x - 0.14, 0.006, -1.1), Vector3(z.x - 0.16, 0.006, -2.0), Vector3(z.x - 0.05, 0.006, -2.75), Vector3(z.x + 0.01, z.y - 0.14, z.z + 0.06)],
-		[Vector3(z.x - 0.14, 0.006, -1.1), Vector3(z.x - 0.16, 0.006, -1.9), Vector3(z.x - 0.1, 0.0195, -2.35)])
+	var od := p + Vector3(0.17, 0.86, -0.5)
+	_snura(s, od, [od + Vector3(0.0, -0.3, -0.05), Vector3(p.x + 0.12, 0.012, p.z - 0.62), Vector3(z.x - 0.05, 0.006, -2.0), Vector3(z.x - 0.03, 0.006, -2.75), Vector3(z.x + 0.01, z.y - 0.14, z.z + 0.06)],
+		[od + Vector3(0.0, -0.3, -0.05), Vector3(p.x + 0.12, 0.012, p.z - 0.62), Vector3(z.x - 0.08, 0.006, -1.9), Vector3(z.x - 0.1, 0.0195, -2.35)])
 	h.miestnost.prekazka(n)
+
+
+## Rybičky: plávajú od steny k stene, na konci sa otočia; každá má svoju hĺbku a tempo.
+func _rybky(n: Node3D, y0: float, W: float, V: float, L: float, rng: RandomNumberGenerator) -> void:
+	for i in 7:
+		var zlta := i % 3
+		var mt := TV.plast([0xe0641a, 0xd9b22c, 0xc9ced4][zlta], 0.25, 0.8)
+		var r := Node3D.new()
+		r.name = "Rybka%d" % i
+		n.add_child(r)
+		var v := rng.randf_range(0.75, 1.15) * (1.0 if zlta < 2 else 0.7)
+		var telo := TV.lathe(r, [[0.0, -0.034], [0.006, -0.03], [0.0135, -0.012], [0.0155, 0.004], [0.012, 0.02], [0.005, 0.029], [0.0, 0.031]], mt, Vector3.ZERO, Vector3(PI / 2, 0, 0), 14)
+		telo.scale = Vector3(0.5, 1.0, 1.0) * 1.0
+		var pl := PackedVector2Array([Vector2(0, 0), Vector2(-0.026, 0.017), Vector2(-0.018, 0.0), Vector2(-0.026, -0.017)])
+		var chv := TV.mi(r, _vytlac(pl, 0.0012), mt, Vector3(0.0006, 0, -0.03), Vector3(0, -PI / 2, 0))
+		chv.name = "Chvost"
+		var ch := PackedVector2Array([Vector2(0.012, 0.0), Vector2(-0.004, 0.012), Vector2(-0.016, 0.008), Vector2(-0.012, 0.0)])
+		TV.mi(r, _vytlac(ch, 0.001), mt, Vector3(0.0005, 0.011, 0.0), Vector3(0, -PI / 2, 0))
+		for sx in [-1.0, 1.0]:
+			TV.cy(r, 0.0024, 0.0024, 0.001, TV.mat(0x0a0a0b, 0.3), Vector3(sx * 0.0058, 0.003, 0.02), Vector3(0, 0, PI / 2), 8)
+		r.scale = Vector3.ONE * v
+		var kraj := W / 2 - 0.09 - rng.randf() * 0.1
+		var y := y0 + 0.13 + rng.randf() * (V - 0.26)
+		var z := rng.randf_range(-L / 2 + 0.07, L / 2 - 0.05)
+		var smer := 1.0 if i % 2 else -1.0
+		r.position = Vector3(-kraj * smer, y, z)
+		r.rotation.y = PI / 2 * smer
+		var cas := rng.randf_range(4.5, 9.0)
+		var tw := r.create_tween().set_loops()
+		tw.tween_property(r, "position", Vector3(kraj * smer, y + rng.randf_range(-0.05, 0.05), z), cas).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(r, "rotation:y", PI / 2 * smer + PI, 0.7).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(r, "position", Vector3(-kraj * smer, y, z), cas * 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(r, "rotation:y", PI / 2 * smer + TAU, 0.7).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func(): r.rotation.y = PI / 2 * smer)
+		var tc := chv.create_tween().set_loops()
+		tc.tween_property(chv, "rotation:y", -PI / 2 + 0.45, 0.22).set_trans(Tween.TRANS_SINE)
+		tc.tween_property(chv, "rotation:y", -PI / 2 - 0.45, 0.22).set_trans(Tween.TRANS_SINE)
 
 
 ## Infražiarič pre kuriatka: hliníkový tanier na retiazke, červená žiarovka.
@@ -776,3 +920,14 @@ func _chladnicka(s: Dictionary, p: Vector3) -> void:
 	var z: Vector3 = s["zas"]
 	_snura(s, p, [Vector3(p.x - 0.12, 0.98, p.z), Vector3(p.x - 0.5, 0.918, p.z - 0.01), Vector3(z.x + 0.4, 0.916, p.z), Vector3(z.x + 0.06, 0.95, z.z + 0.07)],
 		[Vector3(p.x - 0.03, 0.8, p.z + 0.05), Vector3(p.x - 0.08, 0.4, p.z + 0.1), Vector3(p.x - 0.12, 0.012, p.z + 0.2), Vector3(p.x - 0.2, 0.0195, p.z + 0.42)])
+
+
+## Šnúra svetelnej tabule na zastávke: zo strechy cez priechodku popri stene k zásuvke.
+func _tabula(s: Dictionary) -> void:
+	s["snura"] = 0x2a2c30
+	var z: Vector3 = s["zas"]
+	var od := Vector3(z.x + 0.16, h.Miestnost.H - 0.004, z.z + 0.05)
+	TV.lathe(s["g"], [[0.0, 0.0], [0.02, 0.0], [0.018, -0.012], [0.007, -0.02], [0.0, -0.02]], TV.plast(0x2a2c30, 0.5, 0.2), od, Vector3.ZERO, 18)
+	var dole := [od + Vector3(0.0, -0.12, 0.0), Vector3(od.x + 0.004, lerpf(od.y, z.y, 0.45), z.z + 0.012), Vector3(od.x, z.y + 0.12, z.z + 0.016)]
+	_snura(s, od, dole + [Vector3(z.x + 0.13, z.y - 0.08, z.z + 0.03), Vector3(z.x + 0.03, z.y - 0.13, z.z + 0.07)],
+		dole + [Vector3(z.x + 0.165, z.y - 0.05, z.z + 0.03), Vector3(z.x + 0.17, z.y - 0.16, z.z + 0.03)])

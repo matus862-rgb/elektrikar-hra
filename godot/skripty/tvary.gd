@@ -458,3 +458,42 @@ static func misa(r: Node3D, slucky: Array, m: Material, p: Vector3, seg := 8) ->
 static func skrutka(r: Node3D, p: Vector3, rr := 0.0045) -> void:
 	cy(r, rr, rr, 0.003, kov(0xc3c9ce), p, Vector3(PI / 2, 0, 0), 10)
 	bx(r, Vector3(rr * 1.5, rr * 0.35, 0.001), mat(0x333333), p + Vector3(0, 0, 0.0018))
+
+
+## Mäkký tieň na zemi pod veľkou vecou (auto, lavička, postava): lampy v dedine tieň nehádžu a vec by bez neho visela.
+## w × d = pôdorys veci, okraj sa rozmaže ešte kúsok za ňu.
+static var _tien_zem_mat: StandardMaterial3D
+static var _tiene_zem := {}
+
+static func tien_zem(r: Node3D, w: float, d: float, p := Vector3.ZERO, sila := 1.0) -> MeshInstance3D:
+	if _tien_zem_mat == null:
+		var im := Image.create(64, 64, true, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var q := Vector2(absf(x - 31.5), absf(y - 31.5)) / 32.0
+				var e := Vector2(maxf(q.x - 0.56, 0.0), maxf(q.y - 0.56, 0.0)).length() / 0.42
+				im.set_pixel(x, y, Color(0, 0, 0, 0.84 * (1.0 - smoothstep(0.0, 1.0, e))))
+		im.generate_mipmaps()
+		_tien_zem_mat = StandardMaterial3D.new()
+		_tien_zem_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tien_zem_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_tien_zem_mat.albedo_texture = ImageTexture.create_from_image(im)
+		_tien_zem_mat.disable_receive_shadows = true
+		_tien_zem_mat.disable_fog = true      # hmla by tmavý tieň zosvetlila
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(w, d) * 1.42
+	var mi := MeshInstance3D.new()
+	mi.name = "TienZem"
+	mi.mesh = pm
+	mi.material_override = _tien_zem_mat
+	if sila < 1.0:
+		# slabší tieň má vlastný materiál (priehľadnosť uzla staršia grafika nepozná)
+		if not _tiene_zem.has(sila):
+			var m2: StandardMaterial3D = _tien_zem_mat.duplicate()
+			m2.albedo_color = Color(1, 1, 1, sila)
+			_tiene_zem[sila] = m2
+		mi.material_override = _tiene_zem[sila]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	r.add_child(mi)
+	mi.position = p + Vector3(0, 0.012, 0)
+	return mi

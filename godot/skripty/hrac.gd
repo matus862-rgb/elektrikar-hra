@@ -334,7 +334,8 @@ static func nastav_celovku(l: SpotLight3D, sila: float) -> void:
 	l.light_energy = 5.0 * sila
 	l.spot_range = 15.0
 	l.spot_angle = 44.0
-	l.spot_angle_attenuation = 0.35
+	# starý počítač (OpenGL) nevie premietať obrázok kužeľa: úbytok svetla ku kraju spraví samo svetlo
+	l.spot_angle_attenuation = 1.5 if preload("res://skripty/miestnost.gd").opengl else 0.35
 	l.spot_attenuation = 0.7
 	l.shadow_enabled = true
 	l.shadow_blur = 1.0
