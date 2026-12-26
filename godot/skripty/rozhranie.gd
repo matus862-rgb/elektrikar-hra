@@ -503,6 +503,7 @@ func _verzia_v_menu(kapitoly: Array) -> void:
 		hra.zv.hraj("cvak", -14.0, 1.2)
 		ukaz_novinky(kapitoly))
 	menu.add_child(bt)
+	bt.visible = _uvod == null
 	bt.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	bt.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	bt.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -882,6 +883,7 @@ func ukaz_uvod() -> void:
 	add_child(_uvod)
 	# ten istý obraz ako za menu: po kliknutí sa len vymení text za tlačidlá
 	_menu_stred.visible = false
+	_ukaz_verziu(false)      # úvod má vpravo dole vlastný nápis s verziou
 	titul.rezim("uvod")
 	titul.rozsviet()
 	if hra.zv and not titul.rozsvietene.is_connected(_zvuk_rozsvietenia):
@@ -958,6 +960,12 @@ func _zvuk_rozsvietenia() -> void:
 		hra.zv.hraj("svetlo", -10.0, 0.85, false)
 
 
+func _ukaz_verziu(ano: bool) -> void:
+	var vm: Node = menu.get_node_or_null("VerziaMenu")
+	if vm:
+		vm.visible = ano
+
+
 func _zavri_uvod() -> void:
 	if _uvod == null:
 		return
@@ -965,6 +973,7 @@ func _zavri_uvod() -> void:
 	_uvod = null
 	titul.rezim("menu")
 	_menu_stred.visible = true
+	_ukaz_verziu(true)
 	_menu_stred.modulate.a = 0.0
 	_menu_stred.create_tween().tween_property(_menu_stred, "modulate:a", 1.0, 0.45).set_delay(0.2)
 	var tw := create_tween()

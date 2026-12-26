@@ -1396,5 +1396,6 @@
 "Autá, lavičky aj ľudia majú pod sebou tieň a autá stoja na ceste, nie v nej.": "Cars, benches and people now cast a soft shadow on the ground, and cars stand on the road instead of sinking into it.",
 "Tabule pred domami majú zlaté hviezdičky, takže hneď vidíš, koľko ti ich ešte chýba.": "The signs in front of the houses have gold stars, so you can see at once how many you are still missing.",
 "Na starších počítačoch bez podpory Vulkan je dedina jasnejšia a lampy aj čelovka svietia na celú cestu a trávu.": "On older computers without Vulkan support the village is brighter, and the street lamps and your headlamp light the whole road and grass.",
-"Tráva na dvoroch je zelená a v mesačnom svetle už nevyzerá ako sneh.": "The grass in the yards is green and no longer looks like snow in the moonlight."
+"Tráva na dvoroch je zelená a v mesačnom svetle už nevyzerá ako sneh.": "The grass in the yards is green and no longer looks like snow in the moonlight.",
+"Na úvodnej obrazovke sa už neprekrývajú dva nápisy s verziou.": "The two version labels on the title screen no longer overlap."
 }

@@ -2,6 +2,9 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.143", [
+		"Na úvodnej obrazovke sa už neprekrývajú dva nápisy s verziou.",
+	]],
 	["1.142", [
 		"Na námestí rastie stará lipa s osvetlenou korunou. Okolo kmeňa je lavica a na dlažbu padá lístie.",
 		"V škole je akvárium s rybičkami a nad autobusovou zastávkou svieti tabuľa s názvom obce.",

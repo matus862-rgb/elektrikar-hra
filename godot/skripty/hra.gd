@@ -265,12 +265,15 @@ func _ready() -> void:
 		if argy.has("menu_chaos"):
 			await _menu_chaos(int(argy["menu_chaos"]), int(argy.get("seed", "1")))
 			get_tree().quit()
-		if not argy.has("menu"):
+		if not argy.has("menu") or argy.has("uvod"):
 			ui.ukaz_uvod()
 		if argy.has("uvod"):
-			ui.ukaz_uvod()
+			# snímka úvodnej obrazovky a hneď po nej menu po kliknutí na „Spustiť hru“
 			await get_tree().create_timer(4.5).timeout
 			get_viewport().get_texture().get_image().save_png(argy["uvod"])
+			ui._zavri_uvod()
+			await get_tree().create_timer(1.5).timeout
+			get_viewport().get_texture().get_image().save_png(str(argy["uvod"]).replace(".png", "_menu.png"))
 			get_tree().quit()
 		if argy.has("obrazovka_menu"):
 			match argy["obrazovka_menu"]:
