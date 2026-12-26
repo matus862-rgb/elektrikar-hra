@@ -10,7 +10,7 @@ const EL := preload("res://skripty/elektrina.gd")
 const OD_KAPITOLY := 6          # poruchy sa začnú objavovať po šiestej kapitole príbehu
 const DVOJICA := 1000           # čísla porúch pre dvojicu (1000, 1001, …), aby sa nepomiešali s tými, čo každý rieši sám
 const FUNKCNE := ["L", "N", "1", "2", "3", "U", "V", "W"]   # svorky, cez ktoré ide spotrebičom prúd
-const TROJFAZOVE := {"stove": ["1", "2", "3"], "siren": ["U", "V", "W"], "motor": ["U", "V", "W"]}
+const TROJFAZOVE := {"stove": ["1", "2", "3"], "wbox": ["1", "2", "3"], "siren": ["U", "V", "W"], "motor": ["U", "V", "W"]}
 
 static var _hotove: Array = []
 
@@ -126,7 +126,8 @@ static func rozvod(h) -> Dictionary:
 	for m in h.k["mounts"]:
 		var id: String = m["id"]
 		var zap: bool = h.vyp.get(id, false)
-		if m["acc"] == "switch" and zap:
+		if m["acc"] == "switch" and zap or m["acc"] in ["pir", "tlac"]:
+			# snímač a tlačidlo zopnú len na chvíľu: či je zapojenie dobré, sa posudzuje, akoby práve zopli
 			spoj.call(id + ":L", id + ":S")
 		elif m["acc"] == "sw6":
 			var prva := zap if poradie % 2 == 0 else not zap
@@ -173,14 +174,14 @@ static func funguje(h, id: String, r = null) -> bool:
 		for s in TROJFAZOVE[a]:
 			for x in _fazy(rz.get(id + ":" + s, {})):
 				f[x] = true
-		return f.size() == 3 and (a != "stove" or rz.get(id + ":N", {}).has("N"))
-	if a in ["box", "switch", "sw6"]:
+		return f.size() == 3 and (not a in ["stove", "wbox"] or rz.get(id + ":N", {}).has("N"))
+	if a in ["box", "switch", "sw6", "tlac"]:
 		return true
 	return not _fazy(rz.get(id + ":L", {})).is_empty() and rz.get(id + ":N", {}).has("N")
 
 
 static func spotrebice(h) -> Array:
-	return h.k["mounts"].filter(func(m): return m["acc"] not in ["box", "switch", "sw6"]).map(func(m): return m["id"])
+	return h.k["mounts"].filter(func(m): return m["acc"] not in ["box", "switch", "sw6", "tlac"]).map(func(m): return m["id"])
 
 
 ## Prečo by istič obvodu v skutočnosti vypadol: "skrat", "unik" (chránič) alebo "".
@@ -424,7 +425,7 @@ static func skusacka(h, id: String) -> String:
 			for x in _fazy(rz.get(id + ":" + s, {})):
 				su[x] = true
 		if su.size() == 3:
-			return JZ.t("%s: všetky tri fázy sú tu, nulák tiež.") % h.nazov(id) if a == "stove" and funguje(h, id, rz) else (JZ.t("%s: všetky tri fázy sú tu, ale chýba nulák.") if a == "stove" else JZ.t("%s: všetky tri fázy sú tu.")) % h.nazov(id)
+			return JZ.t("%s: všetky tri fázy sú tu, nulák tiež.") % h.nazov(id) if a in ["stove", "wbox"] and funguje(h, id, rz) else (JZ.t("%s: všetky tri fázy sú tu, ale chýba nulák.") if a in ["stove", "wbox"] else JZ.t("%s: všetky tri fázy sú tu.")) % h.nazov(id)
 		var chyba: Array = ["L1", "L2", "L3"].filter(func(x): return not su.has(x))
 		return JZ.t("%s: fázu tu skúšačka nenašla. Chýba: %s.") % [h.nazov(id), ", ".join(chyba)]
 	if a == "box":
@@ -433,7 +434,7 @@ static func skusacka(h, id: String) -> String:
 			if str(u).begins_with(id + ":") and not _fazy(rz[u]).is_empty():
 				je = true
 		return (JZ.t("%s: fáza až sem ide.") if je else JZ.t("%s: fáza sa sem nedostane.")) % h.nazov(id)
-	if a in ["switch", "sw6"]:
+	if a in ["switch", "sw6", "tlac"]:
 		var dnu := false
 		var pocet := 0
 		for s in ["L", "S", "C", "P1", "P2"]:
@@ -468,7 +469,7 @@ static func veta(h) -> String:
 		return JZ.t("Istič „%s“ je dole. Keď ho zapneš, uvidíš, či drží.") % pz[0][0]["n"]
 	if not pz[1].is_empty():
 		return JZ.t("Stále nefunguje: %s.") % _mena(h, pz[1])
-	return JZ.t("Zdá sa, že už to ide. Vyskúšaš ešte vypínače?")
+	return JZ.t("Zdá sa, že už to ide. Vyskúšaš to ešte?") if ma_ine(h) else JZ.t("Zdá sa, že už to ide. Vyskúšaš ešte vypínače?")
 
 
 static func _mena(h, ds: Array) -> String:
@@ -484,7 +485,13 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 	elif n == DVOJICA:
 		r.append(["o", JZ.t("Dvaja na jednu poruchu? Dobre. Jeden nech prikladá skúšačku a druhý stojí pri rozvádzači. A dohovárajte sa nahlas!")])
 	var ucen: bool = p.get("ucen", false) is bool and p.get("ucen", false)   # Fero sa už učí u majstra Ondreja
-	r.append([kto, _rod([
+	var doma: bool = kto in ["f", "F"]        # porucha u Fera doma: priznáva sa sám
+	r.append([kto, [
+		JZ.t("Pst! Chcel som si zvonček len trochu doladiť. A teraz to nejde."),
+		JZ.t("Mal som voľnú chvíľu a skrutkovač. To je zlá kombinácia."),
+		JZ.t("Neprezraď to majstrovi Ondrejovi. Len som skúšal, či skrutky držia."),
+		JZ.t("Bol tu ten sused Fero… Teda ja. Veď ja tu bývam."),
+	][n % 4] if doma else _rod([
 		JZ.t("Fero tu včera menil zásuvku ako učeň. Skoro to mal dobre."),
 		JZ.t("Ondrej sem poslal Fera na skúšku. Vraj to máš po ňom skontrolovať."),
 		JZ.t("Fero sa ospravedlňuje. Vraj meral, len zabudol, čo nameral."),
@@ -505,13 +512,25 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 		v.append(JZ.t("Nefunguje: %s.") % _mena(h, pz[1]))
 	r.append([kto, " ".join(v)])
 	if n % DVOJICA < 3:
-		r.append([kto, JZ.t("Naposledy sa hrabal tu: %s.") % h.nazov(p["chyby"][0]["d"])])
+		r.append([kto, (JZ.t("Naposledy som sa hrabal tu: %s.") if doma else JZ.t("Naposledy sa hrabal tu: %s.")) % h.nazov(p["chyby"][0]["d"])])
+	if doma:
+		r.append(["e", [
+			JZ.t("Pozriem sa na to. A ten skrutkovač polož na stôl, Fero."),
+			JZ.t("Najprv premeriam, kam až prúd ide. Potom sa uvidí."),
+			JZ.t("Žiadny strach. Čo si doladil, to ja odladím."),
+		][n % 3]])
+		return r
 	r.append(["e", [
 		JZ.t("Pozriem sa na to. A Ferovi zatiaľ schovajte skrutkovač."),
 		JZ.t("Najprv premeriam, kam až prúd ide. Potom sa uvidí."),
 		JZ.t("Žiadny strach, čo Fero doladil, to ja odladím."),
 	][n % 3] if not ucen or n % 3 > 0 else JZ.t("Pozriem sa na to. A Ferovi potom ukážem, kde spravil chybu.")])
 	return r
+
+
+## Skúša sa tu aj inak než vypínačmi: snímačom, zvončekom alebo nabíjačkou.
+static func ma_ine(h) -> bool:
+	return h.k.get("mounts", []).any(func(m): return m["acc"] in ["pir", "tlac", "wbox"])
 
 
 ## Rod toho, kto hovorí (nie hráča): „vzal<a|>“ = ženský|mužský tvar.
@@ -524,6 +543,19 @@ static func _rod(veta: String, kto: String) -> String:
 
 static func zaver(p: Dictionary, kto: String) -> Array:
 	var n := int(p["n"])
+	if kto in ["f", "F"]:
+		return [
+			[kto, [
+				JZ.t("Už to ide! Sľubujem, že sa toho nedotknem. Do zajtra určite nie."),
+				JZ.t("Ty si {zlatá|zlatý}! Skrutkovač zamknem do skrinky. Kľúč mám len ja."),
+				JZ.t("A ja som už chcel kúpiť nový dom."),
+				JZ.t("To bolo rýchle! Mne trvalo celý večer, kým som to pokazil."),
+			][n % 4]],
+			["e", [
+				JZ.t("Keby niečo, zavolaj rovno mne. A na nič nesiahaj."),
+				JZ.t("Hotovo, premerané, všetko drží. Dobrú noc!"),
+			][n % 2]],
+		]
 	if p.get("ucen", false) is bool and p.get("ucen", false):
 		return [
 			[kto, _rod([
@@ -541,7 +573,7 @@ static func zaver(p: Dictionary, kto: String) -> Array:
 		[kto, _rod([
 			JZ.t("No vidíš, už to ide. Ferovi poviem, že nabudúce nech radšej doladí svoj bicykel."),
 			JZ.t("Ďakujem ti! Skrutkovač som Ferovi vzal<a|> a schoval<a|> do komory."),
-			JZ.t("Klobúk dole. Fero tvrdil, že je to vyhoreté a treba nový dom."),
+			JZ.t("Klobúk dole. Fero tvrdil, že je to vyhorené a treba nový dom."),
 			JZ.t("To bolo rýchle! Zober si aspoň koláč na cestu."),
 		][n % 4], kto)],
 		["e", [
@@ -561,6 +593,11 @@ static func rada(h, p: Dictionary, dalej: bool) -> Array:
 			return [JZ.t("Zapojenie je v poriadku. Ešte priskrutkuj kryt: %s.") % h.nazov(kr[0]), [kr[0]]]
 		if not h.hlavny or h.mods.any(func(m): return not m["on"]):
 			return [JZ.t("Zapojenie je v poriadku. Zapni hlavný vypínač a všetky ističe."), ["panel"]]
+		if ma_ine(h):
+			for x in h.svietidla():
+				if not h.samo.vyskusane(x):
+					for q in h.samo.ovladace(x):
+						return [h.samo.rada(q), [q]]
 		return [JZ.t("Zapojenie je v poriadku. Vyskúšaj vypínačmi, či svieti každé svetlo."), h.el.zariadenia().filter(func(d): return h.el.je_vypinac(d))]
 	var st := int(p["stupen"])
 	var d: String = z[0]

@@ -40,6 +40,9 @@ const KRYTY := {
 	"ledp": {"w": 366.0, "b": [0.019, 0.019, 0.981, 0.981], "c": Vector2(0.5, 0.5), "s": [Vector2(0.041, 0.5), Vector2(0.959, 0.5)], "r": 6.0, "z": "ram"},
 	"ip44": {"w": 560.0, "b": [0.229, 0.021, 0.771, 0.919], "c": Vector2(0.5, 0.62), "s": [Vector2(0.278, 0.404), Vector2(0.692, 0.404)], "r": 8.5, "z": "ip44"},
 	"flood": {"w": 412.0, "b": [0.031, 0.168, 0.969, 0.816], "c": Vector2(0.5, 0.478), "s": [Vector2(0.095, 0.215), Vector2(0.862, 0.755)], "r": 8.5, "z": "flood"},
+	"pir": {"w": 520.0, "b": [0.201, 0.115, 0.797, 0.926], "c": Vector2(0.5, 0.52), "s": [Vector2(0.297, 0.232), Vector2(0.703, 0.832)], "r": 9.5, "z": "stena"},
+	"tlac": {"w": 372.0, "b": [0.029, 0.029, 0.969, 0.969], "c": Vector2(0.5, 0.5), "s": [Vector2(0.079, 0.5), Vector2(0.921, 0.5)], "r": 8.5, "z": "ram"},
+	"gong": {"w": 392.0, "b": [0.032, 0.11, 0.967, 0.735], "c": Vector2(0.5, 0.425), "s": [Vector2(0.116, 0.435), Vector2(0.884, 0.435)], "r": 8.5, "z": "stena"},
 	"lamp": {"w": 404.0, "b": [0.043, 0.043, 0.957, 0.957], "c": Vector2(0.5, 0.5), "s": [Vector2(0.046, 0.5), Vector2(0.954, 0.5)], "r": 7.0, "z": "kruh"},
 	"lamp_tanier": {"w": 398.0, "b": [0.038, 0.038, 0.962, 0.962], "c": Vector2(0.5, 0.5), "s": [Vector2(0.068, 0.5), Vector2(0.932, 0.5)], "r": 8.0, "z": "kruh"},
 	"lamp_korab": {"w": 450.0, "b": [0.056, 0.062, 0.945, 0.939], "c": Vector2(0.462, 0.466), "s": [Vector2(0.121, 0.207), Vector2(0.862, 0.303)], "r": 9.0, "z": "korab"},
@@ -52,6 +55,7 @@ const STROJE := {
 	"cerpadlo": {"w": 515.0, "y": 0.69, "hore": 236.0},
 	"stove": {"w": 700.0, "y": 0.79, "hore": 196.0},
 	"boiler": {"w": 660.0, "y": 0.715, "hore": 196.0},
+	"wbox": {"w": 640.0, "y": 0.75, "hore": 196.0},
 }
 const PRI := preload("res://skripty/pristroje.gd")
 const CCOL := {"hnedá": "#7a4a24", "modrá": "#2f6fd6", "čierna": "#1c1c1c", "sivá": "#9b9b9b"}
@@ -570,7 +574,7 @@ func _kryt_svg(bh: float) -> String:
 		s += _rect(kx + 38, y0 + 14, kw - 76, bh - 28, 9, "#000000", "", 1, ' fill-opacity="0.10"') + _rect(kx + 39, y0 + 15.4, kw - 78, bh - 29.4, 8, cl[0], "#ffffff", 0.9, ' stroke-opacity="0.35"') + _rect(kx + 39, y0 + 15.4, kw - 78, bh - 29.4, 8, "url(#gLesk)")
 		var yt := y0 + bh / 2 - 44
 		s += '<path d="M180 %sl26 45h-52z" fill="#f1d220" stroke="#15171a" stroke-width="3" stroke-linejoin="round"/><path d="M183 %sl-10 17h8l-5 13 14-19h-8l5-11z" fill="#15171a"/>' % [_f(yt), _f(yt + 12)]
-		_t(180, yt + 72, JZ.t("SVORKOVNICA SPORÁKA") if a == "stove" else (JZ.t("SVORKOVNICA OHRIEVAČA") if a == "boiler" else JZ.t("SVORKOVNICA MOTORA")), 17, cl[2], FC, "middle", kw - 92.0)
+		_t(180, yt + 72, JZ.t("SVORKOVNICA SPORÁKA") if a == "stove" else {"boiler": JZ.t("SVORKOVNICA OHRIEVAČA"), "wbox": JZ.t("SVORKOVNICA NABÍJAČKY")}.get(a, JZ.t("SVORKOVNICA MOTORA")), 17, cl[2], FC, "middle", kw - 92.0)
 	return s + _hlavy_skrutiek()
 
 
@@ -703,6 +707,15 @@ func _zakladna(lay: Dictionary) -> String:
 				o += _tien(p0.x + 6, y1, p1.x - p0.x - 12, p1.y - y1 - 8, 16, 1.4) + _rect(p0.x + 6, y1, p1.x - p0.x - 12, p1.y - y1 - 8, 16, "#aeb8c4", "#6b7683", 1.4) + _rect(p0.x + 14, y1 + 8, p1.x - p0.x - 28, p1.y - y1 - 24, 12, "#7e8a98", "#5b6673", 1.2)
 				for q in _skrutky():
 					o += _kruh(q.x, q.y, 9, "#aeb8c4", "#5b6673", 1) + _kruh(q.x, q.y, 4.6, "url(#gDiera)")
+			"stena":
+				# plastová základňa priskrutkovaná rovno na stenu (gong, snímač) – bez krabice v stene
+				var v := p1 - p0
+				o += _tien(p0.x + 9, p0.y + 9, v.x - 18, v.y - 18, 36, 1.4) + _rect(p0.x + 9, p0.y + 9, v.x - 18, v.y - 18, 36, "url(#gVeko)", "#a5a298", 1.4)
+				o += _rect(p0.x + 19, p0.y + 19, v.x - 38, v.y - 38, 27, "#c9c6bc", "#a5a298", 1.2) + _rect(p0.x + 34, p0.y + 21, v.x - 68, 4, 2, "#000000", "", 1, ' fill-opacity="0.12"')
+				for q in [Vector2(p1.x - 38, p0.y + 38), Vector2(p0.x + 38, p1.y - 38)]:
+					o += _skrutka(q.x, q.y, 9.5, 30)
+				for q in _skrutky():
+					o += _kruh(q.x, q.y, 9, "#dedbd1", "#a5a298", 1) + _kruh(q.x, q.y, 4.4, "url(#gDiera)", "#8f8c83", 1)
 			_:
 				# montážny rámik s oválnymi otvormi v rohoch
 				o += _tien(p0.x + 8, p0.y + 8, p1.x - p0.x - 16, p1.y - p0.y - 16, 16, 1.4) + _rect(p0.x + 8, p0.y + 8, p1.x - p0.x - 16, p1.y - p0.y - 16, 16, "url(#gRal)", "#8d9497", 1.4) + _rect(p0.x + 10, p0.y + 10, p1.x - p0.x - 20, p1.y - p0.y - 20, 14, "none", "#ffffff", 1.4, ' stroke-opacity="0.6"')

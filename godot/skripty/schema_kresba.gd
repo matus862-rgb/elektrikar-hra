@@ -34,6 +34,10 @@ const INTRO := {
 	"boiler": "Bojler má vlastný istič. Fáza na L, nulák na N a ochranný vodič na kostru PE – pri vode je to obzvlášť dôležité.",
 	"stove": "Sporák je trojfázový: tri fázy patria na svorky L1, L2 a L3, nulák na N a ochranný vodič na PE.",
 	"motor": "Motor (čerpadlo) je trojfázový: fázy L1, L2, L3 na svorky U1, V1, W1 a ochranný vodič na PE. Nulák motor nepotrebuje – zaizoluj ho.",
+	"pir": "Snímač má vlastnú elektroniku, preto potrebuje fázu na L aj nulák na N. Keď zbadá pohyb, pustí fázu na svorku L' a z nej ide do svietidiel. Nulák a ochranný vodič cez neho len prechádzajú ďalej.",
+	"tlac": "Tlačidlo je vypínač, ktorý drží, len kým ho stláčaš. Prívodnú fázu daj na L, vývod ↑ ide cez krabicu do gongu.",
+	"gong": "Gong dostáva spínanú fázu z tlačidla na svorku L a nulák na N. Je celý z plastu, ochranný vodič preto nepotrebuje – ten zaizoluj.",
+	"wbox": "Nabíjačka je trojfázová ako sporák: tri fázy na L1, L2 a L3, nulák na N a ochranný vodič na PE. Auto stojí vonku na daždi, preto musí mať vlastný chránič.",
 	"siren": "Siréna sa zapája ako trojfázový motor: U1, V1, W1 a PE.",
 }
 
@@ -351,7 +355,12 @@ func text_bb() -> String:
 		var farba: String = {"n": "#2f6fd6", "pe": "#2fa84a", "x": "#999999"}.get(_cls(c["rola"]), "#e0a83a")
 		out.append("[color=%s]▌[/color] [b]%s%s:[/b] %s → %s. %s\n" % [farba, R0[0], _cislo_vetvy(c["rola"]), who, kam, R0[1]])
 	var bs: Array = cs.map(func(c): return _zaklad(c["rola"]))
-	if "Lsw" in bs:
+	var druhy: Array = h.k["mounts"].map(func(m): return m["acc"])
+	if "Lsw" in bs and "pir" in druhy:
+		out.append("\n" + _ram(JZ.t("[b]Ako to celé funguje:[/b] prívodná fáza z ističa ide na svorku L snímača a je tam stále. Keď sa niekto pohne, relé v snímači ju na chvíľu prepojí na svorku L' a svietidlá sa rozsvietia. Nulák ide do svietidiel priamo, nespína sa. Keby si do svietidiel zapojil{a|} prívodnú fázu, svietili by stále.")))
+	elif "Lsw" in bs and a in ["tlac", "gong"]:
+		out.append("\n" + _ram(JZ.t("[b]Ako to celé funguje:[/b] fáza čaká na svorke L tlačidla. Kým ho držíš, pustí ju čiernou žilou späť do krabice a odtiaľ do gongu. Keď ho pustíš, obvod sa preruší a gong zahrá druhý tón.")))
+	elif "Lsw" in bs:
 		out.append("\n" + _ram(JZ.t("[b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne.")))
 	elif "T1" in bs or "T2" in bs:
 		out.append("\n" + _ram(JZ.t("[b]Ako funguje schodiskové zapojenie:[/b] každý z dvoch vypínačov prepína fázu medzi dve cesty (vodiče 1 a 2). Svetlo svieti, keď sú oba vypínače nastavené na tú istú cestu. Preklopením ktoréhokoľvek z nich cestu prerušíš alebo spojíš – svetlo tak ovládaš z oboch koncov chodby.")))

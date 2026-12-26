@@ -7,8 +7,8 @@ const Z := preload("res://skripty/zdroje.gd")
 const TV := preload("res://skripty/tvary.gd")
 const EL := preload("res://skripty/elektrina.gd")
 const PR := preload("res://skripty/pristroje.gd")
-const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan", "boiler", "stove", "motor", "wago", "mcb16", "mcb10", "rcd", "rcd3", "flood", "ip44", "siren"]
-const STENOVE := ["switch", "sw6", "socket", "box", "mcb16", "rcd", "siren", "flood", "ip44", "mcb10", "rcd3", "fan"]
+const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan", "boiler", "stove", "motor", "wago", "mcb16", "mcb10", "rcd", "rcd3", "flood", "ip44", "siren", "pir", "tlac", "gong", "wbox"]
+const STENOVE := ["switch", "sw6", "socket", "box", "mcb16", "rcd", "siren", "flood", "ip44", "mcb10", "rcd3", "fan", "pir", "tlac", "gong", "wbox"]
 const VELKE := ["boiler", "stove", "motor"]
 
 static var _m := {}
@@ -105,6 +105,14 @@ static func zariadenie(t: String) -> Node3D:
 			return PR.zasuvka_ip44()
 		"siren":
 			return PR.sirena()
+		"pir":
+			return PR.snimac()
+		"tlac":
+			return PR.zvoncek_tlacidlo()
+		"gong":
+			return PR.gong()
+		"wbox":
+			return PR.nabijacka()
 	var g := Node3D.new()
 	match t:
 		"stove":

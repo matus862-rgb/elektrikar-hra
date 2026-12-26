@@ -3,15 +3,19 @@
 . "$(dirname "$0")/cesty.sh"; cd "$PROJ"; L=/tmp/testy; mkdir -p $L; O=$L/regres.txt; : > $O
 b(){ m=$1; v=$2; shift 2; timeout -s KILL 300 "$G" --headless --path . -- "$@" > "$L/r_$m.log" 2>&1; echo "$m: $(grep -E "$v" "$L/r_$m.log" | tail -2 | cut -c1-200 | tr '\n' ' ') err=$(grep -c 'SCRIPT ERROR' "$L/r_$m.log")" >> $O; }
 J=(sk cs de en pl hu)
-for n in 1 2 3 4 5 6 7 8 9 10 11 12 13; do b "kap$n" "TEST hotovo|TEST MUT presunov" --kapitola=$n --vsetko --vyries --mutacie --jazyk=${J[$((n%6))]}; done
+for n in $(seq 1 $KAPITOL); do b "kap$n" "TEST hotovo|TEST MUT presunov" --kapitola=$n --vsetko --vyries --mutacie --jazyk=${J[$((n%6))]}; done
 b menu_chaos "TEST MC hotové" --menu_chaos=60 --seed=2 --jazyk=sk
 b chaos10 "TEST CH hotové" --kapitola=10 --vsetko --chaos=300 --seed=5
 b chaos4 "TEST CH hotové" --kapitola=4 --vsetko --chaos=300 --seed=7
+# po náhodnom vyčíňaní sa kapitola aj nočná porucha musia dať dokončiť; túlanie: hráč nesmie nikde uviaznuť
+for n in 4 8 12 15; do s=$RANDOM; b "po_chaose$n-$s" "TEST PCH" --kapitola=$n --chaos=250 --seed=$s --po_chaose --jazyk=sk; done
+b po_chaose_por "TEST PCH" --kapitola=10 --porucha=5 --chaos=200 --seed=$RANDOM --po_chaose --jazyk=sk
+for n in 8 12 16; do echo "tulanie$n: $(timeout 250 "$G" --headless --fixed-fps 60 --path . -- --kapitola=$n --tulanie=600 --seed=$RANDOM --jazyk=sk 2>&1 | grep -E "TEST TUL|SCRIPT" | sed 's/stál vyššie.*zle=/zle=/' | cut -c1-300)" >> $O; done
 b dedina "TEST DED problémy" --dedina=0 --dedina_stav=6 --dedina_test
-for n in 1 12 13; do b "vychod$n" "TEST VYCHOD v_ded" --kapitola=$n --vsetko --vyries --vychod_test; done
+for n in 1 12 $(seq 13 $KAPITOL); do b "vychod$n" "TEST VYCHOD v_ded" --kapitola=$n --vsetko --vyries --vychod_test; done
 b postup "TEST POSTUP" --test_postup
 b klienti "KLIENTI_VSETCI|SVETLO obyv" --kapitola=1 --klienti_vsetci
-b oslava "TEST OSLAVA" --dedina=12 --dedina_stav=13 --oslava_hned --oslava_test
+b oslava "TEST OSLAVA" --dedina=12 --dedina_stav=$KAPITOL --oslava_hned --oslava_test
 b skok "TEST SKOK" --kapitola=1 --skok_test
 b postavy "POSTAVY_VSETKY" --kapitola=1 --postavy_vsetky
 b cup "CUP predvolene" --kapitola=1 --cup_test
@@ -19,7 +23,7 @@ b cup "CUP predvolene" --kapitola=1 --cup_test
 for v in pribeh_test pribeh_test=vedlajsia; do D=$(mktemp -d)
   HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b "$v" "PRIBEH (HOTOVO|zle)" --$v --jazyk_prvy=sk; rm -rf "$D"; done
 # zapojenie len podľa rady na obrazovke zapájania, od prvej skrutky, aj s poprehadzovanými žilami a prístrojmi
-for n in 3 9 11 12; do for v in rada_zily rada_zily=zle; do b "$v-$n" "RADA ZILY|RADA zle" --kapitola=$n --vsetko --$v --jazyk=sk; done; done
+for n in 3 9 11 12 $(seq 14 $KAPITOL); do for v in rada_zily rada_zily=zle; do b "$v-$n" "RADA ZILY|RADA zle" --kapitola=$n --vsetko --$v --jazyk=sk; done; done
 # nočné poruchy (od 1000 pre dvojicu): v každom dome jedna až tri chyby, potom päť za sebou z dediny aj s odchodom do menu
 L=$L "$KOREN/nastroje/vydanie/poruchy.sh" 0,1,2,5,9,1000,1001,1004 >> $O
 D=$(mktemp -d); mkdir -p "$D/godot/app_userdata/Elektrikár"; printf '[nastavenia]\n\njazyk="sk"\n' > "$D/godot/app_userdata/Elektrikár/nastavenia.cfg"

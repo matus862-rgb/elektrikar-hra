@@ -47,7 +47,7 @@ func pristroj(id: String) -> String:
 
 
 func je_vypinac(id: String) -> bool:
-	return pristroj(id) in ["switch", "sw6"]
+	return pristroj(id) in ["switch", "sw6", "tlac", "wbox"]     # aj tlačidlo zvončeka a pripojenie auta k nabíjačke
 
 
 func obvody() -> Array:
@@ -83,13 +83,19 @@ func svorky(id: String) -> Array:
 			return panel_svorky()
 		"switch":
 			return [{"id": "L", "n": "L", "d": JZ.t("prívod"), "acc": ["L"], "cap": 1}, {"id": "S", "n": "↑", "d": JZ.t("vývod"), "acc": ["Lsw"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
+		"tlac":
+			return [{"id": "L", "n": "L", "d": JZ.t("prívod"), "acc": ["L"], "cap": 1}, {"id": "S", "n": "↑", "d": JZ.t("vývod"), "acc": ["Lsw"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
+		"pir":
+			return [{"id": "L", "n": "L", "d": JZ.t("prívod"), "acc": ["L"], "cap": 1}, {"id": "S", "n": "L'", "d": JZ.t("vývod"), "acc": ["Lsw"], "cap": 2}, {"id": "N", "n": "N", "d": JZ.t("nulák"), "acc": ["N"], "cap": 3}, {"id": "PE", "n": "PE", "d": JZ.t("ochranný"), "acc": ["PE"], "cap": 3}]
+		"gong":
+			return [{"id": "L", "n": "L", "d": JZ.t("fáza"), "acc": ["Lsw"], "cap": 1}, {"id": "N", "n": "N", "d": JZ.t("nulák"), "acc": ["N"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X", "PE"], "cap": 2, "iso": true}]
 		"socket", "ip44", "lamp", "flood", "ledp", "fan":
 			return t3.call(2, JZ.t("fáza"))
 		"boiler":
 			return t3.call(1, JZ.t("fáza"))
 		"sw6":
 			return [{"id": "C", "n": "L", "d": JZ.t("spoločná"), "acc": ["L", "Lsw"], "cap": 1}, {"id": "P1", "n": "1", "d": JZ.t("prepínací"), "acc": ["T1"], "cap": 1}, {"id": "P2", "n": "2", "d": JZ.t("prepínací"), "acc": ["T2"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
-		"stove":
+		"stove", "wbox":
 			return [{"id": "1", "n": "L1", "d": JZ.t("fáza"), "acc": ["L1"], "cap": 1}, {"id": "2", "n": "L2", "d": JZ.t("fáza"), "acc": ["L2"], "cap": 1}, {"id": "3", "n": "L3", "d": JZ.t("fáza"), "acc": ["L3"], "cap": 1}, {"id": "N", "n": "N", "d": JZ.t("nulák"), "acc": ["N"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}]
 		"siren", "motor":
 			return [{"id": "U", "n": "U1", "d": JZ.t("fáza"), "acc": ["L1"], "cap": 1}, {"id": "V", "n": "V1", "d": JZ.t("fáza"), "acc": ["L2"], "cap": 1}, {"id": "W", "n": "W1", "d": JZ.t("fáza"), "acc": ["L3"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X", "N"], "cap": 2, "iso": true}]

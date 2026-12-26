@@ -127,7 +127,9 @@ const VETY_SVOJE := {
 	"z": "Deti budú mať radosť, keď uvidia, že všetko funguje.",
 	"l": "Manžel príde až večer, tak som rada, že si tu.",
 	"j": "Kravy už bučia od smädu. Ja by som bučal tiež.",
+	"f": "Môžem ti držať skrutkovač? Nie? Dobre, budem sa len pozerať.",
 }
+const VETA_SKUS := "Už je všetko zapojené? Tak to vyskúšaj!"      # kde sa neskúša vypínačom, ale snímačom, zvončekom či nabíjačkou
 
 var hra
 var kto := ""
@@ -677,6 +679,8 @@ func veta(uloha: int, po_zasahu: bool) -> String:
 		return VETA_HOTOVO
 	if _prihovorov == 1 or randf() < 0.25:
 		return VETY_SVOJE.get(kto, VETY_ULOH[0])
+	if uloha >= VETY_ULOH.size() - 1 and preload("res://skripty/porucha.gd").ma_ine(hra):
+		return VETA_SKUS
 	return VETY_ULOH[clampi(uloha, 0, VETY_ULOH.size() - 1)]
 
 

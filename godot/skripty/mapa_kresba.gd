@@ -123,7 +123,7 @@ func _draw() -> void:
 			var st2: String = "porucha" if kap_i == d.porucha_kap else d.stav_kapitol.get(kap_i, "zamknute")
 			draw_circle(stred, rr, FARBY[st2])
 			draw_circle(stred, rr, Color(0, 0, 0, 0.6), false, 1.5, true)
-			if e["typ"] == "pristresok":
+			if hra.je_vedlajsia(kap_i):
 				_blesk(stred, rr * 0.75, Color(0.08, 0.08, 0.09))
 			else:
 				var txt := str(kap_i + 1)

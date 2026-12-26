@@ -38,6 +38,11 @@ const NAMESTIE := Rect2(-3.0, -24.5, 31.0, 20.0)   # x, z, šírka, hĺbka (nám
 const LAMPY := [-66.0, -42.0, -18.0, 6.0, 30.0, 54.0, 78.0]
 const STLPY_NAMESTIE := [Vector2(9.0, -21.0), Vector2(26.0, -21.0)]
 
+## Domy, ktoré patria k vedľajšej úlohe (inak sú to obyčajné domy bez zákazky).
+const DOM_ULOHY := {"zvoncek": "dom_a"}       # zvonček: dom suseda Fera
+
+var zvonec: Node3D = null  # zvonček pri dverách suseda Fera, keď ho už hráč zapojil
+var budovy: Array = []     # BUDOVY doplnené o domy vedľajších úloh
 var _fas = null            # staviteľ priečelí (okná, dvere, rímsy, kostol)
 var dvere := []            # [{uzol, kap, id, spawn, yaw}]
 var budovy_mapa := []      # pre mapu: obrysy budov
@@ -85,13 +90,19 @@ func postav(k: Dictionary) -> void:
 	var odomk: int = int(k.get("odomknute", 0))
 	var hv: Dictionary = k.get("hviezdy", {})
 	porucha_kap = int(k.get("porucha", -1))
-	for b in BUDOVY:
+	var vedlajsie: Array = k.get("vedlajsie", [])
+	budovy = BUDOVY.duplicate(true)
+	for v in vedlajsie:
+		for b in budovy:
+			if b["id"] == DOM_ULOHY.get(str(v.get("dedina", "")), ""):
+				b["kap"] = int(v["kap"])
+				b["ved"] = true
+	for b in budovy:
 		var i: int = b["kap"]
-		if i < 0:
+		if i < 0 or b.has("ved"):
 			continue
 		stav_kapitol[i] = "hotovo" if hv.has(str(i)) else ("nova" if i <= odomk else "zamknute")
 	# vedľajšie úlohy (prístrešok na auto…): odomknú sa po hlavnej kapitole „od“
-	var vedlajsie: Array = k.get("vedlajsie", [])
 	for v in vedlajsie:
 		var i: int = v["kap"]
 		stav_kapitol[i] = "hotovo" if hv.has(str(i)) else ("nova" if odomk >= int(v.get("od", 0)) else "zamknute")
@@ -100,15 +111,17 @@ func postav(k: Dictionary) -> void:
 	await _oddych()
 	_zem()
 	await _oddych()
-	for b in BUDOVY:
+	for b in budovy:
 		_budova(b)
 		await _oddych()
 	_namestie()
 	await _oddych()
 	for v in vedlajsie:
-		if v.get("dedina", "") == "pristresok":
-			_pristresok(int(v["kap"]))
-			await _oddych()
+		match str(v.get("dedina", "")):
+			"pristresok": _pristresok(int(v["kap"]))
+			"zastavka": _zastavka(int(v["kap"]))
+			"nabijacka": _nabijacka(int(v["kap"]))
+		await _oddych()
 	await _lampy_a_vedenie()
 	await _stromy()
 	await _oddych()
@@ -420,15 +433,15 @@ func _budova(b: Dictionary) -> void:
 		kvader(0.55, 1.6, 0.55, _svet("red_brick_03", 0.8, Color(0.8, 0.72, 0.68)), Vector3(w * 0.22, vrch, -d * 0.12), g)
 		kvader(0.68, 0.1, 0.68, _jednofarebny(0x55524e), Vector3(w * 0.22, vrch + 0.82, -d * 0.12), g)
 		# v decembri sa kúri – z väčšiny komínov sa dymí
-		if BUDOVY.find(b) % 4 != 3:
+		if budovy.find(b) % 4 != 3:
 			_dym(g, Vector3(w * 0.22, vrch + 0.95, -d * 0.12))
 	# okná na priečelí (a na školách aj na poschodí)
-	var svieti: bool = stav_kapitol.get(int(b["kap"]), "") == "hotovo" if int(b["kap"]) >= 0 else true
+	var svieti: bool = stav_kapitol.get(int(b["kap"]), "") == "hotovo" if int(b["kap"]) >= 0 and not b.has("ved") else true
 	var vzor: Array = b.get("svieti", [])
 	var oi := 0
 	for ox in b.get("okna", []):
 		var zap: bool = svieti and (vzor.is_empty() or bool(vzor[oi % vzor.size()]))
-		if int(b["kap"]) < 0 and not vzor.is_empty():
+		if (int(b["kap"]) < 0 or b.has("ved")) and not vzor.is_empty():
 			zap = bool(vzor[oi % vzor.size()])
 		_okno_von(g, float(ox), 1.55 if h < 5.0 else 1.6, d * 0.5, zap, typ)
 		oi += 1
@@ -444,7 +457,7 @@ func _budova(b: Dictionary) -> void:
 			bo.rotation.y = sx * PI / 2
 			_okno_von(bo, -d * 0.12, 1.55, 0.0, svieti and sx > 0.0, typ)
 	if typ != "kostol":
-		_dvere_von(g, b, svieti)
+		_dvere_von(g, b, svieti and (not b.has("ved") or stav_kapitol.get(int(b["kap"]), "") == "hotovo"))
 	match typ:
 		"stodola":
 			_stodola(g, b)
@@ -840,6 +853,15 @@ func _dvere_von(g: Node3D, b: Dictionary, svieti: bool) -> void:
 	zn.position = Vector3(x, vyska + 1.25, d * 0.5 + 0.45)
 	_znacky_dveri.append(zn)
 	zn.add_to_group("znacky_dveri")
+	if b.has("ved") and stav == "hotovo":
+		# nový zvonček vedľa dverí: dá sa naň zazvoniť aj zvonka
+		var zo := preload("res://skripty/pristroje.gd").zvoncek_tlacidlo()
+		zo.name = "Zvonec"
+		for mi in zo.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).visibility_range_end = 24.0
+		g.add_child(zo)
+		zo.position = Vector3(x + sirka * 0.5 + 0.42, 1.22, d * 0.5 + 0.012)
+		zvonec = zo
 
 
 func _znacka_dveri(stav: String) -> Node3D:
@@ -1031,7 +1053,7 @@ func _predzahradka(b: Dictionary) -> void:
 	for sx in [-1.0, 1.0]:
 		kvader(0.14, 1.25, 0.14, _svet("rustic_stone_wall_02", 0.8, Color(0.6, 0.58, 0.55)), Vector3(x_dv + sx * branka * 0.5, 0.62, plot_z), g)
 	# súpisné číslo (modrá smaltovaná tabuľka) na ľavom stĺpiku a poštová schránka na plote vedľa neho
-	var i_b := BUDOVY.find(b)
+	var i_b := budovy.find(b)
 	var cislo: int = [112, 47, 63, 18, 205, 91, 134, 7, 76, 158, 23, 99, 141, 36, 88, 170, 54][i_b % 17]
 	var stlp := Vector3(x_dv - branka * 0.5, 0, plot_z + 0.07)
 	kvader(0.13, 0.1, 0.012, _jednofarebny(0x1d4f91, 0.3, 0.2), stlp + Vector3(0, 1.06, 0.006), g, false)
@@ -1101,7 +1123,7 @@ func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 	var l := Label3D.new()
 	l.font = PISMO
 	l.pixel_size = 0.0042
-	_text_tabule(l, ["%s %d" % [JZ.t("Kapitola"), kap_i + 1], meno, riadok3])
+	_text_tabule(l, [JZ.t("Vedľajšia úloha") if b.has("ved") else "%s %d" % [JZ.t("Kapitola"), kap_i + 1], meno, riadok3])
 	l.modulate = Color(0.98, 0.95, 0.86)
 	l.outline_modulate = Color(0.12, 0.09, 0.06)
 	l.position = Vector3(0, 1.45, 0.085)
@@ -1617,24 +1639,6 @@ func _okolie() -> void:
 	pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pole)
 	_obzor("res://textury/vyhlad_kopce.png", 188.0, 6, 0.14, Color(2.1, 2.1, 2.0), 0.4)
-	# autobusová zastávka na južnej strane
-	var p := Vector3(40.0, 0, 5.4)
-	var g := skupina(p, 0.0)
-	var kov := _jednofarebny(0x3a3f45, 0.4, 0.6)
-	for sx in [-1.6, 1.6]:
-		kvader(0.08, 2.4, 0.08, kov, Vector3(sx, 1.2, 0.7), g)
-	kvader(3.5, 0.08, 1.8, kov, Vector3(0, 2.44, 0.2), g)
-	var sklo := StandardMaterial3D.new()
-	sklo.albedo_color = Color(0.6, 0.7, 0.75, 0.25)
-	sklo.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sklo.roughness = 0.05
-	kvader(3.3, 2.1, 0.03, sklo, Vector3(0, 1.25, 1.0), g, false)
-	kvader(2.4, 0.06, 0.4, _svet("planks_037a", 1.0), Vector3(0, 0.48, 0.75), g)
-	var tab := skupina(Vector3(-2.2, 0, -0.2), 0.0, g)
-	kvader(0.06, 2.6, 0.06, kov, Vector3(0, 1.3, 0), tab)
-	kvader(0.6, 0.4, 0.03, _jednofarebny(0xf1d220, 0.5), Vector3(0, 2.4, 0), tab)
-	_napis(tab, "BUS", Vector3(0, 2.4, 0.02), 0.22, Color(0.1, 0.1, 0.1))
-	pevne.append(AABB(p + Vector3(-1.8, 0, 0.6), Vector3(3.6, 2.5, 0.6)))
 
 
 # --- kolízie ------------------------------------------------------------------------
@@ -1675,6 +1679,8 @@ func _process(dt: float) -> void:
 	_auto_tik(dt)
 	_hodiny_tik()
 	_lampa_tik()
+	for s in _snimace:
+		_snimac_tik(s)
 	if _porucha_svetlo and is_instance_valid(_porucha_svetlo):
 		# svetlo pri dverách domu s poruchou sa trasie, občas na okamih zhasne
 		var tr := sin(_cas * 23.0) * sin(_cas * 7.3) + 0.5 * sin(_cas * 41.0)
@@ -1961,7 +1967,7 @@ func _zlep() -> void:
 		var n: Node = mi.get_parent()
 		var pohyblive := false
 		while n != null and n != self:
-			if n.name in ["Pant", "Znacka", "Dvere", "Auto", "Hodiny", "Blik"]:
+			if n.name in ["Pant", "Znacka", "Dvere", "Auto", "Hodiny", "Blik", "Hviezda"]:
 				pohyblive = true
 				break
 			n = n.get_parent()
@@ -2425,12 +2431,12 @@ func _detaily_domu(g: Node3D, b: Dictionary) -> void:
 	var svetielka := {"kovac": true, "novy": false, "gregusova": true, "dom_a": false, "skolka": true, "urad": false, "dom_c": true}
 	if svetielka.has(id):
 		# kým dom nemá opravenú elektrinu, žiarovky na reťazi len visia
-		var prud: bool = int(b["kap"]) < 0 or stav_kapitol.get(int(b["kap"]), "zamknute") == "hotovo"
+		var prud: bool = int(b["kap"]) < 0 or b.has("ved") or stav_kapitol.get(int(b["kap"]), "zamknute") == "hotovo"
 		if stit:
-			_svetielka_odkvap(g, w, h - 0.32, d * 0.5 + 0.09, svetielka[id], BUDOVY.find(b), prud)
+			_svetielka_odkvap(g, w, h - 0.32, d * 0.5 + 0.09, svetielka[id], budovy.find(b), prud)
 		else:
 			# tesne pod odkvapovým žľabom na kraji strechy (pod podbitím by ich nebolo vidno)
-			_svetielka_odkvap(g, w + 0.4, h - 0.45 * tan(sklon) - 0.2, d * 0.5 + 0.4, svetielka[id], BUDOVY.find(b), prud)
+			_svetielka_odkvap(g, w + 0.4, h - 0.45 * tan(sklon) - 0.2, d * 0.5 + 0.4, svetielka[id], budovy.find(b), prud)
 	# satelit na južnom priečelí (domy na severnej strane ulice)
 	if id in ["kovac", "fara", "skolka"]:
 		_satelit(g, Vector3(w * 0.5 - 0.7, h - 0.55, d * 0.5))
@@ -2442,7 +2448,7 @@ func _detaily_domu(g: Node3D, b: Dictionary) -> void:
 		_antena(g, Vector3(-w * 0.18, hreben, 0) if not stit else Vector3(0, hreben, d * 0.32), not stit)
 	# drevo na zimu pri bočnej stene
 	if id in ["hrusova", "gregusova", "dom_d", "dom_b"]:
-		_drevo_pri_stene(g, w, d, BUDOVY.find(b) % 2 == 0)
+		_drevo_pri_stene(g, w, d, budovy.find(b) % 2 == 0)
 
 
 ## Ulica: obecný rozhlas na stĺpoch, tabule obce, prechod pre chodcov pri škole, zaparkované autá.
@@ -2586,14 +2592,23 @@ func _pristresok(kap_i: int) -> void:
 		l.rotation.x = -PI / 2 + 0.5
 		l.set_meta("tien", true)
 		g.add_child(l)
-	# „dvere“ úlohy: otvorená strana prístrešku do ulice
+	_vchod_ulohy(kap_i, "pristresok", g, Vector3(0, 0, -3.2), 3.4, p + Vector3(0, 0, -5.0), Vector3(0, 3.5, -3.0))
+	_tabulka_ulohy(kap_i, g, Vector3(2.4, 0, -4.8))
+	pevne.append(AABB(p + Vector3(-1.95, 0, -3.15), Vector3(0.3, 2.5, 6.3)))
+	pevne.append(AABB(p + Vector3(1.65, 0, -3.15), Vector3(0.3, 2.5, 6.3)))
+	budovy_mapa.append({"druh": "budova", "id": "pristresok", "kap": kap_i, "x": p.x, "z": p.z, "w": 3.9, "d": 6.6, "ry": 0.0, "farba": Color(0.5, 0.55, 0.6), "typ": "pristresok"})
+
+
+
+## „Dvere“ vedľajšej úlohy pod holým nebom: neviditeľná plocha na otvorenej strane, na ktorú hráč zamieri.
+func _vchod_ulohy(kap_i: int, id: String, g: Node3D, kde: Vector3, sirka: float, spawn: Vector3, znacka: Vector3) -> void:
 	var uzol := Node3D.new()
 	uzol.name = "Dvere"
 	g.add_child(uzol)
-	uzol.position = Vector3(0, 0, -3.2)
+	uzol.position = kde
 	var cl := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(3.4, 2.2, 0.3)
+	bm.size = Vector3(sirka, 2.2, 0.3)
 	cl.mesh = bm
 	cl.position = Vector3(0, 1.1, 0)
 	cl.material_override = _m("neviditelny", func():
@@ -2604,22 +2619,24 @@ func _pristresok(kap_i: int) -> void:
 		return m)
 	cl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	uzol.add_child(cl)
-	dvere.append({"uzol": uzol, "kap": kap_i, "id": "pristresok", "pant": null, "spawn": p + Vector3(0, 0, -5.0), "yaw": 0.0})
+	dvere.append({"uzol": uzol, "kap": kap_i, "id": id, "pant": null, "spawn": spawn, "yaw": 0.0})
 	var zn := _znacka_dveri("porucha" if kap_i == porucha_kap else stav_kapitol.get(kap_i, "zamknute"))
 	g.add_child(zn)
-	zn.position = Vector3(0, 3.5, -3.0)
+	zn.position = znacka
 	_znacky_dveri.append(zn)
 	zn.add_to_group("znacky_dveri")
-	# tabuľa úlohy pri príjazde
-	var b := {"kap": kap_i, "x": p.x, "z": p.z, "ry": 0.0}
-	var t := skupina(Vector3(2.4, 0, -4.8), 0.0, g)
+
+
+## Drevená tabuľa pri mieste vedľajšej úlohy (číta sa z ulice, teda z -Z).
+func _tabulka_ulohy(kap_i: int, g: Node3D, kde: Vector3, otoc := 0.0) -> void:
+	var t := skupina(kde, otoc, g)
 	var dr := _svet("planks_037a", 1.0, Color(0.55, 0.42, 0.32))
 	kvader(0.08, 1.5, 0.08, dr, Vector3(0, 0.75, 0), t)
 	kvader(1.2, 0.8, 0.05, dr, Vector3(0, 1.45, -0.05), t)
 	var h = get_meta("hra", null)
 	var meno: String = JZ.t(str(h.kapitoly[kap_i]["short"])) if h else ""
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")
-	var riadok3: String = JZ.t("Nová zákazka") if stav == "nova" else (JZ.t("Zamknuté") if stav == "zamknute" else "★".repeat(int(get_meta("hviezdy", {}).get(str(kap_i), 0))))
+	var riadok3: String = JZ.t("Porucha") if kap_i == porucha_kap else (JZ.t("Nová zákazka") if stav == "nova" else (JZ.t("Zamknuté") if stav == "zamknute" else "★".repeat(int(get_meta("hviezdy", {}).get(str(kap_i), 0)))))
 	var l3 := Label3D.new()
 	l3.font = PISMO
 	l3.pixel_size = 0.0042
@@ -2630,10 +2647,148 @@ func _pristresok(kap_i: int) -> void:
 	l3.rotation.y = PI
 	l3.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	t.add_child(l3)
-	pevne.append(AABB(p + Vector3(-1.95, 0, -3.15), Vector3(0.3, 2.5, 6.3)))
-	pevne.append(AABB(p + Vector3(1.65, 0, -3.15), Vector3(0.3, 2.5, 6.3)))
-	budovy_mapa.append({"druh": "budova", "id": "pristresok", "kap": kap_i, "x": p.x, "z": p.z, "w": 3.9, "d": 6.6, "ry": 0.0, "farba": Color(0.5, 0.55, 0.6), "typ": "pristresok"})
 
+
+# --- vedľajšia úloha: autobusová zastávka -----------------------------------------------
+
+const ZASTAVKA := Vector3(39.6, 0.12, 6.8)     # stred zadnej steny (južná strana ulice, pri priechode)
+var _snimace: Array = []      # svetlá so snímačom (zastávka, nabíjačka): po opravení sa zapínajú, keď niekto prejde
+
+
+func _zastavka(kap_i: int) -> void:
+	var ZS := preload("res://skripty/zastavka.gd")
+	var hotovo: bool = stav_kapitol.get(kap_i, "") == "hotovo"
+	var p := ZASTAVKA
+	var g := skupina(p, PI)
+	g.name = "Zastavka"
+	var hl := 1.9
+	var v := 2.6
+	var r: Dictionary = ZS.postav(self, g, 4.6, hl, v, hotovo, true)
+	if hotovo:
+		ZS.hviezda_svieti(r["hviezda"], true)
+	for b in r["prekazky"]:
+		# otočenie o 180°: x a z zmenia znamienko
+		var q: AABB = b
+		pevne.append(AABB(Vector3(p.x - q.end.x, p.y, p.z - q.end.z), q.size))
+	pevne.append(AABB(Vector3(p.x - 2.3, 0, p.z), Vector3(4.6, 2.8, 0.3)))
+	_tvrde.append(Rect2(p.x - 2.5, p.z - hl - 0.4, 5.0, hl + 0.4))
+	# dve svietidlá pod strechou (a snímač na zadnej stene, keď je hotovo)
+	var sv := StandardMaterial3D.new()
+	sv.albedo_color = Color(0.86, 0.85, 0.8)
+	sv.emission = Color(1.0, 0.88, 0.66)
+	sv.emission_energy_multiplier = 3.0
+	var blik := Node3D.new()
+	blik.name = "Blik"       # nezlepuje sa – materiál sa zapína
+	g.add_child(blik)
+	var l := SpotLight3D.new()
+	l.light_color = Color(1.0, 0.89, 0.7)
+	l.light_energy = 0.0
+	l.spot_range = 7.0
+	l.spot_angle = 72.0
+	l.position = Vector3(0, v - 0.06, hl * 0.55)
+	l.rotation.x = -PI / 2
+	l.set_meta("tien", true)
+	for sx in [-1.0, 1.0]:
+		valec(0.14, 0.05, sv, Vector3(sx * 1.05, v - 0.02, hl * 0.5), blik).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(l)
+	if hotovo:
+		var sn := preload("res://skripty/pristroje.gd").snimac()
+		blik.add_child(sn)
+		sn.position = Vector3(-0.3, 2.2, 0.0)
+		_snimace.append({"mat": sv, "l": l, "p": Vector3(p.x, 0, p.z - hl * 0.6), "r": 4.6, "sila": 5.0, "do": -1.0, "svieti": false})
+	_vchod_ulohy(kap_i, "zastavka", g, Vector3(0, 0, hl + 0.15), 3.8, Vector3(p.x, 0, 3.3), Vector3(0, 3.9, hl * 0.5))
+	_tabulka_ulohy(kap_i, g, Vector3(-3.9, -0.12, 0.3), PI)
+	budovy_mapa.append({"druh": "budova", "id": "zastavka", "kap": kap_i, "x": p.x, "z": p.z - hl * 0.5, "w": 4.8, "d": 2.2, "ry": 0.0, "farba": Color(0.42, 0.5, 0.58), "typ": "zastavka"})
+
+
+## Hotové svetlo so snímačom: vidí hráča aj okoloidúce auto.
+func _snimac_tik(sn: Dictionary) -> void:
+	var h = get_meta("hra", null)
+	var kde: Array = []
+	if h and h.hrac and is_instance_valid(h.hrac):
+		kde.append(h.hrac.global_position)
+	if _auto and is_instance_valid(_auto) and _auto.visible:
+		kde.append(_auto.global_position)
+	for q in kde:
+		if Vector2(q.x - sn["p"].x, q.z - sn["p"].z).length() < float(sn["r"]):
+			sn["do"] = _cas + 8.0
+	var ma: bool = _cas < float(sn["do"])
+	if ma != bool(sn["svieti"]) and is_instance_valid(sn["l"]):
+		sn["svieti"] = ma
+		(sn["mat"] as StandardMaterial3D).emission_enabled = ma
+		create_tween().tween_property(sn["l"], "light_energy", float(sn["sila"]) if ma else 0.0, 0.12 if ma else 0.5)
+
+
+# --- vedľajšia úloha: nabíjačka pri obecnom úrade ---------------------------------------
+
+const NABIJACKA := Vector3(0.5, 0, 12.3)      # bočná stena úradu (hľadí na západ, k hasičskej zbrojnici)
+
+
+func _nabijacka(kap_i: int) -> void:
+	var p := NABIJACKA
+	var g := skupina(p)
+	g.name = "Nabijacka"
+	var hotovo: bool = stav_kapitol.get(kap_i, "") == "hotovo"
+	# spevnený vjazd od chodníka a státie pri stene
+	var plocha_mat := _svet("concrete_floor_worn_001", 2.0, Color(0.56, 0.56, 0.56))
+	kvader(2.8, 0.05, 6.6, plocha_mat, Vector3(-2.9, 0.025, -4.3), g, false)
+	kvader(5.6, 0.052, 3.2, plocha_mat, Vector3(-2.8, 0.026, 0.5), g, false)
+	_tvrde.append(Rect2(p.x - 4.3, p.z - 7.6, 2.8, 6.6))
+	_tvrde.append(Rect2(p.x - 5.6, p.z - 1.1, 5.6, 3.2))
+	var zelena := _jednofarebny(0x2f7f45, 0.6)
+	for zz in [-0.75, 1.75]:
+		kvader(4.6, 0.004, 0.1, zelena, Vector3(-3.0, 0.054, zz), g, false)
+	var A := preload("res://skripty/nabytok.gd").new(self)
+	A.elektroauto(p.x - 3.22, p.z + 0.5, -PI / 2, false)
+	pevne.append(AABB(Vector3(p.x - 5.45, 0, p.z - 0.42), Vector3(4.4, 1.45, 1.84)))
+	# prístroje na stene hľadia od nej (−X)
+	var st := skupina(Vector3(-0.01, 0, 0), -PI / 2, g)
+	var PR := preload("res://skripty/pristroje.gd")
+	_okno_von(st, -1.85, 1.55, 0.0, stav_kapitol.get(4, "") == "hotovo", "urad")
+	if hotovo:
+		var nb := PR.nabijacka()
+		st.add_child(nb)
+		nb.position = Vector3(-0.35, 1.3, 0)
+		var pas: MeshInstance3D = nb.find_child("Pas", true, false)
+		if pas:
+			var pm: StandardMaterial3D = pas.material_override
+			pm.emission_enabled = true
+			pm.emission = Color(0.1, 0.95, 0.35)
+			pm.emission_energy_multiplier = 2.2
+		nabijaj_auto(nb, true, true)
+		var sn := PR.snimac()
+		st.add_child(sn)
+		sn.position = Vector3(-1.2, 2.4, 0)
+		var blik := skupina(Vector3(0.6, 2.62, 0), 0.0, st)
+		blik.name = "Blik"       # nezlepuje sa – materiál sa zapína
+		var rf := PR.reflektor()
+		blik.add_child(rf)
+		var sv: StandardMaterial3D = (rf.find_child("Ziarovka", true, false) as MeshInstance3D).material_override
+		sv.emission = Color(1.0, 0.95, 0.86)
+		sv.emission_energy_multiplier = 5.0
+		var l := SpotLight3D.new()
+		l.light_color = Color(1.0, 0.94, 0.84)
+		l.light_energy = 0.0
+		l.spot_range = 8.0
+		l.spot_angle = 58.0
+		l.position = Vector3(0.6, 2.6, 0.2)
+		l.rotation = Vector3(-0.78, PI, 0)
+		l.set_meta("tien", true)
+		st.add_child(l)
+		_snimace.append({"mat": sv, "l": l, "p": Vector3(p.x - 1.4, 0, p.z), "r": 5.2, "sila": 6.0, "do": -1.0, "svieti": false})
+	else:
+		# kábel vytiahnutý z okna úradu: takto sa auto nabíjalo doteraz
+		_predlzovacka_z_okna(st)
+	_vchod_ulohy(kap_i, "nabijacka", g, Vector3(-2.9, 0, -0.75), 5.0, p + Vector3(-2.9, 0, -2.4), Vector3(-2.9, 2.75, 0.2))
+	_tabulka_ulohy(kap_i, g, Vector3(-4.95, 0, -6.9))
+	budovy_mapa.append({"druh": "budova", "id": "nabijacka", "kap": kap_i, "x": p.x - 2.9, "z": p.z + 0.5, "w": 4.6, "d": 2.8, "ry": 0.0, "farba": Color(0.36, 0.6, 0.42), "typ": "nabijacka"})
+
+
+## Oranžová predlžovačka po stene a po zemi až k autu.
+func _predlzovacka_z_okna(st: Node3D) -> void:
+	var o := _jednofarebny(0xc8541a, 0.6)
+	preload("res://skripty/pristroje.gd").drot(st, [Vector3(-1.62, 1.07, 0.0), Vector3(-1.6, 1.07, 0.1), Vector3(-1.56, 0.9, 0.13), Vector3(-1.5, 0.1, 0.16), Vector3(-1.2, 0.06, 0.5),
+		Vector3(-0.5, 0.06, 0.42), Vector3(0.05, 0.06, 0.74), Vector3(0.4, 0.09, 0.86), Vector3(0.5, 0.4, 0.93), Vector3(0.5, 0.6, 1.04)], 0.0065, o, 8)
 
 
 ## Päťcípa hviezda (plochá, z oboch strán).
@@ -2695,7 +2850,7 @@ func _optimalizuj() -> void:
 			l.shadow_bias = 0.05
 	for t in find_children("*", "Label3D", true, false):
 		var lb := t as Label3D
-		lb.visibility_range_end = 45.0 if ultra else 30.0
+		lb.visibility_range_end = lb.get_meta("dosah", 45.0 if ultra else 30.0)      # drobné písmo stačí zblízka
 		lb.visibility_range_end_margin = 6.0
 		lb.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for m in find_children("*", "MultiMeshInstance3D", true, false):

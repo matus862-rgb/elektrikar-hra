@@ -23,6 +23,8 @@ const STYLY := {
 	"Maštaľ u gazdu Jana": ["debna", "doskova", "doskove"],
 	"Nová škôlka": ["hrackova", "detska", "skolkarske"],
 	"Prístrešok na auto": ["zahradna", "zahradna", "domove"],
+	"Zvonček u suseda Fera": ["kartonova", "dielenska", "kazetove"],
+	"Nabíjačka pre obec": ["kufor", "zahradna", "domove"],
 }
 ## Ako sa nádoba volá v nápovede (podľa štýlu).
 const MENA := {

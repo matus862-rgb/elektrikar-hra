@@ -285,7 +285,7 @@
    ],
    [
     "h",
-    "Jožko by sa tešil. Vždy hovoril, že dobrého elektrikára spoznáš podľa toho, ako má uprataté v krabici."
+    "Jožko by sa tešil. Vždy hovoril, že dobrého elektrikára spoznáš podľa toho, ako má upratané v krabici."
    ],
    [
     "o",
@@ -1591,7 +1591,7 @@
     "t": "ip44",
     "at": [
      3.4,
-     0.049,
+     0,
      -1.6
     ]
    }
@@ -3961,7 +3961,7 @@
     "x": 3,
     "z": -0.8,
     "r": -0.4,
-    "msg": "Vedro, struhadlo a kefa na kravy."
+    "msg": "Vedro, strúhadlo a kefa na kravy."
    }
   ],
   "items": [
@@ -4001,7 +4001,7 @@
     "t": "ip44",
     "at": [
      -2.5,
-     0.959,
+     0.915,
      -2.5
     ]
    },
@@ -4976,7 +4976,7 @@
     "t": "ip44",
     "at": [
      3.4,
-     0.049,
+     0,
      -1.6
     ]
    }
@@ -5033,5 +5033,954 @@
   "vedlajsia": true,
   "od": 5,
   "dedina": "pristresok"
+ },
+ {
+  "name": "Vedľajšia úloha · Svetlo na zastávke",
+  "short": "Svetlo na zastávke",
+  "env": "garden",
+  "scena": "zastavka",
+  "floor": "grass",
+  "wall": 15129803,
+  "storm": false,
+  "amb": 0.13,
+  "moon": 0.6,
+  "fillI": 0.22,
+  "runW": {
+   "back": 2.72,
+   "left": 1.85
+  },
+  "panel": {
+   "wall": "back",
+   "a": -2.55,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "mcb10",
+   "rcd"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Osvetlenie zastávky",
+    "need": "b10",
+    "devs": [
+     "pir",
+     "l1",
+     "l2"
+    ]
+   },
+   {
+    "id": "z",
+    "n": "Zásuvka na hviezdu",
+    "need": "rcbo",
+    "devs": [
+     "pz"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b16",
+    "slot": 4,
+    "in": [
+     2
+    ],
+    "lbl": "Rozhlas",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "Ls",
+    "n": "L",
+    "d": "B10 svetlo",
+    "acc": [
+     "L@s"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "Lz",
+    "n": "L",
+    "d": "B16 zásuvka",
+    "acc": [
+     "L@z"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "z"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "mounts": [
+   {
+    "id": "pir",
+    "acc": "pir",
+    "wall": "back",
+    "a": -0.55,
+    "y": 2.35,
+    "n": "Pohybový snímač",
+    "sn": "Snímač"
+   },
+   {
+    "id": "l1",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": -1.5,
+    "z": -2.0,
+    "n": "Svietidlo vľavo",
+    "sn": "Svetlo vľavo"
+   },
+   {
+    "id": "l2",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 1.4,
+    "z": -2.0,
+    "n": "Svietidlo vpravo",
+    "sn": "Svetlo vpravo"
+   },
+   {
+    "id": "pz",
+    "acc": "ip44",
+    "wall": "back",
+    "a": 2.75,
+    "y": 2.3,
+    "n": "Zásuvka na hviezdu",
+    "sn": "Zásuvka"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "pir",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "pir",
+    "l1",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "l1",
+    "l2",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "pz",
+    "c25",
+    [
+     "L@z",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [],
+  "furn": [
+   [
+    "sky"
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -4.1,
+    "z": 0.9,
+    "r": 0.25
+   },
+   {
+    "id": "k1",
+    "k": "tool",
+    "x": 0.2,
+    "y": 0.47,
+    "z": -2.74,
+    "r": 0
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": 3.9,
+    "z": 1.0,
+    "r": -0.3,
+    "msg": "Vianočné ozdoby na zastávku. Hviezda už visí na streche, chýba jej len prúd."
+   }
+  ],
+  "items": [
+   {
+    "t": "mcb10",
+    "in": "k1"
+   },
+   {
+    "t": "rcd",
+    "in": "c1"
+   },
+   {
+    "t": "pir",
+    "at": [
+     -1.6,
+     0,
+     0.7
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     1.7,
+     -0.045,
+     0.9
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     2.4,
+     -0.045,
+     -0.4
+    ]
+   },
+   {
+    "t": "ip44",
+    "at": [
+     -0.4,
+     0,
+     1.4
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     -2.5,
+     0,
+     1.3
+    ]
+   },
+   {
+    "t": "c25",
+    "at": [
+     0.9,
+     0,
+     0.2
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     -3.7,
+     0,
+     -0.4
+    ],
+    "msg": "Zabudnutá detská rukavica. Zavesíš ju na značku, možno si po ňu niekto príde."
+   }
+  ],
+  "intro": [
+   [
+    "z",
+    "Dobrý večer, {N}! Deti tu ráno čakajú na autobus v úplnej tme. Minule Miško nastúpil do dodávky s chlebom."
+   ],
+   [
+    "z",
+    "Potrebujeme svetlo, ktoré sa zapne samo. Vypínač by tu ostal zapnutý od pondelka do piatka."
+   ],
+   [
+    "o",
+    "Na to je pohybový snímač. Má v sebe elektroniku, preto chce fázu aj nulák. Do svietidiel ide až spínaná fáza z jeho svorky L'."
+   ],
+   [
+    "o",
+    "Pozor, hnedé žily sú tam dve a vyzerajú rovnako. Rozlíšiš ich podľa toho, odkiaľ kábel prišiel."
+   ],
+   [
+    "e",
+    "Prívod z rozvádzača na L, svietidlá na L'. A ešte zásuvka na vianočnú hviezdu."
+   ]
+  ],
+  "outro": [
+   [
+    "z",
+    "Ono to svieti samo, len čo sa pohnem! Deti budú na zastávke tancovať, aby nezhaslo."
+   ],
+   [
+    "z",
+    "A tá hviezda! Teraz bude našu zastávku vidieť až zo Štiavnika."
+   ],
+   [
+    "o",
+    "Vidíš, {N}. Snímač svieti, len keď treba. Šetrí prúd aj žiarovky."
+   ]
+  ],
+  "vedlajsia": true,
+  "od": 9,
+  "dedina": "zastavka"
+ },
+ {
+  "name": "Vedľajšia úloha · Zvonček u suseda Fera",
+  "short": "Zvonček u suseda Fera",
+  "floor": "stare_dosky",
+  "wall": 14933183,
+  "storm": false,
+  "amb": 0.32,
+  "moon": 0.35,
+  "panel": {
+   "wall": "right",
+   "a": -1.7,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "mcb10"
+  ],
+  "circ": [
+   {
+    "id": "s",
+    "n": "Veranda",
+    "need": "b10",
+    "devs": [
+     "box",
+     "sw",
+     "lamp",
+     "tlac",
+     "gong"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b16",
+    "slot": 4,
+    "in": [
+     1
+    ],
+    "lbl": "Dom",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "Ls",
+    "n": "L",
+    "d": "B10 veranda",
+    "acc": [
+     "L@s"
+    ],
+    "tag": 1,
+    "cap": 1,
+    "c": "s"
+   },
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 2
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 2
+   }
+  ],
+  "mounts": [
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -0.6,
+    "y": 2.4,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "back",
+    "a": 2.35,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 0.0,
+    "z": 0.2,
+    "n": "Svietidlo",
+    "sn": "Svietidlo",
+    "sw": "sw"
+   },
+   {
+    "id": "tlac",
+    "acc": "tlac",
+    "wall": "back",
+    "a": 0.2,
+    "y": 1.25,
+    "n": "Tlačidlo zvončeka",
+    "sn": "Tlačidlo"
+   },
+   {
+    "id": "gong",
+    "acc": "gong",
+    "wall": "back",
+    "a": -2.1,
+    "y": 2.05,
+    "n": "Gong",
+    "sn": "Gong",
+    "sw": "tlac"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw@1",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw@1",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "tlac",
+    "c15o",
+    [
+     "L@s",
+     "Lsw@2",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "gong",
+    "c15",
+    [
+     "Lsw@2",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "door",
+    "back",
+    1.3
+   ],
+   [
+    "window",
+    -2.1,
+    1.35
+   ],
+   [
+    "door",
+    "right",
+    1.9
+   ],
+   [
+    "boxes",
+    3.1,
+    2.3
+   ],
+   [
+    "ladder",
+    3.2
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -2.9,
+    "z": -1.4,
+    "r": 0.35
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 0.4,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 1.9,
+    "z": 1.7,
+    "r": -0.4
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -0.9,
+    "z": 2.3,
+    "r": 0.1,
+    "msg": "Sedemnásť skrutiek. Od čoho sú, to už Fero nevie."
+   }
+  ],
+  "items": [
+   {
+    "t": "mcb10",
+    "in": "t1"
+   },
+   {
+    "t": "wago",
+    "in": "k1"
+   },
+   {
+    "t": "gong",
+    "in": "c1"
+   },
+   {
+    "t": "box",
+    "at": [
+     -1.6,
+     0,
+     0.6
+    ]
+   },
+   {
+    "t": "switch",
+    "at": [
+     2.8,
+     0,
+     0.4
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     0.9,
+     -0.045,
+     2.4
+    ]
+   },
+   {
+    "t": "tlac",
+    "at": [
+     -0.3,
+     0,
+     -1.1
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     1.2,
+     0,
+     -0.6
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     -2.2,
+     0,
+     2.6
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     2.4,
+     0,
+     2.7
+    ],
+    "msg": "Starý zvonček rozbitý kladivom. Ešte stále trochu cinká."
+   }
+  ],
+  "intro": [
+   [
+    "f",
+    "Vitaj u mňa doma! Zvonček som si zapojil sám. Zvonil tri dni. Bez prestávky."
+   ],
+   [
+    "f",
+    "Potom som ho vypol kladivom. {Mohla|Mohol} by si mi spraviť nový?"
+   ],
+   [
+    "e",
+    "Dal si naň obyčajný vypínač, však?"
+   ],
+   [
+    "o",
+    "Do zvončeka patrí tlačidlo. Pustí prúd, len kým ho niekto drží. Zapája sa ako vypínač: fáza na L a vývod späť do krabice."
+   ],
+   [
+    "o",
+    "V krabici sa stretnú dve spínané fázy: od vypínača do svetla a od tlačidla do gongu. Nepomiešaj ich."
+   ],
+   [
+    "e",
+    "Inak by Fero rozsvecoval zvončekom."
+   ]
+  ],
+  "outro": [
+   [
+    "f",
+    "Ding-dong! Počuješ to? Ako u starostky!"
+   ],
+   [
+    "e",
+    "A keď tlačidlo pustíš, prestane."
+   ],
+   [
+    "f",
+    "To je na tom najlepšie. Môžem ešte raz?"
+   ],
+   [
+    "o",
+    "Nechaj ho, {N}, nech si zvoní. Aspoň nebude mať čas na skrutkovač."
+   ]
+  ],
+  "vedlajsia": true,
+  "od": 7,
+  "dedina": "zvoncek"
+ },
+ {
+  "name": "Vedľajšia úloha · Nabíjačka pre obec",
+  "short": "Nabíjačka pre obec",
+  "env": "garden",
+  "scena": "nabijacka",
+  "floor": "concrete",
+  "wall": 15518092,
+  "storm": false,
+  "amb": 0.13,
+  "moon": 0.55,
+  "fillI": 0.22,
+  "runW": {
+   "back": 2.72,
+   "left": 1.85
+  },
+  "panel": {
+   "wall": "back",
+   "a": -2.9,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd3",
+   "mcb10"
+  ],
+  "circ": [
+   {
+    "id": "n",
+    "n": "Nabíjačka",
+    "need": "rcbo3",
+    "devs": [
+     "wbox"
+    ]
+   },
+   {
+    "id": "s",
+    "n": "Svetlo nad nabíjačkou",
+    "need": "b10",
+    "devs": [
+     "pir",
+     "flood"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b16",
+    "slot": 4,
+    "in": [
+     2
+    ],
+    "lbl": "Úrad",
+    "fix": 1
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 3
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 3
+   }
+  ],
+  "mounts": [
+   {
+    "id": "wbox",
+    "acc": "wbox",
+    "wall": "back",
+    "a": 0.75,
+    "y": 1.3,
+    "n": "Nabíjačka",
+    "sn": "Nabíjačka"
+   },
+   {
+    "id": "pir",
+    "acc": "pir",
+    "wall": "back",
+    "a": -1.2,
+    "y": 2.4,
+    "n": "Pohybový snímač",
+    "sn": "Snímač"
+   },
+   {
+    "id": "flood",
+    "acc": "flood",
+    "wall": "back",
+    "a": 2.0,
+    "y": 2.45,
+    "n": "Reflektor",
+    "sn": "Reflektor"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "wbox",
+    "c525"
+   ],
+   [
+    "panel",
+    "pir",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "pir",
+    "flood",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [],
+  "furn": [
+   [
+    "sky"
+   ],
+   [
+    "trees"
+   ],
+   [
+    "hedge"
+   ],
+   [
+    "door",
+    "back",
+    -0.55
+   ],
+   [
+    "ecar",
+    1.55,
+    0.35,
+    0.0
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -2.7,
+    "z": 1.9,
+    "r": 0.3
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": -0.9,
+    "z": 2.6,
+    "r": -0.5
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": -3.4,
+    "z": -0.4,
+    "r": 1.4,
+    "msg": "Staré kroniky obce. Elektromobil v nich nie je ani raz."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd3",
+    "in": "c1"
+   },
+   {
+    "t": "mcb10",
+    "in": "t1"
+   },
+   {
+    "t": "wbox",
+    "at": [
+     -1.5,
+     0,
+     0.9
+    ]
+   },
+   {
+    "t": "pir",
+    "at": [
+     -2.0,
+     0,
+     -0.9
+    ]
+   },
+   {
+    "t": "flood",
+    "at": [
+     -0.6,
+     0,
+     1.6
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     -3.3,
+     0,
+     0.9
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     -1.8,
+     0,
+     2.8
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "broken",
+    "at": [
+     -0.4,
+     0,
+     3.3
+    ],
+    "msg": "Predlžovačka, ktorou sa auto nabíjalo cez okno. Na dvoch miestach roztopená. Preč s ňou!"
+   }
+  ],
+  "intro": [
+   [
+    "m",
+    "{N}, obec má elektromobil! V Štiavniku ho prerobili zo starého poštárskeho auta. Biely, tichý a úplne vybitý."
+   ],
+   [
+    "m",
+    "Zatiaľ ho nabíjame predlžovačkou cez okno. Trvá to dva dni a v zasadačke je zima."
+   ],
+   [
+    "o",
+    "Nástenná nabíjačka sa zapája ako sporák: tri fázy, nulák a ochranný vodič. Je vonku na daždi, preto dostane vlastný trojfázový chránič."
+   ],
+   [
+    "o",
+    "A nad ňu daj svetlo so snímačom, nech starostka v noci trafí zástrčkou do auta."
+   ],
+   [
+    "e",
+    "Päť žíl do nabíjačky a snímač ako na zastávke. Idem na to."
+   ]
+  ],
+  "outro": [
+   [
+    "m",
+    "Svieti nazeleno! Do rána bude plný."
+   ],
+   [
+    "m",
+    "Do Štiavnika pôjdem ticho ako myška. Akurát kohút si ma nevšimne."
+   ],
+   [
+    "o",
+    "Pred pár týždňami si {menila|menil} vypínač u pani Hrušovej a dnes nabíjaš autá. To je pokrok, {N}."
+   ]
+  ],
+  "vedlajsia": true,
+  "od": 10,
+  "dedina": "nabijacka"
  }
 ]

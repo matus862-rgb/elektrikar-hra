@@ -143,6 +143,7 @@ const OPOTREBENIE := {
 	"Kuchyňa pre novomanželov": [0.1, 0.0, 0.0],
 	"Maštaľ u gazdu Jana": [0.9, 0.0, 0.3],
 	"Nová škôlka": [0.1, 0.0, 0.0],
+	"Zvonček u suseda Fera": [0.55, 0.5, 0.0],
 }
 
 
@@ -266,6 +267,7 @@ const ZAVESY := {
 	"Nová škôlka": ["gingham_check", Color(1, 1, 1), Vector2(1.2, 5.2)],
 	"Chodba v škole": ["rough_linen", Color(0.8, 0.72, 0.58), Vector2(0.8, 3.5)],
 	"Katarínska zábava": ["quatrefoil_jacquard_fabric", Color(0.72, 0.2, 0.18), Vector2(1.0, 4.4)],
+	"Zvonček u suseda Fera": ["gingham_check", Color(0.85, 0.95, 0.7), Vector2(1.2, 5.2)],
 }
 
 
@@ -275,6 +277,7 @@ const NATERY := {
 	"Zásuvky u Kováčovcov": {"dole": Color(0.58, 0.71, 0.78), "vyska": 1.45, "linka": 0x22406a, "valcek": [0.36, Color(0.33, 0.47, 0.68)]},
 	"Katarínska zábava": {"dole": Color(0.52, 0.4, 0.29), "vyska": 1.3, "linka": 0x3a2a1c},
 	"Zbrojnica pred polnocou": {"dole": Color(0.52, 0.58, 0.62), "vyska": 1.4, "linka": 0x2a3440},
+	"Zvonček u suseda Fera": {"dole": Color(0.5, 0.56, 0.42), "vyska": 1.12, "linka": 0x3c4a2a, "valcek": [0.42, Color(0.62, 0.52, 0.3)]},
 }
 
 
@@ -290,7 +293,10 @@ func _povrchy() -> void:
 	if zahrada:
 		var tr := kvader(fw, 0.25, fh, Z.povrch(fl_druh, fw, fh, Color.WHITE), Vector3(0, -0.125, 2.0), null, false)
 		tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_dom_a_plot(kap)
+		if kap.get("scena", "") == "zastavka":
+			_zastavka_pri_ceste()
+		else:
+			_dom_a_plot(kap)
 		return
 	var op: Array = OPOTREBENIE.get(kap.get("short", ""), [0.4, 0.2, 0.0])
 	var pivnica: bool = kap.get("env") == "cellar"
@@ -794,6 +800,57 @@ func _rimsa(farba: Color) -> void:
 
 
 ## Dvor: fasáda domu vzadu (omietka, tehlový sokel, odkvap so strechou) a drevený plot vľavo.
+var hviezda: Node3D = null      # vianočná hviezda na zastávke (svieti, keď ide prúd do jej zásuvky)
+
+
+var elektroauto: Node3D = null  # obecný elektromobil pri nabíjačke
+var _kabel_auta: Node3D = null
+
+## Pripojí alebo odpojí nabíjací kábel; keď do auta tečie prúd, svetielko pri zásuvke pulzuje nazeleno.
+func nabijaj_auto(d: Node3D, pripojene: bool, ide: bool) -> void:
+	if elektroauto == null or not is_instance_valid(elektroauto):
+		return
+	var EA := preload("res://skripty/elektroauto.gd")
+	if pripojene and _kabel_auta == null:
+		_kabel_auta = EA.kabel(self, d, elektroauto)
+	elif not pripojene and _kabel_auta != null:
+		_kabel_auta.queue_free()
+		_kabel_auta = null
+	EA.svetielko(elektroauto, ide)
+
+
+## Vedľajšia úloha pri ceste: murovaná zastávka, chodník, obrubník, cesta a za ňou stromy.
+func _zastavka_pri_ceste() -> void:
+	var ZS := preload("res://skripty/zastavka.gd")
+	_obloha()
+	var g := skupina(Vector3(0, 0, -D))
+	var r: Dictionary = ZS.postav(self, g, 7.0, 1.95, H)
+	hviezda = r["hviezda"]
+	for b in r["prekazky"]:
+		pevne.append(AABB(b.position + g.position, b.size))
+	var dlazba := Z.povrch_izby("concrete", 0, Color.WHITE, {"izba_min": Vector3(-40, 0, -4), "izba_max": Vector3(40, 3, 3), "spina": 0.4}) if not Z.ma_sadu("concrete_pavement") else foto("concrete_pavement", Vector2(12, 1.6), Color(0.62, 0.64, 0.66))
+	kvader(34.0, 0.1, 2.75, dlazba, Vector3(0, -0.047, 0.62), null, false)
+	kvader(34.0, 0.16, 0.14, mat(0x9c9a94, 0.8), Vector3(0, -0.07, 2.06), null, false)
+	var cesta := kvader(80.0, 0.04, 6.4, ZS.asfalt(), Vector3(0, 0.0, 5.33), null, false)
+	cesta.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 9:
+		kvader(2.4, 0.004, 0.12, mat(0xd8d6cc, 0.6), Vector3(-20.0 + i * 5.0, 0.022, 5.3), null, false)
+	kvader(80.0, 0.16, 0.14, mat(0x9c9a94, 0.8), Vector3(0, -0.02, 8.6), null, false)
+	# kríky za zastávkou a stromy na oboch stranách cesty
+	var ded = load("res://skripty/dedina.gd").new()
+	ded.name = "Stromy"
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 14
+	for p in [[-7.2, -5.2, 0], [6.6, -5.6, 1], [-12.0, -3.5, 1], [11.5, -3.8, 0], [-4.6, 11.8, 1], [2.2, 13.4, 0], [8.2, 11.2, 1], [-11.0, 12.6, 0], [14.0, 13.5, 0]]:
+		var kde := Vector3(p[0], 0, p[1])
+		if int(p[2]) == 0:
+			ded._listnaty_holy(kde, rng.randf_range(5.5, 7.5), rng)
+		else:
+			ded._smrek(kde, rng.randf_range(6.0, 9.0), rng.randf_range(1.8, 2.5), rng)
+	ded.set_script(null)      # ostanú len hotové siete, dedina tu nebeží
+	add_child(ded)
+
+
 func _dom_a_plot(kap: Dictionary) -> void:
 	var cw := Z.farba(kap.get("wall", 0xe6dccb))
 	var sirka := 2 * W + 1
@@ -1669,6 +1726,7 @@ func _kolizie() -> void:
 		stena.call(Vector3(0, H / 2, 3.5), Vector3(2 * W + 2, H + 2, 1))
 		stena.call(Vector3(-W - 0.5, H / 2, 0), Vector3(1, H + 2, 8))
 		stena.call(Vector3(W + 0.5, H / 2, 0), Vector3(1, H + 2, 8))
+		stena.call(Vector3(0, H + 0.5, 0), Vector3(2 * W + 2, 1, 8))      # strop: pri skoku z vysokej skrinky sa cezeň nesmie vidieť von
 	else:
 		stena.call(Vector3(0, 1.5, -D - 0.5), Vector3(20, 3, 1))
 		stena.call(Vector3(0, 1.5, 9), Vector3(20, 3, 1))

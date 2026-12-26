@@ -5,6 +5,7 @@ extends RefCounted
 ## v stĺpci nad a pod nimi (tam idú káble), nie pri oknách, dverách, kontajneroch, veciach
 ## na zemi ani na chodníku od začiatku k rozvádzaču a k dverám.
 
+const JZ := preload("res://skripty/jazyk.gd")
 const TV := preload("res://skripty/tvary.gd")
 const Z := preload("res://skripty/zdroje.gd")
 const PST := preload("res://skripty/postava.gd")
@@ -36,6 +37,8 @@ const PLANY := {
 	"Dvor pred jarmokom": ["kvetinace", "konva", "trpaslik", "furik", "hadica", "stolicky_zahradne", "gumaky", "lopata",
 		"bicykel_zastupca"],
 	"Prístrešok na auto": ["pneu_kopa", "kanistre", "hadica", "kvetinace", "konva", "stolicky_zahradne", "bicykel_zastupca"],
+	"Zvonček u suseda Fera": ["stol_fero", "skrina_modra", "hojdacie_kreslo", "kos_drevo", "vrtacka_stojan", "gumaky", "vesiak", "metla", "kalendar", "oval_foto", "kvetina"],
+	"Nabíjačka pre obec": ["bicykel_zastupca", "kvetinace", "lopata", "kos_odpadky", "konva"],
 }
 
 var m
@@ -2908,6 +2911,55 @@ func _p_gumaky() -> void:
 
 
 ## Hrdzavý rýľ opretý o stenu.
+## Ferov stôl: rozobratý televízor, kanvica a hodiny, k tomu skrutky, ktoré ostali.
+func _p_stol_fero() -> void:
+	var bb := _rozmer("wooden_table_02")
+	if bb.size == Vector3.ZERO:
+		return
+	var g := _pri_stene(bb.size.x + 0.02, bb.size.z + 0.03, bb.size.y + 0.62, ["left", "front", "right", "back"])
+	if g == null:
+		return
+	_model_do("wooden_table_02", g, Vector3(0, 0, 0.012), 0.0, 1.0, true)
+	var v := bb.size.y
+	var h := bb.size.z * 0.5 + 0.012
+	var l := bb.size.x * 0.5
+	_model_do("Television_01", g, Vector3(-l + 0.36, v, h - 0.06), PI - 0.35, 0.86)      # otočený zadkom, bez krytu
+	var kryt := _drevo(Color(0.42, 0.24, 0.13), 3.0)
+	TV.rb(g, 0.44, 0.02, 0.36, 0.012, kryt, Vector3(-l + 0.3, 0.02, h + 0.36)).rotation.y = 0.3
+	_model_do("vintage_electric_kettle", g, Vector3(l - 0.19, v, h - 0.19), 0.7, 0.9)
+	_model_do("mantel_clock_01", g, Vector3(0.09, v, h - 0.2), -0.1, 0.8)
+	_model_do("klieste", g, Vector3(0.02, v, h + 0.2), 0.5, 1.0)
+	_model_do("skrutkovace", g, Vector3(l - 0.17, v, h + 0.16), -0.35, 0.018)
+	# ozubené kolieska z hodín, skrutky roztrúsené po doske a drôty, ktoré trčia z televízora
+	var mos := TV.kov(0xc9a43a, 0.3)
+	var ocel := TV.kov(0xb4bbc1, 0.3)
+	for k in 5:
+		var q := Vector3(-0.1 + k * 0.047, v + 0.002, h + 0.02 + 0.03 * sin(k * 2.4))
+		var rr := 0.012 + 0.005 * (k % 3)
+		TV.cy(g, rr, rr, 0.003, mos, q, Vector3.ZERO, 12)
+		for z in 9:
+			var u := z * TAU / 9
+			TV.bx(g, Vector3(0.004, 0.003, 0.004), mos, q + Vector3(cos(u) * (rr + 0.001), 0, sin(u) * (rr + 0.001))).rotation.y = -u
+	for k in 17:
+		var q := Vector3(_rng.randf_range(-0.16, 0.34), v + 0.0035, h + _rng.randf_range(-0.04, 0.24))
+		var s := TV.cy(g, 0.002, 0.002, 0.018, ocel, q, Vector3(PI / 2, _rng.randf() * TAU, 0), 6)
+		TV.cy(g, 0.004, 0.004, 0.003, ocel, q + s.basis * Vector3(0, 0.0095, 0), s.rotation, 8)
+	for k in 4:
+		var x0 := -l + 0.27 + k * 0.055
+		_rurka(g, Vector3(x0, v + 0.16, h + 0.14), Vector3(x0 + 0.02, v + 0.07, h + 0.2), 0.002, TV.plast([0xc62828, 0x1d4e9e, 0xe0b52a, 0x2c6e3d][k], 0.5, 0.2), 6)
+		_rurka(g, Vector3(x0 + 0.02, v + 0.07, h + 0.2), Vector3(x0 + 0.06, v + 0.003, h + 0.23), 0.002, TV.plast([0xc62828, 0x1d4e9e, 0xe0b52a, 0x2c6e3d][k], 0.5, 0.2), 6)
+	# kartónová tabuľka opretá o hodiny
+	var t := Node3D.new()
+	t.position = Vector3(0.13, v + 0.054, h - 0.05)
+	t.rotation = Vector3(-0.3, -0.1, 0.02)
+	g.add_child(t)
+	TV.bx(t, Vector3(0.25, 0.11, 0.003), TV.mat(0xb39063, 0.95), Vector3.ZERO)
+	var np := TV.napis(t, JZ.t("SKORO HOTOVÉ"), 0.24, 0.04, Color(0, 0, 0, 0), Color(0.16, 0.1, 0.08), Vector3(0, 0, 0.0022), 40)
+	if np:
+		np.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hotovo(g)
+
+
 func _p_lopata() -> void:
 	if not Z.existuje("modely/rusted_spade_01.glb"):
 		return

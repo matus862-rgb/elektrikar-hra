@@ -368,23 +368,25 @@ static func _rur(g: Node3D, body: Array, r: float, mt: Material, seg := 10) -> v
 			TV.mi(g, s, mt, a)
 
 
-static var _vzor: PackedScene = null     # poskladané auto; ďalšie sú jeho kópie s iným lakom
-static var _vzor_farba := 0
+static var _vzory := {}     # poskladané auto (obyčajné, elektrické) a jeho farba; ďalšie sú kópie s iným lakom
+
+const PORT := Vector3(0, 0.61, -2.212)      # nabíjacia zásuvka elektromobilu v predku, kde bola mriežka chladiča
 
 ## Postaví auto do uzla g. Skladá sa zo stoviek plôch, preto sa tvar vyrobí iba raz.
-static func postav(g: Node3D, farba: int) -> void:
-	if _vzor == null:
+## ev = obecný elektromobil: namiesto mriežky má nabíjaciu zásuvku, nemá výfuk a na dverách nesie nápis obce.
+static func postav(g: Node3D, farba: int, ev := false) -> void:
+	if not _vzory.has(ev):
 		var v := Node3D.new()
-		_zloz(v, farba)
+		_zloz(v, farba, ev)
 		for u in v.find_children("*", "", true, false):
 			if not u.is_queued_for_deletion():
 				u.owner = v
-		_vzor = PackedScene.new()
-		_vzor.pack(v)
-		_vzor_farba = farba
+		var ps := PackedScene.new()
+		ps.pack(v)
+		_vzory[ev] = [ps, farba]
 		v.free()
-	var k := _vzor.instantiate()
-	var povodny := _lak(_vzor_farba)
+	var k: Node = _vzory[ev][0].instantiate()
+	var povodny := _lak(_vzory[ev][1])
 	var novy := _lak(farba)
 	for u in k.find_children("*", "", true, false):
 		if u is MeshInstance3D and u.material_override == povodny:
@@ -414,7 +416,7 @@ static func _lak(farba: int) -> Material:
 		return x)
 
 
-static func _zloz(g: Node3D, farba: int) -> void:
+static func _zloz(g: Node3D, farba: int, ev := false) -> void:
 	var t := Node3D.new()
 	t.name = "Karoseria"
 	g.add_child(t)
@@ -552,11 +554,14 @@ static func _zloz(g: Node3D, farba: int) -> void:
 	# nárazníky, maska, svetlá, značky ŠPZ
 	TV.mi(t, _naraznik(-1.0), plast, Vector3.ZERO)
 	TV.mi(t, _naraznik(1.0), plast, Vector3.ZERO)
-	TV.rb(t, 0.62, 0.105, 0.03, 0.02, tma, Vector3(0, 0.61, ZF - 0.03))
-	for i in 5:
-		TV.rb(t, 0.6, 0.007, 0.012, 0.003, plast, Vector3(0, 0.572 + i * 0.019, ZF - 0.046))
-	TV.cy(t, 0.034, 0.034, 0.012, chrom, Vector3(0, 0.61, ZF - 0.05), Vector3(PI / 2, 0, 0), 24)
-	TV.cy(t, 0.026, 0.026, 0.014, lak, Vector3(0, 0.61, ZF - 0.05), Vector3(PI / 2, 0, 0), 24)
+	if ev:
+		_elektricke(t, lak, tma, chrom)
+	else:
+		TV.rb(t, 0.62, 0.105, 0.03, 0.02, tma, Vector3(0, 0.61, ZF - 0.03))
+		for i in 5:
+			TV.rb(t, 0.6, 0.007, 0.012, 0.003, plast, Vector3(0, 0.572 + i * 0.019, ZF - 0.046))
+		TV.cy(t, 0.034, 0.034, 0.012, chrom, Vector3(0, 0.61, ZF - 0.05), Vector3(PI / 2, 0, 0), 24)
+		TV.cy(t, 0.026, 0.026, 0.014, lak, Vector3(0, 0.61, ZF - 0.05), Vector3(PI / 2, 0, 0), 24)
 	TV.rb(t, 0.5, 0.05, 0.02, 0.01, tma, Vector3(0, 0.33, ZF - 0.062))
 	var sv: Material = _material("svetlo", func():
 		var x := StandardMaterial3D.new()
@@ -586,14 +591,15 @@ static func _zloz(g: Node3D, farba: int) -> void:
 		TV.rb(zn, 0.52, 0.112, 0.012, 0.008, TV.mat(0x17181a, 0.5), Vector3.ZERO)
 		TV.rb(zn, 0.505, 0.098, 0.006, 0.006, TV.mat(0xf2f2ee, 0.4), Vector3(0, 0, 0.005))
 		TV.bx(zn, Vector3(0.036, 0.094, 0.001), TV.mat(0x1f47a0, 0.4), Vector3(-0.233, 0, 0.0085))
-		var l := TV.napis(zn, "LP 284 ZK", 0.42, 0.085, Color(0, 0, 0, 0), Color(0.05, 0.05, 0.06), Vector3(0.018, 0, 0.0085), 40)
+		var l := TV.napis(zn, "LP 001 EV" if ev else "LP 284 ZK", 0.42, 0.085, Color(0, 0, 0, 0), Color(0.03, 0.4, 0.14) if ev else Color(0.05, 0.05, 0.06), Vector3(0.018, 0, 0.0085), 40)
 		if l:
 			l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	TV.rb(t, 0.2, 0.022, 0.03, 0.006, plast, Vector3(0, 0.775, ZR + 0.032))
 	# podvozok, výfuk
 	TV.bx(t, Vector3(1.3, 0.06, 3.9), tma, Vector3(0, 0.24, 0))
-	TV.cy(t, 0.026, 0.026, 0.2, TV.kov(0x8a8d90, 0.4), Vector3(0.5, 0.222, 2.1), Vector3(PI / 2, 0, 0), 14)
-	TV.cy(t, 0.021, 0.021, 0.01, tma, Vector3(0.5, 0.222, 2.201), Vector3(PI / 2, 0, 0), 14)
+	if not ev:
+		TV.cy(t, 0.026, 0.026, 0.2, TV.kov(0x8a8d90, 0.4), Vector3(0.5, 0.222, 2.1), Vector3(PI / 2, 0, 0), 14)
+		TV.cy(t, 0.021, 0.021, 0.01, tma, Vector3(0.5, 0.222, 2.201), Vector3(PI / 2, 0, 0), 14)
 	# anténa
 	_rur(t, [Vector3(0.0, 1.41, 1.45), Vector3(0.0, 1.62, 1.68)], 0.0025, guma, 5)
 
@@ -622,6 +628,32 @@ static func _zloz(g: Node3D, farba: int) -> void:
 	for sx in [-1.0, 1.0]:
 		for kz in KOLESA_Z:
 			_koleso(g, Vector3(sx * 0.757, Y_KOLESO, kz), sx)
+
+
+## Čím sa obecný elektromobil líši: hladké čelo so zásuvkou na nabíjanie, zelený pás po bokoch a nápis na dverách.
+static func _elektricke(t: Node3D, lak: Material, tma: Material, chrom: Material) -> void:
+	TV.rb(t, 0.62, 0.105, 0.03, 0.02, lak, Vector3(0, 0.61, ZF - 0.03))
+	var zelena := TV.plast(0x2f8f46, 0.35, 0.5)
+	for s in [-1.0, 1.0]:
+		TV.mi(t, _pas_boku("ev1", s, [[-0.97, 0.625], [0.99, 0.632]], 0.045, 0.0016), zelena, Vector3.ZERO)
+		TV.mi(t, _pas_boku("ev2", s, [[1.8, 0.66], [2.02, 0.662]], 0.045, 0.0016), zelena, Vector3.ZERO)
+		var np := Node3D.new()
+		var b := _bok(-0.36, 0.735)
+		np.position = Vector3(s * (b.x + 0.006), 0.735, -0.36)
+		np.rotation.y = s * PI / 2
+		t.add_child(np)
+		var l := TV.napis(np, "OBEC LIPOVEC", 0.62, 0.082, Color(0, 0, 0, 0), Color(0.1, 0.32, 0.17), Vector3.ZERO, 40)
+		if l:
+			l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# zásuvka typu 2 s odklopeným viečkom
+	var p := PORT + Vector3(0, 0, 0.012)
+	var x90 := Vector3(-PI / 2, 0, 0)
+	TV.cy(t, 0.052, 0.052, 0.012, tma, p, x90, 36)
+	TV.lathe(t, [[0.031, 0.0], [0.031, 0.012], [0.038, 0.013], [0.041, 0.009], [0.041, 0.0]], TV.plast(0x8d949b, 0.4, 0.3), p + Vector3(0, 0, -0.004), x90, 40)
+	for q in [Vector2(0, 0), Vector2(-0.014, 0), Vector2(0.014, 0), Vector2(-0.008, -0.013), Vector2(0.008, -0.013), Vector2(-0.008, 0.0135), Vector2(0.008, 0.0135)]:
+		TV.cy(t, 0.0055, 0.0055, 0.004, chrom, p + Vector3(q.x, q.y, -0.0075), x90, 12)
+	var v := TV.rb(t, 0.105, 0.1, 0.008, 0.018, lak, p + Vector3(0.105, 0, -0.035))
+	v.rotation.y = 1.25
 
 
 ## Koleso: pneumatika s ryhami, oceľový disk s otvormi a strieborný kryt.

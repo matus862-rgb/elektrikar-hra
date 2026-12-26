@@ -54,6 +54,8 @@ func _vstupy() -> void:
 
 func umiestni(pos: Vector3, smer := 0.0) -> void:
 	global_position = pos
+	_volne_miesto = Vector3.INF
+	_stoji_cas = 0.0
 	yaw = smer
 	pitch = 0.0
 	_otoc()
@@ -199,6 +201,7 @@ func _physics_process(dt: float) -> void:
 		_zvuk_kroku(-15.0)
 	var pad := velocity.y
 	move_and_slide()
+	_poistka_uviaznutia(dt, smer.length() > 0.01)
 	if is_on_floor():
 		if _vo_vzduchu:
 			# dopad: krok je počuť hlasnejšie a kamera mierne klesne (pri vyššom páde viac)
@@ -224,6 +227,42 @@ func _physics_process(dt: float) -> void:
 	kamera.position.x = _bok
 	var lok: Vector3 = transform.basis.inverse() * velocity
 	_naklon_ciel = (-lok.x / BEH * 0.012 + sin(_krok) * 0.0035 * a) if pohupovanie else 0.0
+
+
+var _volne_miesto := Vector3.INF      # posledné miesto na zemi, odkiaľ sa dalo pohnúť aspoň troma smermi
+var _kotva := Vector3.INF
+var _stoji_cas := 0.0
+var _volne_cas := 0.0
+
+
+## Keď sa hráč pri skákaní po nábytku zakliesni medzi dve veci tak, že sa nedá pohnúť nikam ani vyskočiť,
+## po chvíli ho to pustí na posledné voľné miesto (inak by musel kapitolu začať odznova).
+func _poistka_uviaznutia(dt: float, chce_ist: bool) -> void:
+	_volne_cas -= dt
+	if _volne_cas <= 0.0 and is_on_floor() and global_position.y < 0.12:
+		_volne_cas = 0.4
+		if _volnych_smerov() >= 3:
+			_volne_miesto = global_position
+	if global_position.distance_to(_kotva) > 0.08:
+		_kotva = global_position
+		_stoji_cas = 0.0
+		return
+	if chce_ist:
+		_stoji_cas += dt
+	if _stoji_cas < 1.0:
+		return
+	_stoji_cas = 0.0
+	if _volne_miesto.is_finite() and _volnych_smerov() == 0 and _volne_miesto.distance_to(global_position) < 6.0:
+		global_position = _volne_miesto
+		velocity = Vector3.ZERO
+
+
+func _volnych_smerov() -> int:
+	var n := 0
+	for i in 8:
+		if not test_move(global_transform, Vector3(sin(i * PI / 4), 0, cos(i * PI / 4)) * 0.2):
+			n += 1
+	return n
 
 
 ## Výška očí nad podlahou podľa toho, nakoľko hráč čupí.

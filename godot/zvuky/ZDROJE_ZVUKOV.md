@@ -46,3 +46,4 @@ Nahrávky z Freesound pod licenciou **CC0 1.0** (prevzaté cez hru VoxeLibre, s�
 | --- | --- | --- |
 | kvok0–2 (kvokanie sliepok) | Chickens clucking and rooster with cockadoodledoo (346961) | evsecrets |
 | buc (krava za stenou, stlmená) | z-moo01 (59245) | Zozzy |
+| gong (zvonček vo vedľajšej úlohe) | vyrobený pre hru, bez cudzej nahrávky | – |

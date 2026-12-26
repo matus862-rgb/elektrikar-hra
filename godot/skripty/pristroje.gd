@@ -21,7 +21,7 @@ const POTLAC := {
 
 ## Druh stropného svietidla podľa miesta (rovnaká žiarovka, iný kryt).
 const LAMPY := {
-	"Tma u pani Hrušovej": "tanier", "Zbrojnica pred polnocou": "korab", "Voda v pivnici": "korab",
+	"Tma u pani Hrušovej": "tanier", "Zvonček u suseda Fera": "tanier", "Zbrojnica pred polnocou": "korab", "Voda v pivnici": "korab",
 	"Kompresor v dielni": "korab", "Maštaľ u gazdu Jana": "korab",
 }
 static var miesto := ""   # krátky názov kapitoly – podľa neho sa vyberie svietidlo a stroj
@@ -1157,3 +1157,173 @@ static func _zila(n: Node3D, x: float, f: int) -> void:
 
 static func _izol(f: int) -> Material:
 	return lak(f, 0.45, 0.0, 0.2)
+
+
+# --- prístroje z vedľajších úloh: pohybový snímač, zvonček, nabíjačka --------------------------------
+
+static func _gulka(g: Node3D, r: float, mt: Material, p: Vector3) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = r * 2.0
+	sm.radial_segments = 20
+	sm.rings = 10
+	return TV.mi(g, sm, mt, p)
+
+
+## Pohybový snímač (PIR): základňa na stenu, kĺb a sklonená hlava so šošovkou. Dióda „Led“ blikne pri pohybe.
+static func snimac() -> Node3D:
+	var g := Node3D.new()
+	var t := Node3D.new()
+	g.add_child(t)
+	var biely := TV.plast(0xcfcdc5, 0.42, 0.3)
+	var siva := TV.plast(0x8f959a, 0.5, 0.15)
+	TV.rb(t, 0.072, 0.096, 0.02, 0.012, biely, Vector3(0, 0, 0.01))
+	TV.rb(t, 0.0733, 0.0973, 0.0014, 0.0125, siva, Vector3(0, 0, 0.0135))
+	TV.rb(t, 0.065, 0.089, 0.005, 0.011, biely, Vector3(0, 0, 0.0218))
+	for s in [-1, 1]:
+		TV.cy(t, 0.0052, 0.0052, 0.0006, TV.mat(0x9c998f, 0.8), Vector3(s * 0.0245, s * -0.0362, 0.0244), VPRED, 18)
+		skrutka(t, Vector3(s * 0.0245, s * -0.0362, 0.0249), 0.0036, 0.4 + s * 0.5)
+	# priechodka hore (kábel prichádza zhora), kĺb
+	toc(t, [[0.0, 0.0], [0.0115, 0.0], [0.0115, 0.004], [0.0095, 0.0048], [0.0095, 0.009], [0.0, 0.009]], siva, Vector3(0, 0.0475, 0.0105), Vector3.ZERO, 8)
+	toc(t, [[0.0, 0.004], [0.0125, 0.0035], [0.0145, 0.0]], siva, Vector3(0, 0.004, 0.0243), VPRED, 24)
+	_gulka(t, 0.0115, siva, Vector3(0, 0.004, 0.031))
+	var h := Node3D.new()
+	h.position = Vector3(0, 0.003, 0.05)
+	h.rotation.x = 0.2
+	g.add_child(h)
+	TV.rb(h, 0.058, 0.042, 0.026, 0.01, biely, Vector3.ZERO)
+	TV.rb(h, 0.05, 0.0345, 0.003, 0.009, siva, Vector3(0, 0, 0.0128))
+	# Fresnelova šošovka: mliečna kupola s jemnými ryhami
+	var sos := TV.plast(0xe4e6e2, 0.3, 0.5)
+	var body: Array = []
+	for i in 9:
+		var u := PI * 0.5 * i / 8.0
+		body.append([sin(u) * 0.0162, 0.0138 + cos(u) * 0.0125])
+	toc(h, body, sos, Vector3.ZERO, VPRED, 32)
+	var ryha := TV.mat(0xa9aca8, 0.8)
+	for i in [2, 4, 6]:
+		var kr: Array = []
+		for j in 25:
+			var v := TAU * j / 24.0
+			kr.append(Vector3(cos(v) * body[i][0], sin(v) * body[i][0], body[i][1] + 0.0001))
+		drot(h, kr, 0.00028, ryha, 4)
+	for j in 6:
+		var v := PI * j / 6.0
+		var ob: Array = []
+		for i in range(-8, 9):
+			var b: Array = body[absi(i)]
+			ob.append(Vector3(cos(v) * b[0] * signf(i), sin(v) * b[0] * signf(i), b[1] + 0.0001))
+		drot(h, ob, 0.00028, ryha, 4)
+	_hotovo(h)
+	_hotovo(t)
+	var lm := StandardMaterial3D.new()
+	lm.albedo_color = Color(0.32, 0.05, 0.04)
+	lm.roughness = 0.25
+	lm.emission = Color(1.0, 0.12, 0.05)
+	var led := _gulka(h, 0.0019, lm, Vector3(0.0215, -0.0135, 0.0145))
+	led.name = "Led"
+	return g
+
+
+## Tlačidlo zvončeka: rámček ako vypínač, okrúhle tlačidlo a podsvietená menovka.
+static func zvoncek_tlacidlo(meno := "FERO") -> Node3D:
+	var g := Node3D.new()
+	var t := Node3D.new()
+	g.add_child(t)
+	var biely := TV.plast(0xc9c6bd, 0.4, 0.35)
+	_ramik(t, biely)
+	toc(t, [[0.0205, 0.0094], [0.0205, 0.0103], [0.0225, 0.0103], [0.0232, 0.0094]], TV.kov(0xb9c0c6, 0.3), Vector3(0, 0.0095, 0), VPRED, 36)
+	toc(t, [[0.0, 0.0092], [0.0205, 0.0092]], TV.mat(0x2a2c2f, 0.8), Vector3(0, 0.0095, 0.0002), VPRED, 32)
+	# menovka pod okienkom
+	TV.rb(t, 0.046, 0.0125, 0.0016, 0.0025, TV.plast(0x8f8c83, 0.5, 0.1), Vector3(0, -0.0235, 0.0098))
+	var pod := StandardMaterial3D.new()
+	pod.albedo_color = Color(0.95, 0.9, 0.74)
+	pod.emission_enabled = true
+	pod.emission = Color(1.0, 0.86, 0.55)
+	pod.emission_energy_multiplier = 0.22
+	TV.rb(t, 0.043, 0.0098, 0.0012, 0.0015, pod, Vector3(0, -0.0235, 0.0104))
+	_hotovo(t)
+	TV.napis(g, meno, 0.036, 0.0072, Color(1, 1, 1, 0), Z.farba(0x2b2a26), Vector3(0, -0.0235, 0.0112))
+	# samotné tlačidlo: hra ho pri stlačení zatlačí (uzol „Tlacidlo“)
+	var k := Node3D.new()
+	k.name = "Tlacidlo"
+	k.position = Vector3(0, 0.0095, 0.0)
+	g.add_child(k)
+	toc(k, [[0.0, 0.0142], [0.012, 0.0139], [0.0165, 0.0131], [0.0186, 0.0118], [0.0188, 0.009]], TV.plast(0xd9d6cd, 0.3, 0.5), Vector3.ZERO, VPRED, 36)
+	# zvonček na tlačidle
+	var znak := TV.mat(0x6d6a62, 0.6)
+	toc(k, [[0.0, 0.0052], [0.0011, 0.0051], [0.0021, 0.0042], [0.0026, 0.0024], [0.003, 0.0004], [0.0041, -0.0012], [0.0, -0.0013]], znak, Vector3(0, 0.0, 0.0141), Vector3.ZERO, 16).scale = Vector3(1, 1, 0.22)
+	TV.cy(k, 0.0011, 0.0011, 0.0004, znak, Vector3(0, -0.0024, 0.0144), VPRED, 12)
+	_hotovo(k)
+	return g
+
+
+## Gong nad dverami: zaoblená skrinka s mriežkou, pod ňou dve ladené kovové lišty.
+static func gong() -> Node3D:
+	var g := Node3D.new()
+	var t := Node3D.new()
+	g.add_child(t)
+	var kremova := TV.plast(0xd8d3c4, 0.4, 0.35)
+	var tma := TV.mat(0x2b2a27, 0.85)
+	var mosadz := TV.kov(0xc9a24a, 0.24)
+	TV.rb(t, 0.15, 0.105, 0.034, 0.014, kremova, Vector3(0, 0.02, 0.017))
+	TV.rb(t, 0.1515, 0.1065, 0.0016, 0.0145, TV.plast(0xa9a493, 0.5, 0.1), Vector3(0, 0.02, 0.008))
+	TV.rb(t, 0.138, 0.093, 0.004, 0.012, kremova, Vector3(0, 0.02, 0.0352))
+	# mriežka reproduktora: zvislé štrbiny, kratšie po krajoch
+	for i in range(-6, 7):
+		var v := 0.052 - absf(i) * 0.0042
+		TV.rb(t, 0.0034, v, 0.001, 0.0016, tma, Vector3(i * 0.0078, 0.024, 0.0372))
+	for s in [-1, 1]:
+		TV.cy(t, 0.0048, 0.0048, 0.0006, TV.mat(0x8f8b7e, 0.8), Vector3(s * 0.0605, 0.02, 0.0373), VPRED, 18)
+		skrutka(t, Vector3(s * 0.0605, 0.02, 0.0378), 0.0034, 0.5 + s * 0.4)
+		# ladené lišty visia na čapoch pod skrinkou
+		var l := Node3D.new()
+		l.name = "Lista%d" % (1 if s < 0 else 2)
+		l.position = Vector3(s * 0.034, -0.0325, 0.017)
+		g.add_child(l)
+		TV.rb(l, 0.052, 0.019, 0.004, 0.0045, mosadz, Vector3(0, -0.0115, 0))
+		TV.cy(l, 0.0022, 0.0022, 0.012, TV.kov(0x9aa0a6, 0.35), Vector3(0, -0.0045, 0), VPRED, 12)
+	_hotovo(t)
+	kontrolka(g, Vector3(0.0605, -0.0165, 0.0372), 0.0018)
+	return g
+
+
+## Nástenná nabíjačka na elektromobil: biele telo, tmavé čelo so svetelným pásom, zásuvka typu 2 a držiak kábla.
+static func nabijacka() -> Node3D:
+	var g := Node3D.new()
+	var t := Node3D.new()
+	g.add_child(t)
+	var biela := lak(0xd9dbdc, 0.35, 0.0, 0.6)
+	var graf := lak(0x1c1f23, 0.22, 0.1, 0.8)
+	var guma := TV.mat(0x141517, 0.85)
+	TV.rb(t, 0.27, 0.4, 0.09, 0.045, biela, Vector3(0, 0, 0.055))
+	TV.rb(t, 0.24, 0.36, 0.02, 0.03, TV.mat(0x55595e, 0.7), Vector3(0, 0, 0.01))
+	TV.rb(t, 0.225, 0.3, 0.012, 0.035, graf, Vector3(0, 0.028, 0.102))
+	# zásuvka typu 2: krúžok, sedem otvorov
+	toc(t, [[0.030, 0.0], [0.031, 0.008], [0.0385, 0.009], [0.041, 0.004], [0.041, 0.0]], TV.plast(0x8d949b, 0.4, 0.3), Vector3(0, -0.055, 0.107), VPRED, 40)
+	toc(t, [[0.0, 0.001], [0.0305, 0.001]], guma, Vector3(0, -0.055, 0.108), VPRED, 32)
+	for q in [Vector2(0, 0), Vector2(-0.014, 0), Vector2(0.014, 0), Vector2(-0.008, -0.013), Vector2(0.008, -0.013), Vector2(-0.008, 0.0135), Vector2(0.008, 0.0135)]:
+		var rr: float = 0.0058 if q.y <= 0.0 else 0.0032
+		toc(t, [[rr * 0.62, 0.0012], [rr * 0.7, 0.0032], [rr, 0.0032], [rr * 1.08, 0.0012]], TV.plast(0x7b8289, 0.4, 0.3), Vector3(q.x, -0.055 + q.y, 0.108), VPRED, 16)
+	# háky na stočený kábel po stranách a priechodka hore
+	for s in [-1, 1]:
+		TV.rb(t, 0.022, 0.05, 0.03, 0.006, graf, Vector3(s * 0.142, -0.11, 0.05))
+	toc(t, [[0.0, 0.0], [0.017, 0.0], [0.017, 0.007], [0.014, 0.008], [0.014, 0.018], [0.0, 0.018]], TV.plast(0x5e656c, 0.5, 0.15), Vector3(0, 0.199, 0.05), Vector3.ZERO, 8)
+	_hotovo(t)
+	# svetelný pás a blesk: „Pas“ hra rozsvieti (modrý = pripravená, zelený = nabíja)
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.09, 0.11, 0.12)
+	pm.roughness = 0.3
+	var pas := TV.rb(g, 0.15, 0.007, 0.003, 0.003, pm, Vector3(0, 0.128, 0.1085))
+	pas.name = "Pas"
+	var bl := Node3D.new()
+	bl.name = "Blesk"
+	g.add_child(bl)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tr in [[Vector2(0.006, 0.026), Vector2(-0.014, -0.004), Vector2(0.001, -0.004)], [Vector2(-0.006, -0.026), Vector2(0.014, 0.004), Vector2(-0.001, 0.004)]]:
+		for v in [tr[0], tr[2], tr[1]]:
+			st.set_normal(Vector3(0, 0, 1))
+			st.add_vertex(Vector3(v.x, v.y, 0))
+	TV.mi(bl, st.commit(), pm, Vector3(0, 0.072, 0.1086))
+	return g

@@ -126,6 +126,26 @@
    "n": "Trojfázový motor",
    "s": "Motor 400 V",
    "d": "Motor 400 V pre kompresor či čerpadlo. Nulák nepotrebuje."
+  },
+  "pir": {
+   "n": "Pohybový snímač",
+   "s": "Snímač",
+   "d": "Zapne svetlo, keď sa niekto pohne. Von aj do vlhka (IP44)."
+  },
+  "tlac": {
+   "n": "Tlačidlo zvončeka",
+   "s": "Tlačidlo",
+   "d": "Pustí prúd, len kým ho držíš. Patrí vedľa dverí."
+  },
+  "gong": {
+   "n": "Gong 230 V",
+   "s": "Gong",
+   "d": "Dvojtónový zvonček na stenu."
+  },
+  "wbox": {
+   "n": "Nabíjačka na elektromobil",
+   "s": "Nabíjačka",
+   "d": "Nástenná nabíjačka 11 kW na tri fázy."
   }
  },
  "CH": {

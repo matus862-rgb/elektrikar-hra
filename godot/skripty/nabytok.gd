@@ -50,6 +50,7 @@ func postav(t: String, a: Array) -> bool:
 		"hedge": hedge()
 		"gazebo": gazebo(n[0], n[1])
 		"carport": pristresok(n[0] if n.size() > 0 else 2.0)
+		"ecar": elektroauto(n[0], n[1], n[2] if n.size() > 2 else 0.0)
 		"car": auto(n[0], n[1], n[2] if n.size() > 2 else 0.0)
 		"gbench", "sbench": lavicka(n[0], n[1], n[2] if n.size() > 2 else 0.0)
 		"stage": stage(n[0], n[1])
@@ -587,6 +588,17 @@ func auto(x: float, z: float, ry: float, farba := 0x8e1b1b, staticke := true) ->
 	preload("res://skripty/auto.gd").postav(g, farba)
 	if staticke:
 		m.pevny(g)
+	return g
+
+
+## Obecný elektromobil: nabíja sa cez zásuvku v predku (miestnost.elektroauto = kde presne je).
+func elektroauto(x: float, z: float, ry: float, staticke := true) -> Node3D:
+	var AU = preload("res://skripty/auto.gd")
+	var g = m.skupina(Vector3(x, 0, z), ry)
+	AU.postav(g, 0xe9eae6, true)
+	if staticke:
+		m.pevny(g)
+	m.elektroauto = g
 	return g
 
 

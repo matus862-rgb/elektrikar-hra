@@ -617,6 +617,13 @@ static func velkost_v_ruke(t: String, o: Node3D, mh: bool) -> void:
 	elif t == "siren":
 		o.scale = Vector3.ONE * 0.45
 		o.rotation = Vector3(0, 0.5, 0)
+	elif t == "wbox":
+		o.scale = Vector3.ONE * 0.42
+		o.rotation = Vector3(0.3, 0.45, 0)
+		o.position = Vector3(0, -0.01, -0.05)
+	elif t in ["pir", "gong"]:
+		o.scale = Vector3.ONE * (1.15 if t == "pir" else 0.95)
+		o.rotation = Vector3(0.75, 0.35, 0)
 	elif t in ["boiler", "stove", "motor"]:
 		o.scale = Vector3.ONE * (0.2 if t == "boiler" else 0.17)
 		o.rotation = Vector3(0, 0.6, 0)
@@ -633,7 +640,7 @@ static func velkost_v_ruke(t: String, o: Node3D, mh: bool) -> void:
 		o.scale = Vector3.ONE * 1.1
 		o.rotation = Vector3(1.15, 0.3, 0)
 		o.position = Vector3(0, 0.0, -0.01)
-	elif t in ["switch", "sw6", "socket", "ip44", "box"]:
+	elif t in ["switch", "sw6", "socket", "ip44", "box", "tlac"]:
 		# v Godote ležia na zemi lícom hore – v ruke ich natočíme lícom k hráčovi
 		o.scale = Vector3.ONE * 1.2
 		o.rotation = Vector3(0.95, 0.25, 0)

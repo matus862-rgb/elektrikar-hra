@@ -68,7 +68,7 @@ static func rozhovor(povedane: int) -> Array:
 
 
 ## Všetko nové už povedal: prizná, čo v dome robil. Miesto neprezradí – to treba nájsť skúšačkou.
-static func stopa(p: Dictionary, kto: String) -> Array:
+static func stopa(p: Dictionary, kto: String, doma := false) -> Array:
 	var volne: int = p["chyby"].filter(func(c): return c["druh"] == "volna").size()
 	var zle: int = p["chyby"].size() - volne
 	var t := ""
@@ -83,5 +83,5 @@ static func stopa(p: Dictionary, kto: String) -> Array:
 	return [[kto, t], ["e", [
 		JZ.t("Vďaka. Aspoň viem, čo hľadať."),
 		JZ.t("Dobre, že sa aspoň priznáš."),
-		JZ.t("Fero, choď radšej domov."),
+		JZ.t("Fero, choď radšej domov.") if not doma else JZ.t("Veď si doma, Fero. To je na tom to najhoršie."),
 	][int(p["n"]) % 3]]]

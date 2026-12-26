@@ -657,6 +657,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 		[JZ.t("Svorky:"), JZ.t("otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne.")],
 		[JZ.t("Rada"), JZ.t("(%s alebo tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť.") % Klavesy.nazov("rada")],
 		[JZ.t("Dedina:"), JZ.t("po dokončení zákazky vyjdi dverami von do Lipovca. Domy so žltou značkou čakajú na elektrikára – podíď k dverám a stlač %s. Mapa dediny je na klávese %s, malá mapka v rohu ukazuje, kam sa pozeráš. Na mape klikni na dom a ocitneš sa pred jeho dverami.") % [Klavesy.nazov("pouzit"), Klavesy.nazov("mapa")]],
+		[JZ.t("Vedľajšie úlohy:"), JZ.t("v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.")],
 		[JZ.t("Nočné poruchy:"), JZ.t("po %d. kapitole v dedine pribudne dom s červenou značkou: sused Fero tam niečo „doladil“. Prikladaj skúšačku k prístrojom, zisti, kam až prúd ide, a zle zapojenú žilu oprav. Hľadať môžete aj dvaja – v menu Hra s kamarátom.") % hra.POR.OD_KAPITOLY],
 	]
 	var sc := ScrollContainer.new()
@@ -1026,9 +1027,13 @@ func ukaz_koniec_kapitoly() -> void:
 	if not spolu:
 		# dvere von do dediny: hráč si sám vyberie, do ktorého domu pôjde ďalej
 		_mb(JZ.t("Vyjsť do dediny"), JZ.t("Lipovec · vyber si ďalšiu zákazku") if not posledna else JZ.t("Lipovec · celá dedina svieti"), func(): hra.ukaz_vychod(), true)
-	if vedlajsia:
+	if vedlajsia and not spolu:
 		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 		return
+	# po vedľajšej úlohe vo dvojici sa pokračuje tam, kde hostiteľ v príbehu skončil
+	var dalsia: int = hra.kap_i + 1 if not vedlajsia else int(hra.citaj_postup("odomknute", 0))
+	if vedlajsia and dalsia >= hra.hlavnych() and (hra.siet.druhy < 2 or hra.siet.som_hostitel):
+		posledna = true
 	# kto hru vytvoril, môže namiesto ďalšej kapitoly vybrať aj nočnú poruchu
 	var dom_p: int = hra.dom_dvojice() if spolu and (hra.siet.druhy < 2 or hra.siet.som_hostitel and hra.siet.druhy_porucha) else -1
 	var porucha_b := func(hlavne: bool) -> void:
@@ -1038,7 +1043,7 @@ func ukaz_koniec_kapitoly() -> void:
 		if spolu and hra.siet.druhy >= 2 and not hra.siet.som_hostitel:
 			menu_stlpec.add_child(_label(JZ.t("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril – počkaj na neho."), 16, MUT))
 		else:
-			_mb(JZ.t("Ďalšia kapitola"), "", func(): hra.spusti_spolocne(hra.kap_i + 1), spolu)
+			_mb(JZ.t("Ďalšia kapitola"), JZ.t(str(hra.kapitoly[dalsia]["short"])) if vedlajsia else "", func(): hra.spusti_spolocne(dalsia), spolu)
 		porucha_b.call(false)
 		_mb("Menu", "", func(): ukaz_menu(hra.kapitoly))
 	else:
@@ -1264,15 +1269,20 @@ func ukaz_online(kapitoly: Array) -> void:
 		S.zmena.disconnect(_online_obnov)
 	_online_obnov = obnov_stav
 	S.zmena.connect(obnov_stav)
+	stav.tree_exiting.connect(func():
+		if S.zmena.is_connected(obnov_stav):
+			S.zmena.disconnect(obnov_stav))
 	obnov_stav.call()
 	var odomk: int = hra.citaj_postup("odomknute", 0)
 	menu_stlpec.add_child(_label(JZ.t("Založiť hru – vyber kapitolu (len odomknuté):"), 16, Color(1, 1, 1, 0.65)))
 	var mriezka := GridContainer.new()
 	mriezka.columns = 2
 	menu_stlpec.add_child(mriezka)
-	for i in min(odomk + 1, hra.hlavnych()):
+	for i in kapitoly.size():
+		if not hra.odomknuta(i, odomk):
+			continue
 		var b := Button.new()
-		b.text = JZ.t("%d · %s") % [i + 1, JZ.t(kapitoly[i]["short"])]
+		b.text = JZ.t("%d · %s") % [i + 1, JZ.t(kapitoly[i]["short"])] if not hra.je_vedlajsia(i) else "• " + JZ.t(kapitoly[i]["short"])
 		b.custom_minimum_size = Vector2(285, 38)
 		b.pressed.connect(func():
 			S.odpoj()
@@ -1314,14 +1324,16 @@ func ukaz_online(kapitoly: Array) -> void:
 	menu_stlpec.add_child(_label(JZ.t("Otvorené hry:"), 16, Color(1, 1, 1, 0.65)))
 	var zoz := VBoxContainer.new()
 	menu_stlpec.add_child(zoz)
+	var kam: WeakRef = weakref(zoz)      # odpoveď zo servera môže prísť, až keď hráč z čakárne odíde
 	var nacitaj := func():
 		S.zoznam(func(hry: Array):
-			if not is_instance_valid(zoz):
+			var zoz2 = kam.get_ref()
+			if zoz2 == null:
 				return
-			for c in zoz.get_children():
+			for c in zoz2.get_children():
 				c.queue_free()
 			if hry.is_empty():
-				zoz.add_child(_label(JZ.t("Zatiaľ žiadne."), 15, Color(1, 1, 1, 0.5)))
+				zoz2.add_child(_label(JZ.t("Zatiaľ žiadne."), 15, Color(1, 1, 1, 0.5)))
 			for x in hry:
 				if x["code"] == S.kod:
 					continue
@@ -1332,7 +1344,7 @@ func ukaz_online(kapitoly: Array) -> void:
 					S.odpoj()
 					S.pripoj(x["code"])
 					obnov_stav.call())
-				zoz.add_child(b))
+				zoz2.add_child(b))
 	nacitaj.call()
 	var dole := HBoxContainer.new()
 	var ob := Button.new()
@@ -2575,7 +2587,14 @@ func _ulohy() -> void:
 		var dn := ds.filter(func(d): return el.hotove(d)).size()
 		ts.append([JZ.t("Odskrutkuj kryty, zapoj žily a priskrutkuj (%d/%d)") % [dn, ds.size()], dn == ds.size()])
 	ts.append([JZ.t("Zapni hlavný vypínač a všetky ističe"), hra.svieti])
-	if el and el.zariadenia().any(func(d): return el.je_vypinac(d)):
+	var druhy: Array = hra.k.get("mounts", []).map(func(m): return m["acc"])
+	if "wbox" in druhy:
+		ts.append([JZ.t("Pripoj auto k nabíjačke"), hra.hotovo])
+	elif "pir" in druhy:
+		ts.append([JZ.t("Prejdi popod snímač, nech sa rozsvieti"), hra.hotovo])
+	elif "tlac" in druhy:
+		ts.append([JZ.t("Rozsvieť svetlo a zazvoň"), hra.hotovo])
+	elif el and el.zariadenia().any(func(d): return el.je_vypinac(d)):
 		ts.append([JZ.t("Rozsvieť svetlo vypínačom"), hra.hotovo])
 	var cur := -1
 	for k in ts.size():
@@ -2610,7 +2629,7 @@ func _ulohy_poruchy() -> void:
 		[JZ.t("Pred prácou vypni istič a zmeraj L–N a L–PE"), otvoril or zle.is_empty()],
 		[JZ.t("Nájdi zle zapojenú žilu a oprav ju"), zle.is_empty()],
 		[JZ.t("Priskrutkuj kryty a zapni všetky ističe"), zle.is_empty() and vsetko],
-		[JZ.t("Vyskúšaj všetky svetlá"), hra.hotovo],
+		[JZ.t("Vyskúšaj, či všetko funguje") if POR.ma_ine(hra) else JZ.t("Vyskúšaj všetky svetlá"), hra.hotovo],
 	]
 	if hra.svietidla().is_empty():
 		ts.pop_back()
