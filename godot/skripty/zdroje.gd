@@ -618,7 +618,7 @@ static func dalsi_program() -> bool:
 		_programy_rad = []
 		for s in ResourceLoader.list_directory("res://povrchy"):
 			_programy_rad.append("res://povrchy/" + s)
-		for s in ["povrch", "listie", "kabel", "koberec", "vyhlad_okno", "ruky", "ruky_potlac", "dazd_sklo", "kaluz", "zvyraznenie", "nocna_obloha", "obloha_dedina"]:
+		for s in ["povrch", "kabel", "koberec", "vyhlad_okno", "ruky", "ruky_potlac", "dazd_sklo", "kaluz", "zvyraznenie", "nocna_obloha", "obloha_dedina"]:
 			_programy_rad.append("res://shadery/%s.gdshader" % s)
 	if _programy_rad.is_empty():
 		return false
