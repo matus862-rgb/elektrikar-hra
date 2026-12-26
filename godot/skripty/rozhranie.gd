@@ -36,8 +36,22 @@ var _dlg_cislo := 0
 var _oznam_cas := 0.0
 
 
+## Šípky, srdiečka, hviezdičky a žiarovku písmo Barlow nemá. Bez vlastnej náhrady by ich Godot hľadal v písmach
+## počítača – na každom by vyzerali inak a niekde by namiesto nich boli prázdne rámčeky.
+static var _pisma: Array = []
+
+static func symboly_do_pisiem() -> void:
+	if not _pisma.is_empty():
+		return
+	for m in ["Barlow-Regular", "Barlow-SemiBold", "Barlow-ExtraBold", "BarlowCondensed-SemiBold", "BarlowCondensed-ExtraBold"]:
+		var f: FontFile = load("res://pisma/%s.ttf" % m)
+		f.fallbacks = [preload("res://pisma/Symboly.ttf")]
+		_pisma.append(f)
+
+
 func _ready() -> void:
 	layer = 10
+	symboly_do_pisiem()
 	_menu()
 	_hud()
 	_dialog_panel()
@@ -350,7 +364,7 @@ func _obnov_aktual() -> void:
 	match a.stav:
 		"dostupna":
 			vb.add_child(_label((JZ.t("Je dostupná nová verzia hry") + " " + a.verzia).strip_edges(), 22, Color.WHITE))
-			if a.sprava != "":
+			if a.sprava != "" and JZ.kod in ["sk", "cs"]:      # poznámky k verzii sú písané len po slovensky
 				var pozn := _label(a.sprava, 15, Color(1, 1, 1, 0.8))
 				pozn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				vb.add_child(pozn)
@@ -376,7 +390,7 @@ func _obnov_aktual() -> void:
 			pb.show_percentage = false
 			pb.custom_minimum_size = Vector2(0, 12)
 			vb.add_child(pb)
-			vb.add_child(_label("%s z %s" % [mb.call(a.stiahnute), mb.call(a.velkost)], 15, Color(1, 1, 1, 0.8)))
+			vb.add_child(_label(JZ.t("%s z %s") % [mb.call(a.stiahnute), mb.call(a.velkost)], 15, Color(1, 1, 1, 0.8)))
 		"hotovo":
 			var l := _label(a.sprava, 18, Color.WHITE)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -679,7 +693,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 		r.add_theme_font_size_override("bold_font_size", 17)
 		r.add_theme_font_override("bold_font", TUCNE)
 		r.add_theme_color_override("default_color", INK)
-		r.text = "[color=#f1d220][b]%s[/b][/color] %s" % [o[0], o[1]]
+		r.text = "[color=#f1d220][b]%s[/b][/color] %s" % [o[0], str(o[1]).replace("[", "[lb]")]
 		st.add_child(r)
 	_spat_siroka(siroka, spat)
 
@@ -1253,9 +1267,20 @@ func ukaz_online(kapitoly: Array) -> void:
 	var stav := _label("", 18, ZLTA)
 	stav.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	menu_stlpec.add_child(stav)
+	# kód sa posiela kamarátovi správou – netreba ho opisovať
+	var kopia := Button.new()
+	kopia.name = "SkopirovatKod"
+	kopia.custom_minimum_size = Vector2(285, 38)
+	kopia.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	kopia.pressed.connect(func():
+		DisplayServer.clipboard_set(S.kod)
+		kopia.text = JZ.t("Kód je skopírovaný"))
+	menu_stlpec.add_child(kopia)
 	var obnov_stav := func():
 		if not is_instance_valid(stav):
 			return
+		kopia.text = JZ.t("Skopírovať kód")
+		kopia.visible = S.kod != "" and S.som_hostitel and S.pripojene and S.druhy < 2
 		if S.kod == "":
 			stav.text = JZ.t("Založ hru a pošli kamarátovi kód, alebo sa pripoj do jeho hry.")
 		elif not S.pripojene:
@@ -1310,15 +1335,20 @@ func ukaz_online(kapitoly: Array) -> void:
 	kod.placeholder_text = JZ.t("napr. K7Q2M")
 	kod.max_length = 8
 	kod.custom_minimum_size = Vector2(200, 42)
+	_menu_pola(kod)
 	riadok.add_child(kod)
 	var pb := Button.new()
 	pb.text = JZ.t("Pripojiť")
 	pb.custom_minimum_size = Vector2(140, 42)
 	pb.pressed.connect(func():
-		if kod.text.strip_edges().length() >= 4:
+		var kd := kod.text.replace(" ", "").strip_edges()
+		if kd.length() >= 4:
 			S.odpoj()
-			S.pripoj(kod.text)
-			obnov_stav.call())
+			S.pripoj(kd)
+			obnov_stav.call()
+		else:
+			stav.text = JZ.t("Kód hry má päť znakov, napríklad K7Q2M. Pošle ti ho kamarát, ktorý hru založil."))
+	kod.text_submitted.connect(func(_x): pb.pressed.emit())
 	riadok.add_child(pb)
 	menu_stlpec.add_child(riadok)
 	menu_stlpec.add_child(_label(JZ.t("Otvorené hry:"), 16, Color(1, 1, 1, 0.65)))
@@ -1361,6 +1391,17 @@ func ukaz_online(kapitoly: Array) -> void:
 		ukaz_menu(kapitoly))
 	dole.add_child(sp)
 	menu_stlpec.add_child(dole)
+
+
+## Ponuka po pravom kliknutí do textového poľa: v jazyku hry a len to, čo hráč potrebuje.
+static func _menu_pola(pole: LineEdit) -> void:
+	var pm := pole.get_menu()
+	var nazvy := {LineEdit.MENU_CUT: JZ.t("Vystrihnúť"), LineEdit.MENU_COPY: JZ.t("Kopírovať"), LineEdit.MENU_PASTE: JZ.t("Vložiť"), LineEdit.MENU_SELECT_ALL: JZ.t("Vybrať všetko")}
+	for i in range(pm.item_count - 1, -1, -1):
+		if nazvy.has(pm.get_item_id(i)) and not pm.is_item_separator(i):
+			pm.set_item_text(i, nazvy[pm.get_item_id(i)])
+		else:
+			pm.remove_item(i)
 
 
 ## Avatar postavy z pôvodnej hry (žena s vlasmi, muž) – SVG.
@@ -1573,6 +1614,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	meno.text = hd["meno"]
 	meno.max_length = 14
 	meno.custom_minimum_size.y = 46
+	_menu_pola(meno)
 	meno.add_theme_font_size_override("font_size", 20)
 	var ms := StyleBoxFlat.new()
 	ms.bg_color = Color(1, 1, 1, 0.07)
@@ -1707,7 +1749,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		if uprava:
 			ukaz_menu(kapitoly)
 		else:
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(hra.SUBOR_STAV))
+			hra.zmaz_stav()
 			hra.spusti(0), true)
 	var spat := _mb(JZ.t("Späť"), "", func(): ukaz_menu(kapitoly))
 	for b in [nb, hlavne, spat]:
@@ -2544,7 +2586,7 @@ func _popis_vybraneho() -> void:
 		var it: Dictionary = hra.IT[s]
 		var h := ""
 		if it.get("cable", 0):
-			h = (JZ.t("kábel ťaháš za sebou, dôjdi k cieľu (od: %s)") % hra.nazov(hra.caka)) if hra.caka != null else JZ.t("zameraj prvý bod zapojenia a stlač ") + Klavesy.nazov("pouzit")
+			h = (JZ.t("kábel ťaháš za sebou, dôjdi k cieľu (od: %s)") % hra.nazov(hra.caka)) if hra.caka != null else JZ.t("zameraj prvý bod zapojenia a stlač ") + Klavesy.nazov("pouzit").replace("[", "[lb]")
 		elif s == "tester":
 			h = JZ.t("podíď k rozvádzaču a zmeraj") if hra.porucha.is_empty() else JZ.t("prilož ju k prístroju – ukáže, či tam ide prúd")
 		elif s == "wago":
@@ -2552,7 +2594,7 @@ func _popis_vybraneho() -> void:
 		elif s in ["mcb10", "mcb16", "rcd", "rcd3"]:
 			h = JZ.t("osadíš ho na DIN lištu vo vnútri rozvádzača")
 		else:
-			h = JZ.t("zameraj modrý krúžok, kam patrí, a stlač ") + Klavesy.nazov("pouzit")
+			h = JZ.t("zameraj modrý krúžok, kam patrí, a stlač ") + Klavesy.nazov("pouzit").replace("[", "[lb]")
 		t = "[b][color=#f2efe8]%s[/color][/b] · %s" % [it["n"], h]
 	sel_l.text = t
 

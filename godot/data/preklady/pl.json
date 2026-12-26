@@ -1095,7 +1095,6 @@
 "%s: fáza sa sem nedostane.": "%s: faza tu nie dochodzi.",
 "%s: fáza sem prichádza a ide aj ďalej.": "%s: faza tu dochodzi i idzie dalej.",
 "%s: fáza sem prichádza, ale ďalej nejde – vypínač je v polohe vypnuté.": "%s: faza tu dochodzi, ale dalej nie idzie – łącznik jest wyłączony.",
-"%s: 230 V, tu je všetko v poriadku.": "%s: 230 V, tu wszystko jest w porządku.",
 "%s: fáza tu je, ale oproti nuláku nič. Chýba nulák.": "%s: faza jest, ale względem neutralnego nic. Brakuje przewodu neutralnego.",
 "%s: 0 V, fáza sa sem nedostane.": "%s: 0 V, faza tu nie dochodzi.",
 "Už zase všetko ide. Ďakujem!": "Znowu wszystko działa. Dziękuję!",
@@ -1346,5 +1345,17 @@
 "Môžem ti držať skrutkovač? Nie? Dobre, budem sa len pozerať.": "Mogę potrzymać ci śrubokręt? Nie? Dobrze, będę tylko patrzeć.",
 "Už je všetko zapojené? Tak to vyskúšaj!": "Wszystko już podłączone? To wypróbuj!",
 "Vedľajšie úlohy:": "Zlecenia poboczne:",
-"v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.": "we wsi odblokują się kolejno cztery: wiata garażowa, światło na przystanku, dzwonek u sąsiada Fera i ładowarka dla gminy. Nie posuwają fabuły, ale poznasz przy nich nowe urządzenia i zdobędziesz kolejne gwiazdki."
+"v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.": "we wsi odblokują się kolejno cztery: wiata garażowa, światło na przystanku, dzwonek u sąsiada Fera i ładowarka dla gminy. Nie posuwają fabuły, ale poznasz przy nich nowe urządzenia i zdobędziesz kolejne gwiazdki.",
+"%s: 230 V, prúd sem prichádza v poriadku.": "%s: 230 V, prąd dochodzi tu prawidłowo.",
+"%s: na prívode je 230 V a pri pohybe ide fáza aj na výstup L'.": "%s: na zasilaniu jest 230 V, a przy ruchu faza idzie też na wyjście L'.",
+"%s: keď niekto drží tlačidlo, je tu 230 V.": "%s: gdy ktoś trzyma przycisk, jest tu 230 V.",
+"%s: fáza sem prichádza a po stlačení ide aj ďalej.": "%s: faza tu dochodzi i po naciśnięciu idzie dalej.",
+"Kód je skopírovaný": "Kod skopiowany",
+"Skopírovať kód": "Skopiuj kod",
+"Kód hry má päť znakov, napríklad K7Q2M. Pošle ti ho kamarát, ktorý hru založil.": "Kod gry ma pięć znaków, na przykład K7Q2M. Wyśle ci go znajomy, który założył grę.",
+"Vystrihnúť": "Wytnij",
+"Kopírovať": "Kopiuj",
+"Vložiť": "Wklej",
+"Vybrať všetko": "Zaznacz wszystko",
+"%s z %s": "%s z %s"
 }

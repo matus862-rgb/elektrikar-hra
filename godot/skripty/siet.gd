@@ -93,6 +93,9 @@ func pripoj(k: String) -> void:
 
 func _pripoj() -> void:
 	ws = WebSocketPeer.new()
+	# kým sa jednému načítava scéna alebo má pomalý internet, správy čakajú v rade – predvolených 64 kB by celé stavy zahadzovalo
+	ws.inbound_buffer_size = 1 << 20
+	ws.outbound_buffer_size = 1 << 20
 	ws.connect_to_url("%s://%s/r/%s" % [WS, SERVER, kod])
 	pripojene = false
 	druhy = 0
@@ -309,6 +312,7 @@ func _sprava(d: Dictionary) -> void:
 		"start":
 			var ch_s := int(d.get("ch", -1)) if (d.get("ch") is int or d.get("ch") is float) else -1
 			if ch_s < 0 or ch_s >= hra.kapitoly.size():
+				hra.ui.oznam(JZ.t("%s má inú verziu hry ako ty. Aktualizujte si ju obaja v hlavnom menu (zelený pruh „Je dostupná nová verzia“), inak sa vám hra môže rozchádzať.") % meno_druheho, 8.0)
 				return   # kapitola, ktorú táto verzia hry nepozná
 			_cakam_start = false
 			_zacate = true

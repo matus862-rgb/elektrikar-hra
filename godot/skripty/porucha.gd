@@ -443,11 +443,18 @@ static func skusacka(h, id: String) -> String:
 				dnu = true
 		if not dnu:
 			return JZ.t("%s: fáza sa sem nedostane.") % h.nazov(id)
+		if a == "tlac":
+			return JZ.t("%s: fáza sem prichádza a po stlačení ide aj ďalej.") % h.nazov(id)
 		return (JZ.t("%s: fáza sem prichádza a ide aj ďalej.") if pocet > 1 else JZ.t("%s: fáza sem prichádza, ale ďalej nejde – vypínač je v polohe vypnuté.")) % h.nazov(id)
 	var faza := not _fazy(rz.get(id + ":L", {})).is_empty()
 	var nulak: bool = rz.get(id + ":N", {}).has("N")
 	if faza and nulak:
-		return JZ.t("%s: 230 V, tu je všetko v poriadku.") % h.nazov(id)
+		match a:
+			"pir":
+				return JZ.t("%s: na prívode je 230 V a pri pohybe ide fáza aj na výstup L'.") % h.nazov(id)
+			"gong":
+				return JZ.t("%s: keď niekto drží tlačidlo, je tu 230 V.") % h.nazov(id)
+		return JZ.t("%s: 230 V, prúd sem prichádza v poriadku.") % h.nazov(id)      # o ďalšom vedení odtiaľto to nehovorí nič
 	if faza:
 		return JZ.t("%s: fáza tu je, ale oproti nuláku nič. Chýba nulák.") % h.nazov(id)
 	return JZ.t("%s: 0 V, fáza sa sem nedostane.") % h.nazov(id)

@@ -273,6 +273,12 @@ func _ready() -> void:
 					ui.zalozka_hrdinu(["hrdina_telo", "hrdina_tvar", "hrdina_vlasy", "hrdina_odev"].find(argy["obrazovka_menu"]), zm)
 				"jazyk": ui.ukaz_vyber_jazyka()
 				"online": ui.ukaz_online(kapitoly)
+				"online_kod":
+					ui.ukaz_online(kapitoly)      # čakáreň po založení hry
+					siet.kod = "K7Q2M"
+					siet.som_hostitel = true
+					siet.pripojene = true
+					siet.zmena.emit()
 				"titulok": ui.titulok_kapitoly(2, 12, JZ.t("Zbrojnica pred polnocou"))
 				"nastavenia": ui.ukaz_nastavenia()
 				"klavesy": ui.ukaz_klavesy()
@@ -971,7 +977,7 @@ func odznova() -> bool:
 	var n := int(porucha["n"])
 	if siet and siet.zapnute():
 		return await spusti_poruchu_dvojica(kap_i, n)
-	_zmaz_subor(SUBOR_STAV)
+	zmaz_stav()
 	await spusti_poruchu(kap_i, n)
 	return true
 
@@ -982,7 +988,7 @@ func _zmaz_rozohrane() -> void:
 		var st = nacitaj_stav()
 		if st != null and (int(st["i"]) != kap_i or int(st.get("porucha", {}).get("n", -1)) != int(porucha.get("n", -1))):
 			return
-	_zmaz_subor(SUBOR_STAV)
+	zmaz_stav()
 
 
 ## Rada prezradila miesto chyby: hviezdičku to stojí oboch, preto sa to dozvie aj kamarát.
@@ -1086,7 +1092,7 @@ func _skontroluj_poruchu() -> void:
 		if int(porucha["n"]) == n:
 			p.merge({"n": n + 1, "posl": kap_i, "hv": int(p.get("hv", 0)) + hviezdy()}, true)
 			zapis_postup("poruchy", p)
-		_zmaz_subor(SUBOR_STAV)
+		zmaz_stav()
 	await get_tree().create_timer(1.0).timeout
 	if argy.has("porucha") or argy.has("porucha_test"):
 		print("TEST PORUCHA OPRAVENÁ")
@@ -2463,7 +2469,7 @@ func zasah() -> void:
 	if zivoty <= 0:
 		ui.blesk(Color(1, 1, 1, 1))
 		if not (siet and siet.zapnute()):
-			_zmaz_subor(SUBOR_STAV)   # vo dvojici sa neukladá – čaká tam iná, vlastná rozohraná kapitola
+			zmaz_stav()   # vo dvojici sa neukladá – čaká tam iná, vlastná rozohraná kapitola
 		if siet and siet.zapnute() and siet.druhy >= 2:
 			if siet.som_hostitel:
 				# hostiteľ začne kapitolu odznova pre oboch (kamarát dostane nový začiatok)
@@ -3961,6 +3967,8 @@ func _tulanie(sekund: float, seed_: int) -> void:
 	var stoji := 0.0
 	var kotva: Vector3 = hrac.global_position
 	var hore := {}
+	var pocty := func() -> String: return "obj=%d uzly=%d siroty=%d pamäť=%.0f MB" % [Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), OS.get_static_memory_usage() / 1048576.0]
+	var pred: String = pocty.call()
 	hrac.aktivny = true
 	while cas < sekund:
 		for s in smery:
@@ -4010,6 +4018,7 @@ func _tulanie(sekund: float, seed_: int) -> void:
 				stoji = 0.0
 	for s in smery + ["beh", "cupnut"]:
 		Input.action_release(s)
+	print("TEST TUL pred: ", pred, " po: ", pocty.call())
 	print("TEST TUL %s dráha=%.0f m x=%.2f..%.2f y=%.2f..%.2f z=%.2f..%.2f stál vyššie=%s zle=%s" % ["dedina" if v_dedine else str(kap_i + 1), draha, mn.x, mx.x, mn.y, mx.y, mn.z, mx.z, hore, zle.keys()])
 
 
@@ -4246,10 +4255,24 @@ func _menu_chaos(krokov: int, seed_: int) -> void:
 				stats["rada"] += 1
 				_rada()
 				_text_vyzvy()
-		if miestnost:
+		if miestnost and v_kapitole:
 			stats["kap"] += 1
 		for f in 3:
 			await get_tree().process_frame
+		# väčšinou počká, kým sa izba či dedina načíta – inak by sa test do hry nikdy nedostal
+		if _spustam and r.randf() < 0.85:
+			var do_ms := Time.get_ticks_msec() + 40000
+			while _spustam and Time.get_ticks_msec() < do_ms:
+				await get_tree().process_frame
+			if _spustam:
+				print("TEST MC %d ZLE: načítavanie sa neskončilo" % i)
+			await get_tree().create_timer(0.4).timeout
+		if r.randf() < 0.06:
+			var posuvniky: Array = ui.find_children("*", "Range", true, false).filter(func(x): return x is Slider and x.is_visible_in_tree())
+			if not posuvniky.is_empty():
+				var po = posuvniky[r.randi() % posuvniky.size()]
+				print("TEST MC %d posuvník %s" % [i, po.name])
+				po.value = lerpf(po.min_value, po.max_value, r.randf())
 		if r.randf() < 0.02:
 			await get_tree().create_timer(1.5).timeout   # nech dobehnú animácie a dialógy
 	print("TEST MC hotové kroky=%d %s" % [krokov, stats])
@@ -4726,7 +4749,7 @@ func _poruchy_pribeh(kolko: int) -> void:
 	zapis_postup("odomknute", hlavnych())
 	zapis_postup("dedina_videna", true)
 	zapis_postup("poruchy", {})
-	_zmaz_subor(SUBOR_STAV)
+	zmaz_stav()
 	var pokracuje := [true]
 	var dalej := func() -> void:
 		while pokracuje[0]:
@@ -4810,7 +4833,7 @@ func _fero_test() -> void:
 	zapis_postup("dedina_videna", true)
 	zapis_postup("fero_videny", true)
 	zapis_postup("fero", 0)
-	_zmaz_subor(SUBOR_STAV)
+	zmaz_stav()
 	var zle := 0
 	var riadky: Array = []
 	var zber := func(kto: String, dlzka: int): riadky.append([kto, dlzka])
@@ -8188,16 +8211,26 @@ func _zapis_stav() -> void:
 	var docasny := SUBOR_STAV + ".novy"
 	var f := FileAccess.open(docasny, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify(st))
+		var cele: bool = f.store_string(JSON.stringify(st)) and f.get_error() == OK
 		f.close()
+		if not cele:
+			return   # plný disk: predošlé uloženie radšej nechať
 		_zmaz_subor(SUBOR_STAV)
 		DirAccess.rename_absolute(ProjectSettings.globalize_path(docasny), ProjectSettings.globalize_path(SUBOR_STAV))
 
 
+func zmaz_stav() -> void:
+	_zmaz_subor(SUBOR_STAV)
+	_zmaz_subor(SUBOR_STAV + ".novy")
+
+
 func nacitaj_stav():
-	if not FileAccess.file_exists(SUBOR_STAV):
-		return null
-	var d = JSON.parse_string(FileAccess.get_file_as_string(SUBOR_STAV))
+	var subor := SUBOR_STAV
+	if not FileAccess.file_exists(subor):
+		subor = SUBOR_STAV + ".novy"      # počítač sa vypol presne medzi zmazaním starého a premenovaním nového uloženia
+		if not FileAccess.file_exists(subor):
+			return null
+	var d = JSON.parse_string(FileAccess.get_file_as_string(subor))
 	# verzia musí byť číslo 1 (poškodený súbor môže mať namiesto nej text či zoznam)
 	if not (d is Dictionary and (d.get("v") is int or d.get("v") is float) and float(d.get("v")) == 1.0):
 		return null

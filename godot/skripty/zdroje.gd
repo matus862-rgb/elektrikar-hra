@@ -2,6 +2,11 @@ extends RefCounted
 ## Načítavanie textúr a modelov z priečinka „balik“ (rovnaké balíky ako v súčasnej hre).
 ## Súbory sa čítajú priamo z disku, takže sa dajú aktualizovať bez nového vydania hry.
 
+const KOMP := preload("res://skripty/kompresor.gd")
+const SKLAD_TEXTUR := "user://sklad/textury"
+const SKLAD_MODELOV := "user://sklad/modely"
+const STARE_SKLADY := ["user://textury_cache", "user://modely_cache"]   # do verzie 1.139, s neskomprimovanými textúrami
+
 static var _koren := ""
 static var _tex := {}
 static var _mat := {}
@@ -119,12 +124,12 @@ static func _cesta_odlozenej(rel: String, srgb: bool, max_rozmer := 0) -> String
 		return ""   # skúšky bez grafickej karty si nič neodkladajú
 	var c := cesta(rel)
 	var kl := "%s|%s|%d|%d|%d|v1" % [rel, srgb, FileAccess.get_modified_time(c), FileAccess.get_size(c), max_rozmer]
-	return "user://textury_cache/%s.res" % kl.md5_text()
+	return SKLAD_TEXTUR + "/%s.res" % kl.md5_text()
 
 
 static func _cesta_odlozeneho_modelu(rel: String) -> String:
 	var c := cesta(rel)
-	return "user://modely_cache/%s.scn" % ("%s|%d|%d|v1" % [rel, FileAccess.get_modified_time(c), FileAccess.get_size(c)]).md5_text()
+	return SKLAD_MODELOV + "/%s.scn" % ("%s|%d|%d|%s" % [rel, FileAccess.get_modified_time(c), FileAccess.get_size(c), "v1" if KOMP.vie() else "bez"]).md5_text()
 
 
 static var _ma_displej := -1
@@ -167,9 +172,19 @@ static func uvolni_nepouzite() -> int:
 static func komprimuj(img: Image, zdroj: int) -> void:
 	if img.is_compressed() or img.get_width() % 4 != 0 or img.get_height() % 4 != 0:
 		return
-	if _odklada() and not RenderingServer.has_os_feature("s3tc"):
+	if not _odklada():
+		if OS.has_feature("editor"):
+			img.compress(Image.COMPRESS_S3TC, zdroj)      # skúšky bez okna; vydaná hra túto funkciu nemá
 		return
-	img.compress(Image.COMPRESS_S3TC, zdroj)
+	if RenderingServer.has_os_feature("s3tc") and KOMP.komprimuj(img, zdroj):
+		return
+	# starý počítač, ktorý to nevie: aspoň polovičné rozmery, aby sa textúry zmestili do pamäte grafiky
+	if maxi(img.get_width(), img.get_height()) > 1024:
+		var mipy := img.has_mipmaps()
+		img.clear_mipmaps()
+		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+		if mipy:
+			img.generate_mipmaps()
 
 
 static func ma_sadu(id: String) -> bool:
@@ -444,8 +459,15 @@ static func odloz_vsetko(kluce: Array) -> void:
 	var platne := {}
 	for k: String in kluce:
 		platne[_kam_odlozit(k, k.substr(2).split("|")).get_file()] = true
+	if not KOMP.vie():
+		kluce = kluce.filter(func(k): return k[0] == "M")      # neskomprimované textúry sa neodkladajú, netreba ich ani rozbaľovať
 	var stare := Time.get_unix_time_from_system() - 30 * 86400
-	for d in ["user://textury_cache", "user://modely_cache"]:
+	for d: String in STARE_SKLADY:
+		if DirAccess.dir_exists_absolute(d):
+			for s in DirAccess.get_files_at(d):
+				DirAccess.remove_absolute(d.path_join(s))
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(d))
+	for d: String in [SKLAD_TEXTUR, SKLAD_MODELOV]:
 		DirAccess.make_dir_recursive_absolute(d)
 		for s in DirAccess.get_files_at(d):
 			var c: String = d.path_join(s)
@@ -515,6 +537,7 @@ static func zastav() -> void:
 	_koniec = false
 	_vopred.clear()
 	_zamok.unlock()
+	KOMP.zastav()
 
 
 # --- programy pre grafickú kartu -------------------------------------------------------

@@ -23,6 +23,7 @@ const SLOVENSKY := {
 	KEY_LEFT: "Šípka vľavo", KEY_RIGHT: "Šípka vpravo", KEY_ESCAPE: "Esc", KEY_DELETE: "Delete", KEY_INSERT: "Insert",
 	KEY_HOME: "Home", KEY_END: "End", KEY_PAGEUP: "Page Up", KEY_PAGEDOWN: "Page Down",
 }
+const NUM := {KEY_KP_ADD: "+", KEY_KP_SUBTRACT: "−", KEY_KP_MULTIPLY: "×", KEY_KP_DIVIDE: "÷", KEY_KP_PERIOD: ",", KEY_KP_ENTER: "Enter"}
 const STALE := {"vpred": KEY_UP, "vzad": KEY_DOWN, "vlavo": KEY_LEFT, "vpravo": KEY_RIGHT}
 
 static var mapa := PREDVOLENE.duplicate()
@@ -73,6 +74,16 @@ static func nazov_klavesu(k: int) -> String:
 		return JZ.t(SLOVENSKY[k])
 	if k >= KEY_KP_0 and k <= KEY_KP_9:
 		return JZ.t("Num ") + str(k - KEY_KP_0)
+	if NUM.has(k):
+		return JZ.t("Num ") + NUM[k]
+	# písmená a znaky podľa toho, čo má hráč na klávesnici naozaj natlačené (slovenská má Z a Y naopak než anglická)
+	if k > 32 and k < 256 and not (k >= KEY_0 and k <= KEY_9):
+		var z := k
+		if DisplayServer.get_name() != "headless":
+			z = DisplayServer.keyboard_get_label_from_physical(k)
+		if z <= 32 or z >= 0x2000:
+			z = k
+		return char(z).to_upper()
 	return OS.get_keycode_string(k)
 
 

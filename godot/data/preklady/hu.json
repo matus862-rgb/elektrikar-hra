@@ -1095,7 +1095,6 @@
 "%s: fáza sa sem nedostane.": "%s: a fázis ide nem jut el.",
 "%s: fáza sem prichádza a ide aj ďalej.": "%s: a fázis ide megérkezik, és tovább is megy.",
 "%s: fáza sem prichádza, ale ďalej nejde – vypínač je v polohe vypnuté.": "%s: a fázis ide megérkezik, de nem megy tovább – a kapcsoló le van kapcsolva.",
-"%s: 230 V, tu je všetko v poriadku.": "%s: 230 V, itt minden rendben van.",
 "%s: fáza tu je, ale oproti nuláku nič. Chýba nulák.": "%s: a fázis itt van, de a nullához képest semmi. Hiányzik a nullavezető.",
 "%s: 0 V, fáza sa sem nedostane.": "%s: 0 V, a fázis ide nem jut el.",
 "Už zase všetko ide. Ďakujem!": "Megint minden működik. Köszönöm!",
@@ -1346,5 +1345,17 @@
 "Môžem ti držať skrutkovač? Nie? Dobre, budem sa len pozerať.": "Foghatom a csavarhúzódat? Nem? Jó, akkor csak nézem.",
 "Už je všetko zapojené? Tak to vyskúšaj!": "Minden be van kötve? Akkor próbáld ki!",
 "Vedľajšie úlohy:": "Mellékmunkák:",
-"v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.": "a faluban fokozatosan négy nyílik meg: az autóbeálló, a megálló lámpája, Fero szomszéd csengője és a falu töltője. A történetet nem viszik tovább, de új készülékeket ismersz meg, és további csillagokat szerzel."
+"v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.": "a faluban fokozatosan négy nyílik meg: az autóbeálló, a megálló lámpája, Fero szomszéd csengője és a falu töltője. A történetet nem viszik tovább, de új készülékeket ismersz meg, és további csillagokat szerzel.",
+"%s: 230 V, prúd sem prichádza v poriadku.": "%s: 230 V, az áram ide rendben megérkezik.",
+"%s: na prívode je 230 V a pri pohybe ide fáza aj na výstup L'.": "%s: a betápon 230 V van, és mozgásra a fázis az L' kimenetre is kimegy.",
+"%s: keď niekto drží tlačidlo, je tu 230 V.": "%s: ha valaki nyomja a gombot, itt 230 V van.",
+"%s: fáza sem prichádza a po stlačení ide aj ďalej.": "%s: a fázis ide megérkezik, és nyomásra tovább is megy.",
+"Kód je skopírovaný": "Kód kimásolva",
+"Skopírovať kód": "Kód másolása",
+"Kód hry má päť znakov, napríklad K7Q2M. Pošle ti ho kamarát, ktorý hru založil.": "A játékkód öt karakterből áll, például K7Q2M. Az a barátod küldi el, aki a játékot létrehozta.",
+"Vystrihnúť": "Kivágás",
+"Kopírovať": "Másolás",
+"Vložiť": "Beillesztés",
+"Vybrať všetko": "Összes kijelölése",
+"%s z %s": "%s / %s"
 }

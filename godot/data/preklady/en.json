@@ -1095,7 +1095,6 @@
 "%s: fáza sa sem nedostane.": "%s: the phase doesn't get here.",
 "%s: fáza sem prichádza a ide aj ďalej.": "%s: the phase gets here and goes on.",
 "%s: fáza sem prichádza, ale ďalej nejde – vypínač je v polohe vypnuté.": "%s: the phase gets here but goes no further – the switch is off.",
-"%s: 230 V, tu je všetko v poriadku.": "%s: 230 V, everything is fine here.",
 "%s: fáza tu je, ale oproti nuláku nič. Chýba nulák.": "%s: the phase is here, but there is nothing against neutral. The neutral is missing.",
 "%s: 0 V, fáza sa sem nedostane.": "%s: 0 V, the phase doesn't get here.",
 "Už zase všetko ide. Ďakujem!": "Everything works again. Thank you!",
@@ -1346,5 +1345,17 @@
 "Môžem ti držať skrutkovač? Nie? Dobre, budem sa len pozerať.": "Can I hold your screwdriver? No? Fine, I'll just watch.",
 "Už je všetko zapojené? Tak to vyskúšaj!": "Is everything connected? Then try it out!",
 "Vedľajšie úlohy:": "Side jobs:",
-"v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.": "four of them unlock in the village one by one: the carport, the light at the bus stop, neighbour Fero's doorbell and the charger for the village. They don't move the story on, but you'll learn new devices and earn more stars."
+"v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.": "four of them unlock in the village one by one: the carport, the light at the bus stop, neighbour Fero's doorbell and the charger for the village. They don't move the story on, but you'll learn new devices and earn more stars.",
+"%s: 230 V, prúd sem prichádza v poriadku.": "%s: 230 V, the power gets here fine.",
+"%s: na prívode je 230 V a pri pohybe ide fáza aj na výstup L'.": "%s: there's 230 V on the supply, and on movement the phase also goes to output L'.",
+"%s: keď niekto drží tlačidlo, je tu 230 V.": "%s: when someone holds the button, there's 230 V here.",
+"%s: fáza sem prichádza a po stlačení ide aj ďalej.": "%s: the phase gets here and goes on when you press it.",
+"Kód je skopírovaný": "Code copied",
+"Skopírovať kód": "Copy the code",
+"Kód hry má päť znakov, napríklad K7Q2M. Pošle ti ho kamarát, ktorý hru založil.": "The game code has five characters, for example K7Q2M. The friend who created the game will send it to you.",
+"Vystrihnúť": "Cut",
+"Kopírovať": "Copy",
+"Vložiť": "Paste",
+"Vybrať všetko": "Select all",
+"%s z %s": "%s of %s"
 }
