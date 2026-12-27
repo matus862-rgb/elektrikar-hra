@@ -350,6 +350,7 @@ func _prach() -> void:
 	if preload("res://skripty/miestnost.gd").kvalita < 1:
 		return
 	var p := GPUParticles3D.new()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount = 150
 	p.lifetime = 9.0
 	p.preprocess = 9.0

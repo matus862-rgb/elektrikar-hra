@@ -2,6 +2,10 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.145", [
+		"Dedina na Ultra je oveľa ľahšia pre grafickú kartu. Lampy už nekreslia svoje tiene stále dookola, keď sa pri nich nič nehýbe.",
+		"Nočná obloha a svetlá v diaľke sú v dedine ostré, hviezdy sa už nerozmazávajú.",
+	]],
 	["1.144", [
 		"Nová vedľajšia úloha: Zvon na veži. Vyjdi do zvonice kostola a zapoj zvon s trojfázovým motorom cez stýkač.",
 		"Kostolný zvon od búrky mlčí a ciferník je tmavý. Ožijú, až keď ich v dedine opravíš.",

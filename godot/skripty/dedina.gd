@@ -137,6 +137,7 @@ func postav(k: Dictionary) -> void:
 	_kolizie_dediny()
 	await _oddych()
 	await _zlep()
+	preload("res://skripty/tiene_listia.gd").priprav(self)
 	_optimalizuj()
 	hotova = true
 	if "--dedina_test" in OS.get_cmdline_user_args():
@@ -291,9 +292,6 @@ func _prostredie() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	kam_atr = CameraAttributesPractical.new()
-	kam_atr.dof_blur_far_distance = 60.0
-	kam_atr.dof_blur_far_transition = 40.0
-	kam_atr.dof_blur_amount = 0.03
 	we.camera_attributes = kam_atr
 	add_child(we)
 	pouzi_kvalitu()
@@ -321,8 +319,8 @@ func _prostredie() -> void:
 		mesiac.light_energy = 0.55
 
 
-func _vonku() -> bool:
-	return true
+func _rozostri_dialku() -> bool:
+	return false
 
 
 ## Kvalita grafiky vonku. Ultra: všetko naplno – globálne osvetlenie (svetlo lámp sa odráža
@@ -2328,6 +2326,7 @@ func _dym(g: Node3D, kde: Vector3) -> void:
 	if kvalita <= 0:
 		return
 	var p := GPUParticles3D.new()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	p.amount = 16 if kvalita == 1 else 26
 	p.lifetime = 11.0
 	p.preprocess = 11.0
@@ -2749,6 +2748,7 @@ func _zastavka(kap_i: int) -> void:
 	var l := SpotLight3D.new()
 	l.light_color = Color(1.0, 0.89, 0.7)
 	l.light_energy = 0.0
+	l.visible = false
 	l.spot_range = 7.0
 	l.spot_angle = 72.0
 	l.position = Vector3(0, v - 0.06, hl * 0.55)
@@ -2782,7 +2782,13 @@ func _snimac_tik(sn: Dictionary) -> void:
 	if ma != bool(sn["svieti"]) and is_instance_valid(sn["l"]):
 		sn["svieti"] = ma
 		(sn["mat"] as StandardMaterial3D).emission_enabled = ma
-		create_tween().tween_property(sn["l"], "light_energy", float(sn["sila"]) if ma else 0.0, 0.12 if ma else 0.5)
+		var svetlo: SpotLight3D = sn["l"]
+		if ma:
+			svetlo.visible = true
+		var tw := svetlo.create_tween()
+		tw.tween_property(svetlo, "light_energy", float(sn["sila"]) if ma else 0.0, 0.12 if ma else 0.5)
+		if not ma:
+			tw.tween_callback(svetlo.hide)      # zhasnuté svetlo nemá počítať tiene
 
 
 # --- vedľajšia úloha: nabíjačka pri obecnom úrade ---------------------------------------
@@ -2835,6 +2841,7 @@ func _nabijacka(kap_i: int) -> void:
 		var l := SpotLight3D.new()
 		l.light_color = Color(1.0, 0.94, 0.84)
 		l.light_energy = 0.0
+		l.visible = false
 		l.spot_range = 8.0
 		l.spot_angle = 58.0
 		l.position = Vector3(0.6, 2.6, 0.2)

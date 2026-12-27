@@ -94,6 +94,9 @@ var vykon: Node    # meranie plynulosti
 
 
 func _ready() -> void:
+	get_tree().node_added.connect(func(n: Node):
+		if n is Light3D:
+			TIENE_LISTIA.svetlo(n))
 	aktual = preload("res://skripty/aktualizacia.gd").new()
 	add_child(aktual)
 	vykon = preload("res://skripty/vykon.gd").new()
@@ -179,7 +182,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start", "dedina_hotove", "svetla_test"]:
 			argy.erase(x)
 	if argy.has("bez_kreslenia"):
@@ -491,6 +494,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		elif argy.has("fps") or argy.has("snimka"):
 			_pouzi_vykreslovanie()   # snímky na skúšku: tiene a vyhladzovanie ako v hre
 	hrac.kamera.far = 120.0   # izba je malá – ďalej netreba nič kresliť
+	TIENE_LISTIA.priprav(miestnost)
 	_atlas_tienov()
 	_uvolni_neskor()
 	_postav_klienta()
@@ -5007,63 +5011,102 @@ func _porovnaj_test() -> void:
 	var zakl := func():
 		_pouzi_vykreslovanie()
 		miestnost.pouzi_kvalitu()
-	var n := int(argy.get("snimok", "14"))
+	var n := int(argy.get("snimok", "10"))
+	const PRIEMER := 6
+	# Priemer viacerých snímok (zrno sa vyruší), najrýchlejšia snímka, chvenie obrazu medzi snímkami a počet kresieb.
 	var foto := func() -> Array:
 		for i in n:
 			await get_tree().process_frame
 		var naj := 1e9
-		var suma := PackedFloat32Array()
+		var suma := PackedInt32Array()
+		var chvenie := 0.0
+		var pred: PackedByteArray
 		var im: Image
-		for i in 4:
+		for i in PRIEMER:
 			var t0 := Time.get_ticks_usec()
 			await RenderingServer.frame_post_draw
 			await get_tree().process_frame
 			naj = minf(naj, (Time.get_ticks_usec() - t0) / 1000.0)
-		im = vp.get_texture().get_image()
-		return [im, naj]
+			im = vp.get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			var maly: Image = im.duplicate()
+			if argy.has("hrubo"):
+				# zmenšením sa vyruší zrno a ostane len to, čo vidí oko: jas a farba plôch
+				maly.resize(im.get_width() / 8, im.get_height() / 8, Image.INTERPOLATE_TRILINEAR if maly.has_mipmaps() else Image.INTERPOLATE_LANCZOS)
+			var a := maly.get_data()
+			if suma.is_empty():
+				suma.resize(a.size())
+			for j in a.size():
+				suma[j] += a[j]
+				if i > 0:
+					chvenie += absi(a[j] - pred[j])
+			pred = a
+		var pr := PackedFloat32Array()
+		pr.resize(suma.size())
+		for j in suma.size():
+			pr[j] = suma[j] / float(PRIEMER)
+		var r := vp.get_viewport_rid()
+		return [im, naj, pr, chvenie / (PRIEMER - 1) / suma.size(),
+			RS.viewport_get_render_info(r, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			RS.viewport_get_render_info(r, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)]
+	var lampy: Array = miestnost.find_children("*", "Light3D", true, false).filter(func(l): return not (l is DirectionalLight3D) and l.shadow_enabled)
+	var ml: DirectionalLight3D = miestnost.get_node_or_null("Mesiac")
 	var skusky := [
 		["nič", func(): pass],
 		["bez rozostrenia diaľky", func(): if ka: ka.dof_blur_far_enabled = false],
-		["rozostrenie strednej kvality", func(): RS.camera_attributes_set_dof_blur_quality(RS.DOF_BLUR_QUALITY_MEDIUM, true)],
+		["GI 64 lúčov", func(): RS.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_64)],
+		["GI 32 lúčov", func(): RS.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_32)],
 		["hmla 128×128×64", func(): RS.environment_set_volumetric_fog_volume_size(128, 64)],
-		["hmla 96×96×64", func(): RS.environment_set_volumetric_fog_volume_size(96, 64)],
-		["SSIL v polovičnom rozlíšení", func(): RS.environment_set_ssil_quality(RS.ENV_SSIL_QUALITY_ULTRA, true, 0.5, 4, 50.0, 300.0)],
-		["SSIL vysoká, polovičné", func(): RS.environment_set_ssil_quality(RS.ENV_SSIL_QUALITY_HIGH, true, 0.5, 4, 50.0, 300.0)],
-		["SSAO v polovičnom rozlíšení", func(): RS.environment_set_ssao_quality(RS.ENV_SSAO_QUALITY_ULTRA, true, 0.5, 2, 50.0, 300.0)],
-		["SSAO vysoká, plné", func(): RS.environment_set_ssao_quality(RS.ENV_SSAO_QUALITY_HIGH, false, 0.5, 2, 50.0, 300.0)],
-		["GI v polovičnom rozlíšení", func(): RS.gi_set_use_half_resolution(true)],
-		["GI 48 lúčov", func(): RS.environment_set_sdfgi_ray_count(RS.ENV_SDFGI_RAY_COUNT_48)],
-		["GI svetlo každých 8 snímok", func(): RS.environment_set_sdfgi_frames_to_update_light(RS.ENV_SDFGI_UPDATE_LIGHT_IN_8_FRAMES)],
+		["GI svetlo každých 8 snímok", func(): RS.environment_set_sdfgi_frames_to_update_light(RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_8_FRAMES)],
+		["SSAO v polovičnom rozlíšení", func(): RS.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, true, 0.5, 2, 50.0, 300.0)],
+		["tiene mesiaca do 80 m", func(): if ml: ml.directional_shadow_max_distance = 80.0],
 		["tiene mesiaca 4096", func(): RS.directional_shadow_atlas_set_size(4096, true)],
-		["tiene lámp 4096", func(): vp.positional_shadow_atlas_size = 4096],
-		["mäkké tiene vysoké", func(): RS.positional_soft_shadow_filter_set_quality(RS.SHADOW_QUALITY_SOFT_HIGH)],
+		["lampy bez tieňov", func(): lampy.map(func(l): l.shadow_enabled = false)],
+		["bez mesiaca", func(): if ml: ml.visible = false],
 		["nič znova", func(): pass],
+		["okraje tieňov lámp vysoké", func(): RS.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)],
+		["okraje tieňov lámp stredné", func(): RS.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)],
+		["okraje tieňov mesiaca vysoké", func(): RS.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)],
+		["okraje tieňov mesiaca stredné", func(): RS.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM)],
+		["všetky okraje vysoké", func():
+			RS.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+			RS.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)],
+		["odrazené svetlo v polovičnom", func(): RS.gi_set_use_half_resolution(true)],
 	]
 	if argy.has("len"):
 		var len_: Array = Array(str(argy["len"]).split(",")).map(func(x): return int(x))
 		skusky = len_.map(func(i): return skusky[i])
 	zakl.call()
 	var z: Array = await foto.call()
-	print("TEST POR základ %.0f ms %s" % [z[1], z[0].get_size()])
+	print("TEST POR základ %.0f ms %s chvenie %.3f, kresieb %d, v tieňoch %d, lámp s tieňom %d" % [z[1], z[0].get_size(), z[3], z[4], z[5], lampy.size()])
 	z[0].save_png("/tmp/kl/por_zaklad.png")
 	for i in skusky.size():
 		skusky[i][1].call()
 		var y: Array = await foto.call()
-		var a: PackedByteArray = z[0].get_data()
-		var b: PackedByteArray = y[0].get_data()
-		var naj := 0
+		var a: PackedFloat32Array = z[2]
+		var b: PackedFloat32Array = y[2]
+		var naj := 0.0
 		var s := 0.0
 		var vid := 0
-		var kr := 3 if z[0].get_format() == Image.FORMAT_RGB8 else 4
-		for j in range(0, a.size(), kr):
-			var d := maxi(maxi(absi(a[j] - b[j]), absi(a[j + 1] - b[j + 1])), absi(a[j + 2] - b[j + 2]))
-			naj = maxi(naj, d)
+		for j in range(0, a.size(), 3):
+			var d := maxf(maxf(absf(a[j] - b[j]), absf(a[j + 1] - b[j + 1])), absf(a[j + 2] - b[j + 2]))
+			naj = maxf(naj, d)
 			s += d
-			if d > 6:
+			if d > 4.0:
 				vid += 1
-		print("TEST POR %-30s %6.0f ms (%+.1f %%)  rozdiel priemer %.3f, najviac %d, nad 6 stupňov %.3f %% bodov" % [skusky[i][0], y[1], 100.0 * (y[1] - z[1]) / z[1], s / (a.size() / kr), naj, 100.0 * vid / (a.size() / kr)])
+		var bodov := a.size() / 3
+		print("TEST POR %-28s %6.0f ms (%+5.1f %%)  rozdiel priemer %.3f, najviac %3.0f, nad 4 stupne %.3f %%, chvenie %.3f, kresieb %d + %d" % [skusky[i][0], y[1], 100.0 * (y[1] - z[1]) / z[1], s / bodov, naj, 100.0 * vid / bodov, y[3], y[4], y[5]])
 		y[0].save_png("/tmp/kl/por_%02d.png" % i)
-		RS.environment_set_sdfgi_frames_to_update_light(RS.ENV_SDFGI_UPDATE_LIGHT_IN_4_FRAMES)
+		RS.environment_set_sdfgi_frames_to_update_light(RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_4_FRAMES)
+		RS.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_32)
+		RS.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
+		RS.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
+		RS.gi_set_use_half_resolution(false)
+		if argy.has("hrubo") or argy.has("bez_obnovy"):
+			continue
+		lampy.map(func(l): l.shadow_enabled = true)
+		if ml:
+			ml.visible = true
 		zakl.call()
 	print("TEST POR HOTOVO")
 
@@ -5118,6 +5161,190 @@ func _zila_test() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(argy["snimka"].get_basename() + "_tah.png")
 	mys.call(-1, Vector2(180, 330))
+
+
+## --gi_pohyb: ako rýchlo sa po presune na nové miesto ustáli odrazené svetlo pri rôznom počte lúčov. Porovnáva sa s ustáleným
+## obrazom na tom istom mieste (zmenšeným, aby nerušilo zrno).
+func _gi_pohyb() -> void:
+	RenderingServer.render_loop_enabled = true
+	ui.hud.visible = false
+	hrac.aktivny = false
+	hrac.celovka.visible = false
+	for u in get_tree().root.find_children("*", "GPUParticles3D", true, false):
+		u.visible = false
+	var tu := Vector3(19.5, 0, -6)
+	var inde := Vector3(-40, 0, 0)
+	if not v_dedine:
+		tu = Vector3(0, 0, 1.2)
+		inde = tu
+	var chod := func(q: Vector3, n: int):
+		hrac.umiestni(q, 0.2)
+		hrac.pitch = 0.0
+		hrac._otoc()
+		for i in n:
+			await get_tree().process_frame
+	var priemer := func(n: int) -> PackedFloat32Array:
+		var s := PackedFloat32Array()
+		for i in n:
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
+			var im: Image = get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			im.resize(im.get_width() / 8, im.get_height() / 8, Image.INTERPOLATE_LANCZOS)
+			var a := im.get_data()
+			if s.is_empty():
+				s.resize(a.size())
+			for j in a.size():
+				s[j] += a[j] / float(n)
+		return s
+	var roz := func(a: PackedFloat32Array, b: PackedFloat32Array) -> String:
+		var s := 0.0
+		var naj := 0.0
+		for j in a.size():
+			s += absf(a[j] - b[j])
+			naj = maxf(naj, absf(a[j] - b[j]))
+		return "%.3f (najviac %.0f)" % [s / a.size(), naj]
+	await chod.call(tu, 45)
+	var ustaleny: PackedFloat32Array = await priemer.call(5)
+	for r in [[RenderingServer.ENV_SDFGI_RAY_COUNT_96, "96"], [RenderingServer.ENV_SDFGI_RAY_COUNT_32, "32"], [RenderingServer.ENV_SDFGI_RAY_COUNT_64, "64"], [RenderingServer.ENV_SDFGI_RAY_COUNT_96, "96 znova"]]:
+		RenderingServer.environment_set_sdfgi_ray_count(r[0])
+		await chod.call(inde, 12)
+		await chod.call(tu, 2)
+		var a: PackedFloat32Array = await priemer.call(4)
+		await chod.call(tu, 6)
+		var b: PackedFloat32Array = await priemer.call(4)
+		await chod.call(tu, 16)
+		var c: PackedFloat32Array = await priemer.call(4)
+		print("TEST GIP %-9s hneď po presune %s, po 12 snímkach %s, po 32 snímkach %s" % [r[1], roz.call(a, ustaleny), roz.call(b, ustaleny), roz.call(c, ustaleny)])
+	print("TEST GIP HOTOVO")
+
+
+## --atlas_test: pri zastavenom čase by sa tiene lámp nemali kresliť vôbec. Ak sa kreslia, lampy sa bijú o miesta v mape tieňov.
+## Skúša rozdelenie mapy na štvrtiny (4 = štyri veľké miesta, 16, 64) na viacerých miestach.
+func _atlas_test() -> void:
+	RenderingServer.render_loop_enabled = true
+	ui.hud.visible = false
+	hrac.aktivny = false
+	for i in 4:
+		await get_tree().process_frame
+	get_tree().paused = true
+	var vp := get_viewport()
+	var rid := vp.get_viewport_rid()
+	var ml: DirectionalLight3D = miestnost.get_node_or_null("Mesiac")
+	if ml:
+		ml.shadow_enabled = false
+	if argy.has("len_teraz"):
+		# koľko trojuholníkov tieňov sa kreslí v zastavenom svete (má byť nula) a kvôli ktorým svetlám
+		var tr := func() -> int:
+			for i in 5:
+				await get_tree().process_frame
+			return RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		print("TEST ATLAS dom=%s zastavený svet: %d tis. trojuholníkov tieňov na snímku" % ["dedina" if v_dedine else str(kap_i + 1), int(await tr.call()) / 1000])
+		get_tree().paused = false
+		Engine.max_fps = 0
+		# v bežiacom svete: koľko z krátkych krokov (po 10 ms ako pri 100 snímkach) kreslí tiene lámp
+		var kr := 0
+		var su := 0
+		for i in 40:
+			await get_tree().process_frame
+			var q := RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+			kr += 1 if q > 0 else 0
+			su += q
+		print("TEST ATLAS bežiaci svet: tiene v %d zo 40 snímok, priemer %d tis." % [kr, su / 40000])
+		# čo sa hýbe a vrhá tieň: v koľkých zo 40 snímok
+		var pohyb := {}
+		var kosti := {}
+		var pred := {}
+		var veci: Array = get_tree().root.find_children("*", "GeometryInstance3D", true, false).filter(func(g): return g.is_visible_in_tree() and g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		for l in get_tree().root.find_children("*", "Light3D", true, false):
+			if l.shadow_enabled and l.is_visible_in_tree():
+				veci.append(l)
+		for s in get_tree().root.find_children("*", "Skeleton3D", true, false):
+			if s.is_visible_in_tree():
+				s.skeleton_updated.connect(func(): kosti[s.get_path()] = int(kosti.get(s.get_path(), 0)) + 1)
+		for g in veci:
+			pred[g] = g.global_transform
+		var stopa := ""
+		for i in 40:
+			var k0: int = kosti.values().reduce(func(s, x): return s + x, 0)
+			await get_tree().process_frame
+			var ozn := ""
+			for g in veci:
+				if is_instance_valid(g) and g.global_transform != pred[g]:
+					pred[g] = g.global_transform
+					pohyb[g] = int(pohyb.get(g, 0)) + 1
+					ozn = "P"
+			var k1: int = kosti.values().reduce(func(s, x): return s + x, 0)
+			if k1 - k0 > 2:
+				ozn += "K"
+			if RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) > 0:
+				ozn += "t"
+			stopa += (ozn if ozn != "" else "·") + " "
+		print("TEST ATLAS stopa (P poloha, K kosti, t tiene): ", stopa)
+		for g in pohyb:
+			print("TEST ATLAS   %2d× %s" % [pohyb[g], str(g.get_path()).right(100)])
+		for s in kosti:
+			print("TEST ATLAS   %2d× kosti %s" % [kosti[s], str(s).right(90)])
+		return
+	var miesta := [Vector4(19.5, -6, 0.2, 0), Vector4(-12, 0.6, -1.57, 0), Vector4(40, 2, 1.4, 0)] if v_dedine else [Vector4(0, 1.2, 0.3, 0)]
+	if argy.has("miesta_lamp"):
+		# koľko miest v mape tieňov treba naraz (guľová lampa dve, kužeľová jedno) po celej dedine a do všetkých strán
+		var lampy: Array = get_tree().root.find_children("*", "Light3D", true, false).filter(func(l): return l.shadow_enabled and l.is_visible_in_tree() and not (l is DirectionalLight3D))
+		var hist := {}
+		var naj := [0, "", []]
+		for x in range(-70, 74, 6):
+			for z in [-20, -6, 0, 6, 16]:
+				for u in 8:
+					hrac.umiestni(Vector3(x, 0, z), u * TAU / 8)
+					hrac.pitch = 0.0
+					hrac._otoc()
+					var pl: Array = hrac.kamera.get_frustum()
+					var oko: Vector3 = hrac.kamera.global_position
+					var n := 0
+					var zoz := []
+					for l in lampy:
+						var q: Vector3 = l.global_position
+						var r: float = l.omni_range if l is OmniLight3D else l.spot_range
+						if l.distance_fade_enabled and oko.distance_to(q) > l.distance_fade_shadow + l.distance_fade_length:
+							continue
+						if pl.any(func(p): return p.distance_to(q) > r):
+							continue
+						n += 2 if l is OmniLight3D else 1
+						zoz.append("%s%.0f" % ["O" if l is OmniLight3D else "S", r])
+					hist[n] = int(hist.get(n, 0)) + 1
+					if n > naj[0]:
+						naj = [n, "x=%d z=%d smer=%d" % [x, z, u], zoz]
+		var kl: Array = hist.keys()
+		kl.sort()
+		print("TEST ATLAS lámp %d, treba miest → koľkokrát: %s" % [lampy.size(), ", ".join(kl.map(func(k): return "%d:%d" % [k, hist[k]]))])
+		print("TEST ATLAS najviac ", naj)
+		return
+	var S4 := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4
+	var S16 := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16
+	var S64 := Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64
+	var delenia := [[S4, S4, S16, S64], [S4, S16, S16, S16], [S4, S4, S4, S16], [S4, S4, S4, S4], [S16, S16, S16, S16], [S4, S4, S16, S16]]
+	if argy.has("cesta_dedinou"):
+		miesta = []
+		for x in [-62, -48, -36, -24, -8, 4, 12, 20, 28, 36, 48, 60]:
+			miesta.append(Vector4(x, [0.0, -5.0, 5.0][absi(x / 4) % 3], [1.57, -1.57, 0.2, 3.0][absi(x / 4) % 4], 0))
+		delenia = [[S4, S4, S4, S16], [S4, S4, S4, S4], [S4, S4, S16, S64]]
+	for r in delenia:
+		for i in 4:
+			vp.set_positional_shadow_atlas_quadrant_subdiv(i, r[i])
+		var txt := ""
+		for m in miesta:
+			hrac.umiestni(Vector3(m.x, 0, m.y), m.z)
+			hrac.pitch = 0.0
+			hrac._otoc()
+			for i in 7:
+				await get_tree().process_frame
+			var n := []
+			for i in 4:
+				await get_tree().process_frame
+				n.append(RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+			txt += "  %s" % str(n if not argy.has("cesta_dedinou") else n.max())
+		print("TEST ATLAS ", r.map(func(q): return [0, 1, 4, 16, 64, 256, 1024][q]), txt)
+	print("TEST ATLAS HOTOVO")
 
 
 ## --cas_skriptov: koľko milisekúnd na snímku zoberie každý skript (volá sa priamo, 400×) a koľko kreslenie obrazovky
@@ -7771,6 +7998,14 @@ func _testovacie_kroky() -> void:
 		await _zila_test()
 		get_tree().quit()
 		return
+	if argy.has("gi_pohyb"):
+		await _gi_pohyb()
+		get_tree().quit()
+		return
+	if argy.has("atlas_test"):
+		await _atlas_test()
+		get_tree().quit()
+		return
 	if argy.has("porovnaj"):
 		await _porovnaj_test()
 		get_tree().quit()
@@ -9834,7 +10069,9 @@ func _pouzi_vykreslovanie() -> void:
 		RenderingServer.environment_set_volumetric_fog_volume_size(128, 128)
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, false, 0.5, 2, 50.0, 300.0)
 		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, false, 0.5, 4, 50.0, 300.0)
-	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_96 if q >= 3 else RenderingServer.ENV_SDFGI_RAY_COUNT_32)
+	# Odrazené svetlo sa priemeruje cez 30 snímok: 32 lúčov dá ten istý obraz ako 96 (merané v dedine, v izbe aj pri pohybe),
+	# no v dedine to bola najväčšia položka celej snímky.
+	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_32)
 	RenderingServer.gi_set_use_half_resolution(q < 3)
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH if q >= 3 else RenderingServer.DOF_BLUR_QUALITY_MEDIUM, q >= 2)
 	# tiene mesiaca: na Ultra ostrejšie (väčšia mapa tieňov), na slabších menšia
@@ -9866,7 +10103,12 @@ func _atlas_tienov() -> void:
 	var vel: int = [2048, 4096, 8192, 8192][q]
 	if v_dedine and q < 3:
 		vel = [1024, 2048, 4096][q]
-	get_viewport().positional_shadow_atlas_size = vel
+	var vp := get_viewport()
+	vp.positional_shadow_atlas_size = vel
+	# Šestnásť rovnako veľkých miest. Pri pôvodnom delení (4 veľké, 4 veľké, 16, 64) chcelo veľké miesto viac lámp, než ich bolo:
+	# v dedine si ho každú snímku brali navzájom a tiene sa kreslili stále nanovo. Naraz ich treba najviac 15 (merané po celej dedine).
+	for i in 4:
+		vp.set_positional_shadow_atlas_quadrant_subdiv(i, Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4)
 
 
 var _uloz_poradie := 0
@@ -9880,6 +10122,9 @@ func uloz_nastavenia_neskor() -> void:
 	get_tree().create_timer(0.6).timeout.connect(func():
 		if p == _uloz_poradie and _uloz_caka:
 			uloz_nastavenia())
+
+
+const TIENE_LISTIA := preload("res://skripty/tiene_listia.gd")
 
 
 ## Celá obrazovka klávesom F11 alebo Alt + Enter.

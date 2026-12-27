@@ -1463,5 +1463,7 @@
 "Rozsvieť vo veži a rozozvuč zvon": "Turn on the tower lights and ring the bell",
 "Zapájanie je plynulé aj na Ultra. Pri ťahaní žily sa prekresľuje len ona, nie celá obrazovka.": "Wiring is smooth even on Ultra. While you drag a wire, only that wire is redrawn, not the whole screen.",
 "Na Ultra má grafická karta v domoch oveľa menej práce a obraz ostal rovnaký.": "On Ultra the graphics card has far less work inside the houses, and the picture stayed the same.",
-"Nabíjačka pre obec: auto už nestojí v ceste k miestu pre reflektor.": "Charger for the village: the car no longer blocks the way to the floodlight spot."
+"Nabíjačka pre obec: auto už nestojí v ceste k miestu pre reflektor.": "Charger for the village: the car no longer blocks the way to the floodlight spot.",
+"Dedina na Ultra je oveľa ľahšia pre grafickú kartu. Lampy už nekreslia svoje tiene stále dookola, keď sa pri nich nič nehýbe.": "The village on Ultra is much easier on the graphics card. Lamps no longer keep redrawing their shadows when nothing near them moves.",
+"Nočná obloha a svetlá v diaľke sú v dedine ostré, hviezdy sa už nerozmazávajú.": "The night sky and distant lights in the village are sharp, and the stars no longer blur."
 }

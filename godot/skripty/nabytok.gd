@@ -1920,6 +1920,8 @@ func _hodiny(x: float, y: float) -> void:
 		TV.bx(os, r[1], r[4], Vector3(0, dl * 0.5 + r[3], 0))
 		rucicky[r[0]] = os
 	TV.cy(rucicky["Sekundova"], 0.006, 0.006, 0.003, TV.mat(0xc8372d, 0.45), Vector3(0, 0, 0.001), Vector3(PI / 2, 0, 0), 14)
+	for u in rucicky["Sekundova"].find_children("*", "MeshInstance3D", true, false):
+		u.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # tenká ručička tieň nehádže, no každú sekundu by si pýtala nové tiene izby
 	TV.cy(g, 0.008, 0.008, 0.008, TV.kov(0xc9a64a, 0.3), Vector3(0, 0, 0.0565), Vector3(PI / 2, 0, 0), 12)
 	g.set_meta("rucicky", rucicky)
 	m.hodiny.append(g)

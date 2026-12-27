@@ -545,6 +545,7 @@ func _poloz_na_zem(hned := false) -> void:
 		p = global_position + Vector3(-cos(_yaw), 0, sin(_yaw)) * 0.4 + Vector3(-sin(_yaw), 0, -cos(_yaw)) * 0.14
 		p.y = global_position.y + vys
 	drzak.get_parent().remove_child(drzak)
+	drzak.top_level = false
 	add_child(drzak)
 	drzak.global_transform = Transform3D(Basis(Vector3.UP, _yaw), p)
 	_pusti_ruku()
@@ -869,7 +870,12 @@ func _process(dt: float) -> void:
 	if hra == null or not is_instance_valid(postava):
 		return
 	_nazbierane += dt
-	if _nazbierane < KLUD_KROK and _kludny():
+	if _vec_neskor > 0.0:
+		if drzak and _v_ruke:
+			_drzak_poloha(_vec_neskor)
+		_vec_neskor = 0.0
+	_v_pokoji = _kludny()
+	if _v_pokoji and not TIENE_LISTIA.kludovy_takt(self):
 		return
 	var d := minf(_nazbierane, 0.05)
 	_nazbierane = 0.0
@@ -877,8 +883,10 @@ func _process(dt: float) -> void:
 
 
 ## Keď len stojí a dýcha, stačí mu 30 krokov za sekundu: každý jeho pohyb znamená nové tiene celej izby od všetkých svetiel.
-const KLUD_KROK := 1.0 / 30.0
+const TIENE_LISTIA := preload("res://skripty/tiene_listia.gd")
 var _nazbierane := 0.0
+var _v_pokoji := false
+var _vec_neskor := 0.0     # v pokoji sa vec v ruke (aj s jej svetlom) pohne až v ďalšej snímke, naraz s telom – inak by sa tiene kreslili dvakrát
 var _hl_chyba := 1.0       # ako ďaleko je hlava od toho, kam sa má pozerať
 var _luc_chyba := 1.0      # a lúč baterky od toho, kam má svietiť
 
@@ -1058,13 +1066,20 @@ func _animuj(dt: float) -> void:
 	# svetlo v ruke: sviečka a lampáš stoja zvisle, baterka a mobil mieria
 	_luc_chyba = 0.0
 	if drzak and _v_ruke:
-		_drzak_poloha(dt)
+		if _v_pokoji:
+			_vec_neskor = dt
+		else:
+			_drzak_poloha(dt)
 	elif svetlo:
 		svetlo.light_energy = 0.0
 
 
 func _drzak_poloha(dt: float) -> void:
-	var gt := drzak.global_transform
+	# vec má vlastnú polohu v svete (top_level), aby sa nehýbala skôr než telo; drží sa dlane
+	var ruka := drzak.get_parent() as Node3D
+	if not drzak.top_level:
+		drzak.top_level = true
+	var gt := Transform3D(drzak.global_transform.basis, ruka.global_position)
 	match drzi:
 		"svieca", "lampas":
 			var kyv := Vector3.ZERO

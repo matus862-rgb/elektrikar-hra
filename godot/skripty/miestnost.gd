@@ -1115,8 +1115,9 @@ func _svetla() -> void:
 const SPINA_SOSOVKY := preload("res://textury/spina_sosovky.png")
 
 
-## Dvor a zastávka sú pod holým nebom (dedina má vlastné _vonku).
-func _vonku() -> bool:
+## Rozostrenie diaľky má zmysel len na dvore, kde zjemní siluety domov v pozadí. Začína na 9 m a izba je menšia: vnútri
+## by nič nezmenilo, no karta by ho aj tak celé počítala. V dedine rozmazávalo hviezdy a vzdialené svetlá, tá je ostrá.
+func _rozostri_dialku() -> bool:
 	return kap.get("env") == "garden"
 
 
@@ -1135,8 +1136,7 @@ func pouzi_kvalitu() -> void:
 		env.volumetric_fog_enabled = kvalita >= 1
 		env.fog_enabled = kvalita == 0
 	if kam_atr:
-		# rozostrenie diaľky začína na 9 m a izba je menšia: vnútri by nič nezmenilo, no karta by ho aj tak celé počítala
-		kam_atr.dof_blur_far_enabled = kvalita >= 2 and _vonku()
+		kam_atr.dof_blur_far_enabled = kvalita >= 2 and _rozostri_dialku() and not ("--bez_rozostrenia" in OS.get_cmdline_user_args())
 	if odrazy:
 		# Prekresliť odrazy celé v každej snímke je veľmi drahé: miestnosť sa kreslí 6× navyše, bola to väčšina práce karty.
 		# Kreslia sa preto po jednej strane za snímku. Na Ultra stále dookola (_obnovuj_odrazy), inak len pri zmene svetla.
@@ -1146,6 +1146,9 @@ func pouzi_kvalitu() -> void:
 ## Rozsvietilo sa alebo zhaslo svetlo: odrazy na kove, skle a dlažbe treba nakresliť znova.
 func obnov_odrazy() -> void:
 	_odrazy_do = 0.6
+
+
+const TIENE_LISTIA := preload("res://skripty/tiene_listia.gd")
 
 
 ## Nepatrný posun sondy povie karte, že má začať nové kolo odrazov; kým predošlé beží, nič sa nepridá.
@@ -1175,17 +1178,15 @@ func _process(dt: float) -> void:
 		for h in hodiny:
 			if is_instance_valid(h):
 				nastav_hodiny(h, _cas_hodin)
-	if not zavesy.is_empty():
+	if not zavesy.is_empty() and TIENE_LISTIA.po_takte(self):
 		var t := Time.get_ticks_msec() / 1000.0
 		var sila := 0.028 if kap.get("storm", false) else 0.01
 		for i in zavesy.size():
 			var z := zavesy[i]
 			var naraz := pow(max(0.0, sin(t * 0.37 + i * 1.7)), 6.0)
 			var rx := -(0.5 + 0.5 * sin(t * 1.15 + i * 0.9)) * sila * (0.4 + naraz * 1.6)
-			# pohyb menší než pol milimetra nevidno, no vyžiadal by si nové tiene celej izby
-			if absf(rx - z.rotation.x) > 0.0004:
-				z.rotation.x = rx
-				z.rotation.z = sin(t * 0.8 + i) * sila * 0.25
+			z.rotation.x = rx
+			z.rotation.z = sin(t * 0.8 + i) * sila * 0.25
 	var dg := get_node_or_null("Disko")
 	if dg:
 		dg.rotation.y += dt * 0.35
