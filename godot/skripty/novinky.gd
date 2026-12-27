@@ -2,6 +2,13 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.146", [
+		"Režim fotenia: kláves P zastaví svet a kamerou poletíš, kam chceš. Vyberieš si priblíženie, vzhľad aj rozmazané pozadie a fotka sa uloží do Obrázkov.",
+		"Na fotku sa postavíš aj ty: zamávaš, ukážeš na svoju prácu alebo si čupneš a pozrieš sa do fotoaparátu.",
+		"Na kostolnej veži idú už všetky tri ciferníky a ukazujú skutočný čas.",
+		"Opar nad poľom za dedinou má v noci prirodzenejšiu farbu.",
+		"V izbách má grafická karta na Ultra zasa o niečo menej práce.",
+	]],
 	["1.145", [
 		"Dedina na Ultra je oveľa ľahšia pre grafickú kartu. Lampy už nekreslia svoje tiene stále dookola, keď sa pri nich nič nehýbe.",
 		"Nočná obloha a svetlá v diaľke sú v dedine ostré, hviezdy sa už nerozmazávajú.",

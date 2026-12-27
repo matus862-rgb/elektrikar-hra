@@ -791,6 +791,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 		[JZ.t("Dedina:"), JZ.t("po dokončení zákazky vyjdi dverami von do Lipovca. Domy so žltou značkou čakajú na elektrikára – podíď k dverám a stlač %s. Mapa dediny je na klávese %s, malá mapka v rohu ukazuje, kam sa pozeráš. Na mape klikni na dom a ocitneš sa pred jeho dverami.") % [Klavesy.nazov("pouzit"), Klavesy.nazov("mapa")]],
 		[JZ.t("Vedľajšie úlohy:"), JZ.t("v dedine sa postupne odomkne päť: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera, nabíjačka pre obec a zvon na veži. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.")],
 		[JZ.t("Nočné poruchy:"), JZ.t("po %d. kapitole v dedine pribudne dom s červenou značkou: sused Fero tam niečo „doladil“. Prikladaj skúšačku k prístrojom, zisti, kam až prúd ide, a zle zapojenú žilu oprav. Hľadať môžete aj dvaja – v menu Hra s kamarátom.") % hra.POR.OD_KAPITOLY],
+		[JZ.t("Fotenie:"), JZ.t("stlač %s alebo v pauze zvoľ Fotiť. Svet sa zastaví a s kamerou poletíš, kam chceš. Fotky nájdeš v Obrázkoch v priečinku Elektrikar.") % Klavesy.nazov_klavesu(int(Klavesy.mapa.get("foto", KEY_P)))],
 	]
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -843,7 +844,7 @@ func _klavesy_prehlad() -> Control:
 	for a in ["beh", "skok", "cupnut", "pouzit", "otvorit"]:
 		riadok.call([Klavesy.nazov(a)] + (["@mys"] if a == "pouzit" else []), JZ.t(Klavesy.NAZVY[a]))
 	riadok.call([Klavesy.nazov("s1"), "–", Klavesy.nazov("s6")], JZ.t("Spodný rad:").trim_suffix(":"))
-	for a in ["batoh", "vyhodit", "lampa", "rada", "ulohy", "mapa"]:
+	for a in ["batoh", "vyhodit", "lampa", "rada", "ulohy", "mapa", "foto"]:
 		riadok.call([Klavesy.nazov(a)], JZ.t(Klavesy.NAZVY[a]))
 	riadok.call(["Esc"], JZ.t("Pauza") + " / " + JZ.t("Späť"))
 	riadok.call(["F11"], JZ.t("Celá obrazovka"))
@@ -900,7 +901,10 @@ func _klaves_cap(t: String) -> Control:
 	sb.content_margin_top = 3
 	sb.content_margin_bottom = 4
 	p.add_theme_stylebox_override("panel", sb)
-	if t == "@mys":
+	if t == "@mys2":
+		# pravé tlačidlo myši
+		p.add_child(_svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="6" y="2.5" width="12" height="19" rx="6" fill="none" stroke="#f2efe8" stroke-width="1.6"/><path d="M12 2.5v7.5h6V8.5a6 6 0 0 0-6-6z" fill="#f1d220"/></svg>', 24))
+	elif t == "@mys":
 		# ľavé tlačidlo myši
 		p.add_child(_svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="6" y="2.5" width="12" height="19" rx="6" fill="none" stroke="#f2efe8" stroke-width="1.6"/><path d="M12 2.5v7.5H6V8.5a6 6 0 0 1 6-6z" fill="#f1d220"/></svg>', 24))
 	else:
@@ -1250,6 +1254,9 @@ func ukaz_pauzu() -> void:
 		_mb(JZ.t("Mapa"), "", func():
 			pokracuj()
 			prepni_mapu())
+	_mb(JZ.t("Fotiť"), "" if hra.siet.zapnute() else JZ.t("Zastav svet a poleť okolo s fotoaparátom"), func():
+		pokracuj()
+		hra.fotak.zapni())
 	_mb("Nastavenia", "", func(): ukaz_nastavenia(true))
 	_mb(JZ.t("Ako hrať"), "", func(): ukaz_pomoc(func(): ukaz_pauzu()))
 	if not hra.v_dedine:

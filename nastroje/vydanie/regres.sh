@@ -10,6 +10,9 @@ echo "spotrebice: spolu=$(cat $L/r_kap*.log | grep -c 'TEST SPOTR') nejde=$(cat 
 for n in $(seq 1 $KAPITOL); do b "zakrytie$n" "TEST ZAKRYTIE" --kapitola=$n --vsetko --vyries --zakrytie_test --jazyk=sk; done
 # na každé miesto montáže sa musí dať zamerať z viacerých miest, kam sa dá dôjsť (auto pri stene kedysi zahradilo reflektor)
 for n in $(seq 1 $KAPITOL); do b "dosah$n" "TEST DOSAH HOTOVO" --kapitola=$n --dosah_test --jazyk=sk; done
+# režim fotenia: let cez steny, vzhľady, postoje, ovládač, dvojica a návrat do hry
+for n in 1 5 11 17; do b "foto$n" "TEST FOTO HOTOVO" --kapitola=$n --foto_test --jazyk=sk; done
+b "foto dedina" "TEST FOTO HOTOVO" --dedina=0 --dedina_stav=17 --foto_test --jazyk=sk
 # kresba zapájania po vrstvách: ten istý obrázok ako v jednom kuse a lacné ťahanie žíl
 for n in 2 5 11 17; do b "kresba$n" "TEST KRESBA HOTOVO" --kapitola=$n --vsetko --kresba_test=1 --jazyk=sk; done
 b menu_chaos "TEST MC hotové" --menu_chaos=60 --seed=2 --jazyk=sk

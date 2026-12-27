@@ -116,6 +116,9 @@ func _input(e: InputEvent) -> void:
 
 
 func _stlac(b: int) -> void:
+	if hra.fotak != null and hra.fotak.zapnuty:
+		hra.fotak.ovladac(b, true)
+		return
 	if _v_hre():
 		match b:
 			JOY_BUTTON_A, -2:
@@ -176,6 +179,8 @@ func _stlac(b: int) -> void:
 
 
 func _pusti(b: int) -> void:
+	if hra.fotak != null and hra.fotak.zapnuty:
+		hra.fotak.ovladac(b, false)
 	if SMERY.has(b) and _smer == SMERY[b]:
 		_smer = Vector2.ZERO
 	if not _drzi.has(b):
@@ -410,6 +415,11 @@ func _process(dt: float) -> void:
 		return
 	var l := _packa(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
 	var p := _packa(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y)
+	if hra.fotak != null and hra.fotak.zapnuty:
+		hra.fotak.packa_l = l
+		hra.fotak.packa_p = p
+		_bola_hra = false
+		return
 	var hra_ide := _v_hre()
 	if hra_ide != _bola_hra:
 		_bola_hra = hra_ide

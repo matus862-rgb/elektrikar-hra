@@ -35,6 +35,9 @@ vec3 hviezdy(vec3 d, float n, float prah) {
 
 void sky() {
 	vec2 uv = vec2(atan(EYEDIR.x, -EYEDIR.z), acos(EYEDIR.y)) / vec2(TAU, PI);
+	if (!AT_CUBEMAP_PASS) {
+		uv.y = min(uv.y, 0.492);      // pod obzorom je panoráma čierna; z výšky (režim fotenia) by medzi kopcami presvital čierny pás
+	}
 	vec3 c = texture(panorama, uv).rgb;
 	if (!AT_CUBEMAP_PASS && EYEDIR.y > 0.0) {
 		vec3 d = normalize(EYEDIR);

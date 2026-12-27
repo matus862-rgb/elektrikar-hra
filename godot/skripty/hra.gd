@@ -29,6 +29,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
+var fotak                    # režim fotenia (kláves P alebo pauza)
 var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "prve_kroky": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false, "auto_mierka": true, "citlivost_ovl": 1.0, "vibracie": true}
 
 var miestnost
@@ -172,6 +173,9 @@ func _ready() -> void:
 	ui = UI.new()
 	ui.hra = self
 	add_child(ui)
+	fotak = preload("res://skripty/fotak.gd").new()
+	fotak.priprav(self)
+	add_child(fotak)
 	if not await _over_licenciu():
 		return
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
@@ -182,7 +186,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "foto_test", "mena_test", "male_tiene", "gi_pol", "plne_kuty", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start", "dedina_hotove", "svetla_test"]:
 			argy.erase(x)
 	if argy.has("bez_kreslenia"):
@@ -3686,6 +3690,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_ESCAPE:
 			ui.ukaz_pauzu()
+		elif Klavesy.je(e, "foto"):
+			fotak.zapni()
 		elif Klavesy.je(e, "mapa"):
 			if v_dedine:
 				ui.prepni_mapu()
@@ -5048,7 +5054,8 @@ func _porovnaj_test() -> void:
 		var r := vp.get_viewport_rid()
 		return [im, naj, pr, chvenie / (PRIEMER - 1) / suma.size(),
 			RS.viewport_get_render_info(r, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
-			RS.viewport_get_render_info(r, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)]
+			RS.viewport_get_render_info(r, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+			RS.viewport_get_render_info(r, RS.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)]
 	var lampy: Array = miestnost.find_children("*", "Light3D", true, false).filter(func(l): return not (l is DirectionalLight3D) and l.shadow_enabled)
 	var ml: DirectionalLight3D = miestnost.get_node_or_null("Mesiac")
 	var skusky := [
@@ -5072,13 +5079,17 @@ func _porovnaj_test() -> void:
 			RS.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 			RS.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)],
 		["odrazené svetlo v polovičnom", func(): RS.gi_set_use_half_resolution(true)],
+		["SSIL v polovičnom rozlíšení", func(): RS.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, true, 0.5, 4, 50.0, 300.0)],
+		["SSIL vysoké, plné rozlíšenie", func(): RS.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_HIGH, false, 0.5, 4, 50.0, 300.0)],
+		["zjednodušené modely do 1 bodu", func(): vp.mesh_lod_threshold = 1.0],
+		["zjednodušené modely do pol bodu", func(): vp.mesh_lod_threshold = 0.5],
 	]
 	if argy.has("len"):
 		var len_: Array = Array(str(argy["len"]).split(",")).map(func(x): return int(x))
 		skusky = len_.map(func(i): return skusky[i])
 	zakl.call()
 	var z: Array = await foto.call()
-	print("TEST POR základ %.0f ms %s chvenie %.3f, kresieb %d, v tieňoch %d, lámp s tieňom %d" % [z[1], z[0].get_size(), z[3], z[4], z[5], lampy.size()])
+	print("TEST POR základ %.0f ms %s chvenie %.3f, kresieb %d, v tieňoch %d, lámp s tieňom %d, trojuholníkov %d tisíc" % [z[1], z[0].get_size(), z[3], z[4], z[5], lampy.size(), z[6] / 1000])
 	z[0].save_png("/tmp/kl/por_zaklad.png")
 	for i in skusky.size():
 		skusky[i][1].call()
@@ -5095,13 +5106,16 @@ func _porovnaj_test() -> void:
 			if d > 4.0:
 				vid += 1
 		var bodov := a.size() / 3
-		print("TEST POR %-28s %6.0f ms (%+5.1f %%)  rozdiel priemer %.3f, najviac %3.0f, nad 4 stupne %.3f %%, chvenie %.3f, kresieb %d + %d" % [skusky[i][0], y[1], 100.0 * (y[1] - z[1]) / z[1], s / bodov, naj, 100.0 * vid / bodov, y[3], y[4], y[5]])
+		print("TEST POR %-28s %6.0f ms (%+5.1f %%)  rozdiel priemer %.3f, najviac %3.0f, nad 4 stupne %.3f %%, chvenie %.3f, kresieb %d + %d, troj. %d tis." % [skusky[i][0], y[1], 100.0 * (y[1] - z[1]) / z[1], s / bodov, naj, 100.0 * vid / bodov, y[3], y[4], y[5], y[6] / 1000])
 		y[0].save_png("/tmp/kl/por_%02d.png" % i)
 		RS.environment_set_sdfgi_frames_to_update_light(RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_4_FRAMES)
 		RS.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_32)
 		RS.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
 		RS.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_ULTRA)
 		RS.gi_set_use_half_resolution(false)
+		RS.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, false, 0.5, 2, 50.0, 300.0)
+		RS.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, false, 0.5, 4, 50.0, 300.0)
+		vp.mesh_lod_threshold = 0.0
 		if argy.has("hrubo") or argy.has("bez_obnovy"):
 			continue
 		lampy.map(func(l): l.shadow_enabled = true)
@@ -7994,6 +8008,21 @@ func _testovacie_kroky() -> void:
 		await _zataz_test()
 	if argy.has("tah_test"):
 		await _tah_test()
+	if argy.has("mena_test"):
+		# súrodenci s rovnakým menom: Godot druhého premenuje na „@Meno@12“ a kód, ktorý ho hľadá podľa mena, ho nenájde
+		var dv := {}
+		for n in find_children("*", "", true, false):
+			var m := str(n.name)
+			if m.begins_with("@") and not ClassDB.class_exists(m.get_slice("@", 1)):
+				var kl := "%s pod %s" % [m.get_slice("@", 1), str(n.get_parent().name)]
+				dv[kl] = int(dv.get(kl, 0)) + 1
+		print("TEST MENA ", dv)
+		get_tree().quit()
+		return
+	if argy.has("foto_test"):
+		await preload("res://skripty/skuska_fotaka.gd").new().spusti(self, str(argy["foto_test"]))
+		get_tree().quit()
+		return
 	if argy.has("zila_test"):
 		await _zila_test()
 		get_tree().quit()
@@ -10056,7 +10085,7 @@ func _pouzi_vykreslovanie() -> void:
 	RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
 	RenderingServer.directional_soft_shadow_filter_set_quality(filtr)
 	# objemová hmla a tiene v kútoch: na Strednej v menšom rozlíšení, od Vysokej ako doteraz,
-	# na Ultra všetko v plnom rozlíšení a najvyššej kvalite (nepriame svetlo, GI, hmla, odrazy)
+	# na Ultra všetko v najvyššej kvalite (nepriame svetlo, GI, hmla, odrazy)
 	if q <= 1:
 		RenderingServer.environment_set_volumetric_fog_volume_size(64, 64)
 		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM, true, 0.5, 2, 50.0, 300.0)
@@ -10067,15 +10096,18 @@ func _pouzi_vykreslovanie() -> void:
 		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_MEDIUM, true, 0.5, 4, 50.0, 300.0)
 	else:
 		RenderingServer.environment_set_volumetric_fog_volume_size(128, 128)
-		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, false, 0.5, 2, 50.0, 300.0)
-		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, false, 0.5, 4, 50.0, 300.0)
+		# Tiene v kútoch a jemné odrazy farieb: najvyššia kvalita v polovičnej mriežke. Obraz je v rámci zrna rovnaký ako v plnej
+		# (v izbách najviac o 2 až 4 stupne z 255 v kútoch) a stojí asi štvrtinu.
+		var plne: bool = argy.has("plne_kuty")
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_ULTRA, not plne, 0.5, 2, 50.0, 300.0)
+		RenderingServer.environment_set_ssil_quality(RenderingServer.ENV_SSIL_QUALITY_ULTRA, not plne, 0.5, 4, 50.0, 300.0)
 	# Odrazené svetlo sa priemeruje cez 30 snímok: 32 lúčov dá ten istý obraz ako 96 (merané v dedine, v izbe aj pri pohybe),
 	# no v dedine to bola najväčšia položka celej snímky.
 	RenderingServer.environment_set_sdfgi_ray_count(RenderingServer.ENV_SDFGI_RAY_COUNT_32)
-	RenderingServer.gi_set_use_half_resolution(q < 3)
+	RenderingServer.gi_set_use_half_resolution(q < 3 or argy.has("gi_pol"))
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH if q >= 3 else RenderingServer.DOF_BLUR_QUALITY_MEDIUM, q >= 2)
 	# tiene mesiaca: na Ultra ostrejšie (väčšia mapa tieňov), na slabších menšia
-	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][clampi(q, 0, 3)], true)
+	RenderingServer.directional_shadow_atlas_set_size([2048, 2048, 4096, 8192][clampi(q, 0, 3)] if not argy.has("male_tiene") else 1024, true)
 	var vp := get_viewport()
 	_atlas_tienov()
 	# na Ultra bez zjednodušovania modelov a s ostrejšími textúrami (vyhladenie FSR 2 to unesie)
@@ -10104,6 +10136,8 @@ func _atlas_tienov() -> void:
 	if v_dedine and q < 3:
 		vel = [1024, 2048, 4096][q]
 	var vp := get_viewport()
+	if argy.has("male_tiene"):      # skúšky na počítači s malou pamäťou
+		vel = 2048
 	vp.positional_shadow_atlas_size = vel
 	# Šestnásť rovnako veľkých miest. Pri pôvodnom delení (4 veľké, 4 veľké, 16, 64) chcelo veľké miesto viac lámp, než ich bolo:
 	# v dedine si ho každú snímku brali navzájom a tiene sa kreslili stále nanovo. Naraz ich treba najviac 15 (merané po celej dedine).

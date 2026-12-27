@@ -281,7 +281,8 @@ func _prostredie() -> void:
 	# nočný opar: svetlá lámp majú v ňom kužele, diaľka sa stráca v modrastej hmle
 	env.volumetric_fog_density = 0.012
 	hmla_zaklad = env.volumetric_fog_density
-	env.volumetric_fog_albedo = Color(0.7, 0.76, 0.9)
+	# neutrálna farba: do modra ho zafarbí sám mesiac. S modrým oparom bolo pole za dedinou z výšky sýtomodré ako jazero.
+	env.volumetric_fog_albedo = Color(0.78, 0.75, 0.76)
 	env.volumetric_fog_anisotropy = 0.6
 	env.volumetric_fog_length = 48.0
 	env.volumetric_fog_sky_affect = 0.0
@@ -304,7 +305,7 @@ func _prostredie() -> void:
 	mesiac.shadow_enabled = true
 	mesiac.shadow_blur = 2.0
 	mesiac.directional_shadow_max_distance = 70.0
-	mesiac.light_volumetric_fog_energy = 0.6
+	mesiac.light_volumetric_fog_energy = 0.42
 	add_child(mesiac)
 	var az := deg_to_rad(-22.0)
 	var el := deg_to_rad(17.0)
@@ -987,7 +988,10 @@ func _kostol(g: Node3D, b: Dictionary) -> void:
 		# ručičky ukazujú skutočný čas (otáčajú sa okolo osi kolmej na ciferník)
 		var ruc := _jednofarebny(0x1a1a1a, 0.5)
 		var os := Node3D.new()
-		os.name = "Hodiny"
+		# Tri ciferníky v jednom dome: každý potrebuje vlastné meno. S rovnakým ho Godot druhým dvom zmenil,
+		# _zlep() ich potom nespoznal ako pohyblivé a bočné hodiny stáli na dvanástej.
+		os.name = "Hodiny%d" % _hodiny.size()
+		os.set_meta("pohyblive", true)
 		g.add_child(os)
 		os.position = Vector3(0, 15.9, vz) + s * 2.25
 		os.basis = Basis(Vector3.UP.cross(s), Vector3.UP, s)
@@ -2040,7 +2044,7 @@ func _zlep() -> void:
 		var n: Node = mi.get_parent()
 		var pohyblive := false
 		while n != null and n != self:
-			if n.name in ["Pant", "Znacka", "Dvere", "Auto", "Hodiny", "Blik"]:
+			if n.has_meta("pohyblive") or n.name in ["Pant", "Znacka", "Dvere", "Auto", "Blik"]:
 				pohyblive = true
 				break
 			n = n.get_parent()

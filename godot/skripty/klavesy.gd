@@ -4,15 +4,15 @@ const JZ := preload("res://skripty/jazyk.gd")
 ## Klávesy, ktoré si hráč môže prestaviť (ako „Ovládanie klávesnicou“ v pôvodnej hre).
 ## Šípky na chôdzu fungujú vždy; medzerník je predvolene skok.
 
-const PORADIE := ["vpred", "vzad", "vlavo", "vpravo", "pouzit", "otvorit", "beh", "cupnut", "skok", "lampa", "ulohy", "rada", "vyhodit", "batoh", "mapa", "s1", "s2", "s3", "s4", "s5", "s6"]
+const PORADIE := ["vpred", "vzad", "vlavo", "vpravo", "pouzit", "otvorit", "beh", "cupnut", "skok", "lampa", "ulohy", "rada", "vyhodit", "batoh", "mapa", "foto", "s1", "s2", "s3", "s4", "s5", "s6"]
 const PREDVOLENE := {
 	"vpred": KEY_W, "vzad": KEY_S, "vlavo": KEY_A, "vpravo": KEY_D, "pouzit": KEY_E,
-	"beh": KEY_SHIFT, "cupnut": KEY_CTRL, "skok": KEY_SPACE, "lampa": KEY_L, "ulohy": KEY_U, "rada": KEY_H, "vyhodit": KEY_Q, "batoh": KEY_B, "otvorit": KEY_F, "mapa": KEY_M,
+	"beh": KEY_SHIFT, "cupnut": KEY_CTRL, "skok": KEY_SPACE, "lampa": KEY_L, "ulohy": KEY_U, "rada": KEY_H, "vyhodit": KEY_Q, "batoh": KEY_B, "otvorit": KEY_F, "mapa": KEY_M, "foto": KEY_P,
 	"s1": KEY_1, "s2": KEY_2, "s3": KEY_3, "s4": KEY_4, "s5": KEY_5, "s6": KEY_6,
 }
 const NAZVY := {
 	"vpred": "Dopredu", "vzad": "Dozadu", "vlavo": "Doľava", "vpravo": "Doprava", "pouzit": "Použiť / zobrať",
-	"beh": "Beh", "cupnut": "Čupnúť", "skok": "Skok", "lampa": "Čelovka", "ulohy": "Úlohy", "rada": "Rada", "vyhodit": "Vyhodiť na zem", "batoh": "Batoh", "otvorit": "Otvoriť", "mapa": "Mapa",
+	"beh": "Beh", "cupnut": "Čupnúť", "skok": "Skok", "lampa": "Čelovka", "ulohy": "Úlohy", "rada": "Rada", "vyhodit": "Vyhodiť na zem", "batoh": "Batoh", "otvorit": "Otvoriť", "mapa": "Mapa", "foto": "Fotiť",
 	"s1": "Políčko 1 (ruka)", "s2": "Políčko 2", "s3": "Políčko 3", "s4": "Políčko 4", "s5": "Políčko 5", "s6": "Políčko 6",
 }
 ## Klávesy, ktoré sa nedajú priradiť inej akcii (šípky, Esc).
