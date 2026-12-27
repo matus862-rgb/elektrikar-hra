@@ -11,7 +11,7 @@ const CORES := {
 }
 const FARBA_ZILY := {"hnedá": "#7a4a24", "modrá": "#2f6fd6", "čierna": "#1c1c1c", "sivá": "#9b9b9b", "zelenožltá": "#9bc53d"}
 const FARBY_3D := {"hnedá": 0x7a4a24, "modrá": 0x2f6fd6, "čierna": 0x1b1c1e, "sivá": 0x868d93, "zelenožltá": 0x2fa84a}
-const ROLE := {"L": "fáza L", "Lsw": "spínaná fáza", "N": "nulák N", "PE": "ochranný PE", "L1": "fáza L1", "L2": "fáza L2", "L3": "fáza L3", "X": "rezerva", "T1": "prepínací vodič 1", "T2": "prepínací vodič 2"}
+const ROLE := {"L": "fáza L", "Lsw": "spínaná fáza", "N": "nulák N", "PE": "ochranný PE", "L1": "fáza L1", "L2": "fáza L2", "L3": "fáza L3", "X": "rezerva", "T1": "prepínací vodič 1", "T2": "prepínací vodič 2", "U": "spínaná fáza U", "V": "spínaná fáza V", "W": "spínaná fáza W"}
 const MT := {
 	"main": {"n": "Hlavný vypínač", "w": 3, "ph": 3, "lab": "0/1"},
 	"b10": {"n": "Istič B10", "w": 1, "ph": 1, "lab": "B10"},
@@ -34,7 +34,7 @@ static func zaklad(r: String) -> String:
 
 
 static func je_faza(r: String) -> bool:
-	return zaklad(r) in ["L", "Lsw", "L1", "L2", "L3"]
+	return zaklad(r) in ["L", "Lsw", "L1", "L2", "L3", "U", "V", "W"]
 
 
 func pristroj(id: String) -> String:
@@ -47,7 +47,7 @@ func pristroj(id: String) -> String:
 
 
 func je_vypinac(id: String) -> bool:
-	return pristroj(id) in ["switch", "sw6", "tlac", "wbox"]     # aj tlačidlo zvončeka a pripojenie auta k nabíjačke
+	return pristroj(id) in ["switch", "sw6", "tlac", "wbox", "styk"]     # aj tlačidlo zvončeka, pripojenie auta a štart zvona
 
 
 func obvody() -> Array:
@@ -97,8 +97,12 @@ func svorky(id: String) -> Array:
 			return [{"id": "C", "n": "L", "d": JZ.t("spoločná"), "acc": ["L", "Lsw"], "cap": 1}, {"id": "P1", "n": "1", "d": JZ.t("prepínací"), "acc": ["T1"], "cap": 1}, {"id": "P2", "n": "2", "d": JZ.t("prepínací"), "acc": ["T2"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
 		"stove", "wbox":
 			return [{"id": "1", "n": "L1", "d": JZ.t("fáza"), "acc": ["L1"], "cap": 1}, {"id": "2", "n": "L2", "d": JZ.t("fáza"), "acc": ["L2"], "cap": 1}, {"id": "3", "n": "L3", "d": JZ.t("fáza"), "acc": ["L3"], "cap": 1}, {"id": "N", "n": "N", "d": JZ.t("nulák"), "acc": ["N"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}]
+		"styk":
+			# hore prívod a cievka, dole vývody do motora
+			return [{"id": "1", "n": "1", "d": JZ.t("prívod L1"), "acc": ["L1"], "cap": 1}, {"id": "3", "n": "3", "d": JZ.t("prívod L2"), "acc": ["L2"], "cap": 1}, {"id": "5", "n": "5", "d": JZ.t("prívod L3"), "acc": ["L3"], "cap": 1}, {"id": "N", "n": "N", "d": JZ.t("cievka"), "acc": ["N"], "cap": 1}, {"id": "PE", "n": "PE", "d": JZ.t("ochranný"), "acc": ["PE"], "cap": 2},
+				{"id": "2", "n": "2", "d": JZ.t("do motora U"), "acc": ["U"], "cap": 1}, {"id": "4", "n": "4", "d": JZ.t("do motora V"), "acc": ["V"], "cap": 1}, {"id": "6", "n": "6", "d": JZ.t("do motora W"), "acc": ["W"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X"], "cap": 2, "iso": true}]
 		"siren", "motor":
-			return [{"id": "U", "n": "U1", "d": JZ.t("fáza"), "acc": ["L1"], "cap": 1}, {"id": "V", "n": "V1", "d": JZ.t("fáza"), "acc": ["L2"], "cap": 1}, {"id": "W", "n": "W1", "d": JZ.t("fáza"), "acc": ["L3"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X", "N"], "cap": 2, "iso": true}]
+			return [{"id": "U", "n": "U1", "d": JZ.t("fáza"), "acc": ["L1", "U"], "cap": 1}, {"id": "V", "n": "V1", "d": JZ.t("fáza"), "acc": ["L2", "V"], "cap": 1}, {"id": "W", "n": "W1", "d": JZ.t("fáza"), "acc": ["L3", "W"], "cap": 1}, {"id": "PE", "n": "PE", "d": "kostra", "acc": ["PE"], "cap": 1}, {"id": "X", "n": "izol.", "d": JZ.t("nevyužitá"), "acc": ["X", "N"], "cap": 2, "iso": true}]
 		"box":
 			var o: Array = []
 			for l in box_layout(id):

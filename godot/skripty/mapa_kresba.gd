@@ -145,6 +145,7 @@ func _draw() -> void:
 		if e["druh"] == "budova" and e["typ"] == "kostol":
 			var s := _na_mapu(Vector2(e["x"], e["z"]))
 			var a := 7.0 if mala else 12.0
+			s.y += (18.0 if mala else 38.0) if int(e["kap"]) >= 0 else 0.0      # značka úlohy je v strede kostola a nad ňou jej názov, krížik pod ňou
 			draw_line(s + Vector2(0, -a), s + Vector2(0, a), Color(0.95, 0.92, 0.8), 3.0)
 			draw_line(s + Vector2(-a * 0.6, -a * 0.35), s + Vector2(a * 0.6, -a * 0.35), Color(0.95, 0.92, 0.8), 3.0)
 	# hráč: šípka v smere pohľadu
@@ -244,3 +245,8 @@ func _blesk(c: Vector2, r: float, f: Color) -> void:
 	for v in b:
 		bb.append(c + v * r)
 	draw_colored_polygon(bb, f)
+
+
+## Kam preskočí kurzor krížom ovládača: domy na veľkej mape.
+func body_ovladaca() -> Array:
+	return [] if mala else _popisy.map(func(p): return p[0])

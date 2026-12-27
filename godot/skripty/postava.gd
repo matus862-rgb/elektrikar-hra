@@ -1284,7 +1284,7 @@ static func _prilba(h: Node3D, v: Dictionary) -> void:
 
 ## Úkony postavy kamaráta: ako dlho trvajú (s).
 const UKONY_POSTAVY := {"siahni": 0.45, "zober": 0.8, "montuj": 1.12, "vypinac": 0.44, "otvor": 0.95, "suplik": 0.85, "kabel_chyt": 0.55, "kabel": 0.95, "zasah": 0.85, "lampa": 0.6, "zamavaj": 1.6,
-	"zlakne": 1.35, "tlieskaj": 2.4, "radost": 1.6, "ukaz": 1.7}
+	"zlakne": 1.35, "tlieskaj": 2.4, "radost": 1.6, "ukaz": 1.7, "usi": 7.0}
 
 
 ## Kamarát začal úkon – postava ho zahrá rukami (a pri zdvíhaní sa zohne).
@@ -1454,6 +1454,17 @@ static func _ukon_postavy(g: Node3D, u: Dictionary, dt: float, sklon: float) -> 
 				l.rotation.x = lerp(float(l.rotation.x), 2.3, e)
 				l.rotation.y = s * 0.7 * e
 			g.set_meta("ukon_trup", 0.16 * mykne)
+		"usi":
+			# zapcháva si uši (zvon na veži): lakte vpredu do strán, dlane na ušiach, hlava sa mierne skrčí
+			e = smoothstep(0.0, 0.55, t) * (1.0 - smoothstep(dl - 0.8, dl, t))
+			for s in [-1.0, 1.0]:
+				var r: Node3D = u["RukaL"] if s < 0 else u["RukaP"]
+				var l: Node3D = u["LaketL"] if s < 0 else u["LaketP"]
+				r.rotation.x = lerp(float(r.rotation.x), 2.33, e)
+				r.rotation.z = lerp(float(r.rotation.z), s * 0.86, e)
+				l.rotation.x = lerp(float(l.rotation.x), 2.25, e)
+				l.rotation.y = s * 0.73 * e
+			g.set_meta("ukon_trup", -0.06 * e)
 		"tlieskaj":
 			# tlieska: predlaktia pred hruďou, dlane sa rytmicky stretávajú
 			var tl := absf(sin(t * TAU * 2.3))

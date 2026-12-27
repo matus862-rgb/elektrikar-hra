@@ -5,7 +5,7 @@ extends Control
 
 const SIRKA := 1920.0
 const VYSKA := 1080.0
-const OBRAZY := ["res://ui/lipovec_0.jpg", "res://ui/lipovec_1.jpg", "res://ui/lipovec_2.jpg"]
+const OBRAZY := ["res://ui/lipovec_0.jpg", "res://ui/lipovec_1.jpg", "res://ui/lipovec_2.jpg", "res://ui/lipovec_3.jpg"]
 ## Drôt na obrázku (body v pixeloch 1920 × 1080), po ktorom beží iskra.
 const DROT: Array[Vector2] = [Vector2(1920, 62), Vector2(1560, 192),
 	Vector2(1178, 298), Vector2(1068, 330), Vector2(935, 398), Vector2(740, 470), Vector2(526, 528), Vector2(462, 562), Vector2(396, 578), Vector2(342, 601), Vector2(308, 612)]
@@ -56,9 +56,9 @@ func _ready() -> void:
 	postup(0, 12)
 
 
-## Obraz podľa počtu hotových zákaziek: tma, polovica dediny, celá dedina.
-func postup(hotove: int, spolu: int) -> void:
-	var s := 0 if hotove <= 1 else (1 if hotove < roundi(spolu * 0.75) else 2)
+## Obraz podľa počtu hotových zákaziek: tma, polovica dediny, celá dedina a nakoniec aj svietiaca veža kostola.
+func postup(hotove: int, spolu: int, veza := false) -> void:
+	var s := 0 if hotove <= 1 else (1 if hotove < roundi(spolu * 0.75) else (3 if veza else 2))
 	if s == _stupen:
 		return
 	_stupen = s

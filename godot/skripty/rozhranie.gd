@@ -170,8 +170,17 @@ func _pozadie_menu(rezim := "menu") -> void:
 		_menu_stred.offset_left = 84.0
 		_menu_stred.offset_right = 84.0 + 532.0
 		titul.rezim(rezim)
-		titul.postup(hotove_domy(), hra.hlavnych())
+		titul.postup(hotove_domy(), hra.hlavnych(), _veza_svieti())
 		titul.jas(float(hra.nastavenia.get("jas", 1.0)))
+
+
+## Opravil už hráč zvon a hodiny na kostole?
+func _veza_svieti() -> bool:
+	var hv: Dictionary = hra.citaj_postup("hviezdy", {})
+	for i in hra.kapitoly.size():
+		if str(hra.kapitoly[i].get("dedina", "")) == "zvonica":
+			return hv.has(str(i))
+	return false
 
 
 ## Koľko zákaziek príbehu je hotových (toľko domov v dedine svieti).
@@ -765,9 +774,10 @@ func ukaz_pomoc(spat: Callable) -> void:
 	var dva := HBoxContainer.new()
 	dva.add_theme_constant_override("separation", 36)
 	siroka.add_child(dva)
-	dva.add_child(_klavesy_prehlad())
+	dva.add_child(_ovladac_prehlad() if Klavesy.ovladac else _klavesy_prehlad())
 	var odseky := [
 		[JZ.t("Myš:"), JZ.t(" Rozhliadaš sa myšou. Ak v Nastaveniach vypneš Rozhliadanie pohybom myši, pozeráš sa ťahaním so stlačeným tlačidlom a pri okraji obrazovky sa pohľad otáča sám.").strip_edges()],
+		[JZ.t("Ovládač:"), JZ.t("hru môžeš hrať aj herným ovládačom, stačí ho pripojiť a niečo stlačiť. Pri zapájaní hýbeš kurzorom ľavou páčkou, kríž preskočí na najbližšiu svorku alebo tlačidlo a podržaným %s ťaháš žilu.") % Klavesy.tlacidlo("pouzit")],
 		[JZ.t("Práca:"), JZ.t("zameraj krížik na vec a stlač %s. Predmet, ktorý máš vybratý v spodnom rade, držíš v ruke.") % Klavesy.nazov("pouzit")],
 		[JZ.t("Spodný rad:"), JZ.t("prvé políčko je tvoja ruka (nič nedržíš), na ďalších piatich máš veci po ruke. Vyberáš ich klávesmi %s až %s alebo kolieskom myši. Ostatné veci sú v batohu (%s) – odtiaľ si ich presunieš do spodného radu.") % [Klavesy.nazov("s1"), Klavesy.nazov("s6"), Klavesy.nazov("batoh")]],
 		[JZ.t("Kým obvod nie je pripojený v rozvádzači,"), JZ.t("nejde doň prúd a na krabiciach, vypínačoch, svetlách a zásuvkách môžeš robiť bez vypínania. Keď ho v rozvádzači pripojíš a zapneš, platí bezpečnosť nižšie.")],
@@ -779,7 +789,7 @@ func ukaz_pomoc(spat: Callable) -> void:
 		[JZ.t("Svorky:"), JZ.t("otvor prístroj, odskrutkuj kryt, odizoluj kábel a pretiahni každú žilu na správnu svorku. V krabici si pridáš WAGO svorky (2, 3, 5 alebo 10 dierok) a do jednej daj vždy rovnaké vodiče. Potom kryt nasaď a priskrutkuj. Chybu prezradí až istič, ktorý pri zapnutí vypadne.")],
 		[JZ.t("Rada"), JZ.t("(%s alebo tlačidlo v hornej lište) povie, čo robiť ďalej, a modrý svetelný stĺp ukáže, kam ísť.") % Klavesy.nazov("rada")],
 		[JZ.t("Dedina:"), JZ.t("po dokončení zákazky vyjdi dverami von do Lipovca. Domy so žltou značkou čakajú na elektrikára – podíď k dverám a stlač %s. Mapa dediny je na klávese %s, malá mapka v rohu ukazuje, kam sa pozeráš. Na mape klikni na dom a ocitneš sa pred jeho dverami.") % [Klavesy.nazov("pouzit"), Klavesy.nazov("mapa")]],
-		[JZ.t("Vedľajšie úlohy:"), JZ.t("v dedine sa postupne odomknú štyri: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera a nabíjačka pre obec. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.")],
+		[JZ.t("Vedľajšie úlohy:"), JZ.t("v dedine sa postupne odomkne päť: prístrešok na auto, svetlo na zastávke, zvonček u suseda Fera, nabíjačka pre obec a zvon na veži. Príbeh neposúvajú, ale naučíš sa pri nich nové prístroje a získaš ďalšie hviezdičky.")],
 		[JZ.t("Nočné poruchy:"), JZ.t("po %d. kapitole v dedine pribudne dom s červenou značkou: sused Fero tam niečo „doladil“. Prikladaj skúšačku k prístrojom, zisti, kam až prúd ide, a zle zapojenú žilu oprav. Hľadať môžete aj dvaja – v menu Hra s kamarátom.") % hra.POR.OD_KAPITOLY],
 	]
 	var sc := ScrollContainer.new()
@@ -840,6 +850,38 @@ func _klavesy_prehlad() -> Control:
 	var p := _label(JZ.t("Klávesy si prestavíš v Nastaveniach."), 15, MUT)
 	p.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(p)
+	return v
+
+
+## To isté pre herný ovládač.
+func _ovladac_prehlad() -> Control:
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 400
+	v.add_theme_constant_override("separation", 9)
+	var N := Klavesy.NAZVY
+	var riadky := [[["L"], JZ.t("Chôdza")], [["R"], JZ.t("Rozhliadanie")]]
+	for a in ["beh", "skok", "cupnut", "pouzit", "otvorit"]:
+		riadky.append([[Klavesy.nazov(a)], JZ.t(N[a])])
+	riadky.append([[Klavesy.nazov("s1"), Klavesy.nazov("s6")], JZ.t("Spodný rad:").trim_suffix(":")])
+	for a in ["batoh", "vyhodit", "lampa", "rada", "ulohy", "mapa"]:
+		riadky.append([[Klavesy.nazov(a)], JZ.t(N[a])])
+	riadky.append([["Start"], JZ.t("Pauza")])
+	riadky.append([[Klavesy.nazov("skok")], JZ.t("Späť")])
+	for q in riadky:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 5)
+		var kl := HBoxContainer.new()
+		kl.custom_minimum_size.x = 120
+		kl.alignment = BoxContainer.ALIGNMENT_END
+		kl.add_theme_constant_override("separation", 5)
+		for k in q[0]:
+			kl.add_child(_klaves_cap(k))
+		h.add_child(kl)
+		var m := Control.new()
+		m.custom_minimum_size.x = 8
+		h.add_child(m)
+		h.add_child(_label(q[1], 18, INK))
+		v.add_child(h)
 	return v
 
 
@@ -1424,6 +1466,9 @@ func ukaz_nastavenia(z_pauzy := false) -> void:
 	posuvnik.call(c, JZ.t("Citlivosť myši"), "citlivost", 0.2, 3.0, 0.05, func(x: float): return perc.call(x * 100.0))
 	prepinac.call(c, JZ.t("Rozhliadanie pohybom myši"), "mys_pohlad", true)
 	prepinac.call(c, JZ.t("Obrátená os pohľadu"), "obratena", false)
+	if Klavesy.ovladac or not Input.get_connected_joypads().is_empty():
+		posuvnik.call(c, JZ.t("Citlivosť ovládača"), "citlivost_ovl", 0.3, 2.5, 0.05, func(x: float): return perc.call(x * 100.0))
+		prepinac.call(c, JZ.t("Vibrácie ovládača"), "vibracie", true)
 	prepinac.call(c, JZ.t("Pohupovanie pri chôdzi"), "pohupovanie", true)
 	prepinac.call(c, JZ.t("Pomoc pre nových hráčov"), "prve_kroky", true)
 	medzera.call(c)
@@ -2085,8 +2130,8 @@ static func ikona(t: String) -> Texture2D:
 	var id := t
 	if t == "lamp":
 		id = {"korab": "lamp_korab", "tanier": "lamp_tanier"}.get(PRI.LAMPY.get(PRI.miesto, ""), t)
-	elif t == "motor" and PRI.miesto == "Maštaľ u gazdu Jana":
-		id = "motor_cerpadlo"
+	elif t == "motor" and PRI.MOTORY.has(PRI.miesto):
+		id = "motor_" + str(PRI.MOTORY[PRI.miesto])
 	if not _ikony.has(id):
 		var cesta := "res://ikony/%s.png" % id
 		_ikony[id] = load(cesta) if ResourceLoader.exists(cesta) else null
@@ -2348,6 +2393,10 @@ func obnov_klavesy() -> void:
 		ulohy_b.text = JZ.t("Úlohy   ") + Klavesy.nazov("ulohy")
 	if rada_b:
 		rada_b.text = JZ.t("Rada   ") + Klavesy.nazov("rada")
+	if mapa_b:
+		mapa_b.text = JZ.t("Mapa") + "   " + Klavesy.nazov("mapa")
+	if _dlg_dalej:
+		_dlg_dalej.text = JZ.t("%s – ďalej") % Klavesy.nazov("pouzit") if Klavesy.ovladac else JZ.t("Medzerník / %s / klik – ďalej") % Klavesy.nazov("pouzit")
 	if sel_l:
 		_popis_vybraneho()
 
@@ -2511,7 +2560,7 @@ func _policko(t, i: int, vybrane: bool, klik = null) -> Control:
 			pas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			vonk.add_child(pas)
 	if i >= 0:
-		var kl := _label(Klavesy.nazov("s%d" % (i + 1)) if i < 6 else str(i + 1), 12, MUT)
+		var kl := _label(Klavesy.nazov("s%d" % (i + 1)) if i < 6 and not Klavesy.ovladac else str(i + 1), 12, MUT)
 		kl.add_theme_font_override("font", NADPIS)
 		kl.position = Vector2(8, 5)
 		vonk.add_child(kl)
@@ -2697,7 +2746,7 @@ func _kresli_batoh() -> void:
 	var h := _label("Batoh", 30, INK)
 	h.add_theme_font_override("font", NADPIS)
 	v.add_child(h)
-	var pz := _label(JZ.t("Klikni na vec a potom na políčko spodného radu (klávesy %s – %s), kam ju chceš dať, alebo naopak z radu do batohu. Vec môžeš aj vziať rovno do ruky alebo vyhodiť na zem (%s).") % [Klavesy.nazov("s2"), Klavesy.nazov("s6"), Klavesy.nazov("vyhodit")], 15, MUT)
+	var pz := _label(JZ.t("Klikni na vec a potom na políčko spodného radu, kam ju chceš dať, alebo naopak z radu do batohu. Vec môžeš aj vziať rovno do ruky alebo vyhodiť na zem.") if Klavesy.ovladac else JZ.t("Klikni na vec a potom na políčko spodného radu (klávesy %s – %s), kam ju chceš dať, alebo naopak z radu do batohu. Vec môžeš aj vziať rovno do ruky alebo vyhodiť na zem (%s).") % [Klavesy.nazov("s2"), Klavesy.nazov("s6"), Klavesy.nazov("vyhodit")], 15, MUT)
 	pz.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	pz.custom_minimum_size = Vector2(560, 0)
 	v.add_child(pz)
@@ -2743,7 +2792,7 @@ func _kresli_batoh() -> void:
 				_batoh_vyber = null
 				_kresli_batoh()))
 		if t != "tester":
-			akcie.add_child(_tl_maly(JZ.t("Vyhodiť na zem (%s)") % Klavesy.nazov("vyhodit"), func():
+			akcie.add_child(_tl_maly(JZ.t("Vyhodiť na zem") if Klavesy.ovladac else JZ.t("Vyhodiť na zem (%s)") % Klavesy.nazov("vyhodit"), func():
 				hra.sel = t
 				zavri_batoh()
 				hra.vyhod()))
@@ -2821,6 +2870,8 @@ func _ulohy() -> void:
 	var druhy: Array = hra.k.get("mounts", []).map(func(m): return m["acc"])
 	if "wbox" in druhy:
 		ts.append([JZ.t("Pripoj auto k nabíjačke"), hra.hotovo])
+	elif "styk" in druhy:
+		ts.append([JZ.t("Rozsvieť vo veži a rozozvuč zvon"), hra.hotovo])
 	elif "pir" in druhy:
 		ts.append([JZ.t("Prejdi popod snímač, nech sa rozsvieti"), hra.hotovo])
 	elif "tlac" in druhy:
@@ -2977,9 +3028,13 @@ func _dialog_panel() -> void:
 	v.add_child(dlg_text)
 	var dal := _label(JZ.t("Medzerník / %s / klik – ďalej") % Klavesy.nazov("pouzit"), 13, Color(1, 1, 1, 0.45))
 	dal.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_dlg_dalej = dal
 	v.add_child(dal)
 	dlg.visible = false
 	add_child(dlg)
+
+
+var _dlg_dalej: Label = null
 
 
 func dialog(riadky: Array) -> void:

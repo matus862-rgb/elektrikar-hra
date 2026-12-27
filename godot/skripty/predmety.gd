@@ -7,8 +7,8 @@ const Z := preload("res://skripty/zdroje.gd")
 const TV := preload("res://skripty/tvary.gd")
 const EL := preload("res://skripty/elektrina.gd")
 const PR := preload("res://skripty/pristroje.gd")
-const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan", "boiler", "stove", "motor", "wago", "mcb16", "mcb10", "rcd", "rcd3", "flood", "ip44", "siren", "pir", "tlac", "gong", "wbox"]
-const STENOVE := ["switch", "sw6", "socket", "box", "mcb16", "rcd", "siren", "flood", "ip44", "mcb10", "rcd3", "fan", "pir", "tlac", "gong", "wbox"]
+const DETAIL := ["switch", "sw6", "socket", "box", "lamp", "ledp", "fan", "boiler", "stove", "motor", "wago", "mcb16", "mcb10", "rcd", "rcd3", "flood", "ip44", "siren", "pir", "tlac", "gong", "wbox", "styk"]
+const STENOVE := ["switch", "sw6", "socket", "box", "mcb16", "rcd", "siren", "flood", "ip44", "mcb10", "rcd3", "fan", "pir", "tlac", "gong", "wbox", "styk"]
 const VELKE := ["boiler", "stove", "motor"]
 
 static var _m := {}
@@ -113,6 +113,8 @@ static func zariadenie(t: String) -> Node3D:
 			return PR.gong()
 		"wbox":
 			return PR.nabijacka()
+		"styk":
+			return PR.skrinka_zvona()
 	var g := Node3D.new()
 	match t:
 		"stove":
@@ -137,8 +139,8 @@ static func zariadenie(t: String) -> Node3D:
 				for kk in 5:
 					TV.cy(n, 0.018, 0.018, 0.02, TV.plast(0x2b2d31), Vector3(-0.2 + kk * 0.1, 0.34, 0.595), Vector3(PI / 2, 0, 0), 16)
 		"motor":
-			if PR.miesto == "Maštaľ u gazdu Jana":
-				g.add_child(PR.cerpadlo())
+			if PR.MOTORY.has(PR.miesto):
+				g.add_child(PR.pohon_zvona() if PR.MOTORY[PR.miesto] == "pohon_zvona" else PR.cerpadlo())
 				return g
 			var mdl := _model("kompresor", Vector3(0.7, 0.6, 0.45), true)
 			if mdl:
@@ -169,7 +171,7 @@ static func vytvor(t: String, it: Dictionary) -> Node3D:
 		elif t == "stove":
 			z.position = Vector3(0, 0.43, -0.29)
 		elif t == "motor":
-			z.position = Vector3(0, 0.36, 0)
+			z.position = Vector3(0, 0.2 if PR.MOTORY.get(PR.miesto, "") == "pohon_zvona" else 0.36, 0)
 		return g
 	if it.get(t, {}).get("cable", 0):
 		_cievka(g, t, it[t])
@@ -391,7 +393,7 @@ static func namontuj(t: String, it: Dictionary) -> Node3D:
 	var g := Node3D.new()
 	if t in DETAIL:
 		g.add_child(zariadenie(t))
-		if t == "motor" and PR.miesto != "Maštaľ u gazdu Jana":
+		if t == "motor" and not PR.MOTORY.has(PR.miesto):
 			# od konca rúrky ide do svorkovnice motora ohybná hadica s vývodkami
 			var ci := TV.mat(0x1b1d20, 0.7)
 			PR.drot(g, [Vector3(0, 0.25, 0.018), Vector3(0, 0.2, 0.022), Vector3(-0.012, 0.155, 0.045), Vector3(-0.05, 0.135, 0.09), Vector3(-0.1, 0.15, 0.12)], 0.0075, ci, 10)

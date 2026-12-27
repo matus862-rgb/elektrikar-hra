@@ -8,13 +8,17 @@ for n in $(seq 1 $KAPITOL); do b "kap$n" "TEST hotovo|TEST MUT presunov" --kapit
 echo "spotrebice: spolu=$(cat $L/r_kap*.log | grep -c 'TEST SPOTR') nejde=$(cat $L/r_kap*.log | grep -c 'TEST SPOTR.*=false')" >> $O
 # namontované prístroje nesmie zakrývať obklad, náter, nábytok ani záves
 for n in $(seq 1 $KAPITOL); do b "zakrytie$n" "TEST ZAKRYTIE" --kapitola=$n --vsetko --vyries --zakrytie_test --jazyk=sk; done
+# na každé miesto montáže sa musí dať zamerať z viacerých miest, kam sa dá dôjsť (auto pri stene kedysi zahradilo reflektor)
+for n in $(seq 1 $KAPITOL); do b "dosah$n" "TEST DOSAH HOTOVO" --kapitola=$n --dosah_test --jazyk=sk; done
+# kresba zapájania po vrstvách: ten istý obrázok ako v jednom kuse a lacné ťahanie žíl
+for n in 2 5 11 17; do b "kresba$n" "TEST KRESBA HOTOVO" --kapitola=$n --vsetko --kresba_test=1 --jazyk=sk; done
 b menu_chaos "TEST MC hotové" --menu_chaos=60 --seed=2 --jazyk=sk
 b chaos10 "TEST CH hotové" --kapitola=10 --vsetko --chaos=300 --seed=5
 b chaos4 "TEST CH hotové" --kapitola=4 --vsetko --chaos=300 --seed=7
 # po náhodnom vyčíňaní sa kapitola aj nočná porucha musia dať dokončiť; túlanie: hráč nesmie nikde uviaznuť
 for n in 4 8 12 15; do s=$RANDOM; b "po_chaose$n-$s" "TEST PCH" --kapitola=$n --chaos=250 --seed=$s --po_chaose --jazyk=sk; done
 b po_chaose_por "TEST PCH" --kapitola=10 --porucha=5 --chaos=200 --seed=$RANDOM --po_chaose --jazyk=sk
-for n in 8 12 16; do echo "tulanie$n: $(timeout 250 "$G" --headless --fixed-fps 60 --path . -- --kapitola=$n --tulanie=600 --seed=$RANDOM --jazyk=sk 2>&1 | grep -E "TEST TUL|SCRIPT" | sed 's/stál vyššie.*zle=/zle=/' | cut -c1-300)" >> $O; done
+for n in 8 12 16 17; do echo "tulanie$n: $(timeout 250 "$G" --headless --fixed-fps 60 --path . -- --kapitola=$n --tulanie=600 --seed=$RANDOM --jazyk=sk 2>&1 | grep -E "TEST TUL|SCRIPT" | sed 's/stál vyššie.*zle=/zle=/' | cut -c1-300)" >> $O; done
 b dedina "TEST DED problémy" --dedina=0 --dedina_stav=6 --dedina_test
 for n in 1 12 $(seq 13 $KAPITOL); do b "vychod$n" "TEST VYCHOD v_ded" --kapitola=$n --vsetko --vyries --vychod_test; done
 b postup "TEST POSTUP" --test_postup
@@ -23,6 +27,13 @@ b oslava "TEST OSLAVA" --dedina=12 --dedina_stav=$KAPITOL --oslava_hned --oslava
 b skok "TEST SKOK" --kapitola=1 --skok_test
 b postavy "POSTAVY_VSETKY" --kapitola=1 --postavy_vsetky
 b cup "CUP predvolene" --kapitola=1 --cup_test
+# herný ovládač: chôdza, pohľad, menu a zapájanie; krížom sa musí dať na každé tlačidlo a svorku
+b ovladac "TEST OVLADAC" --kapitola=1 --ovladac_test --jazyk=sk
+for n in 4 14 $KAPITOL; do b "ovladac$n" "TEST OVLADAC" --kapitola=$n --vsetko --ovladac_test --jazyk=sk; done
+b ovladac_dedina "TEST OVLADAC" --dedina=0 --dedina_stav=11 --ovladac_test --jazyk=sk
+D=$(mktemp -d); HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b ovladac_uvod "TEST OVLADAC" --ovladac_uvod; rm -rf "$D"
+# zvon na veži naostro: kapitola skončí, až keď zvon udrie, a časovač ho sám zastaví
+b zvon "TEST (ZVON|KAPITOLA)" --kapitola=17 --vsetko --vyries --naostro --cakaj=22 --snimka=/tmp/testy/zvon.png --jazyk=sk
 # celý príbeh na jeden záťah ako úplne nový hráč (prázdny domovský priečinok), raz aj s vedľajšou úlohou hneď po 5. kapitole
 for v in pribeh_test pribeh_test=vedlajsia; do D=$(mktemp -d)
   HOME=$D XDG_DATA_HOME=$D XDG_CONFIG_HOME=$D XDG_CACHE_HOME=$D b "$v" "PRIBEH (HOTOVO|zle)" --$v --jazyk_prvy=sk; rm -rf "$D"; done

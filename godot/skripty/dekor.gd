@@ -39,6 +39,7 @@ const PLANY := {
 		"bicykel_zastupca"],
 	"Prístrešok na auto": ["pneu_kopa", "kanistre", "hadica", "kvetinace", "konva", "stolicky_zahradne", "bicykel_zastupca"],
 	"Zvonček u suseda Fera": ["stol_fero", "skrina_modra", "hojdacie_kreslo", "kos_drevo", "vrtacka_stojan", "gumaky", "vesiak", "metla", "kalendar", "oval_foto", "kvetina"],
+	"Zvon na veži": ["lano_lampas", "stolicka", "vrecia", "vedro_dreveny", "metla", "kriz", "kanister_zeleny"],
 	"Nabíjačka pre obec": ["bicykel_zastupca", "kvetinace", "lopata", "kos_odpadky", "konva"],
 }
 
@@ -94,7 +95,7 @@ func _obsadenost() -> void:
 	var zahrada: bool = kap.get("env", "") == "garden"
 	for f in kap.get("furn", []):
 		match str(f[0]):
-			"window":
+			"window", "louvre":
 				var st: String = str(f[3]) if f.size() > 3 else "back"
 				steny[st].append([float(f[1]) - 1.05, float(f[1]) + 1.05, 0.0, H])
 			"door":
@@ -104,6 +105,11 @@ func _obsadenost() -> void:
 				var dp := _bod_steny(st2, a, 0.0, 0.7)
 				zony.append([Vector2(dp.x, dp.z), 1.05])
 				cesty.append([START, Vector2(dp.x, dp.z), 0.6])
+			"belfry":
+				# zvonová stolica, hodinový stroj a ciferník na zadnej stene
+				podlaha.append(Rect2(1.35, -2.5, 2.6, 2.35))
+				podlaha.append(Rect2(-2.95, -D, 1.2, 0.8))
+				steny["back"].append([-3.4, -1.3, 0.0, H])
 			"ladder":
 				steny["back"].append([float(f[1]) - 0.5, float(f[1]) + 0.5, 0.0, H])
 				podlaha.append(Rect2(float(f[1]) - 0.35, -D, 0.7, 0.7))

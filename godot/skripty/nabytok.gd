@@ -754,8 +754,14 @@ func auto(x: float, z: float, ry: float, farba := 0x8e1b1b, staticke := true) ->
 	var g = m.skupina(Vector3(x, 0, z), ry)
 	preload("res://skripty/auto.gd").postav(g, farba)
 	if staticke:
-		m.pevny(g)
+		_prekazka_auta(g)
 	return g
+
+
+## Prekážka je len karoséria so zrkadlami. Obrys celého uzla by zarátal aj tieň pod autom a svetlá a popri aute
+## by sa nedalo prejsť k stene.
+func _prekazka_auta(g: Node3D) -> void:
+	m.pevne.append(g.global_transform * AABB(Vector3(-0.96, 0, -2.2), Vector3(1.92, 1.45, 4.4)))
 
 
 ## Obecný elektromobil: nabíja sa cez zásuvku v predku (miestnost.elektroauto = kde presne je).
@@ -764,7 +770,7 @@ func elektroauto(x: float, z: float, ry: float, staticke := true) -> Node3D:
 	var g = m.skupina(Vector3(x, 0, z), ry)
 	AU.postav(g, 0xe9eae6, true)
 	if staticke:
-		m.pevny(g)
+		_prekazka_auta(g)
 	m.elektroauto = g
 	return g
 
@@ -2099,4 +2105,5 @@ func vyzdoba() -> void:
 		# všeobecný obrázok len tam, kde izba nemá vlastnú výzdobu (dekor.gd)
 		if not preload("res://skripty/dekor.gd").ma_steny(m.kap):
 			_obraz(-1.0, 1.6, 0.7, 0.5, int(abs(m.kap.get("panel", {}).get("a", 0.0) * 100)) + typy.size())
-		_hodiny(1.3, 2.05)
+		if not "belfry" in typy:
+			_hodiny(1.3, 2.05)

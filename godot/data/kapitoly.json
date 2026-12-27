@@ -4884,7 +4884,7 @@
    [
     "car",
     0.15,
-    -0.55,
+    0.05,
     0.0
    ]
   ],
@@ -5982,5 +5982,386 @@
   "vedlajsia": true,
   "od": 10,
   "dedina": "nabijacka"
+ },
+ {
+  "name": "Vedľajšia úloha · Zvon na veži",
+  "short": "Zvon na veži",
+  "floor": "planks",
+  "wtex": "stone",
+  "ctex": "planks",
+  "wall": 13221806,
+  "ceil": 8020552,
+  "storm": false,
+  "amb": 0.05,
+  "moon": 0.45,
+  "fillI": 0.12,
+  "runY": 2.71,
+  "panel": {
+   "wall": "left",
+   "a": -1.7,
+   "y": 1.5
+  },
+  "panelMounts": [
+   "rcd3"
+  ],
+  "circ": [
+   {
+    "id": "m",
+    "n": "Pohon zvona",
+    "need": "rcbo3",
+    "devs": [
+     "styk",
+     "motor"
+    ]
+   },
+   {
+    "id": "s",
+    "n": "Svetlo vo veži",
+    "need": "b10",
+    "pre": "s",
+    "devs": [
+     "box",
+     "sw",
+     "lamp",
+     "hod"
+    ]
+   }
+  ],
+  "din": [
+   {
+    "t": "b10",
+    "slot": 4,
+    "in": [
+     2
+    ],
+    "pre": "s"
+   }
+  ],
+  "pterms": [
+   {
+    "id": "N",
+    "n": "N",
+    "d": "nulová lišta",
+    "acc": [
+     "N"
+    ],
+    "cap": 2
+   },
+   {
+    "id": "PE",
+    "n": "PE",
+    "d": "ochranná lišta",
+    "acc": [
+     "PE"
+    ],
+    "cap": 2
+   }
+  ],
+  "mounts": [
+   {
+    "id": "styk",
+    "acc": "styk",
+    "wall": "back",
+    "a": 0.2,
+    "y": 1.45,
+    "n": "Skrinka zvona",
+    "sn": "Skrinka zvona"
+   },
+   {
+    "id": "motor",
+    "acc": "motor",
+    "wall": "back",
+    "a": 1.1,
+    "y": 1.0,
+    "n": "Pohon zvona",
+    "sn": "Motor zvona"
+   },
+   {
+    "id": "box",
+    "acc": "box",
+    "wall": "back",
+    "a": -0.55,
+    "y": 2.4,
+    "n": "Krabica",
+    "sn": "Krabica"
+   },
+   {
+    "id": "sw",
+    "acc": "switch",
+    "wall": "right",
+    "a": 0.7,
+    "y": 1.2,
+    "n": "Vypínač",
+    "sn": "Vypínač"
+   },
+   {
+    "id": "lamp",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": 0.75,
+    "z": 0.9,
+    "n": "Svietidlo pri zvone",
+    "sn": "Svetlo pri zvone"
+   },
+   {
+    "id": "hod",
+    "acc": "lamp",
+    "wall": "ceil",
+    "x": -2.25,
+    "z": -2.1,
+    "n": "Svietidlo pri ciferníku",
+    "sn": "Svetlo ciferníka"
+   }
+  ],
+  "wires": [
+   [
+    "panel",
+    "styk",
+    "c525"
+   ],
+   [
+    "styk",
+    "motor",
+    "c525",
+    [
+     "U",
+     "V",
+     "W",
+     "X",
+     "PE"
+    ]
+   ],
+   [
+    "panel",
+    "box",
+    "c15",
+    [
+     "L@s",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "box",
+    "sw",
+    "c15o",
+    [
+     "L@s",
+     "Lsw",
+     "X"
+    ]
+   ],
+   [
+    "box",
+    "lamp",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ],
+   [
+    "lamp",
+    "hod",
+    "c15",
+    [
+     "Lsw",
+     "N",
+     "PE"
+    ]
+   ]
+  ],
+  "joins": [
+   "box"
+  ],
+  "furn": [
+   [
+    "door",
+    "right",
+    1.75
+   ],
+   [
+    "belfry"
+   ],
+   [
+    "beams"
+   ],
+   [
+    "louvre",
+    0.75,
+    1.62,
+    "left"
+   ],
+   [
+    "louvre",
+    -0.95,
+    1.62,
+    "right"
+   ]
+  ],
+  "cont": [
+   {
+    "id": "c1",
+    "k": "crate",
+    "x": -0.7,
+    "z": 2.35,
+    "r": 0.15
+   },
+   {
+    "id": "k1",
+    "k": "cab",
+    "x": -3.72,
+    "z": 2.2,
+    "r": 1.5707963267948966
+   },
+   {
+    "id": "t1",
+    "k": "tool",
+    "x": 0.1,
+    "z": 0.7,
+    "r": 0.5
+   },
+   {
+    "id": "c2",
+    "k": "crate",
+    "x": 2.2,
+    "z": 2.4,
+    "r": -0.2,
+    "msg": "Staré lano od zvona. Pán farár ho odkladá, keby náhodou."
+   }
+  ],
+  "items": [
+   {
+    "t": "rcd3",
+    "in": "t1"
+   },
+   {
+    "t": "wago",
+    "in": "k1"
+   },
+   {
+    "t": "switch",
+    "in": "c1"
+   },
+   {
+    "t": "styk",
+    "at": [
+     -1.5,
+     0,
+     0.5
+    ]
+   },
+   {
+    "t": "motor",
+    "at": [
+     -0.1,
+     0,
+     -1.2
+    ]
+   },
+   {
+    "t": "box",
+    "at": [
+     -2.6,
+     0,
+     1.1
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     1.3,
+     -0.045,
+     1.5
+    ]
+   },
+   {
+    "t": "lamp",
+    "at": [
+     -1.8,
+     -0.045,
+     1.8
+    ]
+   },
+   {
+    "t": "c525",
+    "at": [
+     -1.0,
+     0,
+     -0.7
+    ]
+   },
+   {
+    "t": "c15",
+    "at": [
+     -2.9,
+     0,
+     -0.6
+    ]
+   },
+   {
+    "t": "c15o",
+    "at": [
+     3.2,
+     0,
+     1.1
+    ]
+   }
+  ],
+  "decoys": [
+   {
+    "t": "burnt",
+    "at": [
+     0.9,
+     0,
+     2.3
+    ],
+    "msg": "Spálený vypínač. Niekto ním spúšťal motor priamo, bez stýkača."
+   }
+  ],
+  "intro": [
+   [
+    "a",
+    "Vitaj vo zvonici, {N}. Od búrky zvon mlčí a ciferník je tmavý. Starí ľudia nevedia, kedy majú ísť spať."
+   ],
+   [
+    "a",
+    "Ťahám ho lanom, ale včera ma vynieslo až pod trám."
+   ],
+   [
+    "o",
+    "Zvon má trojfázový motor. Nespúšťa sa vypínačom, ale stýkačom: malý prúd do cievky pritiahne kontakty a tie pustia veľký prúd do motora."
+   ],
+   [
+    "o",
+    "Prívod z rozvádzača ide hore na svorky 1, 3 a 5. Motor dolu na 2, 4 a 6. Modrý nulák potrebuje cievka, motor nie. Na motorovom kábli ho zaizoluj."
+   ],
+   [
+    "e",
+    "Hore prívod, dole motor. A keď stlačím štart, zakryjem si uši."
+   ]
+  ],
+  "outro": [
+   [
+    "a",
+    "Počuješ ho? Dvestoštyridsať rokov a hlas má ako za mlada!"
+   ],
+   [
+    "e",
+    "A ciferník svieti až na druhý koniec dediny."
+   ],
+   [
+    "j",
+    "Tu Jano! Kto to tam zvoní? Kravy mi vstali o tri hodiny skôr!"
+   ],
+   [
+    "o",
+    "Tomu hovorím hlasitá skúška zapojenia. Dobrá práca, {N}."
+   ]
+  ],
+  "vedlajsia": true,
+  "od": 10,
+  "dedina": "zvonica"
  }
 ]

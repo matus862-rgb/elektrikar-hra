@@ -1,5 +1,6 @@
 extends RefCounted
-## Prístroje, ktoré robia niečo samy alebo len na chvíľu: pohybový snímač, tlačidlo zvončeka s gongom a nabíjačka.
+## Prístroje, ktoré robia niečo samy alebo len na chvíľu: pohybový snímač, tlačidlo zvončeka s gongom, nabíjačka
+## a ovládacia skrinka zvona so stýkačom.
 ## Stav majú v hra.vyp ako vypínače, takže sa ukladajú aj posielajú kamarátovi rovnako.
 
 const JZ := preload("res://skripty/jazyk.gd")
@@ -7,7 +8,7 @@ const POR := preload("res://skripty/porucha.gd")
 const SVIETI := 8.0         # toľko sekúnd svieti po poslednom pohybe (v skutočnosti sa to na snímači nastavuje)
 const DOSAH := 4.6          # ako ďaleko snímač vidí (m)
 const NA_CHVILU := ["pir", "tlac"]          # spínajú fázu len na chvíľu
-const BEZ_SVETLA := ["gong", "wbox"]        # spotrebiče, ktoré hráč vyskúša, ale nesvietia
+const BEZ_SVETLA := ["gong", "wbox", "styk"]        # spotrebiče, ktoré hráč vyskúša, ale nesvietia
 
 var h
 var _cas := 0.0
@@ -15,7 +16,10 @@ var _do := {}               # snímač → dokedy má svietiť
 var _poz := {}              # kto sa hýbe → jeho posledná poloha
 var _napaja := {}           # snímač → má prúd? (zisťuje sa párkrát za sekundu)
 var _dalsia := 0.0
-var zvonilo := {}           # gong → už sa ozval
+var zvonilo := {}           # gong alebo zvon → už sa ozval
+const ZVONI := 15.0         # toľko sekúnd stýkač drží, potom ho časovač v skrinke pustí
+var _uder := 0
+var _zvon_do := {}          # ovládacia skrinka zvona → dokedy zvoní
 var _skuska := false
 
 
@@ -24,11 +28,12 @@ func _init(hra) -> void:
 
 
 func nova_izba() -> void:
-	_skuska = ["vyries", "hrac_test", "porucha_test", "poruchy_pribeh", "pribeh_test", "mp_spolu", "mp_chaos", "mp_pribeh", "mp_poruchy", "rada_zily", "po_chaose"].any(func(x): return h.argy.has(x))
+	_skuska = ["vyries", "hrac_test", "porucha_test", "poruchy_pribeh", "pribeh_test", "mp_spolu", "mp_chaos", "mp_pribeh", "mp_poruchy", "rada_zily", "po_chaose"].any(func(x): return h.argy.has(x)) and not h.argy.has("naostro")
 	_do.clear()
 	_poz.clear()
 	_napaja.clear()
 	zvonilo.clear()
+	_zvon_do.clear()
 	_dalsia = 0.0
 
 
@@ -38,8 +43,8 @@ func je_svetlo(id: String) -> bool:
 
 ## Čím sa spotrebič zapína: vypínače, snímač alebo tlačidlo na jeho obvode (v údajoch kapitoly môže byť určené „sw“).
 func ovladace(id: String) -> Array:
-	if h.el.pristroj(id) == "wbox":
-		return [id]     # nabíjačka čaká, kým do nej niekto pripojí auto
+	if h.el.pristroj(id) in ["wbox", "styk"]:
+		return [id]     # nabíjačka čaká, kým do nej niekto pripojí auto, zvon na zelené tlačidlo
 	for m in h.k["mounts"]:
 		if m["id"] == id and m.has("sw"):
 			return [m["sw"]] if m["sw"] is String else m["sw"]
@@ -49,12 +54,12 @@ func ovladace(id: String) -> Array:
 
 ## Nočná porucha: zapojenie je v poriadku, ale snímač práve nikoho nevidí alebo nikto nezvoní.
 func zopnute(id: String) -> bool:
-	return ovladace(id).all(func(x): return not h.el.pristroj(x) in NA_CHVILU + ["wbox"] or bool(h.vyp.get(x, false)))
+	return ovladace(id).all(func(x): return not h.el.pristroj(x) in NA_CHVILU + ["wbox", "styk"] or bool(h.vyp.get(x, false)))
 
 
-## Vyskúšal už hráč, že to ide? Svetlo musí svietiť, gong stačí raz počuť.
+## Vyskúšal už hráč, že to ide? Svetlo musí svietiť, gong a zvon stačí raz počuť.
 func vyskusane(id: String) -> bool:
-	return zvonilo.has(id) if h.el.pristroj(id) == "gong" else h.svieti_svetlo(id)
+	return zvonilo.has(id) if h.el.pristroj(id) in ["gong", "styk"] else h.svieti_svetlo(id)
 
 
 # --- pohybový snímač ------------------------------------------------------------------------
@@ -81,6 +86,8 @@ func krok(dt: float) -> void:
 	if zisti:
 		_dalsia = 0.2
 	for m in h.k["mounts"]:
+		if m["acc"] == "styk" and h.namontovane.has(m["id"]):
+			_krok_zvona(m["id"])
 		if m["acc"] != "pir" or not h.namontovane.has(m["id"]):
 			continue
 		var id: String = m["id"]
@@ -150,6 +157,8 @@ func vyzva(id: String) -> String:
 			return JZ.t(" – zazvoniť")
 		"wbox":
 			return JZ.t(" – odpojiť auto") if h.vyp.get(id, false) else JZ.t(" – pripojiť auto")
+		"styk":
+			return JZ.t(" – zastaviť zvon") if h.vyp.get(id, false) else JZ.t(" – rozozvučať zvon")
 	return JZ.t(" – prepnúť vypínač")
 
 
@@ -162,6 +171,8 @@ func rada(id: String) -> String:
 			return JZ.t("Podíď k: %s a stlač %s – zazvoň.") % [h.nazov(id), h._kl()]
 		"wbox":
 			return JZ.t("Podíď k: %s a stlač %s – pripoj auto.") % [h.nazov(id), h._kl()]
+		"styk":
+			return JZ.t("Podíď k: %s a stlač %s – rozozvuč zvon.") % [h.nazov(id), h._kl()]
 	return JZ.t("Podíď k: %s a stlač %s – rozsvieť svetlo.") % [h.nazov(id), h._kl()]
 
 
@@ -175,9 +186,9 @@ func stlac(id: String) -> bool:
 	h.vyp[id] = true
 	h.uloz()
 	h._aktualizuj_svetla()
-	var izba = h.miestnost
+	var izba: int = h.miestnost.get_instance_id() if is_instance_valid(h.miestnost) else 0
 	h.get_tree().create_timer(0.35).timeout.connect(func():
-		if h.miestnost == izba and h.vyp.get(id, false):
+		if is_instance_valid(h.miestnost) and h.miestnost.get_instance_id() == izba and h.vyp.get(id, false):
 			h.vyp[id] = false
 			h.uloz()
 			h._aktualizuj_svetla())
@@ -239,6 +250,8 @@ func ukaz(id: String, on: bool) -> bool:
 		if on and not d.get_meta("znie", false):
 			_zazvon(id, d)
 		d.set_meta("znie", on)
+	elif a == "styk":
+		_rozkyvaj(id, d, on)
 	else:
 		_nabijaj(id, d, on)
 	return true
@@ -277,3 +290,65 @@ func _nabijaj(_id: String, d: Node3D, on: bool) -> void:
 		m.emission_energy_multiplier = 2.2 if on else 1.3
 	if h.miestnost.has_method("nabijaj_auto"):
 		h.miestnost.nabijaj_auto(d, bool(h.vyp.get(_id, false)), on)
+
+
+# --- zvon na veži ------------------------------------------------------------------------------
+
+## Motor zvona ide, len keď stýkač drží a všetky tri fázy prídu až k nemu.
+func _motor_ide(id: String) -> bool:
+	if h.porucha.is_empty():
+		return true
+	var c = h.el.obvod_zariadenia(id)
+	var rz := POR.rozvod(h)
+	return c != null and c["devs"].all(func(x): return h.el.pristroj(x) != "motor" or POR.funguje(h, x, rz))
+
+
+## Zelené tlačidlo: stýkač cvakne, kontrolka sa rozsvieti a zvon sa rozkýva.
+func _rozkyvaj(id: String, d: Node3D, on: bool) -> void:
+	var bolo: bool = d.get_meta("drzi", false)
+	d.set_meta("drzi", on)
+	h._kontrolky(d, on)
+	var ide := on and _motor_ide(id)
+	if h.miestnost.get("zvonica") and is_instance_valid(h.miestnost.zvonica):
+		h.miestnost.zvonica.zvon(ide)
+	if on == bolo:
+		return
+	h.zv.hraj("cvak", -3.0, 0.55 if on else 0.68)      # stýkač pritiahne kontakty hlasnejšie než vypínač
+	if on:
+		_zvon_do[id] = _cas + ZVONI
+		if not ide:
+			h.ui.oznam(JZ.t("Stýkač cvakol, ale motor iba zabzučal. Chýba mu niektorá fáza."), 4.5)
+		else:
+			if _skuska:
+				zvonilo[id] = true
+			var izba: int = h.miestnost.get_instance_id() if is_instance_valid(h.miestnost) else 0
+			h.get_tree().create_timer(2.4).timeout.connect(func():
+				if is_instance_valid(h.miestnost) and h.miestnost.get_instance_id() == izba and is_instance_valid(h.klient) and h.vyp.get(id, false) and h.miestnost.get("zvonica"):
+					h.klient.zakry_usi(h.miestnost.zvonica.to_global(h.miestnost.zvonica.OSKA)))
+	else:
+		_zvon_do.erase(id)
+
+
+## Zvon sa počíta za vyskúšaný, až keď naozaj udrie. Po čase ho časovač v skrinke sám zastaví.
+func _krok_zvona(id: String) -> void:
+	if not h.vyp.get(id, false):
+		return
+	if h.miestnost.get("zvonica") and h.miestnost.zvonica.udery != _uder:
+		_uder = h.miestnost.zvonica.udery
+		if _uder > 0:
+			h.ovladac.zatras(0.15, 0.4, 0.2)      # úder zvona cítiť aj v rukách
+	if not zvonilo.has(id) and h.miestnost.get("zvonica") and is_instance_valid(h.miestnost.zvonica) and h.miestnost.zvonica.udery >= 2:
+		zvonilo[id] = true
+		if h.klient and is_instance_valid(h.klient):
+			h.klient._pozri(h.miestnost.zvonica.to_global(h.miestnost.zvonica.OSKA), 3.0)
+		h._skontroluj_koniec()
+	if h.siet and h.siet.zapnute() and h.siet.druhy >= 2 and not h.siet.som_hostitel:
+		return      # vo dvojici vypína časovač u hostiteľa
+	if not _zvon_do.has(id):
+		_zvon_do[id] = _cas + ZVONI      # uložená hra: zvon práve zvonil
+	elif _cas > _zvon_do[id]:
+		if h.argy.has("naostro"):
+			print("TEST ZVON vypol sa sám, udery=%d hotovo=%s" % [h.miestnost.zvonica.udery, h.hotovo])
+		h.vyp[id] = false
+		h.uloz()
+		h._aktualizuj_svetla()

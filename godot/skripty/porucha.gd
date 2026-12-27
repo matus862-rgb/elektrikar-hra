@@ -9,8 +9,9 @@ const JZ := preload("res://skripty/jazyk.gd")
 const EL := preload("res://skripty/elektrina.gd")
 const OD_KAPITOLY := 6          # poruchy sa začnú objavovať po šiestej kapitole príbehu
 const DVOJICA := 1000           # čísla porúch pre dvojicu (1000, 1001, …), aby sa nepomiešali s tými, čo každý rieši sám
-const FUNKCNE := ["L", "N", "1", "2", "3", "U", "V", "W"]   # svorky, cez ktoré ide spotrebičom prúd
-const TROJFAZOVE := {"stove": ["1", "2", "3"], "wbox": ["1", "2", "3"], "siren": ["U", "V", "W"], "motor": ["U", "V", "W"]}
+const FUNKCNE := ["L", "N", "1", "2", "3", "4", "5", "6", "U", "V", "W"]   # svorky, cez ktoré ide spotrebičom prúd
+const S_NULAKOM := ["stove", "wbox", "styk"]       # trojfázové, ktoré potrebujú aj nulák (stýkač pre cievku)
+const TROJFAZOVE := {"stove": ["1", "2", "3"], "wbox": ["1", "2", "3"], "styk": ["1", "3", "5"], "siren": ["U", "V", "W"], "motor": ["U", "V", "W"]}
 
 static var _hotove: Array = []
 
@@ -133,6 +134,19 @@ static func rozvod(h) -> Dictionary:
 			var prva := zap if poradie % 2 == 0 else not zap
 			spoj.call(id + ":C", id + (":P1" if prva else ":P2"))
 			poradie += 1
+	var von := _rozlej(sused, na)
+	# stýkač: kontakty 1–2, 3–4 a 5–6 pritiahne cievka, a tá potrebuje fázu zo svorky 1 aj nulák
+	var pritiahol := false
+	for m in h.k["mounts"]:
+		if m["acc"] == "styk" and not _fazy(von.get(m["id"] + ":1", {})).is_empty() and von.get(m["id"] + ":N", {}).has("N"):
+			for q in [["1", "2"], ["3", "4"], ["5", "6"]]:
+				spoj.call(m["id"] + ":" + q[0], m["id"] + ":" + q[1])
+			pritiahol = true
+	return _rozlej(sused, na) if pritiahol else von
+
+
+## Rozleje napätie zo svoriek pri rozvádzači (na) po spojených svorkách (sused).
+static func _rozlej(sused: Dictionary, na: Dictionary) -> Dictionary:
 	var von := {}
 	for z in na:
 		var rad := [z]
@@ -174,7 +188,7 @@ static func funguje(h, id: String, r = null) -> bool:
 		for s in TROJFAZOVE[a]:
 			for x in _fazy(rz.get(id + ":" + s, {})):
 				f[x] = true
-		return f.size() == 3 and (not a in ["stove", "wbox"] or rz.get(id + ":N", {}).has("N"))
+		return f.size() == 3 and (not a in S_NULAKOM or rz.get(id + ":N", {}).has("N"))
 	if a in ["box", "switch", "sw6", "tlac"]:
 		return true
 	return not _fazy(rz.get(id + ":L", {})).is_empty() and rz.get(id + ":N", {}).has("N")
@@ -425,7 +439,7 @@ static func skusacka(h, id: String) -> String:
 			for x in _fazy(rz.get(id + ":" + s, {})):
 				su[x] = true
 		if su.size() == 3:
-			return JZ.t("%s: všetky tri fázy sú tu, nulák tiež.") % h.nazov(id) if a in ["stove", "wbox"] and funguje(h, id, rz) else (JZ.t("%s: všetky tri fázy sú tu, ale chýba nulák.") if a in ["stove", "wbox"] else JZ.t("%s: všetky tri fázy sú tu.")) % h.nazov(id)
+			return JZ.t("%s: všetky tri fázy sú tu, nulák tiež.") % h.nazov(id) if a in S_NULAKOM and funguje(h, id, rz) else (JZ.t("%s: všetky tri fázy sú tu, ale chýba nulák.") if a in S_NULAKOM else JZ.t("%s: všetky tri fázy sú tu.")) % h.nazov(id)
 		var chyba: Array = ["L1", "L2", "L3"].filter(func(x): return not su.has(x))
 		return JZ.t("%s: fázu tu skúšačka nenašla. Chýba: %s.") % [h.nazov(id), ", ".join(chyba)]
 	if a == "box":
@@ -537,7 +551,7 @@ static func uvod(h, p: Dictionary, kto: String) -> Array:
 
 ## Skúša sa tu aj inak než vypínačmi: snímačom, zvončekom alebo nabíjačkou.
 static func ma_ine(h) -> bool:
-	return h.k.get("mounts", []).any(func(m): return m["acc"] in ["pir", "tlac", "wbox"])
+	return h.k.get("mounts", []).any(func(m): return m["acc"] in ["pir", "tlac", "wbox", "styk"])
 
 
 ## Rod toho, kto hovorí (nie hráča): „vzal<a|>“ = ženský|mužský tvar.

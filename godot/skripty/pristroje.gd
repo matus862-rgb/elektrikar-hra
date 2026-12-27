@@ -22,8 +22,10 @@ const POTLAC := {
 ## Druh stropného svietidla podľa miesta (rovnaká žiarovka, iný kryt).
 const LAMPY := {
 	"Tma u pani Hrušovej": "tanier", "Zvonček u suseda Fera": "tanier", "Zbrojnica pred polnocou": "korab", "Voda v pivnici": "korab",
-	"Kompresor v dielni": "korab", "Maštaľ u gazdu Jana": "korab",
+	"Kompresor v dielni": "korab", "Maštaľ u gazdu Jana": "korab", "Zvon na veži": "korab",
 }
+## Motor podľa miesta: v dielni je to kompresor, inde čerpadlo alebo pohon zvona.
+const MOTORY := {"Maštaľ u gazdu Jana": "cerpadlo", "Zvon na veži": "pohon_zvona"}
 static var miesto := ""   # krátky názov kapitoly – podľa neho sa vyberie svietidlo a stroj
 
 static var _mt := {}
@@ -1326,4 +1328,144 @@ static func nabijacka() -> Node3D:
 			st.set_normal(Vector3(0, 0, 1))
 			st.add_vertex(Vector3(v.x, v.y, 0))
 	TV.mi(bl, st.commit(), pm, Vector3(0, 0.072, 0.1086))
+	return g
+
+
+# --- zvon na veži --------------------------------------------------------------------------------
+
+static func _skrinka_mat() -> StandardMaterial3D:
+	if _mt.has("skrinka_zvona"):
+		return _mt["skrinka_zvona"]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = preload("res://textury/skrinka_zvona.png")
+	m.albedo_color = Color(0.85, 0.85, 0.85)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.45
+	m.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+	m.roughness = 0.5
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_mt["skrinka_zvona"] = m
+	return m
+
+
+## Ovládacia skrinka zvona: sivá plastová skriňa so stýkačom, zelený štart, červený stop a kontrolka.
+static func skrinka_zvona() -> Node3D:
+	var g := Node3D.new()
+	var t := Node3D.new()
+	g.add_child(t)
+	var siva := lak(0xa9adaf, 0.45, 0.0, 0.35)
+	var tma := lak(0x4c5156, 0.5, 0.0, 0.2)
+	var chrom := TV.kov(0xc4c9cd, 0.25)
+	var pryz := TV.mat(0x17181a, 0.85)
+	TV.rb(t, 0.198, 0.278, 0.07, 0.014, tma, Vector3(0, 0, 0.036))
+	TV.rb(t, 0.201, 0.281, 0.004, 0.014, pryz, Vector3(0, 0, 0.0725))
+	TV.rb(t, 0.2, 0.28, 0.038, 0.014, siva, Vector3(0, 0, 0.0935))
+	TV.rb(t, 0.176, 0.256, 0.003, 0.008, siva, Vector3(0, 0, 0.113))
+	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		skrutka(t, Vector3(q.x * 0.079, q.y * 0.119, 0.1148), 0.0058, 0.5 + q.x * 0.6 + q.y * 0.3)
+	# piktogram zvona a typový štítok
+	for e in [[Rect2(0, 0, 512, 230), Vector2(0.092, 0.0413), Vector3(-0.022, 0.073, 0.1153)], [Rect2(36, 262, 440, 214), Vector2(0.075, 0.0365), Vector3(-0.036, -0.082, 0.1153)]]:
+		var q := QuadMesh.new()
+		q.size = e[1]
+		var m: StandardMaterial3D = _skrinka_mat().duplicate()
+		var r: Rect2 = e[0]
+		m.uv1_scale = Vector3(r.size.x / 512.0, r.size.y / 512.0, 1)
+		m.uv1_offset = Vector3(r.position.x / 512.0, r.position.y / 512.0, 0)
+		TV.mi(t, q, m, e[2]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# prstence tlačidiel; stop je hríbik, ktorý ostáva vysunutý
+	for x in [-0.036, 0.036]:
+		toc(t, [[0.0155, 0.0], [0.0205, 0.0], [0.0205, 0.004], [0.0185, 0.007], [0.0155, 0.007]], chrom, Vector3(x, 0.006, 0.1145), VPRED, 32)
+	var cerv := TV.plast(0xb3231b, 0.35, 0.5)
+	toc(t, [[0.0, 0.0245], [0.013, 0.0235], [0.0185, 0.0195], [0.0185, 0.0155], [0.011, 0.013], [0.011, 0.0], [0.0, 0.0]], cerv, Vector3(0.036, 0.006, 0.1145), VPRED, 32)
+	toc(t, [[0.0062, 0.0248], [0.0083, 0.0248], [0.0083, 0.0244], [0.0062, 0.0244], [0.0062, 0.0248]], TV.mat(0xe8e6e0, 0.5), Vector3(0.036, 0.006, 0.1146), VPRED, 24)
+	# dve vývodky na káble hore, jedna slepá dole
+	for q in [[-0.03, 1.0], [0.03, 1.0], [0.0, -1.0]]:
+		toc(t, [[0.0, 0.0], [0.0165, 0.0], [0.0165, 0.007], [0.0125, 0.009], [0.0125, 0.02], [0.0, 0.021]], TV.plast(0x6b7278, 0.5, 0.15), Vector3(q[0], 0.14 * q[1], 0.04), Vector3.ZERO if q[1] > 0 else Vector3(PI, 0, 0), 8)
+	_hotovo(t)
+	var st := Node3D.new()
+	st.name = "Tlacidlo"
+	g.add_child(st)
+	var tl := Node3D.new()
+	tl.position = Vector3(-0.036, 0.006, 0.1145)
+	st.add_child(tl)
+	toc(tl, [[0.0, 0.0088], [0.0125, 0.0085], [0.0148, 0.0065], [0.0148, 0.0], [0.0, 0.0]], TV.plast(0x1f8a43, 0.35, 0.5), Vector3.ZERO, VPRED, 32)
+	TV.bx(tl, Vector3(0.0022, 0.013, 0.0004), TV.mat(0xe8e6e0, 0.5), Vector3(0, 0, 0.0088))
+	kontrolka(g, Vector3(0.054, 0.076, 0.1146), 0.0062)
+	return g
+
+
+## Pohon zvona: elektromotor s prevodovkou na nástennej konzole a retiazkové koliesko („Remenica“) vpravo vpredu.
+static func pohon_zvona() -> Node3D:
+	var g := Node3D.new()
+	var t := Node3D.new()
+	g.add_child(t)
+	var mod := lak(0x2b5c86, 0.42, 0.0, 0.45)
+	var liat := lak(0x3b4148, 0.6, 0.1, 0.1)
+	var ko := TV.kov(0xb4bbc1, 0.32)
+	var oc := lak(0x565b60, 0.55, 0.2, 0.1)
+	var lezi := Vector3(0, 0, PI / 2)
+	# konzola z uholníkov priskrutkovaná do muriva
+	TV.rb(t, 0.56, 0.3, 0.01, 0.006, oc, Vector3(0.02, -0.05, 0.005))
+	TV.rb(t, 0.56, 0.01, 0.3, 0.004, oc, Vector3(0.02, -0.095, 0.155))
+	for x in [-0.22, 0.26]:
+		TV.mi(t, profil([[0.008, -0.1], [0.29, -0.1], [0.008, -0.2]], 0.008, 0.001), oc, Vector3(x, 0, 0))
+	for x in [-0.23, 0.27]:
+		for y in [-0.17, 0.07]:
+			TV.cy(t, 0.0125, 0.0125, 0.008, ko, Vector3(x, y, 0.014), VPRED, 6)
+	# motor s rebrami (os X), vľavo kryt ventilátora
+	var mo := Vector3(-0.08, 0.0, 0.17)
+	var body: Array = [[0.0, -0.165], [0.074, -0.163], [0.082, -0.155], [0.083, -0.11], [0.079, -0.106]]
+	for i in 14:
+		var x := -0.1 + i * 0.0125
+		body.append_array([[0.074, x], [0.085, x + 0.0008], [0.085, x + 0.0044], [0.074, x + 0.0052]])
+	body.append_array([[0.076, 0.08], [0.088, 0.084], [0.088, 0.1], [0.0, 0.1]])
+	toc(t, body, mod, mo, Vector3(0, 0, -PI / 2), 40)
+	for r in [0.022, 0.04, 0.058]:
+		var kr: Array = []
+		for i in 25:
+			var u := TAU * i / 24.0
+			kr.append(mo + Vector3(-0.1655, cos(u) * r, sin(u) * r))
+		drot(t, kr, 0.0018, TV.mat(0x15181b, 0.8), 6)
+	for sz in [-1, 1]:
+		TV.rb(t, 0.15, 0.022, 0.034, 0.003, mod, mo + Vector3(-0.01, -0.083, sz * 0.058))
+	# svorkovnicová skrinka na motore a ohybná hadica od steny
+	TV.rb(t, 0.1, 0.05, 0.085, 0.007, liat, mo + Vector3(0.0, 0.1, 0))
+	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		TV.cy(t, 0.0045, 0.0045, 0.004, ko, mo + Vector3(q.x * 0.04, 0.126, q.y * 0.033), Vector3.ZERO, 6)
+	TV.cy(t, 0.012, 0.012, 0.022, TV.plast(0x9aa0a6, 0.5, 0.2), Vector3(0, 0.236, 0.018), Vector3.ZERO, 12)
+	drot(t, [Vector3(0, 0.25, 0.018), Vector3(0, 0.2, 0.022), Vector3(-0.004, 0.165, 0.04), Vector3(-0.02, 0.13, 0.08), Vector3(-0.04, 0.105, 0.128)], 0.0078, TV.mat(0x1b1d20, 0.7), 10)
+	# závitovková prevodovka: hranatá liatinová skriňa s rebrami, výstup hore vpredu
+	TV.rb(t, 0.15, 0.24, 0.16, 0.022, liat, Vector3(0.105, 0.045, 0.17))
+	TV.rb(t, 0.13, 0.11, 0.12, 0.02, liat, Vector3(0.115, 0.15, 0.225))
+	for i in 4:
+		TV.rb(t, 0.154, 0.007, 0.164, 0.003, liat, Vector3(0.105, -0.03 + i * 0.03, 0.17))
+	toc(t, [[0.0, 0.0], [0.05, 0.0], [0.05, 0.012], [0.032, 0.016], [0.032, 0.045], [0.0, 0.045]], liat, Vector3(0.18, 0.15, 0.25), Vector3(0, 0, -PI / 2), 28)
+	for i in 6:
+		var u := TAU * i / 6.0
+		TV.cy(t, 0.005, 0.005, 0.006, ko, Vector3(0.194, 0.15 + cos(u) * 0.041, 0.25 + sin(u) * 0.041), lezi, 6)
+	TV.cy(t, 0.009, 0.009, 0.012, TV.kov(0xb08d45, 0.35), Vector3(0.1, 0.212, 0.215), Vector3.ZERO, 6)
+	# typový štítok
+	var q := QuadMesh.new()
+	q.size = Vector2(0.075, 0.0365)
+	var m: StandardMaterial3D = _skrinka_mat().duplicate()
+	m.uv1_scale = Vector3(440 / 512.0, 214 / 512.0, 1)
+	m.uv1_offset = Vector3(36 / 512.0, 262 / 512.0, 0)
+	TV.mi(t, q, m, Vector3(0.105, 0.02, 0.2541))
+	# konzolové ložisko pri koliesku
+	TV.rb(t, 0.02, 0.07, 0.26, 0.004, oc, Vector3(0.285, 0.15, 0.13))
+	TV.cy(t, 0.026, 0.026, 0.03, liat, Vector3(0.285, 0.15, 0.25), lezi, 24)
+	_hotovo(t)
+	var r := Node3D.new()
+	r.name = "Remenica"
+	r.position = Vector3(0.35, 0.15, 0.25)
+	g.add_child(r)
+	TV.cy(r, 0.011, 0.011, 0.16, ko, Vector3(-0.06, 0, 0), lezi, 18)
+	TV.cy(r, 0.026, 0.026, 0.034, liat, Vector3.ZERO, lezi, 24)
+	TV.cy(r, 0.05, 0.05, 0.009, liat, Vector3.ZERO, lezi, 32)
+	for i in 14:
+		var u := TAU * i / 14.0
+		var z := TV.bx(r, Vector3(0.008, 0.012, 0.011), liat, Vector3(0, cos(u) * 0.053, sin(u) * 0.053))
+		z.rotation.x = u
+	TV.cy(r, 0.0055, 0.0055, 0.05, ko, Vector3(0, 0, 0.0), Vector3.ZERO, 8)
+	TV.zluc(r)
 	return g

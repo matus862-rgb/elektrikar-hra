@@ -27,6 +27,19 @@ const NUM := {KEY_KP_ADD: "+", KEY_KP_SUBTRACT: "−", KEY_KP_MULTIPLY: "×", KE
 const STALE := {"vpred": KEY_UP, "vzad": KEY_DOWN, "vlavo": KEY_LEFT, "vpravo": KEY_RIGHT}
 
 static var mapa := PREDVOLENE.duplicate()
+static var ovladac := false      # hráč práve hrá herným ovládačom: nápovedy ukazujú jeho tlačidlá
+static var ps := false           # PlayStation má na tlačidlách znaky namiesto písmen
+const OVLADAC := {
+	"vpred": "L", "vzad": "L", "vlavo": "L", "vpravo": "L", "pouzit": "A", "otvorit": "X", "skok": "B", "batoh": "Y", "beh": "L3", "cupnut": "LT",
+	"lampa": "✚↑", "rada": "✚→", "ulohy": "✚←", "vyhodit": "✚↓", "mapa": "✚←", "s1": "LB", "s2": "LB", "s3": "LB", "s4": "RB", "s5": "RB", "s6": "RB",
+}
+const OVLADAC_PS := {"A": "✕", "B": "○", "X": "□", "Y": "△", "LT": "L2", "LB": "L1", "RB": "R1"}
+
+
+## Tlačidlo ovládača pre akciu (Xbox písmenom, PlayStation znakom).
+static func tlacidlo(akcia: String) -> String:
+	var t: String = OVLADAC.get(akcia, "–")
+	return OVLADAC_PS.get(t, t) if ps else t
 
 
 static func nastav(ulozene) -> void:
@@ -63,6 +76,8 @@ static func je(e: InputEvent, akcia: String) -> bool:
 
 
 static func nazov(akcia: String) -> String:
+	if ovladac:
+		return tlacidlo(akcia)
 	return nazov_klavesu(int(mapa.get(akcia, 0)))
 
 

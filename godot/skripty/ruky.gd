@@ -617,6 +617,10 @@ static func velkost_v_ruke(t: String, o: Node3D, mh: bool) -> void:
 	elif t == "siren":
 		o.scale = Vector3.ONE * 0.45
 		o.rotation = Vector3(0, 0.5, 0)
+	elif t == "styk":
+		o.scale = Vector3.ONE * 0.6
+		o.rotation = Vector3(0.3, 0.45, 0)
+		o.position = Vector3(0, -0.01, -0.05)
 	elif t == "wbox":
 		o.scale = Vector3.ONE * 0.42
 		o.rotation = Vector3(0.3, 0.45, 0)

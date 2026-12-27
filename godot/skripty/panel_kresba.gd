@@ -37,7 +37,8 @@ const LISTY := {"N": [40.0, 172.0, 292.0], "PE": [188.0, 320.0, 292.0]}
 const TX := 180.0
 const TY := 470.0
 
-var _tex: Texture2D
+var _vr          # hotové vrstvy kresby (vrstvy.gd); keď prístroje kreslí obrazovka zapájania, ostáva prázdne
+var _plne := true               # od posledného kreslenia sa zmenilo aj niečo iné než ťahaný hrot
 var _paky := {}   # id prístroja → poloha páčky počas prepnutia (0 vypnutá, 1 zapnutá)
 var _texty: Array = []
 ## Časti kresby, ktoré musia byť nad žilami (podklad štítkov líšt) – pridajú sa až na koniec.
@@ -115,8 +116,15 @@ func _skr(x: float, y: float, r: float, uhol: float) -> String:
 	return o + '<g transform="rotate(%s %s %s)">' % [_f(uhol), _f(x), _f(y)] + _rect(x - d, y - t / 2, d * 2, t, 0, "#3a4046") + _rect(x - t / 2, y - d, t, d * 2, 0, "#3a4046") + "</g>"
 
 
+## Zmenili sa prístroje alebo meranie: poskladať kresbu nanovo. Kým sa len ťahá hrot, stačí queue_redraw().
+func prekresli() -> void:
+	_plne = true
+	queue_redraw()
+
+
 func nastav(hra) -> void:
 	h = hra
+	_plne = true
 	_velkost()
 
 
@@ -392,11 +400,24 @@ func _lista(id: String, x0: float, x1: float, y: float) -> String:
 	return o
 
 
+## Rez medzi vrstvami (len keď sa kreslí táto obrazovka, nie jej diely na obrazovke zapájania).
+func _rez(x := {}) -> String:
+	return _vr.rez(x) if _vr else ""
+
+
+## Celá kresba v jednom kuse (pre skúšky).
 func _svg() -> String:
+	return '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="%s" viewBox="0 0 360 %s">' % [_f(_vyska), _f(_vyska)] + DEFS + _vr.spolu(_zloz()) + "</svg>"
+
+
+## Kresba rozdelená na vrstvy: skriňa, prístroje, hroty skúšačky a to, čo je nad nimi.
+func _zloz() -> Array:
+	if _vr == null:
+		_vr = preload("res://skripty/vrstvy.gd").new(DEFS)
+	_vr.zacni()
 	_texty = []
 	_navrch = ""
-	var o := '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="%s" viewBox="0 0 360 %s">' % [_f(_vyska), _f(_vyska)] + DEFS
-	o += plech()
+	var o := plech()
 	o += _supply()
 	o += din()
 	# vstupy ističov z fázových líšt (pod lištami a prístrojmi)
@@ -416,8 +437,10 @@ func _svg() -> String:
 	for sl in range(4, 12):
 		if obs[sl] == null:
 			o += _rect(RX + sl * SW + 2, MY + 4, SW - 4, 70, 3, "#ffffff", "#f1d220" if nove else "#7d838a", 2 if nove else 1, ' fill-opacity="0.03" stroke-dasharray="4 4"')
+	o += _rez()
 	for m in h.mods:
 		o += _modul(m, RX + m["slot"] * SW, MY)
+	o += _rez()
 	for m in h.mods:
 		if m["t"] == "main":
 			continue
@@ -436,7 +459,7 @@ func _svg() -> String:
 		o += _meranie_svg()
 	o += _navrch
 	_navrch = ""
-	return o + "</svg>"
+	return _vr.rozdel(o)
 
 
 # --- skúšačka (ako v pôvodnej hre) -------------------------------------------------
@@ -489,31 +512,8 @@ func _meranie_svg() -> String:
 			o += _rect(l[0] - 4, l[2] - 14, l[1] - l[0] + 8, 28, 7, "none", "#f1d220", 2.5, ' stroke-dasharray="6 4"')
 		else:
 			o += _kruh(c.x, c.y, 11, "none", "#f1d220", 2.5, ' stroke-dasharray="4 3"')
-	# zvýraznenie skrutky na lište pri ťahaní
-	if _tah != null:
-		for id in LISTY:
-			var l2: Array = LISTY[id]
-			var q: Vector2 = _tah["pos"]
-			if q.x > l2[0] - 4 and q.x < l2[1] + 4 and abs(q.y - l2[2]) < 16:
-				var hi: int = clampi(roundi((q.x - (l2[0] + 14)) / 16.0), 0, 5)
-				o += _kruh(l2[0] + 14 + hi * 16, l2[2] - 4, 8, "none", "#f1d220", 2.5)
-	# hroty s káblami
-	for d in [["A", "#c8372d"], ["B", "#1d1f22"]]:
-		var pr: String = d[0]
-		var pos: Vector2 = _tah["pos"] if (_tah != null and _tah["p"] == pr) else _bod_sondy(pr)
-		var x := pos.x
-		var y := pos.y
-		var sx := TX + (-40.0 if pr == "A" else 40.0)
-		var cx := TX + (-90.0 if pr == "A" else 90.0)
-		# kábel sondy (oblý), rukoväť s vrúbkami, krúžok proti skĺznutiu prsta, kovový hrot
-		var dk := "M%s %s C%s %s %s %s %s %s" % [_f(sx), _f(TY), _f(cx), _f(TY - 10), _f(x), _f(y + 130), _f(x), _f(y + 56)]
-		o += _cesta(dk, "#000000", 7, ' stroke-opacity="0.5"') + _cesta(dk, d[1], 5) + _cesta(dk, "#ffffff", 1.4, ' stroke-opacity="0.28" transform="translate(-0.8 -0.6)"')
-		o += _rect(x - 8, y + 54, 16, 6, 2, "#000000", "", 1, ' fill-opacity="0.35"')
-		o += _rect(x - 9, y + 18, 18, 40, 6, d[1], "#000000", 1) + _rect(x - 9, y + 18, 18, 40, 6, "url(#gTuba)")
-		for k in 4:
-			o += _rect(x - 9, y + 34 + k * 5, 18, 1.6, 0, "#000000", "", 1, ' fill-opacity="0.3"')
-		o += _rect(x - 12, y + 12, 24, 7, 3.5, d[1], "#000000", 1) + _rect(x - 12, y + 12, 24, 7, 3.5, "url(#gLesk)")
-		o += _rect(x - 2.2, y, 4.4, 14, 1.4, "url(#gHrot)", "#5c646b", 0.6)
+	# kým hráč ťahá hrot, sú hroty samostatná vrstva
+	o += _hroty()["svg"] if _tah == null else _rez({"f": _hroty})
 	# telo skúšačky
 	# gumený rám, žlté telo, displej pod sklom s odleskom
 	o += _rect(TX - 46, TY - 20, 92, 82, 15, "#000000", "", 1, ' fill-opacity="0.3"')
@@ -537,6 +537,39 @@ func _meranie_svg() -> String:
 			o += _kruh(lx, TY + 38, 10, ziara)
 		o += _kruh(lx - 1.5, TY + 36.5, 1.6, "#ffffff", "", 1, ' fill-opacity="0.55"')
 	return o
+
+
+## Hroty s káblami a zvýraznená skrutka na lište, nad ktorou hráč hrot drží.
+func _hroty() -> Dictionary:
+	var o := ""
+	var bb := Rect2(TX - 100, TY - 20, 200, 30)
+	if _tah != null:
+		for id in LISTY:
+			var l2: Array = LISTY[id]
+			var q: Vector2 = _tah["pos"]
+			if q.x > l2[0] - 4 and q.x < l2[1] + 4 and abs(q.y - l2[2]) < 16:
+				var hi: int = clampi(roundi((q.x - (l2[0] + 14)) / 16.0), 0, 5)
+				o += _kruh(l2[0] + 14 + hi * 16, l2[2] - 4, 8, "none", "#f1d220", 2.5)
+				bb = bb.merge(Rect2(l2[0], l2[2] - 16, l2[1] - l2[0], 24))
+	# hroty s káblami
+	for d in [["A", "#c8372d"], ["B", "#1d1f22"]]:
+		var pr: String = d[0]
+		var pos: Vector2 = _tah["pos"] if (_tah != null and _tah["p"] == pr) else _bod_sondy(pr)
+		var x := pos.x
+		var y := pos.y
+		var sx := TX + (-40.0 if pr == "A" else 40.0)
+		var cx := TX + (-90.0 if pr == "A" else 90.0)
+		# kábel sondy (oblý), rukoväť s vrúbkami, krúžok proti skĺznutiu prsta, kovový hrot
+		var dk := "M%s %s C%s %s %s %s %s %s" % [_f(sx), _f(TY), _f(cx), _f(TY - 10), _f(x), _f(y + 130), _f(x), _f(y + 56)]
+		o += _cesta(dk, "#000000", 7, ' stroke-opacity="0.5"') + _cesta(dk, d[1], 5) + _cesta(dk, "#ffffff", 1.4, ' stroke-opacity="0.28" transform="translate(-0.8 -0.6)"')
+		o += _rect(x - 8, y + 54, 16, 6, 2, "#000000", "", 1, ' fill-opacity="0.35"')
+		o += _rect(x - 9, y + 18, 18, 40, 6, d[1], "#000000", 1) + _rect(x - 9, y + 18, 18, 40, 6, "url(#gTuba)")
+		for k in 4:
+			o += _rect(x - 9, y + 34 + k * 5, 18, 1.6, 0, "#000000", "", 1, ' fill-opacity="0.3"')
+		o += _rect(x - 12, y + 12, 24, 7, 3.5, d[1], "#000000", 1) + _rect(x - 12, y + 12, 24, 7, 3.5, "url(#gLesk)")
+		o += _rect(x - 2.2, y, 4.4, 14, 1.4, "url(#gHrot)", "#5c646b", 0.6)
+		bb = bb.merge(Rect2(x - 16, y - 6, 32, 140))
+	return {"svg": o, "bb": bb}
 
 
 ## Zoznam úloh merania vpravo (ako v pôvodnej hre): [stav, text]
@@ -608,15 +641,22 @@ func _najblizsi(q: Vector2) -> Variant:
 
 
 func _draw() -> void:
-	var img := Image.new()
-	if img.load_svg_from_string(_svg(), S) == OK:
-		# test: --svg_dump_panel=cesta uloží kresbu (bez textov) do PNG
-		for x in OS.get_cmdline_user_args():
-			if x.begins_with("--svg_dump_panel="):
-				img.save_png(x.substr(17))
-		_tex = ImageTexture.create_from_image(img)
-	if _tex:
-		draw_texture(_tex, Vector2.ZERO)
+	# v skutočnom rozlíšení obrazovky, inak by sa na veľkej obrazovke zväčšený obrázok rozmazal
+	var ss := clampf(get_viewport().get_final_transform().get_scale().x, 1.0, 3.0) if get_viewport() else 1.0
+	var mb := S * ss
+	var vel_b := Vector2i((Vector2(360, _vyska) * mb).round())
+	if _plne or _vr == null:
+		var casti := _zloz()
+		_vr.nastav(casti, mb, Vector2.ZERO, vel_b)
+		_plne = false
+		if _svg_dump != "":
+			var img := Image.new()
+			img.load_svg_from_string(_svg(), S)
+			img.save_png(_svg_dump)
+	elif not _vr.ma(mb, Vector2.ZERO, vel_b):
+		_vr.nastav(_vr.vrstvy, mb, Vector2.ZERO, vel_b)
+	_vr.ozij()
+	_vr.kresli(self, ss)
 	for t in _texty:
 		var f: Font = t[4]
 		var vel := vel_pre(t, S)
@@ -625,6 +665,17 @@ func _draw() -> void:
 		if t[5] == "middle":
 			p.x -= w / 2
 		draw_string(f, p, t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel, t[3])
+
+
+## Skúška: --svg_dump_panel=cesta uloží kresbu (bez textov) do PNG.
+static var _svg_dump := _z_prepinaca("--svg_dump_panel=")
+
+
+static func _z_prepinaca(zac: String) -> String:
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with(zac):
+			return x.substr(zac.length())
+	return ""
 
 
 func _modul_pod(q: Vector2) -> Variant:
@@ -655,7 +706,7 @@ func _gui_input(e: InputEvent) -> void:
 					m["in"][ph] = (int(m["in"][ph]) % 3) + 1
 					h.zv.hraj("cvak", -8.0, 0.7)
 					zmena.emit()
-				queue_redraw()
+				prekresli()
 				return
 		if m["t"] in ["rcbo", "rcbo3"]:
 			var nx: float = _nx(m)
@@ -663,7 +714,7 @@ func _gui_input(e: InputEvent) -> void:
 				if h.el.bezpecny_panel():
 					m["nin"] = not m.get("nin", false)
 					zmena.emit()
-				queue_redraw()
+				prekresli()
 				return
 	var mm = _modul_pod(p)
 	if mm != null:
@@ -671,7 +722,7 @@ func _gui_input(e: InputEvent) -> void:
 		h.prepni_istic(mm["id"])
 		if _zap(mm) != bolo:
 			_animuj_paku(mm["id"], 1.0 if _zap(mm) else 0.0)
-		queue_redraw()
+		prekresli()
 		zmena.emit()
 		return
 	# voľné miesto: osadiť istič z inventára
@@ -690,7 +741,7 @@ func _gui_input(e: InputEvent) -> void:
 			h.el.osad(pr, s)
 			h.zv.hraj("montaz", -6.0)
 			h.ui.oznam(JZ.t("Osadené na pozícii %d. Klikni na jeho žltý krúžok hore a prepoj ho na fázu L1, L2 alebo L3.") % (s + 1), 4.5)
-			queue_redraw()
+			prekresli()
 			zmena.emit()
 
 
@@ -706,7 +757,7 @@ func _vstup_merania(e: InputEvent) -> void:
 					_tah = {"p": pr, "pos": Vector2(q.x, q.y - 26)}
 					sonda[pr] = null
 					volt = null
-					queue_redraw()
+					prekresli()
 					return
 			# klik priamo na bod: prilož voľný hrot
 			var id = _najblizsi(q)
@@ -718,7 +769,7 @@ func _vstup_merania(e: InputEvent) -> void:
 				if LISTY.has(id):
 					sonda_h[pr2] = clampi(roundi((q.x - (LISTY[id][0] + 14)) / 16.0), 0, 5)
 				_zmeraj_sondy()
-				queue_redraw()
+				prekresli()
 				zmena.emit()
 		elif _tah != null:
 			var d: Dictionary = _tah
@@ -729,7 +780,7 @@ func _vstup_merania(e: InputEvent) -> void:
 				if LISTY.has(best):
 					sonda_h[d["p"]] = clampi(roundi((d["pos"].x - (LISTY[best][0] + 14)) / 16.0), 0, 5)
 			_zmeraj_sondy()
-			queue_redraw()
+			prekresli()
 			zmena.emit()
 	elif e is InputEventMouseMotion and _tah != null:
 		_tah["pos"] = e.position / S - Vector2(0, 26)
@@ -743,7 +794,23 @@ func _animuj_paku(id: String, ciel: float) -> void:
 	var tw := create_tween()
 	tw.tween_method(func(x: float):
 		_paky[id] = x
-		queue_redraw(), od, ciel, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		prekresli(), od, ciel, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func():
 		_paky.erase(id)
-		queue_redraw())
+		prekresli())
+
+
+## Kam preskočí kurzor krížom ovládača: páčky ističov, pri meraní meracie body a rúčky hrotov.
+func body_ovladaca() -> Array:
+	var b: Array = []
+	if meranie:
+		b.append_array(_body().values())
+		for pr in ["A", "B"]:
+			b.append(_bod_sondy(pr) + Vector2(0, 26))
+	else:
+		for m in h.mods:
+			b.append(Vector2(RX + (m["slot"] + E.MT[m["t"]]["w"] / 2.0) * SW, MY + (12.0 if m["t"] == "main" else 45.0)))
+			if m.get("inv", false):
+				for ph in E.MT[m["t"]]["ph"]:
+					b.append(Vector2(_mx(m, ph), MY + 8))
+	return b.map(func(q): return q * S)

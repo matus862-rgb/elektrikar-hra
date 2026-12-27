@@ -12,7 +12,7 @@ for i,k in enumerate(kap):
     for j,m in enumerate([m for m in k['mounts'] if m['acc']=='sw6']): s['vyp'][m['id']]=j==0   # striedavé: svieti, keď je prepnutý jeden
     for m in k['mounts']:
         if m['acc'] in ('pir','wbox'): s['vyp'][m['id']]=True   # snímač svieti, auto sa nabíja
-        if m['acc']=='tlac': s['vyp'][m['id']]=False
+        if m['acc'] in ('tlac','styk'): s['vyp'][m['id']]=False
     out.append(cele({x:s[x] for x in ['allW','bh','i','kable','kryt','mods','namontovane','odiz','rt','tp','vyp','wg','wgid']}))
 t='[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':'),sort_keys=True) for x in out)+'\n]\n'
 open(P+'/data/hotove.json','w',encoding='utf-8').write(t); print('hotove.json',len(t),'B',[x['vyp'] for x in out])

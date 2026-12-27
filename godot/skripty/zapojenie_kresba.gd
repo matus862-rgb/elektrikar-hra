@@ -9,6 +9,7 @@ const JZ := preload("res://skripty/jazyk.gd")
 
 const E := preload("res://skripty/elektrina.gd")
 const PK := preload("res://skripty/panel_kresba.gd")
+const VR := preload("res://skripty/vrstvy.gd")
 const F8 := preload("res://pisma/Barlow-ExtraBold.ttf")
 const F7 := preload("res://pisma/Barlow-SemiBold.ttf")
 const F4 := preload("res://pisma/Barlow-Regular.ttf")
@@ -56,6 +57,8 @@ const STROJE := {
 	"stove": {"w": 700.0, "y": 0.79, "hore": 196.0},
 	"boiler": {"w": 660.0, "y": 0.715, "hore": 196.0},
 	"wbox": {"w": 640.0, "y": 0.75, "hore": 196.0},
+	"styk": {"w": 560.0, "y": 0.72, "hore": 196.0},
+	"pohon_zvona": {"w": 600.0, "y": 0.62, "hore": 200.0},
 }
 const PRI := preload("res://skripty/pristroje.gd")
 const CCOL := {"hnedá": "#7a4a24", "modrá": "#2f6fd6", "čierna": "#1c1c1c", "sivá": "#9b9b9b"}
@@ -75,7 +78,8 @@ var jdrag = null       # rozvádzač: vstup ističa na fázovú lištu {m, p, po
 var mdrag = null       # rozvádzač: prístroj z tácky / posun {m?, item?, t, pos}
 var _pk
 var _texty: Array = []
-var _tex: Texture2D
+var _vr := VR.new(PK.DEFS)      # hotové vrstvy kresby
+var _plne := true               # od posledného kreslenia sa zmenilo aj niečo iné než ťahaná vec
 var zk := 1.0            # priblíženie (koliesko myši), 1–3
 var zo := Vector2.ZERO    # posun priblíženého výrezu (pôvodné súradnice)
 var _pan = null
@@ -84,8 +88,6 @@ var _kryt_a := 1.0
 var _v_kryte := false
 var _kr := {}             # snímka krytu tohto prístroja (KRYTY + textúra), prázdne = kryt je nakreslený
 var _stroj := {}          # snímka veľkého spotrebiča za svorkovnicou
-var _navrch_svg := ""     # skrutky a skrutkovač nad snímkou krytu
-var _tex2: Texture2D
 signal zmena
 
 var poradca = null       # vrstva s radou: ukáže ďalšiu žilu a kam patrí
@@ -106,8 +108,8 @@ func nastav(hra, zariadenie: String) -> void:
 		_kr["r0"] = _na_kryte(Vector2(_kr["b"][0], _kr["b"][1]))      # obrys krytu v kresbe
 		_kr["r1"] = _na_kryte(Vector2(_kr["b"][2], _kr["b"][3]))
 	_stroj = {}
-	if a == "motor" and PRI.miesto == "Maštaľ u gazdu Jana":
-		obr = "cerpadlo"
+	if a == "motor":
+		obr = PRI.MOTORY.get(PRI.miesto, a)
 	if STROJE.has(obr):
 		_stroj = STROJE[obr].duplicate()
 		_stroj["tex"] = load("res://ui/kryt/%s.png" % obr)
@@ -159,6 +161,12 @@ func _vb0() -> Vector2:
 
 
 func prepocitaj() -> void:
+	prekresli()
+
+
+## Zmenilo sa zapojenie, kryt alebo prístroje: poskladať kresbu nanovo. Kým sa len ťahá, stačí queue_redraw().
+func prekresli() -> void:
+	_plne = true
 	queue_redraw()
 
 
@@ -193,7 +201,7 @@ func zmena_zvonka() -> void:
 	if wdrag != null and not h.el.box_wago(id).has(wdrag["w"]):
 		wdrag = null
 	poradca.over()
-	queue_redraw()
+	prekresli()
 
 
 func kryt_stav() -> String:
@@ -247,7 +255,7 @@ func odizoluj() -> void:
 	if h.zv:
 		h.zv.hraj("izolacia", -6.0)
 	zmena.emit()
-	queue_redraw()
+	prekresli()
 
 
 func _rt() -> Dictionary:
@@ -369,13 +377,16 @@ func _process(dt: float) -> void:
 		return
 	anim["t"] += dt
 	var k: float = min(1.0, anim["t"] / anim["dur"])
-	anim["krok"].call(k)
-	queue_redraw()
+	if anim["krok"].is_valid():
+		anim["krok"].call(k)
+		prekresli()
+	else:
+		queue_redraw()          # len skrutkovač
 	if k >= 1.0:
 		var x = anim
 		anim = null
 		x["koniec"].call()
-		queue_redraw()
+		prekresli()
 
 
 func _spusti(dur: float, krok: Callable, koniec: Callable) -> void:
@@ -574,8 +585,28 @@ func _kryt_svg(bh: float) -> String:
 		s += _rect(kx + 38, y0 + 14, kw - 76, bh - 28, 9, "#000000", "", 1, ' fill-opacity="0.10"') + _rect(kx + 39, y0 + 15.4, kw - 78, bh - 29.4, 8, cl[0], "#ffffff", 0.9, ' stroke-opacity="0.35"') + _rect(kx + 39, y0 + 15.4, kw - 78, bh - 29.4, 8, "url(#gLesk)")
 		var yt := y0 + bh / 2 - 44
 		s += '<path d="M180 %sl26 45h-52z" fill="#f1d220" stroke="#15171a" stroke-width="3" stroke-linejoin="round"/><path d="M183 %sl-10 17h8l-5 13 14-19h-8l5-11z" fill="#15171a"/>' % [_f(yt), _f(yt + 12)]
-		_t(180, yt + 72, JZ.t("SVORKOVNICA SPORÁKA") if a == "stove" else {"boiler": JZ.t("SVORKOVNICA OHRIEVAČA"), "wbox": JZ.t("SVORKOVNICA NABÍJAČKY")}.get(a, JZ.t("SVORKOVNICA MOTORA")), 17, cl[2], FC, "middle", kw - 92.0)
-	return s + _hlavy_skrutiek()
+		_t(180, yt + 72, JZ.t("SVORKOVNICA SPORÁKA") if a == "stove" else {"boiler": JZ.t("SVORKOVNICA OHRIEVAČA"), "wbox": JZ.t("SVORKOVNICA NABÍJAČKY"), "styk": JZ.t("STÝKAČ ZVONA")}.get(a, JZ.t("SVORKOVNICA MOTORA")), 17, cl[2], FC, "middle", kw - 92.0)
+	return s
+
+
+## Kryt a jeho skrutky ako samostatné obrázky: pri snímaní sa len posúvajú.
+func _kryt_vrstva(bh: float) -> String:
+	var bb := Rect2(0, 12, 360, bh + 22)
+	if a == "box":
+		bb = Rect2(KS.x - KR[0] - 8, KS.y - KR[0] - 8, 2 * KR[0] + 18, 2 * KR[0] + 24)
+	elif id != "panel":
+		var kw: float = _sirka_plastu(_lay()) + 6.0
+		bb = Rect2(180 - kw / 2 - 8, 12, kw + 16, bh + 24)
+	return _vr.rez({"svg": _kryt_svg(bh), "bb": bb, "dy": _kryt_dy, "a": _kryt_a}) + _hlavy()
+
+
+func _hlavy() -> String:
+	var s := _hlavy_skrutiek()
+	var b := _skrutky()
+	var bb := Rect2(b[0], Vector2.ZERO)
+	for q in b:
+		bb = bb.expand(q)
+	return _vr.rez({"svg": s, "bb": bb.grow(float(_kr.get("r", 11.0)) + 5.0), "dy": _kryt_dy, "a": _kryt_a})
 
 
 ## Skrutky krytu (natočené podľa stavu) alebo prázdne diery po nich.
@@ -610,7 +641,18 @@ func _lay() -> Dictionary:
 		var r := i / per
 		var c := i % per
 		var cnt := (n - per * (rows - 1)) if r == rows - 1 else per
-		pos[T[i]["id"]] = {"x": 180 + (c - (cnt - 1) / 2.0) * tw, "y": 100.0 + r * 130, "w": tw - 6, "t": T[i]}
+		# spodný rad má medzery, cez ktoré prejdú žily k hornému radu (nesmú ísť cez svorky)
+		var krok := tw + 10.0 if rows > 1 and r == rows - 1 else tw
+		pos[T[i]["id"]] = {"x": 180 + (c - (cnt - 1) / 2.0) * krok, "y": 100.0 + r * 130, "w": tw - 6, "t": T[i]}
+	# dráhy žíl k hornému radu: vedľa a medzi svorkami spodného radu, každej hornej svorke jedna
+	if rows > 1:
+		var dole: Array = pos.values().filter(func(q): return q["y"] > 200.0).map(func(q): return q["x"])
+		var drahy: Array = [dole[0] - tw / 2.0 - 6.0]
+		for i in range(1, dole.size()):
+			drahy.append((dole[i - 1] + dole[i]) / 2.0)
+		drahy.append(dole[-1] + tw / 2.0 + 7.0)
+		for i in per:
+			pos[T[i]["id"]]["draha"] = drahy[mini(i, drahy.size() - 1)]
 	return {"T": T, "pos": pos, "bgH": 300.0 if rows > 1 else 158.0, "sir": per * tw}
 
 
@@ -625,24 +667,59 @@ func _slot_pt(lay: Dictionary, tid: String, k: String, cs: Array) -> Vector2:
 
 # --- kreslenie ---------------------------------------------------------------------------
 
+## Celá kresba v jednom kuse (pre skúšky).
 func _svg() -> String:
+	return _svg_hlava() + _vr.spolu(_zloz()) + "</svg>"
+
+
+## Kresba rozdelená na vrstvy: čo stojí a čo sa hýbe.
+func _zloz() -> Array:
 	_texty = []
-	_navrch_svg = ""
-	var hlava := _svg_hlava()
-	var o := hlava
-	if id == "panel":
-		o += _svg_panel()
-	elif a == "box":
-		o += _svg_box()
-	else:
-		o += _svg_pristroj()
-	if sd != null and _navrch_svg == "":
-		o += _skrutkovac(sd.x, sd.y)
-	elif sd != null:
-		_navrch_svg += _skrutkovac(sd.x, sd.y)
-	if _navrch_svg != "":
-		_navrch_svg = hlava + _navrch_svg + "</svg>"
-	return o + "</svg>"
+	_vr.zacni()
+	var o := _svg_panel() if id == "panel" else (_svg_box() if a == "box" else _svg_pristroj())
+	if sd != null:
+		o += _vr.rez({"f": _zivy_skrutkovac})
+	return _vr.rozdel(o)
+
+
+func _zivy_skrutkovac() -> Dictionary:
+	if sd == null:
+		return {"svg": ""}
+	return {"svg": _skrutkovac(sd.x, sd.y), "bb": Rect2(sd.x - 24, sd.y - 14, 136, 172)}
+
+
+## Žila, ktorú hráč práve ťahá: od plášťa kábla (sx, dole) ku kurzoru. h1, h2 = ako ďaleko je ohyb od koncov.
+func _ziva_zila(sx: float, dole: float, h1: float, h2: float, farba: String, r: float) -> Dictionary:
+	if tah == null:
+		return {"svg": ""}
+	var e: Vector2 = tah["pos"]
+	var d := "M%s %s C%s %s %s %s %s %s" % [_f(sx), _f(dole), _f(sx), _f(dole - h1), _f(e.x), _f(e.y + h2), _f(e.x), _f(e.y + 12)]
+	# obrys: žila neopustí štvoruholník svojich riadiacich bodov
+	var bb := Rect2(e, Vector2.ZERO).expand(Vector2(sx, dole)).expand(Vector2(sx, dole - h1)).expand(e + Vector2(0, h2)).grow(r + 5.0)
+	return {"svg": _zila(d, farba) + _med(e.x, e.y, e.y + 12, r), "bb": bb}
+
+
+## Vstup ističa, ktorý hráč ťahá na fázovú lištu.
+func _ziva_linka(px: float) -> Dictionary:
+	if jdrag == null:
+		return {"svg": ""}
+	var q: Vector2 = jdrag["pos"]
+	return {"svg": '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#f1d220" stroke-width="3"/>' % [_f(px), _f(MY + 6), _f(q.x), _f(q.y)] + _kruh(q.x, q.y, 5, "#f1d220"),
+		"bb": Rect2(q, Vector2.ZERO).expand(Vector2(px, MY + 6)).grow(8.0)}
+
+
+## Prístroj, ktorý hráč nesie na DIN lištu.
+func _zivy_pristroj() -> Dictionary:
+	if mdrag == null:
+		return {"svg": ""}
+	var tw: float = E.MT[mdrag["t"]]["w"] * SW
+	var p: Vector2 = mdrag["pos"] - Vector2(tw / 2, 38)
+	var bolo: Array = _pk._texty
+	_pk._texty = []
+	var s: String = '<g opacity="0.8">' + _pk._modul({"id": "_", "t": mdrag["t"], "slot": 0, "in": [0, 0, 0], "on": false}, p.x, p.y) + "</g>"
+	var texty: Array = _pk._texty
+	_pk._texty = bolo
+	return {"svg": s, "bb": Rect2(p.x - 14, p.y - 60, tw + 28, 170), "texty": texty}
 
 
 func _svg_hlava() -> String:
@@ -667,8 +744,8 @@ func _kabel_stitky(ws: Array, cs: Array) -> String:
 	return o
 
 
-func _hrot(ex: float, ey: float, tip: float, velky: bool) -> String:
-	return _med(ex, ey, tip, 9.0 if velky else 6.0)
+func _hrot(ex: float, ey: float, tip: float) -> String:
+	return _med(ex, ey, tip, 6.0)
 
 
 ## Šírka svorkovnice: podľa počtu svoriek, najviac cez celú kresbu.
@@ -787,11 +864,10 @@ func _svg_pristroj() -> String:
 			var sx: float = x + (j - (q["n"] - 1) / 2.0) * 6
 			var ex: float
 			var ey: float
-			var drag: bool = tah != null and tah["k"] == q["k"]
-			if drag:
-				ex = tah["pos"].x
-				ey = tah["pos"].y
-			elif p.has(q["k"]) and lay["pos"].has(p[q["k"]]):
+			if tah != null and tah["k"] == q["k"]:
+				o += _vr.rez({"f": _ziva_zila.bind(sx, top0, 60.0, 70.0, q["farba"], 9.0)})
+				continue
+			if p.has(q["k"]) and lay["pos"].has(p[q["k"]]):
 				var z := _slot_pt(lay, p[q["k"]], q["k"], cs)
 				ex = z.x
 				ey = z.y
@@ -799,18 +875,23 @@ func _svg_pristroj() -> String:
 				ex = x + (j - (q["n"] - 1) / 2.0) * 22
 				ey = 392
 			var d := "M%s %s C%s %s %s %s %s %s" % [_f(sx), _f(top0), _f(sx), _f(top0 - 60), _f(ex), _f(ey + 70), _f(ex), _f(ey + 12)]
-			o += _zila(d, q["farba"]) + _hrot(ex, ey, ey + 12, drag)
+			var P2: Dictionary = lay["pos"].get(p.get(q["k"], ""), {})
+			if P2.has("draha"):
+				# do horného radu: medzerou medzi svorkami spodného radu a až nad ním k svojej svorke
+				var dx: float = P2["draha"] + (ex - P2["x"]) * 0.7
+				d = "M%s %s C%s %s %s %s %s 280 L%s 176 C%s 156 %s %s %s %s" % [_f(sx), _f(top0), _f(sx), _f(top0 - 70), _f(dx), "350", _f(dx), _f(dx), _f(dx), _f(ex), _f(ey + 32), _f(ex), _f(ey + 12)]
+			o += _zila(d, q["farba"]) + _hrot(ex, ey, ey + 12)
 	if otvorenie < 1.0:
 		o += _pod_kryt(ws, cs, 20.0 + lay["bgH"] / 2.0 + 40.0)
 	o += _kabel_stitky(ws, cs)
 	if otvorenie < 1.0 and not _kr.is_empty():
 		_kryt_dy = -otvorenie * (_kr["r1"].y - _vb0().y + 20.0)
 		_kryt_a = 1 - otvorenie * 0.6
-		_navrch_svg = '<g transform="translate(0 %s)" opacity="%s">' % [_f(_kryt_dy), _f(_kryt_a)] + _hlavy_skrutiek() + "</g>"
+		o += _vr.rez({"foto": true}) + _hlavy()
 	elif otvorenie < 1.0:
 		_kryt_dy = -otvorenie * (lay["bgH"] + 80)
 		_kryt_a = 1 - otvorenie * 0.6
-		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(-otvorenie * (lay["bgH"] + 80)), _f(1 - otvorenie * 0.6)] + _kryt_svg(lay["bgH"]) + "</g>"
+		o += _kryt_vrstva(lay["bgH"])
 	return o
 
 
@@ -861,6 +942,7 @@ func _svg_box() -> String:
 		_t(x + 28, 65, wg_lab(n), 11, "#ffffff", F7)
 	o += _rect(282, 46, 58, 24, 5, "#1d1f22") + _rect(282, 46, 58, 24, 5, "url(#gLesk)")
 	_t(311, 40, JZ.t("izolácia"), 9.5, "#ffffff", F4)
+	o += _vr.rez()          # krabica ostáva, keď sa v nej posúva svorka
 	for l in lay:
 		var used: Array = []
 		for k in int(l["w"]["n"]):
@@ -891,13 +973,12 @@ func _svg_box() -> String:
 			if volne.has(q["k"]):
 				o += _zila(_zaoblena(volne[q["k"]], 11.0), q["farba"]) + _med(ex, ey, ey + 12, 4.5)
 				continue
-			var drag: bool = tah != null and tah["k"] == q["k"]
-			if drag:
-				ex = tah["pos"].x
-				ey = tah["pos"].y
 			var sx: float = x + (j - (q["n"] - 1) / 2.0) * (9.0 if q["n"] < 4 else 7.0)
+			if tah != null and tah["k"] == q["k"]:
+				navrchu += _vr.rez({"f": _ziva_zila.bind(sx, 470.0, 60.0, 80.0, q["farba"], 8.0)})
+				continue
 			var d := "M%s 470 C%s 410 %s %s %s %s" % [_f(sx), _f(sx), _f(ex), _f(ey + 80), _f(ex), _f(ey + 12)]
-			navrchu += _zila(d, q["farba"]) + _med(ex, ey, ey + 12, 8.0 if drag else 4.5)
+			navrchu += _zila(d, q["farba"]) + _med(ex, ey, ey + 12, 4.5)
 	o += navrchu
 	if otvorenie < 1.0:
 		o += _pod_kryt(ws, cs, 340.0)
@@ -905,7 +986,7 @@ func _svg_box() -> String:
 	if otvorenie < 1.0:
 		_kryt_dy = -otvorenie * 450
 		_kryt_a = 1 - otvorenie * 0.6
-		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(_kryt_dy), _f(_kryt_a)] + _kryt_svg(_bg_h()) + "</g>"
+		o += _kryt_vrstva(_bg_h())
 	return o
 
 
@@ -985,7 +1066,7 @@ func _svg_panel() -> String:
 			var px: float = _pk._mx(m, ph)
 			var f: int = int(m["in"][ph])
 			if jdrag != null and jdrag["m"] == m and jdrag["p"] == ph:
-				jl += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="#f1d220" stroke-width="3"/>' % [_f(px), _f(MY + 6), _f(jdrag["pos"].x), _f(jdrag["pos"].y)] + _kruh(jdrag["pos"].x, jdrag["pos"].y, 5, "#f1d220")
+				jl += _vr.rez({"f": _ziva_linka.bind(px)})
 			elif f > 0:
 				jl += '<line x1="%s" y1="%s" x2="%s" y2="%s" stroke="%s" stroke-width="3.2"/>' % [_f(px), _f(MY + 6), _f(px), _f(BUSY[f]), PK.PHC[f]]
 	o += jl + _pk._bus()
@@ -1036,6 +1117,7 @@ func _svg_panel() -> String:
 	for m in h.mods:
 		if _isR(m) and edit and m.get("inv", false) and not m.get("nin", false):
 			o += _kruh(_pk._nx(m), MY + 8, 8, "none", "#2f6fd6", 2.2, ' stroke-dasharray="3 3"')
+	o += _vr.rez()          # skriňa a prístroje ostávajú, keď sa menia žily
 	# káble a žily
 	var side := {"L": 0, "R": 0}
 	var top0 := 650.0
@@ -1055,15 +1137,14 @@ func _svg_panel() -> String:
 		for j in cc.size():
 			var q: Dictionary = cc[j]
 			var sx: float = x + (j - (q["n"] - 1) / 2.0) * 6
-			var drag: bool = tah != null and tah["k"] == q["k"]
+			if tah != null and tah["k"] == q["k"]:
+				navrchu += _vr.rez({"f": _ziva_zila.bind(sx, top0, 70.0, 110.0, q["farba"], 9.0)})
+				continue
 			var tid = p.get(q["k"])
 			var bar: bool = tid in ["N", "PE"]
 			var ex: float = x + (j - (q["n"] - 1) / 2.0) * 22
 			var ey := KONCE_Y
-			if drag:
-				ex = tah["pos"].x
-				ey = tah["pos"].y
-			elif tid != null:
+			if tid != null:
 				if bar:
 					var bp := _bar_pos(tid, q["k"], cs)
 					ex = bp.x
@@ -1073,7 +1154,7 @@ func _svg_panel() -> String:
 					if tp2 != null:
 						ex = tp2.x
 						ey = tp2.y
-			var routed: bool = tid != null and not drag and R.has(q["k"])
+			var routed: bool = tid != null and R.has(q["k"])
 			var tip := ey + 12
 			var d: String
 			if routed:
@@ -1089,15 +1170,15 @@ func _svg_panel() -> String:
 				d = _zaoblena(volne[q["k"]])
 			else:
 				d = "M%s %s C%s %s %s %s %s %s" % [_f(sx), _f(top0), _f(sx), _f(top0 - 70), _f(ex), _f(ey + 110), _f(ex), _f(tip)]
-			var loose: bool = tid != null and not drag and not routed
+			var loose: bool = tid != null and not routed
 			if sel_w == q["k"]:
 				o += _cesta(d, "#f1d220", 15, ' opacity="0.6"')
 			elif loose:
 				o += _cesta(d, "#ff8a00", 13, ' opacity="0.45"')
-			if tid == null or drag:
-				navrchu += _zila(d, q["farba"]) + _hrot(ex, ey, tip, drag)
+			if tid == null:
+				navrchu += _zila(d, q["farba"]) + _hrot(ex, ey, tip)
 			else:
-				o += _zila(d, q["farba"]) + _hrot(ex, ey, tip, drag)
+				o += _zila(d, q["farba"]) + _hrot(ex, ey, tip)
 	o += navrchu
 	for i in ws.size():
 		if h.el.odizolovany(id, ws[i]):
@@ -1124,12 +1205,11 @@ func _svg_panel() -> String:
 			var kus := int(h.inv[pr[i][0]])
 			_t(q.get_center().x, q.end.y + 13, h.el.naco(t) + (" × %d" % kus if kus > 1 else ""), 10.5, "#f1efe8", F7, "middle", r.size.x - 18)
 	if mdrag != null:
-		var tw2: float = E.MT[mdrag["t"]]["w"] * SW
-		o += '<g opacity="0.8">' + _pk._modul({"id": "_", "t": mdrag["t"], "slot": 0, "in": [0, 0, 0], "on": false}, mdrag["pos"].x - tw2 / 2, mdrag["pos"].y - 38) + "</g>"
+		o += _vr.rez({"f": _zivy_pristroj})
 	if otvorenie < 1.0:
 		_kryt_dy = -otvorenie * 680
 		_kryt_a = 1 - otvorenie * 0.6
-		o += '<g transform="translate(0 %s)" opacity="%s">' % [_f(_kryt_dy), _f(_kryt_a)] + _kryt_svg(SKRINA) + "</g>"
+		o += _kryt_vrstva(SKRINA)
 	for tx2 in _pk._texty:
 		_texty.append(tx2)
 	return o
@@ -1180,18 +1260,23 @@ static func _zalom(t: String, vel: float, f: Font, sirka: float) -> Array:
 
 
 func _draw() -> void:
-	# SVG sa vykreslí v skutočnom rozlíšení obrazovky (pri 1080p/1440p je plátno zväčšené),
+	# kresba sa vyrobí v skutočnom rozlíšení obrazovky (pri 1080p/1440p je plátno zväčšené),
 	# inak by sa zväčšený obrázok rozmazal
 	var ss := 1.0
 	if get_viewport():
 		ss = clampf(get_viewport().get_final_transform().get_scale().x, 1.0, 3.0)
-	var img := Image.new()
-	if img.load_svg_from_string(_svg(), S * ss) == OK:
-		_tex = ImageTexture.create_from_image(img)
-		# test: --svg_dump=cesta uloží kresbu (bez textov) do PNG, ide aj bez grafiky
-		for x in OS.get_cmdline_user_args():
-			if x.begins_with("--svg_dump="):
-				img.save_png(x.substr(11))
+	var mb := S * ss * zk
+	var vel_b := Vector2i((_vb() * S * ss).round())
+	if _plne:
+		_vr.nastav(_zloz(), mb, zo, vel_b)
+		_plne = false
+		if _svg_dump != "":
+			var img := Image.new()
+			img.load_svg_from_string(_svg(), S * ss)
+			img.save_png(_svg_dump)
+	elif not _vr.ma(mb, zo, vel_b):
+		_vr.nastav(_vr.vrstvy, mb, zo, vel_b)
+	_vr.ozij()
 	if not _stroj.is_empty():
 		var ms := S * zk
 		var w0: float = _stroj["w"]
@@ -1199,23 +1284,16 @@ func _draw() -> void:
 		for q in [[10.0, 0.10], [5.0, 0.16]]:
 			draw_texture_rect(_stroj["tex"], Rect2(rs.position + Vector2(q[0] * 0.4, q[0]) * ms, rs.size), false, Color(0, 0, 0, q[1]))
 		draw_texture_rect(_stroj["tex"], rs, false, Color(0.9, 0.9, 0.9))
-	if _tex:
-		draw_texture_rect(_tex, Rect2(Vector2.ZERO, Vector2(_tex.get_size()) / ss), false)
-	if _navrch_svg != "":
-		# kryt je snímka skutočného prístroja: mäkký tieň, snímka a nad ňou skrutky
-		var m := S * zk
-		var r := Rect2((_na_kryte(Vector2.ZERO) + Vector2(0, _kryt_dy) - zo) * m, Vector2.ONE * float(_kr["w"]) * m)
-		for q in [[7.0, 0.10], [4.0, 0.14], [1.6, 0.18]]:
-			draw_texture_rect(_kr["tex"], Rect2(r.position + Vector2(q[0] * 0.35, q[0]) * m, r.size), false, Color(0, 0, 0, q[1] * _kryt_a))
-		draw_texture_rect(_kr["tex"], r, false, Color(1, 1, 1, _kryt_a))
-		if img.load_svg_from_string(_navrch_svg, S * ss) == OK:
-			_tex2 = ImageTexture.create_from_image(img)
-			draw_texture_rect(_tex2, Rect2(Vector2.ZERO, Vector2(_tex2.get_size()) / ss), false)
+	_vr.kresli(self, ss, _kresli_snimku_krytu)
 	# texty: kryt je navrchu, preto texty prekryté krytom vynecháme podľa poradia nižšie
 	var kryt_spodok := -1.0
 	if otvorenie < 1.0:
 		kryt_spodok = (20.0 + _bg_h() if _kr.is_empty() else float(_kr["r1"].y)) + _kryt_dy + 6
-	for t in _texty:
+	var texty := _texty
+	for x in _vr.vrstvy:
+		if not x.get("texty", []).is_empty():
+			texty = texty + x["texty"]
+	for t in texty:
 		if not t[6] and kryt_spodok > 0 and t[0].y < kryt_spodok:
 			continue   # text vnútri je zakrytý krytom
 		var f: Font = t[4]
@@ -1225,6 +1303,26 @@ func _draw() -> void:
 		if t[5] == "middle":
 			pp.x -= w / 2
 		draw_string(f, pp, t[1], HORIZONTAL_ALIGNMENT_LEFT, -1, vel, t[3])
+
+
+## Kryt je snímka skutočného prístroja: mäkký tieň a snímka, skrutky sú vo vrstve nad ňou.
+func _kresli_snimku_krytu() -> void:
+	var m := S * zk
+	var r := Rect2((_na_kryte(Vector2.ZERO) + Vector2(0, _kryt_dy) - zo) * m, Vector2.ONE * float(_kr["w"]) * m)
+	for q in [[7.0, 0.10], [4.0, 0.14], [1.6, 0.18]]:
+		draw_texture_rect(_kr["tex"], Rect2(r.position + Vector2(q[0] * 0.35, q[0]) * m, r.size), false, Color(0, 0, 0, q[1] * _kryt_a))
+	draw_texture_rect(_kr["tex"], r, false, Color(1, 1, 1, _kryt_a))
+
+
+## Skúška: --svg_dump=cesta uloží kresbu (bez textov) do PNG, ide aj bez grafiky.
+static var _svg_dump := _z_prepinaca("--svg_dump=")
+
+
+static func _z_prepinaca(zac: String) -> String:
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with(zac):
+			return x.substr(zac.length())
+	return ""
 
 
 # --- ovládanie ----------------------------------------------------------------------------
@@ -1489,7 +1587,7 @@ func _prirad(k: String, tid) -> void:
 
 func _skrutkuj_kratko(bod: Vector2) -> void:
 	sd = bod
-	_spusti(0.5, func(_k): pass, func(): sd = null)
+	_spusti(0.5, Callable(), func(): sd = null)
 
 
 func _pusti_zilu(k: String, q: Vector2) -> void:
@@ -1519,7 +1617,7 @@ func _pusti_zilu(k: String, q: Vector2) -> void:
 			if u.has(hi) and u[hi] != k:
 				h.ui.oznam(JZ.t("Táto dierka na lište je už obsadená. Vyber inú."))
 				zmena.emit()
-				queue_redraw()
+				prekresli()
 				return
 			h.bh[k] = hi
 		_prirad(k, best)
@@ -1569,7 +1667,7 @@ func _gui_input(e: InputEvent) -> void:
 		zo = q1 - (q1 - zo) * k0 / zk
 		_obmedz()
 		accept_event()
-		queue_redraw()
+		prekresli()
 		return
 	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		accept_event()
@@ -1577,7 +1675,7 @@ func _gui_input(e: InputEvent) -> void:
 			zk = 1.0
 			zo = _vb0()
 			_pan = null
-			queue_redraw()
+			prekresli()
 		elif e.pressed:
 			_pan = e.position
 		else:
@@ -1587,7 +1685,7 @@ func _gui_input(e: InputEvent) -> void:
 		zo -= e.relative / (S * zk)
 		_obmedz()
 		accept_event()
-		queue_redraw()
+		prekresli()
 		return
 	if e is InputEventMouseMotion:
 		var q0: Vector2 = _q(e.position)
@@ -1598,7 +1696,7 @@ func _gui_input(e: InputEvent) -> void:
 			var wd := 16.0 + int(wdrag["w"]["n"]) * 14
 			wdrag["w"]["x"] = clamp(q0.x - wdrag["dx"], 4.0, 344.0 - wd)
 			wdrag["w"]["y"] = clamp(q0.y - wdrag["dy"], 84.0, 226.0)
-			queue_redraw()
+			prekresli()
 		elif jdrag != null:
 			jdrag["pos"] = q0
 			queue_redraw()
@@ -1636,14 +1734,14 @@ func _stlac(q: Vector2) -> void:
 	if k == null:
 		if id == "panel" and sel_w != null:
 			sel_w = null
-			queue_redraw()
+			prekresli()
 		return
 	tah = {"k": k, "pos": q - Vector2(0, 4), "start": q}
 	var p: Dictionary = h.el.tp(id)
 	p.erase(k)
 	_rt().erase(k)
 	sel_w = null
-	queue_redraw()
+	prekresli()
 
 
 func _pusti(q: Vector2) -> void:
@@ -1660,7 +1758,7 @@ func _pusti(q: Vector2) -> void:
 				h.ui.oznam(JZ.t("Tam už je iná svorka."))
 				break
 		zmena.emit()
-		queue_redraw()
+		prekresli()
 		return
 	if jdrag != null:
 		var j: Dictionary = jdrag
@@ -1675,7 +1773,7 @@ func _pusti(q: Vector2) -> void:
 		if ph > 0:
 			_skrutkuj_kratko(Vector2(_pk._mx(j["m"], j["p"]), MY + 8))
 		zmena.emit()
-		queue_redraw()
+		prekresli()
 		return
 	if mdrag != null:
 		var md: Dictionary = mdrag
@@ -1704,7 +1802,7 @@ func _pusti(q: Vector2) -> void:
 			h.el.vyber(m)
 			h.ui.oznam(JZ.t("%s je dole z lišty, späť v inventári.") % E.MT[t]["n"])
 		zmena.emit()
-		queue_redraw()
+		prekresli()
 		return
 	if tah != null:
 		var k: String = tah["k"]
@@ -1714,7 +1812,7 @@ func _pusti(q: Vector2) -> void:
 		if klik and id == "panel":
 			h.el.tp(id).erase(k)
 		_pusti_zilu(k, pos)
-		queue_redraw()
+		prekresli()
 
 
 func _stlac_box(q: Vector2) -> bool:
@@ -1741,7 +1839,7 @@ func _stlac_box(q: Vector2) -> bool:
 				if h.zv:
 					h.zv.hraj("cvak", -8.0, 1.6)
 			zmena.emit()
-			queue_redraw()
+			prekresli()
 			return true
 	var p: Dictionary = h.el.tp(id)
 	for l in h.el.box_layout(id):
@@ -1753,7 +1851,7 @@ func _stlac_box(q: Vector2) -> bool:
 		if not used and Vector2(l["x"] + l["wd"] - 2, l["y"] - 2).distance_to(q) < 14:
 			h.el.box_wago(id).erase(l["w"])
 			zmena.emit()
-			queue_redraw()
+			prekresli()
 			return true
 	# posun WAGO (chytiť za hornú časť)
 	if _zila_pod(q) == null:
@@ -1776,7 +1874,7 @@ func _stlac_panel(q: Vector2) -> bool:
 		if h.zv:
 			h.zv.hraj("cvak", -14.0, 1.2)
 		zmena.emit()
-		queue_redraw()
+		prekresli()
 		return true
 	# priložená žila mimo žľabu: vybrať na uloženie
 	var vz = _volna_pod(q)
@@ -1784,7 +1882,7 @@ func _stlac_panel(q: Vector2) -> bool:
 		sel_w = null if sel_w == vz else vz
 		if h.zv:
 			h.zv.hraj("cvak", -16.0, 1.4)
-		queue_redraw()
+		prekresli()
 		return true
 	# N chrániča
 	for m in h.mods:
@@ -1794,7 +1892,7 @@ func _stlac_panel(q: Vector2) -> bool:
 				_skrutkuj_kratko(Vector2(_pk._nx(m), MY + 8))
 				h.ui.oznam(JZ.t("Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.") % E.MT[m["t"]]["lab"], 4.2)
 			zmena.emit()
-			queue_redraw()
+			prekresli()
 			return true
 	# vstup ističa -> fázová lišta
 	for m2 in h.mods:
@@ -1803,13 +1901,13 @@ func _stlac_panel(q: Vector2) -> bool:
 		for ph in E.MT[m2["t"]]["ph"]:
 			if Vector2(_pk._mx(m2, ph), MY + 8).distance_to(q) < 11:
 				jdrag = {"m": m2, "p": ph, "pos": q, "start": q}
-				queue_redraw()
+				prekresli()
 				return true
 	# tácka: nový prístroj
 	for tr in _tray_rects():
 		if tr[1].has_point(q):
 			mdrag = {"item": tr[0], "t": E.I2M[tr[0]], "pos": q}
-			queue_redraw()
+			prekresli()
 			return true
 	# posun nového prístroja (len kým k nemu nie sú pripojené žily)
 	if _zila_pod(q) == null:
@@ -1830,7 +1928,7 @@ func _stlac_panel(q: Vector2) -> bool:
 					h.ui.oznam(JZ.t("Na tomto prístroji sú už žily. Najprv ich odpoj, potom ho môžeš posunúť."))
 					return true
 				mdrag = {"m": m3, "t": m3["t"], "pos": q}
-				queue_redraw()
+				prekresli()
 				return true
 	return false
 
@@ -1839,3 +1937,43 @@ func _stlac_panel(q: Vector2) -> bool:
 func _gui_input_pohyb(q: Vector2) -> void:
 	if tah != null:
 		tah["pos"] = q
+
+
+## Kam preskočí kurzor krížom ovládača (miestne súradnice): skrutky krytu, konce žíl, svorky, tlačidlá v krabici a žľaby.
+func body_ovladaca() -> Array:
+	var b: Array = []
+	if h.el.kryt(id)["st"] != "off":
+		b.append_array(_skrutky())
+	else:
+		for k in _konce().values():
+			b.append(k + Vector2(0, 4))
+		if a == "box":
+			for i in E.WG.size():
+				b.append(Vector2(52.0 + i * 62, 61))
+			for t in h.el.svorky(id):
+				b.append(Vector2(296, 60) if t["id"] == "X" else Vector2(t["x"], t["y"] + 2))
+		elif id == "panel":
+			for t in h.el.panel_svorky():
+				b.append(_bar_pos(t["id"], "") if t["id"] in ["N", "PE"] else _term_pt(t["id"]))
+			for m in h.mods:
+				if m.get("inv", false):
+					for ph in E.MT[m["t"]]["ph"]:
+						b.append(Vector2(_pk._mx(m, ph), MY + 8))
+					if _isR(m):
+						b.append(Vector2(_pk._nx(m), MY + 8))
+			for t in _tray_rects():
+				b.append((t[1] as Rect2).get_center())
+			if mdrag != null:
+				for s in h.el.volne_sloty(mdrag["t"]):
+					b.append(Vector2(RX + (s + E.MT[mdrag["t"]]["w"] / 2.0) * SW, MY + 40))
+			if jdrag != null:
+				for f in [1, 2, 3]:
+					b.append(Vector2(_pk._mx(jdrag["m"], jdrag["p"]), BUSY[f]))
+			for c in _volne_cesty().values():
+				b.append((c[1] + c[2]) / 2.0)
+			if sel_w != null:
+				b.append_array([Vector2(36, 420), Vector2(324, 420)])
+		else:
+			for p in _lay()["pos"].values():
+				b.append(Vector2(p["x"], p["y"] + 28))
+	return b.filter(func(q): return q is Vector2).map(func(q): return (q - zo) * S * zk)

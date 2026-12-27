@@ -146,7 +146,12 @@ const OPOTREBENIE := {
 	"Maštaľ u gazdu Jana": [0.9, 0.0, 0.3],
 	"Nová škôlka": [0.1, 0.0, 0.0],
 	"Zvonček u suseda Fera": [0.55, 0.5, 0.0],
+	"Zvon na veži": [0.75, 0.0, 0.25],
 }
+
+
+const ZVONICA := preload("res://skripty/zvonica.gd")
+var zvonica: Node3D       # zvon, hodiny a ich pohon (len úloha „Zvon na veži“)
 
 
 ## Otvory pre okná v stenách: stena -> Rect2 v súradniciach steny (x pozdĺž steny, y výška).
@@ -169,12 +174,13 @@ func _skupina_steny(stena: String) -> Node3D:
 func _najdi_otvory() -> void:
 	otvory = {}
 	for fx in kap.get("furn", []):
-		if fx is Array and fx.size() >= 3 and fx[0] == "window":
+		if fx is Array and fx.size() >= 3 and fx[0] in ["window", "louvre"]:
+			var OT: Vector2 = OTVOR if fx[0] == "window" else ZVONICA.OTVOR
 			var st: String = fx[3] if fx.size() > 3 else "back"
 			var pos := wpos({"wall": st, "a": float(fx[1]), "y": float(fx[2])})
 			var g := Transform3D(Basis(Vector3.UP, WR[st]), wpos({"wall": st, "a": 0.0, "y": 0.0}))
 			var lp := g.affine_inverse() * pos
-			otvory[st] = Rect2(lp.x - OTVOR.x / 2, lp.y - OTVOR.y / 2, OTVOR.x, OTVOR.y)
+			otvory[st] = Rect2(lp.x - OT.x / 2, lp.y - OT.y / 2, OT.x, OT.y)
 
 
 func _kus(g: Node3D, mt: Material, x0: float, x1: float, y0: float, y1: float, z: float) -> void:
@@ -971,7 +977,7 @@ func nastav_hodiny(g: Node3D, cas: float) -> void:
 	var sek := floorf(cas)
 	var x := clampf((cas - sek) / 0.13, 0.0, 1.0)
 	var tik := 1.0 + 2.70158 * pow(x - 1.0, 3.0) + 1.70158 * pow(x - 1.0, 2.0)
-	var minuty := 47.0 + cas / 60.0
+	var minuty := 47.0 + sek / 60.0      # posunú sa raz za sekundu: každý pohyb znamená nové tiene celej izby
 	r["Sekundova"].rotation.z = -TAU * (sek - 1.0 + tik) / 60.0
 	r["Minutova"].rotation.z = -TAU * minuty / 60.0
 	r["Hodinova"].rotation.z = -TAU * (11.0 + minuty / 60.0) / 12.0
@@ -1089,18 +1095,29 @@ func _svetla() -> void:
 	add_child(sonda)
 	odrazy = sonda
 	pouzi_kvalitu()
+	if not zahrada:
+		return      # do izby mesiac svieti len oknami (mesiac_lucy); cez steny neprejde a jeho tiene stáli štvrtinu práce navyše
 	var mesiac := DirectionalLight3D.new()
 	mesiac.light_color = Color.hex(0x8fa8ffff)
-	mesiac.light_energy = float(kap.get("moon", 0.35)) * (1.0 if zahrada else 0.25)
+	mesiac.light_energy = float(kap.get("moon", 0.35))
 	mesiac.shadow_enabled = true
 	mesiac.shadow_blur = 1.5
 	mesiac.light_volumetric_fog_energy = 0.4
+	# dvor je malý: dve mapy tieňov, prvá rovnako jemná ako predtým, namiesto štyroch až do 100 m
+	mesiac.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	mesiac.directional_shadow_max_distance = 40.0
+	mesiac.directional_shadow_split_1 = 0.25
 	add_child(mesiac)
 	mesiac.look_at_from_position(Vector3(2, 5, 6), Vector3.ZERO)
 
 
 ## Špina na šošovke: žiara okolo svetiel ňou prenikne ako vo filme (od Vysokej kvality).
 const SPINA_SOSOVKY := preload("res://textury/spina_sosovky.png")
+
+
+## Dvor a zastávka sú pod holým nebom (dedina má vlastné _vonku).
+func _vonku() -> bool:
+	return kap.get("env") == "garden"
 
 
 ## Efekty podľa kvality grafiky – dajú sa meniť aj počas hry (Nastavenia).
@@ -1118,24 +1135,41 @@ func pouzi_kvalitu() -> void:
 		env.volumetric_fog_enabled = kvalita >= 1
 		env.fog_enabled = kvalita == 0
 	if kam_atr:
-		kam_atr.dof_blur_far_enabled = kvalita >= 2
+		# rozostrenie diaľky začína na 9 m a izba je menšia: vnútri by nič nezmenilo, no karta by ho aj tak celé počítala
+		kam_atr.dof_blur_far_enabled = kvalita >= 2 and _vonku()
 	if odrazy:
-		# prekresľovanie odrazov pri každej snímke je veľmi drahé (miestnosť sa kreslí 6× navyše);
-		# okrem Ultra sa odrazy prekreslia len pri zmene svetla (obnov_odrazy)
-		odrazy.update_mode = ReflectionProbe.UPDATE_ALWAYS if kvalita >= 3 else ReflectionProbe.UPDATE_ONCE
+		# Prekresliť odrazy celé v každej snímke je veľmi drahé: miestnosť sa kreslí 6× navyše, bola to väčšina práce karty.
+		# Kreslia sa preto po jednej strane za snímku. Na Ultra stále dookola (_obnovuj_odrazy), inak len pri zmene svetla.
+		odrazy.update_mode = ReflectionProbe.UPDATE_ONCE
 
 
 ## Rozsvietilo sa alebo zhaslo svetlo: odrazy na kove, skle a dlažbe treba nakresliť znova.
 func obnov_odrazy() -> void:
-	if odrazy == null or kvalita >= 3:
+	_odrazy_do = 0.6
+
+
+## Nepatrný posun sondy povie karte, že má začať nové kolo odrazov; kým predošlé beží, nič sa nepridá.
+## Na Ultra idú kolá stále za sebou, inak len chvíľu po zmene svetla.
+const ODRAZY_KROK := 0.1
+var _odrazy_cas := 0.0
+var _odrazy_do := 0.0
+var _odrazy_y := 0.0
+
+
+func _obnovuj_odrazy(dt: float) -> void:
+	if odrazy == null or kvalita < 3 and _odrazy_do <= 0.0:
 		return
-	odrazy.update_mode = ReflectionProbe.UPDATE_ALWAYS
-	get_tree().create_timer(0.35).timeout.connect(func():
-		if is_instance_valid(odrazy) and kvalita < 3:
-			odrazy.update_mode = ReflectionProbe.UPDATE_ONCE)
+	_odrazy_do = maxf(0.0, _odrazy_do - dt)
+	_odrazy_cas += dt
+	if _odrazy_cas < ODRAZY_KROK and _odrazy_do > 0.0 or _odrazy_cas < ODRAZY_KROK and kvalita >= 3:
+		return
+	_odrazy_cas = 0.0
+	_odrazy_y = 0.0002 - _odrazy_y
+	odrazy.position.y = H / 2 + _odrazy_y
 
 
 func _process(dt: float) -> void:
+	_obnovuj_odrazy(dt)
 	if not hodiny.is_empty():
 		_cas_hodin += dt
 		for h in hodiny:
@@ -1147,8 +1181,11 @@ func _process(dt: float) -> void:
 		for i in zavesy.size():
 			var z := zavesy[i]
 			var naraz := pow(max(0.0, sin(t * 0.37 + i * 1.7)), 6.0)
-			z.rotation.x = -(0.5 + 0.5 * sin(t * 1.15 + i * 0.9)) * sila * (0.4 + naraz * 1.6)
-			z.rotation.z = sin(t * 0.8 + i) * sila * 0.25
+			var rx := -(0.5 + 0.5 * sin(t * 1.15 + i * 0.9)) * sila * (0.4 + naraz * 1.6)
+			# pohyb menší než pol milimetra nevidno, no vyžiadal by si nové tiene celej izby
+			if absf(rx - z.rotation.x) > 0.0004:
+				z.rotation.x = rx
+				z.rotation.z = sin(t * 0.8 + i) * sila * 0.25
 	var dg := get_node_or_null("Disko")
 	if dg:
 		dg.rotation.y += dt * 0.35
@@ -1368,6 +1405,11 @@ func _nabytok(f: Array) -> void:
 			_dvere(a[0], float(a[1]))
 		"window":
 			_okno(float(a[0]), float(a[1]), a[2] if a.size() > 2 else "back")
+		"louvre":
+			ZVONICA.okno(self, a[2], float(a[0]), float(a[1]))
+		"belfry":
+			zvonica = ZVONICA.new()
+			zvonica.postav(self)
 		"shelf":
 			_regal(float(a[0]), float(a[1]), a[2] if a.size() > 2 else "L")
 		"bench":

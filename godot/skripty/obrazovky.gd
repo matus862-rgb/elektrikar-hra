@@ -88,6 +88,11 @@ func otvorena() -> bool:
 	return visible
 
 
+## Zapájanie a meranie majú nepriehľadné pozadie cez celú obrazovku – 3D izba sa za nimi nemusí kresliť.
+func zakryva_vsetko() -> bool:
+	return is_visible_in_tree() and (druh == "zapojenie" or (druh == "panel" and panel_meranie))
+
+
 func zavri() -> void:
 	h.uloz()
 	if h.miestnost and (druh == "panel" or zariadenie == "panel"):
@@ -784,7 +789,7 @@ func _zapojenie() -> void:
 	var medzera := Control.new()
 	medzera.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	prava.add_child(medzera)
-	var hint := _l(JZ.t("Nevieš, kam žila patrí? Rada ti to ukáže.") + "\n" + JZ.t("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť"), 13, Color.hex(0xa7abb1ff))
+	var hint := _l(JZ.t("Nevieš, kam žila patrí? Rada ti to ukáže.") + "\n" + (JZ.t("Kríž: ďalšia svorka · podržané %s: ťahanie žily · pravá páčka: priblíženie") % Klavesy.nazov("pouzit") if Klavesy.ovladac else JZ.t("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť")), 13, Color.hex(0xa7abb1ff))
 	hint.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(hint)
 	var b_sch := _tl(JZ.t("📘 Schéma zapojenia"), func(): _ukaz_schemu(id))
@@ -809,7 +814,7 @@ func _zapojenie() -> void:
 			h.zv.hraj("cvak", -18.0, 1.7)
 	var dvojica := HBoxContainer.new()
 	dvojica.add_theme_constant_override("separation", 8)
-	var b_rad := _tl("%s   %s" % [JZ.t("Rada"), Klavesy.nazov("rada")], func(): porad.call())
+	var b_rad := _tl("%s   %s" % [JZ.t("Rada"), Klavesy.tlacidlo("batoh") if Klavesy.ovladac else Klavesy.nazov("rada")], func(): porad.call())      # krížom sa tu skáče po svorkách, radu má tlačidlo Y
 	var b_far := _tl(JZ.t("Farby žíl"), func():
 		leg.visible = not leg.visible
 		zk.visible = not leg.visible

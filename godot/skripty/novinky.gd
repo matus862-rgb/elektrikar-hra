@@ -2,6 +2,14 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.144", [
+		"Nová vedľajšia úloha: Zvon na veži. Vyjdi do zvonice kostola a zapoj zvon s trojfázovým motorom cez stýkač.",
+		"Kostolný zvon od búrky mlčí a ciferník je tmavý. Ožijú, až keď ich v dedine opravíš.",
+		"Hru môžeš hrať aj herným ovládačom. Stačí ho pripojiť, nápovedy sa samy prepnú na jeho tlačidlá.",
+		"Zapájanie je plynulé aj na Ultra. Pri ťahaní žily sa prekresľuje len ona, nie celá obrazovka.",
+		"Na Ultra má grafická karta v domoch oveľa menej práce a obraz ostal rovnaký.",
+		"Nabíjačka pre obec: auto už nestojí v ceste k miestu pre reflektor.",
+	]],
 	["1.143", [
 		"Na úvodnej obrazovke sa už neprekrývajú dva nápisy s verziou.",
 	]],

@@ -692,7 +692,41 @@ static func prichytky(pts: PackedVector3Array, farba := Color(0.93, 0.92, 0.89),
 	return g
 
 
-## Rýchla trubica po kvadratickej krivke A–M–B (kábel, ktorý ťaháš za sebou; stavia sa každú snímku).
+static var _rovna: ArrayMesh
+
+
+## Sieť pre kábel ťahaný za sebou: jediná pre celú hru, prehne ju shader kabel_tah podľa koncov.
+static func rovna_trubica() -> ArrayMesh:
+	if _rovna:
+		return _rovna
+	var n := 24
+	var seg := 10
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in n + 1:
+		for s in seg + 1:
+			var u := TAU * s / seg
+			v.append(Vector3(cos(u), sin(u), float(i)) * 0.016)
+			nr.append(Vector3(cos(u), sin(u), 0))
+			uv.append(Vector2(float(i) / n, float(s) / seg))
+	for i in n:
+		for s in seg:
+			var q := i * (seg + 1) + s
+			idx.append_array([q, q + seg + 1, q + 1, q + 1, q + seg + 1, q + seg + 2])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = idx
+	_rovna = ArrayMesh.new()
+	_rovna.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return _rovna
+
+
+## Trubica po kvadratickej krivke A–M–B (drôty medzi stĺpmi v dedine).
 static func krivka(a: Vector3, m: Vector3, b: Vector3, r := 0.016, n := 20, seg := 5) -> ArrayMesh:
 	var body := PackedVector3Array()
 	for i in n + 1:

@@ -9,13 +9,14 @@ const ZDROJE_SCEN := preload("res://skripty/zdroje_scen.gd")
 const POR := preload("res://skripty/porucha.gd")
 const FERO := preload("res://skripty/fero.gd")
 var spotr = preload("res://skripty/spotrebice.gd").new(self)   # lampička, kanvica… pri zásuvkách
+var ovladac = preload("res://skripty/ovladac.gd").new()        # herný ovládač
 var samo = preload("res://skripty/samocinne.gd").new(self)   # snímač, zvonček, nabíjačka
 const Hrac := preload("res://skripty/hrac.gd")
 const P := preload("res://skripty/predmety.gd")
 const UI := preload("res://skripty/rozhranie.gd")
 const K := preload("res://skripty/kable.gd")
 const EL := preload("res://skripty/elektrina.gd")
-const HH := {"switch": 0.044, "sw6": 0.044, "socket": 0.044, "box": 0.05, "ip44": 0.06, "flood": 0.1, "siren": 0.16, "fan": 0.08, "boiler": 0.44, "stove": 0.44, "motor": 0.24, "pir": 0.055, "tlac": 0.044, "gong": 0.07, "wbox": 0.215}
+const HH := {"switch": 0.044, "sw6": 0.044, "socket": 0.044, "box": 0.05, "ip44": 0.06, "flood": 0.1, "siren": 0.16, "fan": 0.08, "boiler": 0.44, "stove": 0.44, "motor": 0.24, "pir": 0.055, "tlac": 0.044, "gong": 0.07, "wbox": 0.215, "styk": 0.16}
 
 var kapitoly: Array = []
 var _kapitoly_zdroj: Array = []
@@ -28,7 +29,7 @@ var IT: Dictionary
 var CH: Dictionary
 var PROLOG: Array
 var hrdina := {"zena": true, "meno": "Ela"}
-var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "prve_kroky": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false, "auto_mierka": true}
+var nastavenia := {"jazyk": "sk", "hlasitost": 80.0, "citlivost": 1.0, "fov": 55.0, "cela": true, "kvalita": 2, "jas": 1.0, "pohupovanie": true, "prve_kroky": true, "obratena": false, "hudba": 45.0, "prostredie": 40.0, "klavesy": {}, "mys_pohlad": true, "mierka3d": 1.0, "fps": false, "auto_mierka": true, "citlivost_ovl": 1.0, "vibracie": true}
 
 var miestnost
 var zv  # zvuky
@@ -105,6 +106,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var p := a.trim_prefix("--").split("=", true, 1)
 		argy[p[0]] = p[1] if p.size() > 1 else "1"
+	add_child(ovladac)
+	ovladac.priprav(self)
+	if argy.has("ovladac_uvod"):
+		load("res://skripty/skuska_ovladaca.gd").uvod(self)
 	if argy.has("vlakna"):
 		Miestnost.Z.vlakien = int(argy["vlakna"])
 	if argy.has("supis_zdrojov"):
@@ -174,7 +179,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start", "dedina_hotove", "svetla_test"]:
 			argy.erase(x)
 	if argy.has("bez_kreslenia"):
@@ -514,7 +519,9 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		if not _tip_dany:
 			# ako v pôvodnej hre: po prvom úvode krátka rada k ovládaniu
 			_tip_dany = true
-			if bool(nastavenia.get("mys_pohlad", true)):
+			if Klavesy.ovladac:
+				ui.oznam(JZ.t("Ľavou páčkou chodíš, pravou sa rozhliadaš. Zameraj krížik na vec a stlač %s. Tlačidlo Start otvorí pauzu.") % Klavesy.nazov("pouzit"), 8.0)
+			elif bool(nastavenia.get("mys_pohlad", true)):
 				ui.oznam(JZ.t("Pohybom myši sa rozhliadaš, %s %s %s %s chodíš. Zameraj krížik na vec a stlač %s alebo ľavé tlačidlo myši. Esc myš uvoľní a otvorí pauzu.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo"), Klavesy.nazov("pouzit")], 8.0)
 			else:
 				ui.oznam(JZ.t("Myš je voľná: klikni na vec, ktorú chceš použiť, a so stlačeným tlačidlom ťahaním sa rozhliadaš. %s %s %s %s chodíš.") % [Klavesy.nazov("vpred"), Klavesy.nazov("vlavo"), Klavesy.nazov("vzad"), Klavesy.nazov("vpravo")], 8.0)
@@ -1317,7 +1324,7 @@ func spusti_dedinu(z_kapitoly := -1, nehotova := false) -> void:
 			_pouzi_vykreslovanie()
 	hrac.kamera.far = 260.0   # za kopcami na obzore už nič nie je
 	_atlas_tienov()
-	_zvon_cakaj = 3
+	_zvon_cakaj = 3 if d.zvon_ide else 0
 	_zvon_dalsi = _zvon_cas + 2.5
 	_uvolni_neskor()
 	var kde: Array = d.pred_dverami(z_kapitoly) if z_kapitoly >= 0 else [Vector3(12.5, 0, -2.2), 0.0]
@@ -1445,6 +1452,8 @@ func _dynamicke_rozlisenie(dt: float) -> void:
 	if Engine.get_write_movie_path() != "":
 		return   # natáčanie videa: plné rozlíšenie, aj keď jedna snímka trvá dlho
 	var vp := get_viewport()
+	if vp.disable_3d:
+		return   # menu, zapájanie: izba sa nekreslí, z toho sa o rýchlosti karty nedá nič zistiť
 	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
 	if gpu <= 0.0:
 		return
@@ -1494,6 +1503,8 @@ func _zvon_dediny(dt: float) -> void:
 	if not v_dedine or zv == null or hrac == null:
 		return
 	_zvon_cas += dt
+	if miestnost == null or not miestnost.get("zvon_ide"):
+		return      # zvon na veži čaká na opravu
 	if _zvon_cakaj > 0:
 		if _zvon_cas >= _zvon_dalsi:
 			_zvon_cakaj -= 1
@@ -1765,6 +1776,7 @@ func _obrys_spocitaj(n: Node3D) -> AABB:
 
 
 var _tah_kabel: MeshInstance3D
+var _tah_konce := []
 
 
 ## Kábel, ktorý ťaháš za sebou: od miesta, kde si začal, do ruky, prevesený (ako v pôvodnej hre).
@@ -1781,12 +1793,21 @@ func _kabel_za_sebou() -> void:
 	M.y -= min(0.7, A.distance_to(B) * 0.18)
 	if not is_instance_valid(_tah_kabel):
 		_tah_kabel = MeshInstance3D.new()
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Z_farba(IT.get(sel, {}).get("col", 0xcccccc)) if sel != null else Color(0.8, 0.8, 0.8)
-		m.roughness = 0.5
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shadery/kabel_tah.gdshader")
+		m.set_shader_parameter("farba", Z_farba(IT.get(sel, {}).get("col", 0xcccccc)) if sel != null else Color(0.8, 0.8, 0.8))
+		_tah_kabel.mesh = K.rovna_trubica()
 		_tah_kabel.material_override = m
+		_tah_konce = []
 		miestnost.add_child(_tah_kabel)
-	_tah_kabel.mesh = K.krivka(A, M, B)
+	if _tah_konce == [A, B]:
+		return
+	_tah_konce = [A, B]
+	var mt: ShaderMaterial = _tah_kabel.material_override
+	mt.set_shader_parameter("a", A)
+	mt.set_shader_parameter("m", M)
+	mt.set_shader_parameter("b", B)
+	_tah_kabel.custom_aabb = AABB(A, Vector3.ZERO).expand(M).expand(B).grow(0.03)
 
 
 var _texty_snimka := 0
@@ -2090,7 +2111,7 @@ func popis_kabla(kl: String) -> String:
 
 
 func _volna_mys() -> bool:
-	return Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not bool(nastavenia.get("mys_pohlad", true))
+	return Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not bool(nastavenia.get("mys_pohlad", true)) and not Klavesy.ovladac
 
 
 func _dxz(c: Dictionary) -> float:
@@ -2320,6 +2341,8 @@ func kabel_hlaska(t: String, w: Array = []) -> String:
 	var druhy: Array = w.slice(0, 2).map(func(x): return el.pristroj(x) if x != "panel" else "panel")
 	if "tlac" in druhy:
 		return JZ.t("Na tlačidlo ťahaj kábel CYKY-O 3×1,5 ako na vypínač. Potrebuješ hnedú a čiernu žilu.")
+	if "styk" in druhy and "motor" in druhy:
+		return JZ.t("Zo skrinky do motora ťahaj kábel 5×2,5. Ide tadiaľ taký istý prúd ako prívodom.")
 	if "gong" in druhy:
 		return JZ.t("Gong potrebuje fázu aj nulák: ťahaj k nemu kábel CYKY 3×1,5.")
 	if "pir" in druhy:
@@ -2509,6 +2532,7 @@ func zasah() -> void:
 		hrac.trhni(Vector2(0.075, randf_range(-0.035, 0.035)))
 	_ukon("zasah")
 	ui.zasah_efekt()
+	ovladac.zatras(0.7, 1.0, 0.45)
 	_tras_kamerou(0.45, 0.035)
 	stat["zasahy"] += 1
 	zivoty -= 1
@@ -2757,7 +2781,7 @@ func _je_ventilator(id: String) -> bool:
 
 
 func svietidla() -> Array:
-	return k["mounts"].filter(func(m): return m["acc"] in ["lamp", "ledp", "flood", "fan", "gong", "wbox"]).map(func(m): return m["id"])
+	return k["mounts"].filter(func(m): return m["acc"] in ["lamp", "ledp", "flood", "fan", "gong", "wbox", "styk"]).map(func(m): return m["id"])
 
 
 func svieti_svetlo(id: String) -> bool:
@@ -2851,13 +2875,26 @@ func _aktualizuj_svetla() -> void:
 			_tw_svetla[id].kill()
 		var tw := create_tween()
 		_tw_svetla[id] = tw
+		var lampa: OmniLight3D = svetla[id]
+		if on or bolo > 0.0:
+			lampa.visible = true
 		if on and bolo < 0.1:
 			# žiarovka pri zapnutí krátko blikne, kým sa ustáli
 			for kr in [[1.5, 0.05], [0.15, 0.06], [2.0, 0.07], [0.6, 0.05], [cie, 0.25]]:
 				tw.tween_property(svetla[id], "light_energy", float(kr[0]), float(kr[1]))
 		else:
 			tw.tween_property(svetla[id], "light_energy", cie, 0.6)
-		tw.tween_callback(func(): if miestnost: miestnost.obnov_odrazy())
+		if not on and bolo <= 0.0:
+			# Na začiatku kapitoly ostane lampa chvíľu zapnutá s nulovým jasom: karta si pripraví jej tiene
+			# a pri prvom rozsvietení hra nesekne.
+			tw.tween_interval(2.5)
+		var slabo: WeakRef = weakref(lampa)      # hráč medzitým mohol odísť do inej izby
+		tw.tween_callback(func():
+			var zhas = slabo.get_ref()
+			if not on and zhas:
+				zhas.visible = false      # zhasnutá lampa nemá kresliť tiene
+			if miestnost:
+				miestnost.obnov_odrazy())
 		var d: Node3D = namontovane.get(id)
 		if d:
 			for z in d.find_children("Ziarovka", "MeshInstance3D", true, false):
@@ -2868,6 +2905,8 @@ func _aktualizuj_svetla() -> void:
 				kopia.emission_energy_multiplier = 5.0 if kopia.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY else 1.5
 				z.material_override = kopia
 	spotr.ukaz()
+	if miestnost.zvonica and svorky.has("hod"):
+		miestnost.zvonica.cifernik_svieti(svieti_svetlo("hod"))
 	if miestnost.tabula and is_instance_valid(miestnost.tabula):
 		var oz = el.obvod_zariadenia("pz")
 		preload("res://skripty/zastavka.gd").tabula_svieti(miestnost.tabula, oz != null and svieti and (el.zivy(oz) if porucha.is_empty() else POR.funguje(self, "pz")))
@@ -3004,6 +3043,8 @@ func _co_skusit(ma_vyp: bool) -> String:
 	var druhy: Array = k["mounts"].map(func(m): return m["acc"])
 	if "wbox" in druhy:
 		return JZ.t("Všetko je pod prúdom. Nabíjačka svieti namodro – pripoj k nej auto.")
+	if "styk" in druhy:
+		return JZ.t("Všetko je pod prúdom. Rozsvieť vo veži a zeleným tlačidlom rozozvuč zvon.")
 	if "tlac" in druhy:
 		return JZ.t("Všetko je pod prúdom. Zazvoň tlačidlom a rozsvieť svetlo.") if "switch" in druhy else JZ.t("Všetko je pod prúdom. Zazvoň tlačidlom.")
 	if "pir" in druhy:
@@ -3051,7 +3092,7 @@ func _efekty_napajania() -> void:
 				kk += 1
 		if acc == "siren" or id == "siren":
 			_sirena(d)
-		elif acc == "motor":
+		elif acc == "motor" and not k["mounts"].any(func(m): return m["acc"] == "styk"):      # cez stýkač sa motor sám nerozbehne
 			_hukot(d, 3.0, 0.5)
 		if id == "pz":
 			_hukot(d, 4.0, 0.7)
@@ -3362,19 +3403,22 @@ func _zober(c: Dictionary) -> void:
 		return hrac.kamera.to_global(Vector3(0.24, -0.3, -0.45))
 	var tw := create_tween()
 	# vec vyskočí a priletí presne do dlane, ktorá sa k nej naťahuje
+	var slabo: WeakRef = weakref(o)      # vec môže počas letu zaniknúť (načítanie, reštart)
 	tw.tween_method(func(x: float):
-		if is_instance_valid(o):
+		var q = slabo.get_ref()
+		if q:
 			var e := x * x * (3.0 - 2.0 * x)
-			o.global_position = start.lerp(kam.call(), e) + Vector3.UP * sin(x * PI) * 0.1
-			o.scale = s0 * lerp(1.0, 0.45, e)
-			o.rotation.y += 0.05
+			q.global_position = start.lerp(kam.call(), e) + Vector3.UP * sin(x * PI) * 0.1
+			q.scale = s0 * lerp(1.0, 0.45, e)
+			q.rotation.y += 0.05
 		, 0.0, 1.0, 0.34)
 	if not do_ruky:
 		# ruka s vecou ide k telu a vec zmizne v batohu
 		tw.tween_method(func(x: float):
-			if is_instance_valid(o):
-				o.global_position = kam.call()
-				o.scale = s0 * lerp(0.45, 0.02, x * x)
+			var q = slabo.get_ref()
+			if q:
+				q.global_position = kam.call()
+				q.scale = s0 * lerp(0.45, 0.02, x * x)
 			, 0.0, 1.0, 0.22)
 	await tw.finished
 	if not is_instance_valid(o) or miestnost != izba:
@@ -3560,6 +3604,8 @@ func _osad(m: Dictionary, zn: Node3D) -> Node3D:
 	if m["wall"] != "ceil":
 		svorky[m["id"]]["e"] = wp + nn * 0.016 + Vector3(0, HH.get(acc, 0.0), 0)
 	klik.append({"uzol": d, "druh": "svorka", "id": m["id"]})
+	if acc == "motor" and miestnost.zvonica:
+		miestnost.zvonica.motor(d)
 	if acc in ["stove", "motor"] and m["wall"] != "ceil":
 		# veľké prístroje sú prekážka ako v pôvodnej hre (až keď dorastú na plnú veľkosť)
 		var mst = miestnost
@@ -3784,7 +3830,7 @@ func _mapa_pohybu(start: Vector3) -> void:
 ## Postaví hráča na dosiahnuteľné miesto pred bod a namieri naň krížik. Vráti true, ak krížik zameria `c`.
 func _podid(c: Dictionary, bod: Vector3) -> bool:
 	var naj := []
-	for r in [0.7, 0.9, 1.1, 1.3, 0.55]:
+	for r in [0.7, 0.9, 1.1, 1.3, 0.55, 1.5, 1.7, 1.8]:
 		for i in 24:
 			var a := TAU * i / 24.0
 			var x: float = bod.x + sin(a) * r
@@ -3800,6 +3846,8 @@ func _podid(c: Dictionary, bod: Vector3) -> bool:
 		await get_tree().process_frame
 		await get_tree().process_frame
 		if ciel == c or (ciel != null and c["druh"] == "svorka" and ciel["druh"] == "svorka" and ciel["id"] == c["id"]):
+			if naj.size() < 12 or pos.distance_to(Vector3(bod.x, 0, bod.z)) > 1.35:
+				print("TEST HT zďaleka: ", _meno_testu(c), " z ", pos, " vzdialenosť ", snappedf(pos.distance_to(Vector3(bod.x, 0, bod.z)), 0.01), " miest ", naj.size())
 			return true
 	return false
 
@@ -3815,6 +3863,52 @@ func _meno_testu(c: Dictionary) -> String:
 		"svorka":
 			return JZ.t("svorka ") + str(c["id"])
 	return c["druh"]
+
+
+## Test dosahu: z koľkých miest, kam sa dá dôjsť, vidno a dosiahnuť každé miesto montáže.
+func _dosah_test() -> void:
+	await get_tree().create_timer(0.5).timeout
+	await _mapa_pohybu(hrac.global_position)
+	if argy.has("mapa"):
+		for iz in range(-29, 30):
+			var r := ""
+			for ix in range(-39, 40):
+				var bb := Vector2i(ix, iz)
+				r += "." if _dosiahnut.has(bb) else ("o" if _volne.get(bb, false) else "#")
+			print("TEST DOSAH ", "%5.1f " % (iz * BUNKA), r)
+	var zle := 0
+	for c in klik.duplicate():
+		if c["druh"] != "miesto":
+			continue
+		var acc: String = c["m"]["acc"]
+		inv[acc] = 1
+		sel = acc
+		var bod: Vector3 = obrys(c["uzol"]).get_center()
+		var blizko := 0
+		var ok := 0
+		var naj := 99.0
+		var kde := Vector3.ZERO
+		for b in _dosiahnut:
+			var pos := Vector3(b.x * BUNKA, 0, b.y * BUNKA)
+			var vzd := Vector2(pos.x - bod.x, pos.z - bod.z).length()
+			if vzd > DOSAH or vzd < 0.3:
+				continue
+			blizko += 1
+			hrac.umiestni(pos, atan2(pos.x - bod.x, pos.z - bod.z))
+			var oko: Vector3 = hrac.kamera.global_position
+			hrac.pitch = atan2(bod.y - oko.y, Vector2(bod.x - oko.x, bod.z - oko.z).length())
+			hrac._otoc()
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if ciel == c:
+				ok += 1
+				if vzd < naj:
+					naj = vzd
+					kde = pos
+		if ok < 25:
+			zle += 1
+		print("TEST DOSAH ", _meno_testu(c), " bod=", bod.snappedf(0.01), " miest v dosahu=", blizko, " zamerateľných=", ok, " najbližšie=", snappedf(naj, 0.01), " z ", kde)
+	print("TEST DOSAH HOTOVO kapitola=", int(argy.get("kapitola", "0")), " zle=", zle)
 
 
 func _hrac_test() -> void:
@@ -4674,6 +4768,7 @@ func _zataz_supis() -> void:
 ## --zataz_test=x,z,yaw,pitch: koľko percent času snímky zoberie každý efekt a každý druh povrchu. Meria sa aj softvérovou
 ## grafikou – čísla sú len pomery, no ukážu, čo je drahé.
 func _zataz_test() -> void:
+	RenderingServer.render_loop_enabled = true
 	if ui.obr:
 		ui.obr.visible = false
 	var c: Array = Array(str(argy["zataz_test"]).split(",")).map(func(x): return float(x))
@@ -4729,6 +4824,8 @@ func _zataz_test() -> void:
 			druhy[kl] = []
 		druhy[kl].append(g)
 	for kl in druhy:
+		if argy.has("len_efekty"):
+			break
 		var zoz: Array = druhy[kl]
 		skusky.append([kl + " (%d×)" % zoz.size(), func(): zoz.map(func(g): g.visible = false), func(): zoz.map(func(g): g.visible = true)])
 	for i in 25:
@@ -4748,6 +4845,279 @@ func _zataz_test() -> void:
 	print("TEST ZATAZ základ na konci %.0f ms" % zaklad)
 	for x in vys.slice(0, 30):
 		print("TEST ZATAZ %5.1f %%  %s" % x)
+
+
+## --vsetko --tah_test=60: čo stojí ťahanie kábla. Rovnaký pohyb hráča bez kábla, s kotúčom v ruke a s káblom za sebou.
+func _tah_test() -> void:
+	RenderingServer.render_loop_enabled = true
+	if ui.obr:
+		ui.obr.visible = false
+	hrac.aktivny = false
+	var w = null
+	for x in k["wires"]:
+		if w == null and namontovane.has(x[1]) and (x[0] == "panel" or namontovane.has(x[0])):
+			w = x
+	if w == null:
+		print("TEST TAH niet kábla")
+		return
+	inv[w[2]] = 1
+	metre[w[2]] = 99.0
+	var stred: Vector3 = svorky[w[0]]["p"]
+	var P0: Vector3 = Vector3(stred.x * 0.45, 0, stred.z * 0.45) if absf(stred.x) > 3.5 or absf(stred.z) > 2.5 else hrac.global_position
+	var n := int(argy["tah_test"])
+	var vp := get_viewport()
+	var rid := vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var meraj := func(meno: String, hyb: bool):
+		for i in int(argy.get("tah_rozbeh", "12")):
+			await get_tree().process_frame
+		var s := {"skript": 0.0, "cpu": 0.0, "gpu": 0.0, "kresieb": 0.0, "tien": 0.0, "tien_tr": 0.0}
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			if hyb:
+				hrac.umiestni(P0 + Vector3(sin(i * 0.09) * 0.35, 0, cos(i * 0.09) * 0.35), 0.4 + sin(i * 0.05) * 0.5)
+			await get_tree().process_frame
+			s["skript"] += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+			s["cpu"] += RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu()
+			s["gpu"] += RenderingServer.viewport_get_measured_render_time_gpu(rid)
+			s["kresieb"] += RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			s["tien"] += RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+			s["tien_tr"] += RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0 / n
+		print("TEST TAH %-22s snímka %7.1f ms | skripty %6.2f | kreslenie procesor %6.2f, karta %7.1f | kresieb %5.0f, tiene %5.0f (%.0f tis. tr)" % [meno, ms, s["skript"] / n, s["cpu"] / n, s["gpu"] / n, s["kresieb"] / n, s["tien"] / n, s["tien_tr"] / n / 1000.0])
+	hrac.umiestni(P0, 0.4)
+	sel = null
+	await meraj.call("stojí", false)
+	await meraj.call("hýbe sa", true)
+	sel = w[2]
+	ui.obnov()
+	await meraj.call("kotúč v ruke, stojí", false)
+	await meraj.call("kotúč v ruke, hýbe sa", true)
+	_svorka(w[0])
+	print("TEST TAH ťahá z ", caka, " do ", w[1])
+	hrac.umiestni(P0, 0.4)
+	await meraj.call("ťahá kábel, stojí", false)
+	await meraj.call("ťahá kábel, hýbe sa", true)
+
+
+## --vsetko --tien_test: ktoré svetlo koľko tieňov kreslí v každej snímke, aj keď hráč stojí, a čo sa v izbe hýbe.
+func _tien_test() -> void:
+	RenderingServer.render_loop_enabled = true
+	if ui.obr:
+		ui.obr.visible = false
+	hrac.aktivny = false
+	var rid := get_viewport().get_viewport_rid()
+	var tr := func() -> float:
+		for i in 5:
+			await get_tree().process_frame
+		var s := 0.0
+		for i in 3:
+			await get_tree().process_frame
+			s += RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		return s / 3000.0
+	var spolu: float = await tr.call()
+	print("TEST TIEN spolu %.0f tis. trojuholníkov na snímku" % spolu)
+	var vid := func() -> float:
+		return RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1000.0
+	var bolo_lod: float = get_viewport().mesh_lod_threshold
+	for prah in [0.0, 0.3, 0.5, 1.0]:
+		get_viewport().mesh_lod_threshold = prah
+		var q: float = await tr.call()
+		print("TEST TIEN prah detailov %.1f: tiene %.0f tis., pohľad %.0f tis." % [prah, q, vid.call()])
+	get_viewport().mesh_lod_threshold = bolo_lod
+	if argy.has("len_lod"):
+		return
+	if argy.has("mesiac"):
+		# svieti mesiac do izby? Rozdiel obrazu s ním a bez neho oproti rozdielu dvoch rovnakých snímok.
+		var ml: DirectionalLight3D = null
+		for l in miestnost.find_children("*", "DirectionalLight3D", true, false):
+			ml = l
+		hrac.celovka.visible = false
+		var foto := func() -> Image:
+			for i in 4:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			return get_viewport().get_texture().get_image()
+		var roz := func(x: Image, y: Image) -> Array:
+			var dx := x.get_data()
+			var dy := y.get_data()
+			var naj := 0
+			var s := 0.0
+			for i in dx.size():
+				var d := absi(dx[i] - dy[i])
+				naj = maxi(naj, d)
+				s += d
+			return [naj, snappedf(s / dx.size(), 0.001)]
+		var P0: Vector3 = hrac.global_position
+		for i in 4:
+			hrac.umiestni(P0, i * PI / 2)
+			hrac.pitch = -0.1
+			hrac._otoc()
+			var x1: Image = await foto.call()
+			ml.visible = false
+			var x2: Image = await foto.call()
+			ml.visible = true
+			var x3: Image = await foto.call()
+			if argy.has("snimka"):
+				x1.save_png("%s_%d_a.png" % [argy["snimka"].get_basename(), i])
+				x2.save_png("%s_%d_b.png" % [argy["snimka"].get_basename(), i])
+				x3.save_png("%s_%d_c.png" % [argy["snimka"].get_basename(), i])
+			print("TEST MESIAC smer %d: bez mesiaca %s, dve rovnaké %s" % [i, roz.call(x1, x2), roz.call(x1, x3)])
+		return
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		if not l.is_visible_in_tree() or not l.shadow_enabled:
+			continue
+		var bolo: bool = l.shadow_enabled
+		l.shadow_enabled = false
+		var bez: float = await tr.call()
+		l.shadow_enabled = bolo
+		print("TEST TIEN %6.0f tis.  %s %s energia %.2f dosah %.1f  %s" % [spolu - bez, l.get_class(), l.name, l.light_energy, l.get("omni_range") if l is OmniLight3D else (l.get("spot_range") if l is SpotLight3D else 0.0), l.get_parent().get_path()])
+	var pred := {}
+	for g in get_tree().root.find_children("*", "Node3D", true, false):
+		pred[g] = g.global_transform
+	for i in 6:
+		await get_tree().process_frame
+	for g in pred:
+		if is_instance_valid(g) and g.global_transform != pred[g] and (g is VisualInstance3D or g is Skeleton3D):
+			print("TEST HYBE %s %s tieň=%s" % [g.get_class(), g.get_path(), g.cast_shadow if g is GeometryInstance3D else "-"])
+
+
+## --porovnaj=x,z,yaw,pitch: pri zastavenom čase nakreslí to isté s rôznymi nastaveniami efektov, porovná obraz s terajším
+## a zmeria čas. Prvý riadok (nič sa nezmenilo) ukáže, ako sa líšia dve snímky toho istého.
+func _porovnaj_test() -> void:
+	RenderingServer.render_loop_enabled = true
+	if ui.obr:
+		ui.obr.visible = false
+	ui.hud.visible = false
+	var c: Array = Array(str(argy["porovnaj"]).split(",")).map(func(x): return float(x))
+	if c.size() == 4:
+		hrac.umiestni(Vector3(c[0], 0, c[1]), c[2])
+		hrac.pitch = c[3]
+		hrac._otoc()
+	hrac.aktivny = false
+	for x in 20:
+		await get_tree().process_frame
+	get_tree().paused = true
+	for u in get_tree().root.find_children("*", "GPUParticles3D", true, false):
+		u.visible = false
+	var RS := RenderingServer
+	var e: Environment = miestnost.env
+	var ka = miestnost.get("kam_atr")
+	var vp := get_viewport()
+	var zakl := func():
+		_pouzi_vykreslovanie()
+		miestnost.pouzi_kvalitu()
+	var n := int(argy.get("snimok", "14"))
+	var foto := func() -> Array:
+		for i in n:
+			await get_tree().process_frame
+		var naj := 1e9
+		var suma := PackedFloat32Array()
+		var im: Image
+		for i in 4:
+			var t0 := Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
+			naj = minf(naj, (Time.get_ticks_usec() - t0) / 1000.0)
+		im = vp.get_texture().get_image()
+		return [im, naj]
+	var skusky := [
+		["nič", func(): pass],
+		["bez rozostrenia diaľky", func(): if ka: ka.dof_blur_far_enabled = false],
+		["rozostrenie strednej kvality", func(): RS.camera_attributes_set_dof_blur_quality(RS.DOF_BLUR_QUALITY_MEDIUM, true)],
+		["hmla 128×128×64", func(): RS.environment_set_volumetric_fog_volume_size(128, 64)],
+		["hmla 96×96×64", func(): RS.environment_set_volumetric_fog_volume_size(96, 64)],
+		["SSIL v polovičnom rozlíšení", func(): RS.environment_set_ssil_quality(RS.ENV_SSIL_QUALITY_ULTRA, true, 0.5, 4, 50.0, 300.0)],
+		["SSIL vysoká, polovičné", func(): RS.environment_set_ssil_quality(RS.ENV_SSIL_QUALITY_HIGH, true, 0.5, 4, 50.0, 300.0)],
+		["SSAO v polovičnom rozlíšení", func(): RS.environment_set_ssao_quality(RS.ENV_SSAO_QUALITY_ULTRA, true, 0.5, 2, 50.0, 300.0)],
+		["SSAO vysoká, plné", func(): RS.environment_set_ssao_quality(RS.ENV_SSAO_QUALITY_HIGH, false, 0.5, 2, 50.0, 300.0)],
+		["GI v polovičnom rozlíšení", func(): RS.gi_set_use_half_resolution(true)],
+		["GI 48 lúčov", func(): RS.environment_set_sdfgi_ray_count(RS.ENV_SDFGI_RAY_COUNT_48)],
+		["GI svetlo každých 8 snímok", func(): RS.environment_set_sdfgi_frames_to_update_light(RS.ENV_SDFGI_UPDATE_LIGHT_IN_8_FRAMES)],
+		["tiene mesiaca 4096", func(): RS.directional_shadow_atlas_set_size(4096, true)],
+		["tiene lámp 4096", func(): vp.positional_shadow_atlas_size = 4096],
+		["mäkké tiene vysoké", func(): RS.positional_soft_shadow_filter_set_quality(RS.SHADOW_QUALITY_SOFT_HIGH)],
+		["nič znova", func(): pass],
+	]
+	if argy.has("len"):
+		var len_: Array = Array(str(argy["len"]).split(",")).map(func(x): return int(x))
+		skusky = len_.map(func(i): return skusky[i])
+	zakl.call()
+	var z: Array = await foto.call()
+	print("TEST POR základ %.0f ms %s" % [z[1], z[0].get_size()])
+	z[0].save_png("/tmp/kl/por_zaklad.png")
+	for i in skusky.size():
+		skusky[i][1].call()
+		var y: Array = await foto.call()
+		var a: PackedByteArray = z[0].get_data()
+		var b: PackedByteArray = y[0].get_data()
+		var naj := 0
+		var s := 0.0
+		var vid := 0
+		var kr := 3 if z[0].get_format() == Image.FORMAT_RGB8 else 4
+		for j in range(0, a.size(), kr):
+			var d := maxi(maxi(absi(a[j] - b[j]), absi(a[j + 1] - b[j + 1])), absi(a[j + 2] - b[j + 2]))
+			naj = maxi(naj, d)
+			s += d
+			if d > 6:
+				vid += 1
+		print("TEST POR %-30s %6.0f ms (%+.1f %%)  rozdiel priemer %.3f, najviac %d, nad 6 stupňov %.3f %% bodov" % [skusky[i][0], y[1], 100.0 * (y[1] - z[1]) / z[1], s / (a.size() / kr), naj, 100.0 * vid / (a.size() / kr)])
+		y[0].save_png("/tmp/kl/por_%02d.png" % i)
+		RS.environment_set_sdfgi_frames_to_update_light(RS.ENV_SDFGI_UPDATE_LIGHT_IN_4_FRAMES)
+		zakl.call()
+	print("TEST POR HOTOVO")
+
+
+## --vsetko --zila_test=prístroj: skutočná obrazovka zapájania, žila sa ťahá myšou v každej snímke. Porovná čas snímky v pokoji a pri ťahaní.
+func _zila_test() -> void:
+	for w in k.get("wires", []):
+		sel = w[2]
+		inv[w[2]] = maxi(1, int(inv.get(w[2], 0)))
+		metre[w[2]] = 99.0
+		_svorka(w[0])
+		_svorka(w[1])
+	var d := str(argy["zila_test"])
+	el.kryt(d)["st"] = "off"
+	ui.obr.otvor_zapojenie(d)
+	RenderingServer.render_loop_enabled = true
+	await get_tree().process_frame
+	var kr = null
+	for n in ui.obr.find_children("*", "Control", true, false):
+		if n.get_script() == preload("res://skripty/zapojenie_kresba.gd"):
+			kr = n
+	kr.odizoluj()
+	var mys := func(tl: int, q: Vector2):
+		var e: InputEventMouse
+		if tl == 0:
+			e = InputEventMouseMotion.new()
+		else:
+			e = InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = tl > 0
+		e.position = (q - kr.zo) * kr.S * kr.zk
+		kr._gui_input(e)
+	var meraj := func(hyb: bool) -> float:
+		var c: Array = []
+		for i in 24:
+			var t0 := Time.get_ticks_usec()
+			if hyb:
+				mys.call(0, Vector2(180 + 90 * sin(i * 0.4), 330 + 60 * cos(i * 0.3)))
+			await get_tree().process_frame
+			c.append((Time.get_ticks_usec() - t0) / 1000.0)
+		c.sort()
+		return c[12]
+	for i in 6:
+		await get_tree().process_frame
+	var pokoj: float = await meraj.call(false)
+	var kon: Dictionary = kr._konce()
+	mys.call(1, kon[kon.keys()[0]] + Vector2(0, 4))
+	print("TEST ZILA chytená=", kr.tah != null, " izba za obrazovkou sa kreslí=", not get_viewport().disable_3d)
+	var tahanie: float = await meraj.call(true)
+	print("TEST ZILA %s: snímka v pokoji %.1f ms, pri ťahaní %.1f ms, okno %s" % [d, pokoj, tahanie, get_window().size])
+	if argy.has("snimka"):
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(argy["snimka"].get_basename() + "_tah.png")
+	mys.call(-1, Vector2(180, 330))
 
 
 ## --cas_skriptov: koľko milisekúnd na snímku zoberie každý skript (volá sa priamo, 400×) a koľko kreslenie obrazovky
@@ -6111,6 +6481,9 @@ func _testovacie_kroky() -> void:
 		await _tex_diag()
 		get_tree().quit()
 		return
+	if argy.has("ovladac_test") and v_dedine:
+		await load("res://skripty/skuska_ovladaca.gd").dedina(self)
+		return
 	if argy.has("dedina_test"):
 		await _dedina_test()
 		get_tree().quit()
@@ -6122,6 +6495,10 @@ func _testovacie_kroky() -> void:
 	if argy.has("flex"):
 		var ab: PackedStringArray = argy["flex"].split(",")
 		print("TEST flex ", ab, " -> ", _flex_kabel(ab[0], ab[1], true), " wires=", k["wires"].map(func(w): return w[0] + "|" + w[1]))
+	if argy.has("dosah_test"):
+		await _dosah_test()
+		get_tree().quit()
+		return
 	if argy.has("hrac_test"):
 		await _hrac_test()
 	if argy.has("vsetko"):
@@ -6280,7 +6657,7 @@ func _testovacie_kroky() -> void:
 			for i in 3:
 				await zasah()
 			print("TEST MPZ hosť: zivoty=", zivoty, " kap=", kap_i, " uraz_okno=", not ui.hud.visible)
-			for i in 12:
+			for i in int(argy.get("tah_rozbeh", "12")):
 				await get_tree().create_timer(2.0).timeout
 				print("TEST MPZ hosť t=", i * 2, " zobrate=", zobrate, " kable=", kable.size(), " mont=", namontovane.size())
 	if argy.has("text_fit"):
@@ -7388,6 +7765,20 @@ func _testovacie_kroky() -> void:
 		_zataz_supis()
 	if argy.has("zataz_test"):
 		await _zataz_test()
+	if argy.has("tah_test"):
+		await _tah_test()
+	if argy.has("zila_test"):
+		await _zila_test()
+		get_tree().quit()
+		return
+	if argy.has("porovnaj"):
+		await _porovnaj_test()
+		get_tree().quit()
+		return
+	if argy.has("tien_test"):
+		await _tien_test()
+		get_tree().quit()
+		return
 	if argy.has("cas_skriptov"):
 		await _cas_skriptov()
 	if argy.has("meraj_cas"):
@@ -7427,6 +7818,9 @@ func _testovacie_kroky() -> void:
 			tv = true   # skúšačka overená, hlavný vypínač ostáva zapnutý
 		print("TEST rada ", _rada())
 		ui.oznam(rada(), 6.0)
+	if argy.has("ovladac_test"):
+		load("res://skripty/skuska_ovladaca.gd").spusti(self)
+		return
 	if argy.has("obrazovka"):
 		# ukážka obrazovky zapojenia (po --vsetko a ťahaní káblov); pri poruche len otvorí prístroj, nič nezapája
 		if not porucha.is_empty():
@@ -7543,6 +7937,17 @@ func _testovacie_kroky() -> void:
 						print("   ", popis.call(boxy[i][0]), "  |  ", popis.call(boxy[j][0]))
 						print("TEST PREKRYV ", boxy[i][0].name, " ", a.get_center().snapped(Vector3.ONE * 0.01), " x ", boxy[j][0].name, " ", b.get_center().snapped(Vector3.ONE * 0.01), " ", snappedf(obj / mensi, 0.01))
 		print("TEST prekryvov=", n)
+	if argy.has("kresba_test"):
+		for w in k.get("wires", []):
+			sel = w[2]
+			inv[w[2]] = maxi(1, int(inv.get(w[2], 0)))
+			metre[w[2]] = 99.0
+			_svorka(w[0])
+			_svorka(w[1])
+		await get_tree().process_frame
+		load("res://skripty/skuska_kresby.gd").spusti(self, float(argy["kresba_test"]) if float(argy["kresba_test"]) > 0.0 else 2.0)
+		get_tree().quit()
+		return
 	if argy.has("tz"):
 		# skúška zapojenia: každé zariadenie vykresliť, odskrutkovať kryt, odizolovať, ťahať žilu
 		var ZK = load("res://skripty/zapojenie_kresba.gd")
@@ -8040,7 +8445,7 @@ func _testovacie_kroky() -> void:
 			await get_tree().create_timer(float(argy["cakaj"])).timeout
 		if argy.has("ruky_poza") and hrac and hrac.ruky:
 			# --ruky_poza=úkon:okamih[:L|P] – póza rúk zastavená v danom okamihu úkonu
-			for i in 12:
+			for i in int(argy.get("tah_rozbeh", "12")):
 				await get_tree().process_frame
 			var rp: PackedStringArray = str(argy["ruky_poza"]).split(":")
 			hrac.ruky.zmraz = float(rp[1]) if rp.size() > 1 else 0.4
@@ -8210,7 +8615,8 @@ func _testovacie_kroky() -> void:
 				var pp: Vector3 = v["poz"][0]
 				var kam: Camera3D = get_viewport().get_camera_3d()
 				print("TEST SNIMKA výbuch t=%.2f poz=%s na_obrazovke=%s za_kamerou=%s kamera=%s" % [v["t"], pp, kam.unproject_position(pp), kam.is_position_behind(pp), kam == hrac.kamera])
-		get_viewport().get_texture().get_image().save_png(argy["snimka"])
+		if DisplayServer.get_name() != "headless":
+			get_viewport().get_texture().get_image().save_png(argy["snimka"])
 		print("SNIMKA ", argy["snimka"])
 	get_tree().quit()
 
@@ -9171,6 +9577,8 @@ func _menu_pohyb(_dt: float) -> void:
 		len_menu = true   # snímky obrazoviek bez čakania na 3D (vývoj)
 	if _nacitava:
 		len_menu = true   # za načítacou obrazovkou netreba nič kresliť
+	if ui != null and ui.obr != null and ui.obr.zakryva_vsetko():
+		len_menu = true   # zapájanie a meranie sú cez celú obrazovku: izbu za nimi nevidno
 	if vp.disable_3d != len_menu:
 		vp.disable_3d = len_menu
 

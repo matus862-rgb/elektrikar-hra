@@ -112,6 +112,8 @@ var mys_pohlad := true
 func _otacanie_pri_okraji(dt: float) -> void:
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or not get_window().has_focus():
 		return
+	if preload("res://skripty/klavesy.gd").ovladac:
+		return      # hrá ovládačom a myš leží odložená pri okraji
 	var h = get_parent()
 	if h and h.get("ui") and not h.ui.v_hre():
 		return
@@ -190,7 +192,7 @@ func _physics_process(dt: float) -> void:
 	cupi = Input.is_action_pressed("cupnut")
 	cup = move_toward(cup, 1.0 if cupi else 0.0, dt * 5.0)
 	var rychlost: float = CUP_RYCHLOST if cupi else (BEH if Input.is_action_pressed("beh") else RYCHLOST)
-	v = v.normalized() * rychlost if smer.length() > 0.01 else Vector3.ZERO
+	v = v.normalized() * rychlost * clampf(smer.length(), 0.3, 1.0) if smer.length() > 0.01 else Vector3.ZERO      # páčka ovládača: podľa vychýlenia
 	velocity.x = lerp(velocity.x, v.x, min(1.0, dt * 12))
 	velocity.z = lerp(velocity.z, v.z, min(1.0, dt * 12))
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * dt

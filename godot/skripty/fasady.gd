@@ -896,6 +896,17 @@ func vrata(pant: Node3D, w: float, v: float) -> void:
 
 # --- kostol ------------------------------------------------------------------------------------------
 
+func _svetlo_z_veze() -> Material:
+	if not _mt.has("veza"):
+		var x := StandardMaterial3D.new()
+		x.albedo_color = Color(0.2, 0.15, 0.1)
+		x.emission_enabled = true
+		x.emission = Color(1.0, 0.7, 0.38)
+		x.emission_energy_multiplier = 0.7
+		_mt["veza"] = x
+	return _mt["veza"]
+
+
 func kostol(g: Node3D, b: Dictionary, stena: Material, svieti := true) -> void:
 	var w: float = b["w"]
 	var d: float = b["d"]
@@ -993,7 +1004,8 @@ func kostol(g: Node3D, b: Dictionary, stena: Material, svieti := true) -> void:
 			z2[i] += Vector2(0, 0.09)
 		var pz := Vector3(0, 11.6, a / 2)
 		ram(n, z1, z2, 0.0, 0.13, ka, pz)
-		tvar(n, z1, 0.0, 0.01, jf(0x0d0c0b, 0.95), pz)
+		# po oprave zvonice cez žalúzie presvitá svetlo z veže
+		tvar(n, z1, 0.0, 0.01, _svetlo_z_veze() if svieti else jf(0x0d0c0b, 0.95), pz)
 		kv(n, Vector3(1.85, 0.1, 0.24), ka, Vector3(0, 10.3, a / 2 + 0.09))
 		for i in 13:
 			var yy := -1.13 + i * 0.185
@@ -1071,7 +1083,7 @@ func _medenka() -> Material:
 
 
 ## Ciferník: kresba s rímskymi číslicami v murovanom kruhu.
-func cifernik(g: Node3D, p: Vector3, rot: Vector3, r: float) -> void:
+func cifernik(g: Node3D, p: Vector3, rot: Vector3, r: float, svieti := true) -> void:
 	var n := Node3D.new()
 	n.position = p
 	n.rotation = rot
@@ -1083,4 +1095,4 @@ func cifernik(g: Node3D, p: Vector3, rot: Vector3, r: float) -> void:
 		a.append(Vector2(cos(u), sin(u)) * r)
 		b.append(Vector2(cos(u), sin(u)) * (r + 0.13))
 	ram(n, a, b, -0.03, 0.07, jf(0xcfc6b2, 0.9), Vector3.ZERO)
-	tvar(n, a, -0.03, 0.02, kresba(Rect2(384, 0, 512, 512), 1.25), Vector3.ZERO, Vector2.ONE / (2.0 * r), Vector2(0.5, 0.5)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tvar(n, a, -0.03, 0.02, kresba(Rect2(384, 0, 512, 512), 1.25 if svieti else 0.05), Vector3.ZERO, Vector2.ONE / (2.0 * r), Vector2(0.5, 0.5)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

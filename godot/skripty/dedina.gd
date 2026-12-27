@@ -47,6 +47,7 @@ var budovy: Array = []     # BUDOVY doplnené o domy vedľajších úloh
 var _fas = null            # staviteľ priečelí (okná, dvere, rímsy, kostol)
 var dvere := []            # [{uzol, kap, id, spawn, yaw}]
 var budovy_mapa := []      # pre mapu: obrysy budov
+var zvon_ide := true       # kostolný zvon bije a ciferník svieti (kým hráč neopraví zvonicu, je ticho a tma)
 var stav_kapitol := {}     # kap → "hotovo" | "nova" | "zamknute"
 var _znacky_dveri := []    # plávajúce značky nad dverami
 var porucha_kap := -1      # hotový dom, v ktorom sused Fero „dolaďoval“ (nočná porucha)
@@ -107,6 +108,8 @@ func postav(k: Dictionary) -> void:
 	for v in vedlajsie:
 		var i: int = v["kap"]
 		stav_kapitol[i] = "hotovo" if hv.has(str(i)) else ("nova" if odomk >= int(v.get("od", 0)) else "zamknute")
+		if str(v.get("dedina", "")) == "zvonica":
+			zvon_ide = stav_kapitol[i] == "hotovo" and i != porucha_kap
 	_od = Time.get_ticks_usec()
 	_prostredie()
 	await _oddych()
@@ -122,6 +125,7 @@ func postav(k: Dictionary) -> void:
 			"pristresok": _pristresok(int(v["kap"]))
 			"zastavka": _zastavka(int(v["kap"]))
 			"nabijacka": _nabijacka(int(v["kap"]))
+			"zvonica": _zvonica(int(v["kap"]))
 		await _oddych()
 	await _lampy_a_vedenie()
 	await _stromy()
@@ -315,6 +319,10 @@ func _prostredie() -> void:
 		env.fog_light_color = Color(0.2, 0.235, 0.32)
 		env.fog_density = 0.011
 		mesiac.light_energy = 0.55
+
+
+func _vonku() -> bool:
+	return true
 
 
 ## Kvalita grafiky vonku. Ultra: všetko naplno – globálne osvetlenie (svetlo lámp sa odráža
@@ -975,9 +983,9 @@ func _kostol(g: Node3D, b: Dictionary) -> void:
 	var h: float = b["h"]
 	var biela := _omietka(3.0, _farba(b["stena"]))
 	var vz := d * 0.5 + 1.6
-	_fas.kostol(g, b, biela)
+	_fas.kostol(g, b, biela, zvon_ide)
 	for s in [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(-1, 0, 0)]:
-		_fas.cifernik(g, Vector3(0, 15.9, vz) + s * 2.2, Vector3(0, atan2(s.x, s.z), 0), 1.05)
+		_fas.cifernik(g, Vector3(0, 15.9, vz) + s * 2.2, Vector3(0, atan2(s.x, s.z), 0), 1.05, zvon_ide)
 		# ručičky ukazujú skutočný čas (otáčajú sa okolo osi kolmej na ciferník)
 		var ruc := _jednofarebny(0x1a1a1a, 0.5)
 		var os := Node3D.new()
@@ -2652,7 +2660,7 @@ func _pristresok(kap_i: int) -> void:
 
 
 ## „Dvere“ vedľajšej úlohy pod holým nebom: neviditeľná plocha na otvorenej strane, na ktorú hráč zamieri.
-func _vchod_ulohy(kap_i: int, id: String, g: Node3D, kde: Vector3, sirka: float, spawn: Vector3, znacka: Vector3) -> void:
+func _vchod_ulohy(kap_i: int, id: String, g: Node3D, kde: Vector3, sirka: float, spawn: Vector3, znacka: Vector3, yaw := 0.0) -> void:
 	var uzol := Node3D.new()
 	uzol.name = "Dvere"
 	g.add_child(uzol)
@@ -2670,7 +2678,7 @@ func _vchod_ulohy(kap_i: int, id: String, g: Node3D, kde: Vector3, sirka: float,
 		return m)
 	cl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	uzol.add_child(cl)
-	dvere.append({"uzol": uzol, "kap": kap_i, "id": id, "pant": null, "spawn": spawn, "yaw": 0.0})
+	dvere.append({"uzol": uzol, "kap": kap_i, "id": id, "pant": null, "spawn": spawn, "yaw": yaw})
 	var zn := _znacka_dveri("porucha" if kap_i == porucha_kap else stav_kapitol.get(kap_i, "zamknute"))
 	g.add_child(zn)
 	zn.position = znacka
@@ -2840,6 +2848,23 @@ func _nabijacka(kap_i: int) -> void:
 	_vchod_ulohy(kap_i, "nabijacka", g, Vector3(-2.9, 0, -0.75), 5.0, p + Vector3(-2.9, 0, -2.4), Vector3(-2.9, 2.75, 0.2))
 	_tabulka_ulohy(kap_i, g, Vector3(-4.95, 0, -6.9))
 	budovy_mapa.append({"druh": "budova", "id": "nabijacka", "kap": kap_i, "x": p.x - 2.9, "z": p.z + 0.5, "w": 4.6, "d": 2.8, "ry": 0.0, "farba": Color(0.36, 0.6, 0.42), "typ": "nabijacka"})
+
+
+# --- vedľajšia úloha: zvon na veži -------------------------------------------------------
+
+const VEZA := Vector3(19.5, 0, -21.2)      # stred portálu kostola, čelo veže mieri do +Z
+
+
+## Vráta kostola: cez ne sa ide po schodoch hore k zvonu.
+func _zvonica(kap_i: int) -> void:
+	var g := skupina(VEZA)
+	g.name = "Zvonica"
+	_vchod_ulohy(kap_i, "zvonica", g, Vector3(0, 0, 1.5), 2.2, VEZA + Vector3(0, 0, 3.1), Vector3(0, 4.0, 0.9), PI)
+	_tabulka_ulohy(kap_i, g, Vector3(2.75, 0, 1.7), PI)
+	pevne.append(AABB(VEZA + Vector3(2.65, 0, 1.6), Vector3(0.2, 1.9, 0.2)))
+	for e in budovy_mapa:
+		if e.get("id", "") == "kostol":
+			e["kap"] = kap_i
 
 
 ## Oranžová predlžovačka po stene a po zemi až k autu.

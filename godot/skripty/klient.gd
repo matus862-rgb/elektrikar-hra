@@ -652,6 +652,14 @@ func zlakni(bod: Vector3) -> void:
 	_krut_do = _cas + 1.9
 
 
+## Zvon na veži sa rozozvučal: chvíľu si zapcháva uši.
+func zakry_usi(bod: Vector3) -> void:
+	if _raduje or str(postava.get_meta("ukon", "")) != "":
+		return
+	PST.ukon(postava, "usi")
+	_pozri(bod, 2.0)
+
+
 ## Svetlo v izbe sa zaplo alebo zhaslo.
 func rozsvietilo(ano: bool, bod: Vector3) -> void:
 	if not ano or _rozsvietene:
@@ -860,7 +868,25 @@ func _pozri(bod: Vector3, cas: float) -> void:
 func _process(dt: float) -> void:
 	if hra == null or not is_instance_valid(postava):
 		return
-	_animuj(minf(dt, 0.05))
+	_nazbierane += dt
+	if _nazbierane < KLUD_KROK and _kludny():
+		return
+	var d := minf(_nazbierane, 0.05)
+	_nazbierane = 0.0
+	_animuj(d)
+
+
+## Keď len stojí a dýcha, stačí mu 30 krokov za sekundu: každý jeho pohyb znamená nové tiene celej izby od všetkých svetiel.
+const KLUD_KROK := 1.0 / 30.0
+var _nazbierane := 0.0
+var _hl_chyba := 1.0       # ako ďaleko je hlava od toho, kam sa má pozerať
+var _luc_chyba := 1.0      # a lúč baterky od toho, kam má svietiť
+
+
+func _kludny() -> bool:
+	return _cas > maxf(_hovor_do, _krut_do) and _hovor_s <= 0.0 and _odklada < 0.0 and not _otaca and _tlesk_t < 0.0 and not _rozlucka \
+		and _oh == null and _ukon_w >= 1.0 and _hl_chyba < 0.02 and _luc_chyba < 0.02 and str(postava.get_meta("ukon", "")) == "" \
+		and (_drz_s <= 0.0 or _drz_s >= 1.0) and (_postoj_s <= 0.0 or _postoj_s >= 1.0)
 
 
 func _animuj(dt: float) -> void:
@@ -929,6 +955,7 @@ func _animuj(dt: float) -> void:
 		krut = sin((_cas - _krut_do) * 17.0) * 0.2 * clampf((_krut_do - _cas) / 0.5, 0.0, 1.0)
 	u["Hlava"].rotation.y = _hl_yaw + krut
 	_hl_pitch = lerp_angle(_hl_pitch, clampf(sklon, -0.55, 0.6), minf(1.0, dt * 6.0))
+	_hl_chyba = absf(_hl_yaw - hy * 0.78) + absf(_hl_pitch - clampf(sklon, -0.55, 0.6))
 	u["Trup"].rotation.y += hy * 0.18
 	# reč: ruky, kývanie hlavou, ústa
 	var hovori := _cas < _hovor_do
@@ -1029,6 +1056,7 @@ func _animuj(dt: float) -> void:
 		if _barly.size() == 2:
 			_barle_poloha()
 	# svetlo v ruke: sviečka a lampáš stoja zvisle, baterka a mobil mieria
+	_luc_chyba = 0.0
 	if drzak and _v_ruke:
 		_drzak_poloha(dt)
 	elif svetlo:
@@ -1046,6 +1074,7 @@ func _drzak_poloha(dt: float) -> void:
 		"baterka", "mobil":
 			var ciel := _ciel_svetla()
 			_ciel_luca = _ciel_luca.lerp(ciel, minf(1.0, dt * 2.2)) if _ciel_luca != Vector3.ZERO else ciel
+			_luc_chyba = _ciel_luca.distance_to(ciel)
 			var smer := (_ciel_luca - gt.origin)
 			if smer.length() > 0.05:
 				var sn := smer.normalized()

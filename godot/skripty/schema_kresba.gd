@@ -18,6 +18,9 @@ const ROLE_TXT := {
 	"L1": ["Fáza L1", "Prvá fáza trojfázového prívodu (400 V medzi fázami)."],
 	"L2": ["Fáza L2", "Druhá fáza trojfázového prívodu."],
 	"L3": ["Fáza L3", "Tretia fáza trojfázového prívodu."],
+	"U": ["Spínaná fáza U", "Fáza za kontaktom stýkača. Napätie na nej je, len keď cievka drží kontakty pritiahnuté – preto ide do motora."],
+	"V": ["Spínaná fáza V", "Druhá fáza za kontaktom stýkača, ide do motora."],
+	"W": ["Spínaná fáza W", "Tretia fáza za kontaktom stýkača, ide do motora."],
 	"X": ["Nevyužitá žila", "Táto žila sa tu nepoužije. Koniec zaizoluj, aby sa ničoho nedotkla."],
 }
 const INTRO := {
@@ -38,6 +41,7 @@ const INTRO := {
 	"tlac": "Tlačidlo je vypínač, ktorý drží, len kým ho stláčaš. Prívodnú fázu daj na L, vývod ↑ ide cez krabicu do gongu.",
 	"gong": "Gong dostáva spínanú fázu z tlačidla na svorku L a nulák na N. Je celý z plastu, ochranný vodič preto nepotrebuje – ten zaizoluj.",
 	"wbox": "Nabíjačka je trojfázová ako sporák: tri fázy na L1, L2 a L3, nulák na N a ochranný vodič na PE. Auto stojí vonku na daždi, preto musí mať vlastný chránič.",
+	"styk": "V skrinke je stýkač – vypínač, ktorý zapína cievka. Prívod z rozvádzača patrí hore na svorky 1, 3 a 5, motor dolu na 2, 4 a 6. Modrý nulák z prívodu potrebuje cievka. Do motora nulák nejde, modrú žilu motorového kábla zaizoluj.",
 	"siren": "Siréna sa zapája ako trojfázový motor: U1, V1, W1 a PE.",
 }
 
@@ -47,6 +51,8 @@ var a := ""
 var S := 1.0
 var _texty: Array = []
 var _tex: Texture2D
+var _kod := ""        # poskladaná kresba
+var _ss := 1.0        # v akom zväčšení plátna je obrázok vyrobený
 var _vyska := 430.0
 
 
@@ -55,20 +61,29 @@ func nastav(hra, zariadenie: String, sirka: float) -> void:
 	id = zariadenie
 	a = h.el.pristroj(id)
 	S = sirka / 820.0
-	var svg := _svg()
+	_kod = _svg()
+	_nakresli(1.0)
+	custom_minimum_size = Vector2(820, _vyska) * S
+
+
+func _nakresli(ss: float) -> void:
+	_ss = ss
 	var img := Image.new()
-	if img.load_svg_from_string(svg, S) == OK:
+	if img.load_svg_from_string(_kod, S * ss) == OK:
 		# test: --svg_dump_schema=cesta uloží kresbu (bez textov) do PNG
 		for x in OS.get_cmdline_user_args():
 			if x.begins_with("--svg_dump_schema="):
 				img.save_png(x.substr(18))
 		_tex = ImageTexture.create_from_image(img)
-	custom_minimum_size = Vector2(820, _vyska) * S
 
 
 func _draw() -> void:
+	# v skutočnom rozlíšení obrazovky, inak by sa na veľkej obrazovke zväčšený obrázok rozmazal
+	var ss := clampf(get_viewport().get_final_transform().get_scale().x, 1.0, 3.0) if get_viewport() else 1.0
+	if not is_equal_approx(ss, _ss):
+		_nakresli(ss)
 	if _tex:
-		draw_texture(_tex, Vector2.ZERO)
+		draw_texture_rect(_tex, Rect2(Vector2.ZERO, Vector2(_tex.get_size()) / _ss), false)
 	for t in _texty:
 		var f: Font = t[4]
 		var vel := preload("res://skripty/panel_kresba.gd").vel_pre(t, S)
@@ -364,6 +379,8 @@ func text_bb() -> String:
 		out.append("\n" + _ram(JZ.t("[b]Ako to celé funguje:[/b] fáza ide z ističa v rozvádzači do krabice, z krabice hnedou žilou do vypínača (svorka L). Keď vypínač zapneš, pustí ju ďalej na vývod ↑ – čierna žila ju vráti do krabice a tam ju spojíš s hnedou, ktorá ide do svietidla. Nulák a ochranný vodič idú zo svietidla priamo cez krabicu do rozvádzača, cez vypínač vôbec nejdú. Preto keď vypínač vypneš, svetlo nemá fázu a zhasne.")))
 	elif "T1" in bs or "T2" in bs:
 		out.append("\n" + _ram(JZ.t("[b]Ako funguje schodiskové zapojenie:[/b] každý z dvoch vypínačov prepína fázu medzi dve cesty (vodiče 1 a 2). Svetlo svieti, keď sú oba vypínače nastavené na tú istú cestu. Preklopením ktoréhokoľvek z nich cestu prerušíš alebo spojíš – svetlo tak ovládaš z oboch koncov chodby.")))
+	elif a == "styk" or "U" in bs:
+		out.append("\n" + _ram(JZ.t("[b]Ako funguje stýkač:[/b] motor berie veľký prúd a obyčajné tlačidlo by sa pri ňom opálilo. Zelené tlačidlo preto pustí len malý prúd do cievky. Cievka sa zmení na magnet, pritiahne tri kontakty naraz a tie prepoja prívod 1, 3, 5 s motorom na 2, 4, 6. Keď cievka stratí prúd, pružina kontakty rozpojí a zvon stíchne.")))
 	elif "L1" in bs or "L2" in bs or "L3" in bs:
 		out.append("\n" + _ram(JZ.t("[b]Prečo tri fázy:[/b] veľké spotrebiče (sporák, motor) potrebujú veľký výkon. Rozdelia si ho na tri fázy, aby jeden vodič nebol preťažený. Medzi dvoma fázami je 400 V.")))
 	elif a in ["socket", "ip44"]:

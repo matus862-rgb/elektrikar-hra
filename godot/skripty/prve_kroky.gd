@@ -127,10 +127,12 @@ func stav() -> Array:
 	var rd := [Kl.nazov("rada"), JZ.t("ukáže kam")]
 	if hra.kap_i > 0:
 		return _stav_dalsie(chyba, rd)
+	if mam == 0 and _cesta < 1.6 and Kl.ovladac:
+		return [0, JZ.t("Rozhliadni sa pravou páčkou a ľavou sa prejdi po izbe."), ["R", "L"]]
 	if mam == 0 and _cesta < 1.6:
 		return [0, JZ.t("Rozhliadni sa myšou a prejdi sa po izbe."), [Kl.nazov("vpred"), Kl.nazov("vlavo"), Kl.nazov("vzad"), Kl.nazov("vpravo")]]
 	if mam == 0:
-		return [1, JZ.t("Namier krížikom na vec, ktorú potrebuješ, a zober ju. Debny a skrinky sa dajú otvoriť."), [Kl.nazov("pouzit"), "@mys"]]
+		return [1, JZ.t("Namier krížikom na vec, ktorú potrebuješ, a zober ju. Debny a skrinky sa dajú otvoriť."), [Kl.nazov("pouzit")] + ([] if Kl.ovladac else ["@mys"])]
 	if chyba > 0:
 		return [2, JZ.t("Pozbieraj aj zvyšok materiálu. Chýba ešte: %d.") % chyba, rd]
 	# od konca: čo je už hotové, na to sa karta nevracia (napr. keď hráč zase zapne hlavný vypínač)
@@ -166,6 +168,9 @@ func _stav_dalsie(chyba: int, rd: Array) -> Array:
 	return [i, hra.G(hra._rada()[0]), rd]
 
 
+var _klavesy_teraz: Array = []
+
+
 func _process(dt: float) -> void:
 	if hra == null or ui == null:
 		return
@@ -199,7 +204,8 @@ func _process(dt: float) -> void:
 		if hra.argy.has("kroky_log"):
 			print("TEST KROK %d/%d %s" % [i + 1, _krokov, s[1]])
 	_pocitadlo.text = "%d / %d" % [i + 1, _krokov]
-	if _text.text != s[1] or not visible:
+	if _text.text != s[1] or _klavesy_teraz != s[2] or not visible:
+		_klavesy_teraz = s[2]
 		_text.text = s[1]
 		for c in _klavesy.get_children():
 			c.queue_free()
