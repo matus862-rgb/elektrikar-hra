@@ -151,7 +151,7 @@ static func _koza(c: int) -> StandardMaterial3D:
 	# by tvár inak zbelela
 	m.albedo_color = Color.hex((c << 8) | 0xff).darkened(0.15)
 	m.roughness = 0.58
-	m.subsurf_scatter_enabled = true
+	m.subsurf_scatter_enabled = not preload("res://skripty/miestnost.gd").opengl
 	m.subsurf_scatter_strength = 0.18
 	m.subsurf_scatter_skin_mode = true
 	m.rim_enabled = true

@@ -331,7 +331,7 @@ func pouzi_kvalitu() -> void:
 	super.pouzi_kvalitu()
 	if env:
 		var ultra := kvalita >= 3
-		env.sdfgi_enabled = ultra
+		env.sdfgi_enabled = ultra and not opengl
 		env.ssil_enabled = false   # odrazené svetlo vonku počíta globálne osvetlenie (SSIL by od značiek zafarbil steny)
 		env.fog_enabled = true
 		env.ssr_max_steps = 96 if ultra else 40
@@ -1754,9 +1754,9 @@ func _process(dt: float) -> void:
 		var tr := sin(_cas * 23.0) * sin(_cas * 7.3) + 0.5 * sin(_cas * 41.0)
 		_porucha_svetlo.light_energy = 1.4 * (0.08 if fmod(_cas, 5.3) < 0.35 else clampf(0.75 + 0.35 * tr, 0.2, 1.1))
 	for i in _znacky_dveri.size():
-		var z: Node3D = _znacky_dveri[i]
-		if not is_instance_valid(z):
+		if not is_instance_valid(_znacky_dveri[i]):
 			continue
+		var z: Node3D = _znacky_dveri[i]
 		z.rotation.y += dt * 1.4
 		var zakl: float = z.get_meta("y0", z.position.y)
 		z.set_meta("y0", zakl)
@@ -2933,9 +2933,9 @@ func _optimalizuj() -> void:
 		mmi.visibility_range_end_margin = 10.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for e in _drobnosti:
-		var mi: MeshInstance3D = e[0]
-		if not is_instance_valid(mi):
+		if not is_instance_valid(e[0]):
 			continue
+		var mi: MeshInstance3D = e[0]
 		mi.cast_shadow = e[1] if ultra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 0.0 if ultra else 65.0
 		mi.visibility_range_end_margin = 10.0

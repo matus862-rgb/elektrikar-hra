@@ -229,8 +229,9 @@ func zazvon_vonku(d: Node3D) -> void:
 	p.finished.connect(p.queue_free)
 	var veta: String = SPOZA_DVERI[_spoza % SPOZA_DVERI.size()]
 	_spoza += 1
+	var dom: int = d.get_instance_id()
 	h.get_tree().create_timer(1.7).timeout.connect(func():
-		if is_instance_valid(d) and h.v_dedine:
+		if is_instance_id_valid(dom) and h.v_dedine:
 			h.ui.oznam("%s: %s" % [str(h.CH["F" if h.FERO.je_ucen(int(h.citaj_postup("fero", 0))) else "f"]["n"]), JZ.t(veta)], 3.5))
 
 

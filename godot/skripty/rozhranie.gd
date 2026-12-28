@@ -113,8 +113,8 @@ func _menu() -> void:
 	th.set_stylebox("focus", "CheckButton", foc)
 	for x in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
 		th.set_color(x, "CheckButton", INK)
-	th.set_icon("checked", "CheckButton", _svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="1" y="5.5" width="22" height="13" rx="6.5" fill="#3d7cf0"/><circle cx="16.5" cy="12" r="4.8" fill="#fff"/></svg>', 24).texture)
-	th.set_icon("unchecked", "CheckButton", _svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="1" y="5.5" width="22" height="13" rx="6.5" fill="#5a6270"/><circle cx="7.5" cy="12" r="4.8" fill="#aab1bd"/></svg>', 24).texture)
+	th.set_icon("checked", "CheckButton", _svg_obrazok('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="1" y="5.5" width="22" height="13" rx="6.5" fill="#3d7cf0"/><circle cx="16.5" cy="12" r="4.8" fill="#fff"/></svg>', 24))
+	th.set_icon("unchecked", "CheckButton", _svg_obrazok('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="1" y="5.5" width="22" height="13" rx="6.5" fill="#5a6270"/><circle cx="7.5" cy="12" r="4.8" fill="#aab1bd"/></svg>', 24))
 	menu.theme = th
 	# hlavné menu: skutočný záber na dedinu, menu vľavo
 	titul = preload("res://skripty/titulny_obraz.gd").new()
@@ -318,6 +318,8 @@ func _mb(text: String, pod: String, f: Callable, hlavne := false, zamknute := fa
 		bt.mouse_entered.connect(func(): create_tween().tween_property(vb, "offset_left", 24.0, 0.15))
 		bt.mouse_exited.connect(func(): create_tween().tween_property(vb, "offset_left", 18.0, 0.15))
 		bt.pressed.connect(func():
+			if hra._spustam:
+				return       # druhý klik, kým sa ešte len stmieva
 			if hra.zv:
 				hra.zv.hraj("cvak", -16.0, 1.3)
 			f.call())
@@ -433,6 +435,8 @@ func _obnov_aktual() -> void:
 
 
 func ukaz_menu(kapitoly: Array) -> void:
+	if hra._spustam:
+		return       # práve sa stavia iná scéna; menu by jej vzalo hráča a hra by ostala stáť
 	hra.pozadie_menu()
 	_vycisti_menu()
 	_h1(JZ.t("Elektrikár"))
@@ -506,7 +510,7 @@ func _verzia_v_menu(kapitoly: Array) -> void:
 	for stav in ["normal", "hover", "pressed"]:
 		bt.add_theme_stylebox_override(stav, StyleBoxEmpty.new())
 	if str(hra.nastavenia.get("videne_novinky", "")) != Novinky.najnovsia():
-		bt.icon = _svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="6" fill="#f1d220"/></svg>', 20).texture
+		bt.icon = _svg_obrazok('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="6" fill="#f1d220"/></svg>', 20)
 		bt.add_theme_constant_override("icon_max_width", 20)
 	bt.pressed.connect(func():
 		hra.zv.hraj("cvak", -14.0, 1.2)
@@ -571,11 +575,15 @@ func _domceky(hotove: int, spolu: int) -> Control:
 	return m
 
 
-static func _svg(kod: String, vel: int) -> TextureRect:
+static func _svg_obrazok(kod: String, vel: int) -> Texture2D:
 	var img := Image.new()
 	img.load_svg_from_string(kod, vel / 24.0 * 2.0)
+	return ImageTexture.create_from_image(img)
+
+
+static func _svg(kod: String, vel: int) -> TextureRect:
 	var tr := TextureRect.new()
-	tr.texture = ImageTexture.create_from_image(img)
+	tr.texture = _svg_obrazok(kod, vel)
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.custom_minimum_size = Vector2(vel, vel)
@@ -1242,6 +1250,8 @@ func ukaz_koniec_kapitoly() -> void:
 
 ## Pauza počas hry.
 func ukaz_pauzu() -> void:
+	if hra._spustam or hra.hrac == null:
+		return       # za tmou sa práve mení scéna, pauza by ostala visieť nad novou
 	hra.hrac.aktivny = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hra._zapis_stav()
@@ -1751,7 +1761,7 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	kam.rotation.x = -0.012
 	# pozadie za postavou je mierne rozostrené, pri detaile tváre viac
 	var ka := CameraAttributesPractical.new()
-	ka.dof_blur_far_enabled = true
+	ka.dof_blur_far_enabled = not preload("res://skripty/miestnost.gd").opengl
 	ka.dof_blur_far_distance = 4.2
 	ka.dof_blur_far_transition = 1.6
 	ka.dof_blur_amount = 0.05
@@ -1896,6 +1906,8 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		tw.tween_property(_tv_kam, "position", pos, 0.55)
 		tw.tween_property(_tv_kam, "fov", fov, 0.55)
 	prestav[0] = func():
+		if not is_instance_valid(_tv_tocna):
+			return       # v tej istej chvíli už odišiel z obrazovky postavy
 		for c in pravy.get_children():
 			if c != meno:
 				pravy.remove_child(c)
@@ -2768,6 +2780,7 @@ func _kresli_batoh() -> void:
 			_batoh_vyber = null if _batoh_vyber == tt else tt
 			_kresli_batoh()))
 	if vb.is_empty():
+		mriezka.free()
 		v.add_child(_label(JZ.t("Batoh je prázdny. Všetko máš v spodnom rade."), 15, MUT))
 	else:
 		v.add_child(mriezka)
@@ -3113,6 +3126,12 @@ func _input(e: InputEvent) -> void:
 			_batoh_vyber = null
 			_kresli_batoh()
 			return
+	# veľká mapa sa zavrie tým istým klávesom, ktorým sa otvorila, alebo klávesom Esc
+	if _mapa_okno and _mapa_okno.visible and not menu.visible and not _dlg_bezi and e is InputEventKey and e.pressed and not e.echo \
+			and (Klavesy.je(e, "mapa") or e.physical_keycode == KEY_ESCAPE):
+		get_viewport().set_input_as_handled()
+		prepni_mapu()
+		return
 	if _caka_klaves != "" and e is InputEventKey and e.pressed and not e.echo:
 		get_viewport().set_input_as_handled()
 		_priradi_klaves(e)
@@ -3156,6 +3175,7 @@ var ciele_dediny = null      # karta „Čaká na teba“: ďalšia zákazka, vz
 var _mapa_okno: PanelContainer
 var _mapa_velka: Control
 var _clona: ColorRect
+var _clona_tw: Tween
 var _nacitavanie: Control
 var _ulohy_pred := true
 var _hud_dedina := false
@@ -3294,15 +3314,22 @@ func prepni_mapu() -> void:
 func zatmi(cas: float) -> void:
 	_clona_pripravena()
 	_clona.visible = true
+	if _clona_tw:
+		_clona_tw.kill()       # ešte sa rozjasňovalo po predchádzajúcom prechode
 	var tw := create_tween()
+	_clona_tw = tw
 	tw.tween_property(_clona, "color:a", 1.0, max(0.01, cas))
-	await tw.finished
+	# nečaká sa na „finished“: zrušená animácia by ho nikdy neposlala a hra by ostala čierna
+	while tw.is_valid() and tw.is_running():
+		await get_tree().process_frame
 
 
 ## Za tmou sa niečo načítava: názov miesta a bežiaci prúd ("" = skryť).
 func nacitavam(miesto: String) -> void:
 	_clona_pripravena()
 	if miesto != "":
+		if _clona_tw:
+			_clona_tw.kill()
 		_clona.visible = true
 		_clona.color.a = 1.0
 		move_child(_clona, -1)
@@ -3312,11 +3339,14 @@ func nacitavam(miesto: String) -> void:
 func rozjasni(cas: float) -> void:
 	if _clona == null:
 		return
+	if _clona_tw:
+		_clona_tw.kill()
 	if cas <= 0.0:
 		_clona.color.a = 0.0
 		_clona.visible = false
 		return
 	var tw := create_tween()
+	_clona_tw = tw
 	tw.tween_property(_clona, "color:a", 0.0, cas)
 	tw.tween_callback(func(): _clona.visible = false)
 

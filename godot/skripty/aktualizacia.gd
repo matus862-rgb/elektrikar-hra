@@ -1,5 +1,6 @@
 extends Node
 const JZ := preload("res://skripty/jazyk.gd")
+const ULOZ := preload("res://skripty/ulozene.gd")
 ## Aktualizácia novej hry priamo z menu.
 ## Spúšťač pri zapnutej novej hre neotvára svoju stránku, takže hra sa o novej
 ## verzii musí dozvedieť sama: stiahne manifest, porovná ho so súbormi, ktoré má
@@ -22,6 +23,7 @@ var _godot_dir := ""     # …\hra\godot
 var _http: HTTPRequest
 var _aktualny := 0       # koľko bajtov mali hotové súbory pred práve sťahovaným
 
+var _plny_disk := false
 var _caka_vymena := false   # nová verzia je pripravená vedľa bežiacej, vymení sa po zatvorení hry
 
 const TICHO := 25.0      # toľko sekúnd bez jediného bajtu = spojenie je mŕtve, skúsi sa znova od miesta, kde skončilo
@@ -131,7 +133,7 @@ func spusti() -> void:
 			_aktualny = hotove
 			if not await _stiahni(url, tmp, int(p["size"])):
 				DirAccess.remove_absolute(tmp)
-				_nastav("chyba", JZ.t("Sťahovanie sa prerušilo. Skontroluj internet a skús znova."))
+				_nastav("chyba", JZ.t("Novú verziu sa nepodarilo pripraviť na disku.") if _plny_disk else JZ.t("Sťahovanie sa prerušilo. Skontroluj internet a skús znova."))
 				return
 			if _sha(tmp) == p["sha"]:
 				ok = true
@@ -146,11 +148,15 @@ func spusti() -> void:
 			nova_hra = tmp      # rozbalí sa až nakoniec
 		else:
 			DirAccess.remove_absolute(ciel)
-			DirAccess.rename_absolute(tmp, ciel)
+			if DirAccess.rename_absolute(tmp, ciel) != OK:      # súbor drží iný program (antivírus)
+				_nastav("chyba", JZ.t("Novú verziu sa nepodarilo pripraviť na disku."))
+				return
 			idx[p["f"]] = p["sha"]
 			_uloz_index(idx)
 	if nova_hra != "":
 		if not _priprav_hru(nova_hra):
+			_zmaz_pripravene()
+			DirAccess.remove_absolute(nova_hra)
 			_nastav("chyba", JZ.t("Novú verziu sa nepodarilo pripraviť na disku."))
 			return
 		var zp := _godot_dir + "/hra.zip"
@@ -178,7 +184,8 @@ func spusti() -> void:
 func _stiahni(url: String, tmp: String, velkost_s: int) -> bool:
 	var hotove := _aktualny
 	var naprazdno := 0
-	while naprazdno < 4:
+	_plny_disk = false
+	while naprazdno < 4 and not _plny_disk:
 		var f := FileAccess.open(tmp, FileAccess.READ_WRITE if FileAccess.file_exists(tmp) else FileAccess.WRITE)
 		if f == null:
 			return false
@@ -194,7 +201,7 @@ func _stiahni(url: String, tmp: String, velkost_s: int) -> bool:
 		if v[1] and kod in [200, 206]:
 			return true
 		naprazdno = 0 if prislo else naprazdno + 1
-		if naprazdno < 4:
+		if naprazdno < 4 and not _plny_disk:
 			await get_tree().create_timer(1.0 + 2.0 * naprazdno).timeout
 	return false
 
@@ -236,7 +243,8 @@ func _pokus(url: String, f: FileAccess, od: int, hotove: int) -> Array:
 				if cast.is_empty():
 					break
 				if not f.store_buffer(cast):
-					return [0, false]      # plný disk
+					_plny_disk = true
+					return [0, false]
 				ms = Time.get_ticks_msec()
 			var n := hotove + f.get_position()
 			if n != stiahnute:
@@ -263,9 +271,7 @@ func _sha(cesta: String) -> String:
 
 
 func _uloz_index(idx: Dictionary) -> void:
-	var f := FileAccess.open(_hra_dir + "/balik-index.json", FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(idx))
+	ULOZ.zapis_text(JSON.stringify(idx), _hra_dir + "/balik-index.json")
 
 
 ## Rozbalí exe a pck vedľa bežiacej hry ako *.new (bežiace súbory sa nedajú prepísať).
@@ -273,7 +279,7 @@ func _priprav_hru(zip: String) -> bool:
 	var z := ZIPReader.new()
 	if z.open(zip) != OK:
 		return false
-	var ok := false
+	var hotovych := 0
 	for n in z.get_files():
 		var meno := n.get_file()
 		if not meno in ["ElektrikarHra.exe", "ElektrikarHra.pck"]:
@@ -282,11 +288,25 @@ func _priprav_hru(zip: String) -> bool:
 		if f == null:
 			z.close()
 			return false
-		f.store_buffer(z.read_file(n))
+		var obsah := z.read_file(n)
+		f.store_buffer(obsah)
 		f.close()
-		ok = true
+		# pri plnom disku by súbor ostal useknutý a po výmene by sa hra už nespustila
+		var hc := HashingContext.new()
+		hc.start(HashingContext.HASH_SHA256)
+		hc.update(obsah)
+		if obsah.is_empty() or hc.finish().hex_encode() != _sha(_godot_dir + "/" + meno + ".new"):
+			z.close()
+			return false
+		hotovych += 1
 	z.close()
-	return ok
+	return hotovych == 2
+
+
+func _zmaz_pripravene() -> void:
+	for m in ["ElektrikarHra.pck.new", "ElektrikarHra.exe.new"]:
+		if FileAccess.file_exists(_godot_dir + "/" + m):
+			DirAccess.remove_absolute(_godot_dir + "/" + m)
 
 
 func _vymen_a_restartuj() -> void:

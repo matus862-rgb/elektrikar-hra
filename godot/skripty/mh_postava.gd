@@ -135,9 +135,9 @@ static func _obluk(a: Vector3, b: Vector3) -> Basis:
 ## Prenesie pohyb procedurálnych uzlov na kosti modelu (volá postava.gd po animácii).
 static func prenes(g: Node3D) -> void:
 	var d: Dictionary = g.get_meta("mh")
-	var sk: Skeleton3D = d["sk"]
-	if not is_instance_valid(sk):
+	if not is_instance_valid(d["sk"]):
 		return
+	var sk: Skeleton3D = d["sk"]
 	var u: Dictionary = d["u"]
 	var rest: Dictionary = d["rest"]
 	var b: Dictionary = d["b"]
@@ -287,9 +287,9 @@ static func drz_vec(g: Node3D, t: String, it: Dictionary) -> bool:
 	if not g.has_meta("mh"):
 		return false
 	var d: Dictionary = g.get_meta("mh")
-	var sk: Skeleton3D = d["sk"]
-	if not is_instance_valid(sk):
+	if not is_instance_valid(d["sk"]):
 		return false
+	var sk: Skeleton3D = d["sk"]
 	for n in (d.get("drz", {}) as Dictionary).get("uzly", []):
 		if is_instance_valid(n):
 			(n as Node).queue_free()
@@ -367,9 +367,9 @@ static func drz_svetlo(g: Node3D, druh: String) -> bool:
 	if not g.has_meta("mh"):
 		return false
 	var d: Dictionary = g.get_meta("mh")
-	var sk: Skeleton3D = d["sk"]
-	if not is_instance_valid(sk):
+	if not is_instance_valid(d["sk"]):
 		return false
+	var sk: Skeleton3D = d["sk"]
 	var r := _ruka_os(sk, d["b"], "_l")
 	var F: Vector3 = r["F"]
 	var D: Vector3 = r["D"]
@@ -406,8 +406,10 @@ static func postoj_ruk(g: Node3D, druh: String) -> void:
 	if not g.has_meta("mh"):
 		return
 	var d: Dictionary = g.get_meta("mh")
+	if not is_instance_valid(d["sk"]):
+		return
 	var sk: Skeleton3D = d["sk"]
-	if not is_instance_valid(sk) or not druh in ["vpredu", "vzadu", "barle"]:
+	if not druh in ["vpredu", "vzadu", "barle"]:
 		return
 	var ruky := {}
 	for x in ["_l", "_r"]:
@@ -502,8 +504,10 @@ static func hlava_bod(g: Node3D) -> Vector3:
 	if not g.has_meta("mh"):
 		return Vector3.INF
 	var d: Dictionary = g.get_meta("mh")
+	if not is_instance_valid(d["sk"]):
+		return Vector3.INF
 	var sk: Skeleton3D = d["sk"]
-	if not is_instance_valid(sk) or not sk.is_inside_tree():
+	if not sk.is_inside_tree():
 		return Vector3.INF
 	var i: int = (d["b"] as Dictionary).get("head", -1)
 	if i < 0:
@@ -515,8 +519,10 @@ static func hlava_bod(g: Node3D) -> Vector3:
 ## obrys z polohy A s rozpaženými rukami – bol by zbytočne široký).
 static func obrys(g: Node3D) -> AABB:
 	var d: Dictionary = g.get_meta("mh")
+	if not is_instance_valid(d["sk"]):
+		return AABB(g.global_position - Vector3(0.3, 0, 0.3), Vector3(0.6, 1.7, 0.6))
 	var sk: Skeleton3D = d["sk"]
-	if not is_instance_valid(sk) or not sk.is_inside_tree():
+	if not sk.is_inside_tree():
 		return AABB(g.global_position - Vector3(0.3, 0, 0.3), Vector3(0.6, 1.7, 0.6))
 	var bb := AABB()
 	var prvy := true

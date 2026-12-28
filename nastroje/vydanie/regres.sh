@@ -12,7 +12,7 @@ for n in $(seq 1 $KAPITOL); do b "zakrytie$n" "TEST ZAKRYTIE" --kapitola=$n --vs
 for n in $(seq 1 $KAPITOL); do b "dosah$n" "TEST DOSAH HOTOVO" --kapitola=$n --dosah_test --jazyk=sk; done
 # režim fotenia: let cez steny, vzhľady, postoje, ovládač, dvojica a návrat do hry
 for n in 1 5 11 17; do b "foto$n" "TEST FOTO HOTOVO" --kapitola=$n --foto_test --jazyk=sk; done
-b "foto dedina" "TEST FOTO HOTOVO" --dedina=0 --dedina_stav=17 --foto_test --jazyk=sk
+b foto_dedina "TEST FOTO HOTOVO" --dedina=0 --dedina_stav=17 --foto_test --jazyk=sk
 # kresba zapájania po vrstvách: ten istý obrázok ako v jednom kuse a lacné ťahanie žíl
 for n in 2 5 11 17; do b "kresba$n" "TEST KRESBA HOTOVO" --kapitola=$n --vsetko --kresba_test=1 --jazyk=sk; done
 b menu_chaos "TEST MC hotové" --menu_chaos=60 --seed=2 --jazyk=sk
@@ -55,4 +55,12 @@ d(){ echo "dvojica $*: $("$KOREN/nastroje/vydanie/dvojica.sh" "$@" | grep -E "ho
 d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu=vypadok; d 9 --mp_spolu=vypadok_h; d 9 --mp_spolu=zamok; d 1 --mp_pribeh=3; d 1 --mp_poruchy=6; NESKORO=9 d 3 --mp_pribeh=1
 echo "aktualizácia na zlom internete: hotové $("$KOREN/nastroje/vydanie/akt_test.sh" trha bez_casti zly nic | grep -oE "AKT koniec: [a-z]+" | sort | uniq -c | tr '\n' ' ')(má byť 3× hotovo, 1× chyba)" >> $O
 "$KOREN/nastroje/vydanie/supis_zdrojov.sh" --over | tail -1 >> $O   # vie hra, čo má načítavať vopred?
+# nezbední hráči: náhodné klikanie, pokazené uloženia, pomalý počítač, dvaja v jednej hre
+V="$KOREN/nastroje/vydanie"; "$V/opica.sh" 700 501 508; ZLE=1 "$V/opica.sh" 150 521 540; FPS=5 "$V/opica.sh" 300 541 543; "$V/opica_spolu.sh" 500 551 554
+for f in opica opica_zle opica5 opica_spolu; do echo "$f: v poriadku $(grep -c 'zle=0 skript=0' $L/$f.txt) z $(grep -vc HOTOVO $L/$f.txt); $(grep -v 'zle=0 skript=0\|HOTOVO' $L/$f.txt | tr '\n' ' ')" >> $O; done
+timeout -s KILL 150 xvfb-run -a -s "-screen 0 64x64x24" "$G" --path . --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 64x64 --audio-driver Dummy --script "$V/vlakna_test.gd" > $L/vlakna.log 2>&1
+echo "vlákna: $(grep VLAKNA $L/vlakna.log) pokazené=$(grep -c 'p_elem->_root\|material. is null\|handle_crash' $L/vlakna.log)" >> $O
+b vydrz "VYDRZ kolo" --vydrz=2 --jazyk=sk
+# tiché hlásenia enginu (okrem zámerne poškodených údajov a upratovania pri vypnutí)
+echo "tiché hlásenia: $(ls $L/r_*.log | grep -v 'fuzz\|cudzi\|stavy\|pohlady' | xargs grep -h '^ERROR:' | grep -v 'still in use at exit\|were leaked at exit\|Parse JSON failed\|"material" is null' | sort | uniq -c | sort -rn | head -5 | cut -c1-160 | tr '\n' ';')" >> $O
 echo HOTOVO >> $O

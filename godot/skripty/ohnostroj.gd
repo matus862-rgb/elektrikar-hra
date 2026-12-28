@@ -281,7 +281,7 @@ func _hyb_vybuchy(dt: float) -> void:
 		var fz: Color = (v["farba"] as Color).lerp(Color.WHITE, 0.5) * (5.0 * zb)
 		m.set_instance_transform(poz.size(), Transform3D(bz.scaled(Vector3.ONE * (9.0 * zb + 0.001)), v["stred"]))
 		m.set_instance_color(poz.size(), Color(fz.r, fz.g, fz.b, 1.0))
-		var l: OmniLight3D = v["svetlo"]
+		var l = v["svetlo"]
 		if is_instance_valid(l):
 			l.light_energy = 9.0 * exp(-t * 3.2) * clampf(t * 25.0, 0.0, 1.0)
 		if t > float(v["max"]):

@@ -229,6 +229,11 @@ func _process(dt: float) -> void:
 		_posli({"t": "p", "x": p.x, "z": p.z, "h": snappedf(p.y, 0.01), "y": hra.hrac.yaw, "pi": hra.hrac.pitch, "c": 1 if hra.hrac.cupi else 0, "s": hra.sel if hra.sel != null else "", "o": hra.ui.obr.zapaja()})
 
 
+## Stojím v izbe kapitoly? (V dedine a v menu je hra.miestnost iná scéna alebo ostala po predošlej hre.)
+func _v_izbe() -> bool:
+	return hra.miestnost != null and hra.v_kapitole and not hra.v_dedine
+
+
 func _sprava(d: Dictionary) -> void:
 	match d.get("t"):
 		"peers":
@@ -254,7 +259,7 @@ func _sprava(d: Dictionary) -> void:
 					_cakajuce = cak
 					stav_druheho = {}
 					get_tree().create_timer(CAKANIE).timeout.connect(func():
-						if _cakajuce == cak and druhy < 2 and hra.miestnost:
+						if _cakajuce == cak and druhy < 2 and _v_izbe():
 							nechaj = hra.kamarat_odisiel(cak["inv"], cak["metre"], cak["kde"])
 							_cakajuce = {})
 				if avatar:
@@ -301,6 +306,8 @@ func _sprava(d: Dictionary) -> void:
 				else:
 					await hra.spusti(ch, false)
 					nechaj = {}
+					if hra.miestnost == null or not hra.v_kapitole:
+						return
 				# krátky výpadok: jeho veci ešte neostali na zemi, takže môže pokračovať vo svojej izbe
 				var pokracuje: bool = hra_sa and nechaj.is_empty()
 				if not _cakajuce.is_empty():
@@ -321,6 +328,8 @@ func _sprava(d: Dictionary) -> void:
 			aplikujem = true
 			await hra.spusti(ch_s, false, d.get("stav"))
 			aplikujem = false
+			if hra.miestnost == null or not hra.v_kapitole or hra.kap_i != ch_s:
+				return       # kým sa izba stavala, odišiel do menu
 			_zname = ZH.plocho(hra.stav_slovnik())
 			_prijate = _cele(d.get("c"), 0)
 			_beh = _cele(d.get("b"), 0)
@@ -341,23 +350,24 @@ func _sprava(d: Dictionary) -> void:
 			hra.ocisti_stav(d.get("s"))
 			if not hra.platny_stav(d.get("s")):
 				return   # stav z nezlučiteľnej verzie hry
-			if hra.miestnost and int(d["s"].get("i", hra.kap_i)) != hra.kap_i:
+			if not _v_izbe():
+				return   # som v dedine alebo v menu, niet čo zlúčiť; do izby ma vráti až nový začiatok od hostiteľa
+			if int(d["s"].get("i", hra.kap_i)) != hra.kap_i:
 				# stav z inej kapitoly sa nesmie zlúčiť do tejto miestnosti
 				if not som_hostitel:
 					aplikujem = true
 					await hra.spusti(int(d["s"]["i"]), false, d["s"])
 					aplikujem = false
 				return
-			if hra.miestnost:
-				if som_hostitel:
-					stav_druheho = {"inv": d["s"].get("inv", {}), "metre": d["s"].get("metre", {})}
-				_stav_od_kamarata(d)
+			if som_hostitel:
+				stav_druheho = {"inv": d["s"].get("inv", {}), "metre": d["s"].get("metre", {})}
+			_stav_od_kamarata(d)
 		"kon":
 			_kontrola(d)
 		"cely":
 			# hosť má niečo inak ako hostiteľ: veci, ktoré len pribúdajú (nájdené, namontované, káble), sa spoja
 			# a späť ide celý stav
-			if som_hostitel and hra.miestnost and _cele(d.get("i"), -1) == hra.kap_i and not _stara(d):
+			if som_hostitel and _v_izbe() and _cele(d.get("i"), -1) == hra.kap_i and not _stara(d):
 				if d.get("zm") is Array:
 					aplikujem = true
 					hra.zluc_zmeny(d["zm"].filter(func(z): return z is Array and z.size() == 2 and z[0] is String and z[1] != null and (str(z[0]).split(ZH.O)[0] in ZH.MNOZINY or str(z[0]).begins_with("zem" + ZH.O))))
@@ -470,7 +480,7 @@ func _posli_kontrolu() -> void:
 
 
 func _kontrola(d: Dictionary) -> void:
-	if som_hostitel or hra.miestnost == null or _cele(d.get("i"), -1) != hra.kap_i or _cele(d.get("c"), -1) != _prijate or _cele(d.get("p"), -1) != _cislo:
+	if som_hostitel or not _v_izbe() or _cele(d.get("i"), -1) != hra.kap_i or _cele(d.get("c"), -1) != _prijate or _cele(d.get("p"), -1) != _cislo:
 		return
 	var pl := ZH.plocho(hra.stav_slovnik())
 	if str(d.get("h", "")) == ZH.otlacok(pl) or not ZH.rozdiel(_zname, pl).filter(func(z): return not str(z[0]).begins_with("bh" + ZH.O)).is_empty():
@@ -514,7 +524,7 @@ func posli_stav(st: Dictionary) -> void:
 # --- postava kamaráta ----------------------------------------------------------
 
 func _poloha(d: Dictionary) -> void:
-	if hra.miestnost == null:
+	if not _v_izbe():
 		return
 	# poškodená správa (iná verzia hry): bez platnej polohy ju vynecháme
 	var cis := func(x, inak: float) -> float:

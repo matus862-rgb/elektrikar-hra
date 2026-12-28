@@ -389,7 +389,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			var vosk := StandardMaterial3D.new()
 			vosk.albedo_color = Color.hex(0xf2ead4ff)
 			vosk.roughness = 0.42
-			vosk.subsurf_scatter_enabled = true
+			vosk.subsurf_scatter_enabled = not preload("res://skripty/miestnost.gd").opengl
 			vosk.subsurf_scatter_strength = 0.5
 			TV.cy(drzak, 0.0105, 0.0115, 0.1, vosk, Vector3(0, 0.074, 0), Vector3.ZERO, 16)
 			PST._gula(drzak, 0.0045, vosk, Vector3(0.009, 0.1, -0.004), Vector3(0.7, 2.2, 0.7), false, Vector3.ZERO, 8)

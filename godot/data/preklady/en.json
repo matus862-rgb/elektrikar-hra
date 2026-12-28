@@ -1511,5 +1511,11 @@
 "Na kostolnej veži idú už všetky tri ciferníky a ukazujú skutočný čas.": "All three clock faces on the church tower now run and show the real time.",
 "V izbách má grafická karta na Ultra zasa o niečo menej práce.": "On Ultra the graphics card again has a little less to do inside the rooms.",
 "Zamknúť ostrosť": "Lock focus",
-"Opar nad poľom za dedinou má v noci prirodzenejšiu farbu.": "At night the haze over the fields behind the village has a more natural colour."
+"Opar nad poľom za dedinou má v noci prirodzenejšiu farbu.": "At night the haze over the fields behind the village has a more natural colour.",
+"Výpadok prúdu, plný disk ani pokazený súbor ti už nezmaže postup, rozrobenú prácu ani nastavenia.": "A power cut, a full disk or a damaged file can no longer wipe your progress, unfinished work or settings.",
+"Hru môžeš zavrieť aj počas načítavania, rozrobená práca ostane taká, aká bola. Prehratá alebo zahodená kapitola sa už nevráti.": "You can close the game even while it is loading and your unfinished work stays as it was. A lost or discarded chapter no longer comes back.",
+"Mapu dediny zavrieš klávesom Esc aj M. Fotenie sa nezasekne, ani keď okno hry medzitým minimalizuješ.": "You can close the village map with Esc or M. Taking a photo no longer gets stuck when you minimise the game window.",
+"Hra s kamarátom znesie odchod, návrat aj výpadok internetu v tej najnevhodnejšej chvíli.": "Playing with a friend now survives leaving, coming back or losing the internet at the worst possible moment.",
+"Neúplná aktualizácia sa už nikdy nepoužije. Keď sa niečo nepodarí, ostane ti hra, ktorá funguje.": "An incomplete update is never used. If something goes wrong, you keep the version that works.",
+"Opravená zriedkavá chyba, pre ktorú mohla hra spadnúť krátko po inštalácii alebo aktualizácii.": "Fixed a rare bug that could crash the game shortly after installing or updating it."
 }

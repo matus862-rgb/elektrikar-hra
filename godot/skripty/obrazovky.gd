@@ -103,7 +103,15 @@ func zavri() -> void:
 	h.ui.obnov()
 
 
+## Hráč odchádza z izby: obrazovka zmizne aj s ňou, v novej scéne by jej tlačidlá siahali na zariadenia, ktoré tam nie sú.
+func zrus() -> void:
+	visible = false
+	druh = ""
+
+
 func _otvor(d: String) -> void:
+	if h._spustam:
+		return
 	druh = d
 	visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

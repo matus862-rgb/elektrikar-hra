@@ -1130,13 +1130,13 @@ func pouzi_kvalitu() -> void:
 		# mapa má pozadie 0,55 – žiaru treba zosilniť späť, aby svetlá svietili rovnako
 		env.glow_intensity = 0.55 / (0.58 if spina else 1.0)
 		env.ssao_enabled = kvalita >= 1
-		env.ssil_enabled = kvalita >= 2
-		env.ssr_enabled = kvalita >= 2
-		env.sdfgi_enabled = kvalita >= 3
-		env.volumetric_fog_enabled = kvalita >= 1
+		env.ssil_enabled = kvalita >= 2 and not opengl      # zvyšok nižšie staré karty (OpenGL) nevedia a Godot by na to stále upozorňoval
+		env.ssr_enabled = kvalita >= 2 and not opengl
+		env.sdfgi_enabled = kvalita >= 3 and not opengl
+		env.volumetric_fog_enabled = kvalita >= 1 and not opengl
 		env.fog_enabled = kvalita == 0
 	if kam_atr:
-		kam_atr.dof_blur_far_enabled = kvalita >= 2 and _rozostri_dialku() and not ("--bez_rozostrenia" in OS.get_cmdline_user_args())
+		kam_atr.dof_blur_far_enabled = kvalita >= 2 and not opengl and _rozostri_dialku() and not ("--bez_rozostrenia" in OS.get_cmdline_user_args())
 	if odrazy:
 		# Prekresliť odrazy celé v každej snímke je veľmi drahé: miestnosť sa kreslí 6× navyše, bola to väčšina práce karty.
 		# Kreslia sa preto po jednej strane za snímku. Na Ultra stále dookola (_obnovuj_odrazy), inak len pri zmene svetla.

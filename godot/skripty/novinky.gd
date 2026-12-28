@@ -2,6 +2,14 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.147", [
+		"Opravená zriedkavá chyba, pre ktorú mohla hra spadnúť krátko po inštalácii alebo aktualizácii.",
+		"Výpadok prúdu, plný disk ani pokazený súbor ti už nezmaže postup, rozrobenú prácu ani nastavenia.",
+		"Hru môžeš zavrieť aj počas načítavania, rozrobená práca ostane taká, aká bola. Prehratá alebo zahodená kapitola sa už nevráti.",
+		"Mapu dediny zavrieš klávesom Esc aj M. Fotenie sa nezasekne, ani keď okno hry medzitým minimalizuješ.",
+		"Hra s kamarátom znesie odchod, návrat aj výpadok internetu v tej najnevhodnejšej chvíli.",
+		"Neúplná aktualizácia sa už nikdy nepoužije. Keď sa niečo nepodarí, ostane ti hra, ktorá funguje.",
+	]],
 	["1.146", [
 		"Režim fotenia: kláves P zastaví svet a kamerou poletíš, kam chceš. Vyberieš si priblíženie, vzhľad aj rozmazané pozadie a fotka sa uloží do Obrázkov.",
 		"Na fotku sa postavíš aj ty: zamávaš, ukážeš na svoju prácu alebo si čupneš a pozrieš sa do fotoaparátu.",

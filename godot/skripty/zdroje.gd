@@ -83,7 +83,7 @@ static func _nacitaj_texturu(rel: String, srgb: bool, max_rozmer: int, len_na_di
 	if not existuje(rel):
 		return null
 	var odlozena := _cesta_odlozenej(rel, srgb, max_rozmer)
-	if odlozena != "" and FileAccess.file_exists(odlozena):
+	if odlozena != "" and FileAccess.file_exists(odlozena) and _cely(odlozena):
 		var r = ResourceLoader.load(odlozena, "", ResourceLoader.CACHE_MODE_IGNORE)
 		if r is Image:
 			return ImageTexture.create_from_image(r)
@@ -112,9 +112,18 @@ static func _nacitaj_texturu(rel: String, srgb: bool, max_rozmer: int, len_na_di
 static func _odloz(r: Resource, kam: String) -> void:
 	DirAccess.make_dir_recursive_absolute(kam.get_base_dir())
 	var docasny := kam.get_basename() + ".%d.tmp.%s" % [OS.get_thread_caller_id(), kam.get_extension()]
-	if ResourceSaver.save(r, docasny) != OK \
+	if ResourceSaver.save(r, docasny) != OK or not _cely(docasny) \
 			or DirAccess.rename_absolute(docasny, kam) != OK:
 		DirAccess.remove_absolute(docasny)
+
+
+## Je odložený súbor celý? Godot dáva na koniec značku RSRC – useknutý súbor (plný disk, výpadok prúdu) ju nemá.
+static func _cely(c: String) -> bool:
+	var f := FileAccess.open(c, FileAccess.READ)
+	if f == null or f.get_length() < 32:
+		return false
+	f.seek_end(-4)
+	return f.get_buffer(4).get_string_from_ascii() in ["RSRC", "RSCC"]
 
 
 ## Kam sa odloží pripravená textúra: meno podľa súboru, jeho veľkosti a času zmeny
@@ -297,14 +306,16 @@ static func model(id: String) -> Node3D:
 
 ## Samotné načítanie modelu (beží aj na pozadí). Rozbalený model s pripravenými textúrami
 ## sa odloží na disk – prečítať ho odtiaľ je mnohonásobne rýchlejšie než rozbaľovať .glb.
-static func _nacitaj_model(id: String) -> PackedScene:
+## Materiály, ktoré vyrobí rozbaľovanie .glb, Godot priebežne dokončuje v hlavnom vlákne. Vedľajšie vlákno ich preto nesmie
+## zahodiť (hra by mohla spadnúť) a hra radšej používa kópiu prečítanú z disku, na tej sa už vlákna nestretnú.
+static func _nacitaj_model(id: String, len_na_disk := false) -> PackedScene:
 	var rel := "modely/%s.glb" % id
 	if not existuje(rel):
 		return null
 	var odlozeny := ""
 	if _odklada():
 		odlozeny = _cesta_odlozeneho_modelu(rel)
-		if FileAccess.file_exists(odlozeny):
+		if FileAccess.file_exists(odlozeny) and _cely(odlozeny):
 			var r = ResourceLoader.load(odlozeny, "", ResourceLoader.CACHE_MODE_IGNORE)
 			if r is PackedScene:
 				return r
@@ -314,14 +325,43 @@ static func _nacitaj_model(id: String) -> PackedScene:
 		return null
 	var n := doc.generate_scene(st)
 	if n == null:
+		_zahod_v_hlavnom([st])
 		return null
 	_oprav_textury(n)
 	var sc := PackedScene.new()
 	sc.pack(n)
-	n.free()
+	_zahod_v_hlavnom([st, sc, n])
 	if odlozeny != "":
 		_odloz(sc, odlozeny)
+		if len_na_disk:
+			return null
+		if _cely(odlozeny):
+			var r = ResourceLoader.load(odlozeny, "", ResourceLoader.CACHE_MODE_IGNORE)
+			if r is PackedScene:
+				return r
 	return sc
+
+
+static var _na_zahodenie: Array = []      # čo má uvoľniť hlavné vlákno; chráni _zamok
+
+static func _zahod_v_hlavnom(co: Array) -> void:
+	_zamok.lock()
+	_na_zahodenie.append(co)
+	_zamok.unlock()
+
+
+## Volá hlavné vlákno v každej snímke.
+static func uprac() -> void:
+	if _na_zahodenie.is_empty():
+		return
+	_zamok.lock()
+	var co := _na_zahodenie
+	_na_zahodenie = []
+	_zamok.unlock()
+	for x: Array in co:
+		for y in x:
+			if y is Node:
+				y.free()
 
 
 # --- príprava na pozadí --------------------------------------------------------------
@@ -432,7 +472,7 @@ static func _pracuj() -> void:
 		if hned:
 			pass
 		elif k[0] == "M":
-			zdroj = _nacitaj_model(casti[0])
+			zdroj = _nacitaj_model(casti[0], r[1])
 		else:
 			zdroj = _nacitaj_texturu(casti[0], casti[1] == "s", int(casti[2]) if casti.size() > 2 else 0, r[1])
 		_zamok.lock()
@@ -544,6 +584,7 @@ static func zastav() -> void:
 	_koniec = false
 	_vopred.clear()
 	_zamok.unlock()
+	uprac()
 	KOMP.zastav()
 
 
@@ -636,16 +677,24 @@ static func dalsi_program() -> bool:
 
 
 ## Textúry modelov načítaných za behu nemajú mipmapy – pri pohybe by trblietali.
+## Materiál, ktorý už patrí modelu, sa na pozadí nesmie meniť: Godot by ho zapísal do zoznamu, ktorý v tej istej chvíli spracúva
+## hlavné vlákno, a hra by z času na čas spadla. Preto sa upraví kópia a do modelu sa vloží až hotová.
 static func _oprav_textury(n: Node) -> void:
 	var hotove := {}
+	var materialy := {}
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = mi.mesh
 		if mesh == null:
 			continue
 		for i in mesh.get_surface_count():
-			var mat = mesh.surface_get_material(i)
-			if not (mat is BaseMaterial3D):
+			var povodny = mesh.surface_get_material(i)
+			if not (povodny is BaseMaterial3D):
 				continue
+			if materialy.has(povodny):
+				if materialy[povodny] != povodny:
+					mesh.surface_set_material(i, materialy[povodny])
+				continue
+			var mat: BaseMaterial3D = povodny.duplicate()
 			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			for slot in [BaseMaterial3D.TEXTURE_ALBEDO, BaseMaterial3D.TEXTURE_NORMAL, BaseMaterial3D.TEXTURE_ORM, BaseMaterial3D.TEXTURE_ROUGHNESS, BaseMaterial3D.TEXTURE_METALLIC, BaseMaterial3D.TEXTURE_EMISSION, BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION]:
 				var tx = mat.get_texture(slot)
@@ -665,6 +714,9 @@ static func _oprav_textury(n: Node) -> void:
 				var nova := ImageTexture.create_from_image(img)
 				hotove[tx] = nova
 				mat.set_texture(slot, nova)
+			materialy[povodny] = mat
+			materialy[mat] = mat
+			mesh.surface_set_material(i, mat)
 
 
 static func farba(c) -> Color:

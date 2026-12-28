@@ -10,7 +10,7 @@
 static PFN_vkGetInstanceProcAddr rGIPA; static PFN_vkGetDeviceProcAddr rGDPA; static VkDevice DEV; static VkInstance INST;
 static PFN_vkCreateGraphicsPipelines rCGP; static PFN_vkCreateComputePipelines rCCP; static PFN_vkCmdBindPipeline rBind; static PFN_vkDestroyPipeline rDP;
 static pthread_mutex_t M=PTHREAD_MUTEX_INITIALIZER; static int nG,nC,nR,nE;
-typedef struct { VkPipeline real; int druh; VkPipelineCache cache; VkGraphicsPipelineCreateInfo g; VkComputePipelineCreateInfo c; } Len;
+typedef struct { VkDevice dev; VkPipeline real; int druh; VkPipelineCache cache; VkGraphicsPipelineCreateInfo g; VkComputePipelineCreateInfo c; } Len;
 static void* kop(const void*p,size_t n){ if(!p||!n) return NULL; void*q=malloc(n); memcpy(q,p,n); return q; }
 static int zle;
 static void* retaz(const void*p){ // známe rozšírenia, ostatné → vytvoriť hneď
@@ -37,15 +37,15 @@ static void kopG(VkGraphicsPipelineCreateInfo*q){
   K1(VkPipelineDepthStencilStateCreateInfo,pDepthStencilState); K1(VkPipelineColorBlendStateCreateInfo,pColorBlendState); if(pColorBlendState) pColorBlendState->pAttachments=kop(pColorBlendState->pAttachments,pColorBlendState->attachmentCount*sizeof(VkPipelineColorBlendAttachmentState));
   K1(VkPipelineDynamicStateCreateInfo,pDynamicState); if(pDynamicState) pDynamicState->pDynamicStates=kop(pDynamicState->pDynamicStates,pDynamicState->dynamicStateCount*sizeof(VkDynamicState)); }
 static VkResult VKAPI_CALL CGP(VkDevice d,VkPipelineCache ca,uint32_t n,const VkGraphicsPipelineCreateInfo*ci,const VkAllocationCallbacks*al,VkPipeline*out){
-  for(uint32_t i=0;i<n;i++){ Len*l=calloc(1,sizeof *l); l->druh=1; l->cache=ca; l->g=ci[i]; int z0=zle; kopG(&l->g); nG++;
+  for(uint32_t i=0;i<n;i++){ Len*l=calloc(1,sizeof *l); l->druh=1; l->dev=d; l->cache=ca; l->g=ci[i]; int z0=zle; kopG(&l->g); nG++;
     if(zle!=z0){ nE++; VkResult r=rCGP(d,ca,1,&ci[i],NULL,&l->real); if(r) return r; }
     out[i]=(VkPipeline)l; } return VK_SUCCESS; }
 static VkResult VKAPI_CALL CCP(VkDevice d,VkPipelineCache ca,uint32_t n,const VkComputePipelineCreateInfo*ci,const VkAllocationCallbacks*al,VkPipeline*out){
-  for(uint32_t i=0;i<n;i++){ Len*l=calloc(1,sizeof *l); l->druh=2; l->cache=ca; l->c=ci[i]; int z0=zle; l->c.pNext=retaz(ci[i].pNext); VkPipelineShaderStageCreateInfo*s=stupne(&ci[i].stage,1); l->c.stage=*s; nC++;
-    if(zle!=z0){ nE++; VkResult r=rCCP(d,ca,1,&ci[i],NULL,&l->real); if(r) return r; }
+  for(uint32_t i=0;i<n;i++){ Len*l=calloc(1,sizeof *l); l->druh=2; l->dev=d; l->cache=ca; l->c=ci[i]; int z0=zle; l->c.pNext=retaz(ci[i].pNext); VkPipelineShaderStageCreateInfo*s=stupne(&ci[i].stage,1); l->c.stage=*s; nC++;
+    if(zle!=z0||getenv("LENVK_VYPOCTY")){ nE++; VkResult r=rCCP(d,ca,1,&ci[i],NULL,&l->real); if(r) return r; }
     out[i]=(VkPipeline)l; } return VK_SUCCESS; }
 static void VKAPI_CALL BIND(VkCommandBuffer cb,VkPipelineBindPoint bp,VkPipeline p){ Len*l=(Len*)p;
-  if(!l->real){ pthread_mutex_lock(&M); if(!l->real){ VkPipeline r=0; VkResult e= l->druh==1? rCGP(DEV,l->cache,1,&l->g,NULL,&r): rCCP(DEV,l->cache,1,&l->c,NULL,&r); if(e) fprintf(stderr,"LENVK chyba %d\n",e); l->real=r; nR++; if(nR%50==0) fprintf(stderr,"LENVK pripravené %d graf. + %d výpočt., naozaj vytvorené %d\n",nG,nC,nR);} pthread_mutex_unlock(&M); }
+  if(!l->real){ pthread_mutex_lock(&M); if(!l->real){ VkPipeline r=0; VkResult e= l->druh==1? rCGP(l->dev,VK_NULL_HANDLE,1,&l->g,NULL,&r): rCCP(l->dev,VK_NULL_HANDLE,1,&l->c,NULL,&r); if(e) fprintf(stderr,"LENVK chyba %d\n",e); l->real=r; nR++; if(nR%50==0) fprintf(stderr,"LENVK pripravené %d graf. + %d výpočt., naozaj vytvorené %d\n",nG,nC,nR);} pthread_mutex_unlock(&M); }
   rBind(cb,bp,l->real); }
 static void VKAPI_CALL DP(VkDevice d,VkPipeline p,const VkAllocationCallbacks*al){ Len*l=(Len*)p; if(l&&l->real) rDP(d,l->real,NULL); }
 static void VKAPI_CALL DSM(VkDevice d,VkShaderModule m,const VkAllocationCallbacks*al){}

@@ -725,10 +725,10 @@ func odfot() -> void:
 	_foti = true
 	var bol := _panel.visible
 	visible = false      # zoznam, mriežka ani karta na fotku nepatria
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
+	for i in 2:
+		await _po_kresleni()
 	var t := get_viewport().get_texture()
-	var im: Image = t.get_image() if t else null
+	var im: Image = t.get_image() if t and _dokreslene else null
 	visible = true
 	_panel.visible = bol
 	_foti = false
@@ -762,6 +762,31 @@ func odfot() -> void:
 	var ok := [false]
 	_ulozene_ok = ok
 	_uklada = WorkerThreadPool.add_task(func(): ok[0] = im.save_png(cesta) == OK, false, "fotka")
+
+
+var _dokreslene := false
+
+func _dokreslil() -> void:
+	_dokreslene = true
+
+
+func _exit_tree() -> void:
+	if RenderingServer.frame_post_draw.is_connected(_dokreslil):
+		RenderingServer.frame_post_draw.disconnect(_dokreslil)
+
+
+## Počká, kým sa dokreslí snímka. Okno zmenšené na lištu sa nekreslí vôbec, vtedy sa nečaká donekonečna.
+func _po_kresleni() -> void:
+	_dokreslene = false
+	if not RenderingServer.frame_post_draw.is_connected(_dokreslil):
+		RenderingServer.frame_post_draw.connect(_dokreslil)
+	for i in 90:
+		await get_tree().process_frame
+		if _dokreslene:
+			break
+	# spojenie s grafikou nesmie prežiť koniec hry, zhodilo by ju pri zatváraní
+	if RenderingServer.frame_post_draw.is_connected(_dokreslil):
+		RenderingServer.frame_post_draw.disconnect(_dokreslil)
 
 
 func otvor_priecinok() -> void:
