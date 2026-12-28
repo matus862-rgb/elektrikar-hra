@@ -1517,5 +1517,9 @@
 "Mapu dediny zavrieš klávesom Esc aj M. Fotenie sa nezasekne, ani keď okno hry medzitým minimalizuješ.": "You can close the village map with Esc or M. Taking a photo no longer gets stuck when you minimise the game window.",
 "Hra s kamarátom znesie odchod, návrat aj výpadok internetu v tej najnevhodnejšej chvíli.": "Playing with a friend now survives leaving, coming back or losing the internet at the worst possible moment.",
 "Neúplná aktualizácia sa už nikdy nepoužije. Keď sa niečo nepodarí, ostane ti hra, ktorá funguje.": "An incomplete update is never used. If something goes wrong, you keep the version that works.",
-"Opravená zriedkavá chyba, pre ktorú mohla hra spadnúť krátko po inštalácii alebo aktualizácii.": "Fixed a rare bug that could crash the game shortly after installing or updating it."
+"Opravená zriedkavá chyba, pre ktorú mohla hra spadnúť krátko po inštalácii alebo aktualizácii.": "Fixed a rare bug that could crash the game shortly after installing or updating it.",
+"Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.": "Playing with a friend: if you both mount the same thing at once, the second piece is no longer lost.",
+"Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.": "If your friend leaves and doesn't come back, their things stay on the floor and you can finish the chapter alone.",
+"Batoh ani mapa už neostanú otvorené, keď odídeš do menu alebo do iného domu.": "The backpack and the map no longer stay open when you go to the menu or to another house.",
+"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "After losing the internet the game reconnects more reliably and, while reconnecting, doesn't overwrite your own unfinished chapter."
 }

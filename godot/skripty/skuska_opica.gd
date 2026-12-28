@@ -280,7 +280,9 @@ func spusti(h, krokov: int, seed_: int) -> void:
 	OS.add_logger(strazca)
 	if hra.argy.has("opica_od"):
 		var od := int(hra.argy["opica_od"])
-		if od >= 0:
+		if hra.argy.has("opica_porucha"):
+			hra.spusti_poruchu(od, int(hra.argy["opica_porucha"]))
+		elif od >= 0:
 			hra.spusti(od, false)
 		else:
 			hra.spusti_dedinu(-1)
@@ -397,6 +399,9 @@ func spusti(h, krokov: int, seed_: int) -> void:
 			if _zije() == "menu" and r.randf() < 0.75:
 				# z menu rovno do náhodného domu, nech sa neskúša len menu
 				var kam := r.randi_range(0, hra.kapitoly.size() - 1)
+				if hra.argy.has("opica_dokonci"):
+					await _spat_do_domu()
+					continue
 				if r.randf() < 0.3:
 					_krok("ide do dediny")
 					hra.ui.menu.visible = false
@@ -408,11 +413,42 @@ func spusti(h, krokov: int, seed_: int) -> void:
 	await _navrat()
 	_hlas()
 	print("OPICA HOTOVO kroky=%d hlásení=%d zle=%d stavy=%s pamäť %.0f -> %.0f MB, objektov %d, sirôt %d" % [krokov, chyb, zle, pocty, pred_pam, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
+	if hra.argy.has("opica_dokonci"):
+		# po všetkom vyčíňaní sa musí dať kapitola či porucha dokončiť, aj keď z nej medzitým odišiel a vrátil sa
+		if hra.fotak.zapnuty:
+			hra.fotak.vypni()
+		if _zije() != "hra" or hra.v_dedine or hra.kap_i != int(hra.argy["opica_od"]) or not hra.v_kapitole:
+			await _spat_do_domu()
+		await _navrat()
+		hra.samo._skuska = true      # pod snímačom sa odteraz akoby stále niekto hýbal
+		await hra._dokonci_po_chaose()
+		_hlas()
 	for k in videne:
 		if videne[k] > 1:
 			print("OPICA opakované %d×: %s" % [videne[k], k])
 	OS.remove_logger(strazca)
 	Node.print_orphan_nodes()
+
+
+func _spat_do_domu() -> void:
+	var n := int(hra.argy["opica_od"])
+	_krok("vráti sa do domu %d" % (n + 1))
+	hra.ui.menu.visible = false
+	while hra._spustam:
+		await _snimky(1)
+	if hra.argy.has("opica_porucha"):
+		hra.spusti_poruchu(n)
+	else:
+		hra.vstup(n, false)
+	var kym := 0
+	while kym < 3000 and (_zije() != "hra" or hra.zamok):      # úvod poruchy treba odklikať
+		if hra.ui._dlg_bezi:
+			hra.ui.dalej.emit()
+		await _snimky(1)
+		kym += 1
+	if kym >= 3000:
+		zle += 1
+		print("OPICA ZLE: po návrate do domu sa nedá hrať, stav %s\n    predtým: %s" % [_zije(), " | ".join(posledne)])
 
 
 ## Náhodná vec, s ktorou sa dá niečo robiť: [názov, bod v priestore].

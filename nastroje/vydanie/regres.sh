@@ -53,6 +53,9 @@ b mp_fuzz "MPF" --kapitola=9 --vsetko --vyries --mp_fuzz=600 --seed=3 --jazyk=sk
 b mp_fuzz_por "MPF" --kapitola=3 --porucha=1 --mp_fuzz=800 --seed=1 --jazyk=sk
 d(){ echo "dvojica $*: $("$KOREN/nastroje/vydanie/dvojica.sh" "$@" | grep -E "hotové=|koniec=|zle|SCRIPT|zámok" | grep -oE "(hostiteľ|hosť) (hotové=[0-9/]+|kapitola [0-9]+ koniec=[a-z]+)|stratené=[0-9]+|stav=[0-9a-f]+|zle.*|SCRIPT.*|hlavný=[a-z]+" | tr '\n' ' ')" >> $O; }
 d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu=vypadok; d 9 --mp_spolu=vypadok_h; d 9 --mp_spolu=zamok; d 1 --mp_pribeh=3; d 1 --mp_poruchy=6; NESKORO=9 d 3 --mp_pribeh=1
+echo "dvojica naraz (u mňa má byť spolu 1, kábel 26.6 a 30): $(T=110 "$KOREN/nastroje/vydanie/dvojica.sh" 1 --mp_naraz=0 | grep MPN | grep -oE "(hostiteľ|hosť)|u mňa=[0-9]+|metrov=[0-9.]+" | tr '\n' ' ')" >> $O
+echo "to isté, keď pritom hosťovi vypadne spojenie: $(T=110 "$KOREN/nastroje/vydanie/dvojica.sh" 1 --mp_naraz=v | grep MPN | grep -oE "(hostiteľ|hosť)|u mňa=[0-9]+|metrov=[0-9.]+" | tr '\n' ' ')" >> $O
+for v in s h g; do echo "dvojica, jeden ostane sám ($v): $(T=220 "$KOREN/nastroje/vydanie/dvojica.sh" 5 --mp_sam=$v | grep MPO | grep -oE "(hostiteľ|hosť) hotovo=[a-z]+" | tr '\n' ' ')" >> $O; done   # s = obaja hotovo, h = hosť, g = hostiteľ
 echo "aktualizácia na zlom internete: hotové $("$KOREN/nastroje/vydanie/akt_test.sh" trha bez_casti zly nic | grep -oE "AKT koniec: [a-z]+" | sort | uniq -c | tr '\n' ' ')(má byť 3× hotovo, 1× chyba)" >> $O
 "$KOREN/nastroje/vydanie/supis_zdrojov.sh" --over | tail -1 >> $O   # vie hra, čo má načítavať vopred?
 # nezbední hráči: náhodné klikanie, pokazené uloženia, pomalý počítač, dvaja v jednej hre

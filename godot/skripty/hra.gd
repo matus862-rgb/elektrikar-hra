@@ -188,7 +188,7 @@ func _ready() -> void:
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "foto_test", "mena_test", "vydrz", "prepinaj", "len_kvalita", "pad_test", "stoj", "opica_spolu", "opica_dorob", "opica", "opica_od", "opica_tahy", "male_tiene", "gi_pol", "plne_kuty", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "foto_test", "mena_test", "vydrz", "prepinaj", "len_kvalita", "pad_test", "stoj", "opica_spolu", "opica_dorob", "opica_dokonci", "opica_porucha", "opica", "opica_od", "opica_tahy", "male_tiene", "gi_pol", "plne_kuty", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "mp_naraz", "mp_sam", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start", "dedina_hotove", "svetla_test"]:
 			argy.erase(x)
 	if argy.has("bez_kreslenia"):
@@ -421,6 +421,7 @@ func _pred_odchodom() -> void:
 		_zapis_stav()
 	if ui and ui.obr:
 		ui.obr.zrus()
+		ui.zavri_okna()
 
 
 var _spusteni := 0
@@ -495,6 +496,9 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	vyp = {}
 	samo.nova_izba()
 	_montuje = ""
+	_montuje_na = ""
+	_moje_montaze = {}
+	_moje_kable = {}
 	svieti = false
 	hotovo = false
 	svetla = {}
@@ -2534,6 +2538,7 @@ func _svorka(id: String) -> void:
 	_ukon("kabel", svorky[id]["p"])
 	if hrac and hrac.ruky:
 		hrac.ruky.toc_kotuc(0.5 + dl * 0.1)
+	_moje_kable[kluc] = [sel, dl]
 	_poloz_kabel(kluc, body, sel, true)
 	ui.oznam(JZ.t("Natiahnuté: %s m kábla %s.") % [String.num(dl, 1).replace(".", "," if JZ.kod != "en" else "."), IT[sel]["s"]])
 	ui.obnov()
@@ -3587,6 +3592,32 @@ func _otvor(c: Dictionary) -> void:
 ## Prístroj, ktorý hráč práve skrutkuje na stenu: v batohu už nie je a na stene ešte nie – do uloženej hry patrí
 ## stále do batohu (inak by zmizol, keby hráč práve vtedy hru vypol).
 var _montuje := ""
+var _montuje_na := ""          # miesto, na ktoré práve skrutkujem
+var _zdvojene := false         # to isté miesto medzitým namontoval kamarát
+var _moje_montaze := {}        # dvojica: miesto → vec, ktorú som tam dal ja
+var _moje_kable := {}          # dvojica: kábel → [druh, metre], ktorý som natiahol ja
+
+
+## Kamarát oznámil, že na toto miesto namontoval prístroj, resp. natiahol tento kábel. Keď sme to isté spravili naraz,
+## na stene je len jeden kus: druhý sa vráti hosťovi (alebo tomu, kto ešte len skrutkuje). Inak by v dome chýbal a kapitola
+## by sa nedala dokončiť.
+func kamarat_osadil(id: String) -> void:
+	if _montuje_na == id:
+		_zdvojene = true
+	elif not siet.som_hostitel and _moje_montaze.has(id):
+		inv[_moje_montaze[id]] = int(inv.get(_moje_montaze[id], 0)) + 1
+		_moje_montaze.erase(id)
+		uloz()
+
+
+func kamarat_natiahol(kl: String) -> void:
+	if not siet.som_hostitel and _moje_kable.has(kl):
+		var c: Array = _moje_kable[kl]
+		if inv.get(c[0], 0) > 0:
+			metre[c[0]] = metre.get(c[0], 0.0) + float(c[1])
+		stat["kabel"] = maxf(0.0, float(stat["kabel"]) - float(c[1]))
+		_moje_kable.erase(kl)
+		uloz()
 
 
 func _montuj(m: Dictionary) -> void:
@@ -3604,6 +3635,8 @@ func _montuj(m: Dictionary) -> void:
 		inv.erase(acc)
 		sel = null
 	_montuje = acc
+	_montuje_na = str(m["id"])
+	_zdvojene = false
 	var zn: Node3D = null
 	for c in klik:
 		if c["druh"] == "miesto" and c["m"]["id"] == m["id"]:
@@ -3620,6 +3653,7 @@ func _montuj(m: Dictionary) -> void:
 		zv.hraj("cvak", -14.0, randf_range(2.2, 2.6))
 	await get_tree().create_timer(1.05 - t0).timeout
 	_montuje = ""
+	_montuje_na = ""
 	if miestnost == null or not is_instance_valid(zn):
 		zamok = false
 		if namontovane.has(m["id"]):
@@ -3627,6 +3661,10 @@ func _montuj(m: Dictionary) -> void:
 			ui.obnov()
 		return
 	zv.hraj("montaz", -3.0)
+	if _zdvojene:
+		inv[acc] = int(inv.get(acc, 0)) + 1
+	else:
+		_moje_montaze[str(m["id"])] = acc
 	var d := _osad(m, zn)
 	d.scale = Vector3.ONE * 0.01
 	var tw := create_tween()
@@ -4417,6 +4455,10 @@ func _dokonci_po_chaose() -> void:
 		if not hlavny:
 			prepni_istic("main")      # oprava sa začína vypnutím hlavného vypínača
 		caka = null
+		for c in klik.duplicate():      # čo predtým zahodil na zem (bez svoriek sa krabica neotvorí)
+			if c["druh"] == "predmet" and is_instance_valid(c["uzol"]):
+				await cas.call(func(): return not zamok)
+				await _zober(c)
 		vady = await _oprav_poruchu()
 		await get_tree().create_timer(4.0).timeout
 		if not hotovo:
@@ -5666,7 +5708,7 @@ func _oprav_poruchu() -> Array:
 		sel = null
 		_svorka(d)
 		if not ui.obr.visible or el.kryt(d)["st"] != "off":
-			vady.append("povolený kryt neodpadol: %s" % d)
+			vady.append("povolený kryt neodpadol: %s (%s) wago=%s" % [d, ui.oznam_l.text, inv.get("wago", 0)])
 		ui.obr.zavri()
 	var poradie := 0
 	while not POR.zle(self).is_empty() and poradie < 8:
@@ -7361,6 +7403,83 @@ func _testovacie_kroky() -> void:
 			_rada()
 			el.vyhodnot()
 			print("TEST FZ <<< ", f, " načítané kap=", kap_i, " mont=", namontovane.size(), " káble=", kable.size())
+	if argy.has("mp_sam"):
+		# materiál si dvojica rozdelí a potom sa rozíde; kto ostane, musí kapitolu dokončiť aj sám
+		# --mp_sam=h (odíde hostiteľ) | g (odíde hosť) | s (obom naveky vypadne internet)
+		while miestnost == null or _spustam or not v_kapitole or siet.druhy < 2:
+			await get_tree().process_frame
+		await get_tree().create_timer(3.0).timeout
+		var kto_s := "hostiteľ" if siet.som_hostitel else "hosť"
+		var parny := 0 if siet.som_hostitel else 1
+		for id in miestnost.kontajnery:
+			if not miestnost.kontajnery[id]["otvoreny"]:
+				await _otvor(miestnost.kontajnery[id])
+		await get_tree().create_timer(2.0).timeout
+		for c in klik.duplicate():
+			if c["druh"] == "predmet" and is_instance_valid(c["uzol"]) and int(c["uzol"].get_meta("info")["idx"]) % 2 == parny:
+				await _zober(c)
+				await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(4.0).timeout
+		print("TEST MPO ", kto_s, " mám ", inv.keys())
+		match str(argy["mp_sam"]):
+			"s":
+				DirAccess.make_dir_recursive_absolute(STAVY)
+				ULOZ.zapis_text("VLASTNA", _subor_stavu(kap_i, false))
+				siet.SERVER = "127.0.0.1:9"
+				siet.ws.close()
+				for i in 6:
+					await get_tree().create_timer(1.0).timeout
+					uloz()
+				print("TEST MPO ", kto_s, " vlastná kapitola počas výpadku ", "ostala" if FileAccess.get_file_as_string(_subor_stavu(kap_i, false)) == "VLASTNA" else "PREPÍSANÁ")
+			"h", "g":
+				if (str(argy["mp_sam"]) == "h") == siet.som_hostitel:
+					siet.odpoj()
+					ui.ukaz_menu(kapitoly)
+					print("TEST MPO ", kto_s, " odišiel")
+					return
+		await get_tree().create_timer(38.0).timeout
+		samo._skuska = true
+		await _dokonci_po_chaose()
+		print("TEST MPO ", kto_s, " hotovo=", hotovo)
+		return
+	if argy.has("mp_naraz"):
+		# obaja v tej istej chvíli namontujú prístroj na to isté miesto a natiahnu ten istý kábel: druhý kus sa nesmie stratiť
+		# --mp_naraz=ms: o koľko neskôr začne hosť; =v: hosťovi pritom vypadne spojenie
+		while miestnost == null or _spustam or not v_kapitole or siet.druhy < 2:
+			await get_tree().process_frame
+		await get_tree().create_timer(3.0).timeout
+		var kto_n := "hostiteľ" if siet.som_hostitel else "hosť"
+		var miesto = k["mounts"][0]
+		var acc_n: String = miesto["acc"]
+		inv[acc_n] = 1
+		uloz()
+		var o_kolko := maxi(0, int(argy["mp_naraz"]) * (-1 if siet.som_hostitel else 1))      # záporné: neskôr začne hostiteľ
+		while int(Time.get_unix_time_from_system()) % 20 != 0:
+			await get_tree().process_frame
+		await get_tree().create_timer(0.5 + o_kolko / 1000.0).timeout
+		if str(argy["mp_naraz"]) == "v" and not siet.som_hostitel:
+			siet.ws.close()      # hosťovi práve vtedy vypadne internet
+		sel = acc_n
+		await _montuj(miesto)
+		await get_tree().create_timer(3.0).timeout
+		print("TEST MPN ", kto_n, " čas=", int(Time.get_unix_time_from_system()) % 1000, " namontované=", namontovane.has(miesto["id"]), " u mňa=", inv.get(acc_n, 0))
+		var w_n = null
+		for x in k["wires"]:
+			if x[0] == "panel" and x[1] == miesto["id"] or x[1] == "panel" and x[0] == miesto["id"]:
+				w_n = x
+		if w_n != null:
+			inv[w_n[2]] = 1
+			metre[w_n[2]] = 30.0
+			while int(Time.get_unix_time_from_system()) % 20 != 0:
+				await get_tree().process_frame
+			await get_tree().create_timer(0.5 + o_kolko / 1000.0).timeout
+			if str(argy["mp_naraz"]) == "v" and not siet.som_hostitel:
+				siet.ws.close()
+			sel = w_n[2]
+			_svorka(w_n[0])
+			_svorka(w_n[1])
+			await get_tree().create_timer(3.0).timeout
+			print("TEST MPN ", kto_n, " kábel=", kable.has(w_n[0] + "|" + w_n[1]), " metrov=", snappedf(metre[w_n[2]], 0.1))
 	if argy.has("mp_rejoin"):
 		# kamarát odíde na viac ako 30 s (siet.CAKANIE) a vráti sa: hostiteľ nesmie prísť o rozohranú kapitolu
 		var druh := str(argy["mp_rejoin"])
@@ -9259,6 +9378,8 @@ func _zapis_stav() -> void:
 	if siet and siet.zapnute():
 		siet.posli_stav(st)
 		return  # v hre s kamarátom sa rozohraná kapitola neukladá
+	if siet and siet.obnovuje_sa():
+		return
 	if _spustam or not v_kapitole or zivoty <= 0:
 		# Okno sa dá zavrieť kedykoľvek. Kým sa kapitola stavia, ešte v nej nie je to, čo mal hráč hotové – prázdny začiatok by
 		# prepísal jeho prácu. A prehratá alebo zahodená kapitola sa po zavretí z menu nesmie vrátiť.
@@ -9277,6 +9398,8 @@ static func _subor_stavu(i: int, je_porucha: bool) -> String:
 
 ## Zmaže uloženie toho, čo hráč práve robí (dokončené, začaté odznova alebo prehraté).
 func zmaz_stav() -> void:
+	if siet and siet.obnovuje_sa() and not hotovo:
+		return      # je to spoločná hra, vlastná rozrobená kapitola ostáva
 	if not (siet and siet.zapnute()):
 		_ulozit = false      # (vo dvojici by sa tým zahodila posledná zmena, ktorú má ešte dostať kamarát)
 	var subor := _subor_stavu(kap_i, not porucha.is_empty())
@@ -9795,6 +9918,10 @@ func _prepocitaj_ziskane() -> void:
 	if inv.get("tester", 0) > 0 or ziskane.get("tester", 0) > 0:
 		r["tester"] = max(r.get("tester", 0), 1)
 	ziskane = r
+
+
+func zabudni_na_zemi(id: Array) -> void:
+	_zluc_zem({"zdv": id})
 
 
 ## Vyhodené veci: zlúči zoznam vecí na zemi a zdvihnutých (od kamaráta alebo z uloženia).

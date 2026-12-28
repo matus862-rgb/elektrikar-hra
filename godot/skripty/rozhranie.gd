@@ -1252,6 +1252,7 @@ func ukaz_koniec_kapitoly() -> void:
 func ukaz_pauzu() -> void:
 	if hra._spustam or hra.hrac == null:
 		return       # za tmou sa práve mení scéna, pauza by ostala visieť nad novou
+	zavri_okna()
 	hra.hrac.aktivny = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hra._zapis_stav()
@@ -2749,6 +2750,14 @@ func zavri_batoh() -> void:
 		hra.hrac.aktivny = true
 	hra.zachyt_mys()
 	obnov()
+
+
+## Batoh ani mapa nesmú ostať otvorené pod pauzou alebo pri odchode – v ďalšom dome by zakryli celú obrazovku.
+func zavri_okna() -> void:
+	for o in [batoh_okno, _mapa_okno]:
+		if o != null and o.visible:
+			o.visible = false
+	_batoh_vyber = null
 
 
 func _kresli_batoh() -> void:

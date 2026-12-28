@@ -2,6 +2,12 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.148", [
+		"Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.",
+		"Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.",
+		"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.",
+		"Batoh ani mapa už neostanú otvorené, keď odídeš do menu alebo do iného domu.",
+	]],
 	["1.147", [
 		"Opravená zriedkavá chyba, pre ktorú mohla hra spadnúť krátko po inštalácii alebo aktualizácii.",
 		"Výpadok prúdu, plný disk ani pokazený súbor ti už nezmaže postup, rozrobenú prácu ani nastavenia.",
