@@ -368,6 +368,10 @@ func spusti(h, krokov: int, seed_: int) -> void:
 			var tl: int = [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER][r.randi() % 12]
 			_krok("ovládač %d" % tl)
 			var ov = hra.get_node_or_null("Ovladac")
+			if ov and tl == JOY_BUTTON_A:
+				ov._najdi_kurzor()
+				if _strom().root.find_children("*", "BaseButton", true, false).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(4.0).has_point(ov._kurzor) and _zakazane(b)):
+					ov = null      # kurzor práve stojí na „Ukončiť hru“
 			if ov:
 				ov._stlac(tl)
 				await _snimky(2)

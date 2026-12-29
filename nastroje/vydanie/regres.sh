@@ -37,7 +37,7 @@ for n in 9 12; do b "kriz$n" "TEST KRIZ" --kapitola=$n --vsetko --vyries --kriz_
 b velkost "TEST VEL" --kapitola=5 --vsetko --velkost_test --jazyk=sk; b jazyk_zmena "TEST JZM" --kapitola=1 --jazyk_zmena --jazyk=sk; b jazyk_dedina "TEST JZM" --kapitola=2 --jazyk_zmena=dedina --jazyk=sk
 # nastavenia sa ukladajú a načítavajú; po zmene jazyka neostane nič v starom
 D=$(mktemp -d); mkdir -p "$D/godot/app_userdata/Elektrikár"; printf '[nastavenia]\n\njazyk="sk"\n' > "$D/godot/app_userdata/Elektrikár/nastavenia.cfg"; printf '[postup]\n\nodomknute=17\nposledna=10\ndedina_videna=true\nhrdina={\n"meno": "Ela",\n"zena": true\n}\n' > "$D/godot/app_userdata/Elektrikár/postup.cfg"
-for t in jazyk nastavenia; do echo "$t: $(HOME=$D XDG_DATA_HOME=$D timeout -s KILL 300 "$G" --headless --fixed-fps 60 --path . --script "$KOREN/nastroje/vydanie/${t}_test.gd" -- --mpserver=127.0.0.1:9 2>&1 | grep -E "^(JAZT|NAS)|SCRIPT ERROR" | tail -3 | cut -c1-200 | tr '\n' ' ')" >> $O; done; rm -rf "$D"
+for t in jazyk nastavenia dvojklik; do echo "$t: $(HOME=$D XDG_DATA_HOME=$D timeout -s KILL 300 "$G" --headless --fixed-fps 60 --path . --script "$KOREN/nastroje/vydanie/${t}_test.gd" -- --mpserver=127.0.0.1:9 2>&1 | grep -E "^(JAZT|NAS|DVK HOTOVO)|SCRIPT ERROR" | tail -3 | cut -c1-200 | tr '\n' ' ')" >> $O; done; rm -rf "$D"
 for n in 9 17; do b "spanok$n" "TEST SPA" --kapitola=$n --spanok_test --seed=$n --jazyk=sk; done
 for n in 2 6 12 14; do b "strom$n" "TEST (STR|KAB .*ZLE)" --kapitola=$n --kabel_test --strom_test --jazyk=sk; done
 # hra zavretá po ktoromkoľvek úkone aj uprostred pohybu

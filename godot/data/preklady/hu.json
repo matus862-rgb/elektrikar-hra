@@ -1537,5 +1537,7 @@
 "Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "Minden anyag megvan. Az áram le van kapcsolva, kezdheted a szerelést.",
 "ZAP": "BE",
 "VYP": "KI",
-"B10 veranda": "B10 veranda"
+"B10 veranda": "B10 veranda",
+"Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "A dupla kattintás a menüben már nem indítja el véletlenül az egér alatt épp megjelent fejezetet.",
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Egy gyors gombnyomás a kontrolleren szünetben már nem lép ki véletlenül a játékból."
 }

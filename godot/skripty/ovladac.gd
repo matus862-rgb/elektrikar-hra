@@ -69,6 +69,7 @@ func _pouziva(ano: bool, dev := -1) -> void:
 		Klavesy.ps = "ps3" in n or "ps4" in n or "ps5" in n or "playstation" in n or "dualshock" in n or "dualsense" in n or "sony" in n
 		_bola_hra = _v_hre()
 		_kurzor = Vector2.INF
+		_strana = 0
 	else:
 		_pusti_vsetko()
 	if hra.ui and hra.ui.hud:
@@ -155,7 +156,7 @@ func _stlac(b: int) -> void:
 				_klaves("pouzit")
 			elif ui._uvod:
 				_surovy(KEY_ENTER)
-			else:
+			elif not _nova_strana():
 				_mys(b, MOUSE_BUTTON_LEFT)
 		JOY_BUTTON_X, -1:
 			_mys(b, MOUSE_BUTTON_RIGHT)
@@ -176,6 +177,19 @@ func _stlac(b: int) -> void:
 			_smer = SMERY[b]
 			_opakuj = 0.4
 			_skoc(_smer)
+
+
+## Stránka sa práve vymenila a kurzor na nej ešte nestojí na hlavnom tlačidle: rýchle druhé stlačenie by kliklo tam, kde
+## ostal predtým – trebárs na „Ukončiť hru“. Kurzor sa len postaví, klikne až ďalšie stlačenie.
+func _nova_strana() -> bool:
+	if not Klavesy.ovladac:
+		return false
+	var s := _podpis_strany()
+	if s == _strana:
+		return false
+	_strana = s
+	_na_hlavne()
+	return true
 
 
 func _pusti(b: int) -> void:
@@ -426,6 +440,7 @@ func _process(dt: float) -> void:
 		_pusti_vsetko()
 		_strana = 0
 		_kurzor = Vector2.INF
+		_dalsia = 0.0      # kurzor na hlavné tlačidlo hneď, nie až o chvíľu
 	if hra_ide:
 		_chodza(l)
 		if _beh:

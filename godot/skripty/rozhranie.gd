@@ -3111,7 +3111,25 @@ func dialog_zavri() -> void:
 	riadok_dialogu.emit("", 0)
 
 
+var _klik_strana := 0
+
+
+## Dvojklik na tlačidlo, ktoré otvorí inú stránku menu: druhý klik by na nej trafil to, čo je náhodou pod myšou (napr. „Kapitoly“
+## a hneď spustená kapitola). Taký klik sa zahodí. Rýchle klikanie na tej istej stránke ostáva, ako bolo.
+func _druhy_klik_dvojkliku(e: InputEventMouseButton) -> bool:
+	if menu == null or not menu.visible:
+		_klik_strana = 0
+		return false
+	var s: int = hra.ovladac._podpis_strany()
+	var iny: bool = e.double_click and _klik_strana != 0 and s != _klik_strana
+	_klik_strana = s
+	return iny
+
+
 func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _druhy_klik_dvojkliku(e):
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and _caka_klaves == "" \
 			and (e.physical_keycode == KEY_F11 and not Klavesy.mapa.values().has(KEY_F11) or e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and e.alt_pressed):
 		get_viewport().set_input_as_handled()

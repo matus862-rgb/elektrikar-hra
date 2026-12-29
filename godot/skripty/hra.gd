@@ -399,13 +399,15 @@ func _diag(co: String) -> void:
 ## Spustí kapitolu. Druhé spustenie počas načítavania (napr. dvojklik na „Pokračovať“)
 ## sa ignoruje – inak by sa postavili dve miestnosti naraz a nič by sa nedalo zobrať.
 func spusti(i: int, s_dialogom := true, stav = null) -> void:
+	if _spustam:
+		return      # (nič nemeniť: práve sa načítava uložená práca)
 	_obrysy.clear()
 	hot = [null, null, null, null, null]
 	v_batohu = {}
 	_hlasene_batoh = {}
 	posledna_chyba = []
-	if _spustam:
-		return
+	_rada_cas = 0
+	_stlpy.clear()
 	_pred_odchodom()
 	_spustam = true
 	_spusteni += 1

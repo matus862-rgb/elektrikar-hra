@@ -2,6 +2,10 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.150", [
+		"Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.",
+		"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.",
+	]],
 	["1.149", [
 		"Zásuvky môžeš zapojiť aj každú vlastným káblom z rozvádzača. Doteraz sa kapitola potom nedala dokončiť.",
 		"Kábla je vždy dosť, nech ho ťaháš v akomkoľvek poradí.",

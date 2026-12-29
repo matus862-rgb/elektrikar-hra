@@ -1537,5 +1537,7 @@
 "Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "Das Material ist komplett. Der Strom ist aus, du kannst montieren.",
 "ZAP": "EIN",
 "VYP": "AUS",
-"B10 veranda": "B10 Veranda"
+"B10 veranda": "B10 Veranda",
+"Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "Ein Doppelklick im Menü startet nicht mehr versehentlich ein Kapitel, das gerade unter der Maus erschienen ist.",
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Ein schneller Tastendruck am Controller in der Pause beendet das Spiel nicht mehr versehentlich."
 }

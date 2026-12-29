@@ -1537,5 +1537,7 @@
 "Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "Materiál je kompletní. Proud je vypnutý, můžeš montovat.",
 "ZAP": "ZAP",
 "VYP": "VYP",
-"B10 veranda": "B10 veranda"
+"B10 veranda": "B10 veranda",
+"Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "Dvojklik v menu už omylem nespustí kapitolu, která se právě objevila pod myší.",
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Rychlé stisknutí na herním ovladači v pauze už omylem neukončí hru."
 }

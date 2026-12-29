@@ -1537,5 +1537,7 @@
 "Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "You have all the materials. The power is off, you can start installing.",
 "ZAP": "ON",
 "VYP": "OFF",
-"B10 veranda": "B10 porch"
+"B10 veranda": "B10 porch",
+"Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "A double click in the menu no longer starts a chapter that just appeared under the mouse.",
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "A quick press on the controller while paused no longer quits the game by accident."
 }
