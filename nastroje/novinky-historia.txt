@@ -1,3 +1,4 @@
+Verzia 1.149: Zásuvky sa dajú zapojiť každá vlastným káblom, kábla je vždy dosť, skrutky sa nezaseknú, zapájanie sa prispôsobí veľkosti okna, hra s kamarátom sa už nerozíde a veľa ďalších opráv.
 Verzia 1.148: Hra s kamarátom: nič sa nestratí, keď robíte naraz to isté, a kapitolu dokončíš aj sám, keď kamarát odíde. Spoľahlivejšie pripojenie po výpadku internetu.
 Verzia 1.147: Opravená zriedkavá chyba, pre ktorú mohla hra spadnúť krátko po inštalácii alebo aktualizácii. Výpadok prúdu, plný disk ani pokazený súbor ti už nezmaže postup, rozrobenú prácu ani nastavenia. Hru môžeš zavrieť aj počas načítavania. Hra s kamarátom lepšie znesie odchody, návraty a výpadky internetu.
 Verzia 1.146: Režim fotenia: kláves P zastaví svet a kamerou poletíš, kam chceš. Na kostolnej veži idú už všetky hodiny.

@@ -30,6 +30,18 @@ b oslava "TEST OSLAVA" --dedina=12 --dedina_stav=$KAPITOL --oslava_hned --oslava
 b skok "TEST SKOK" --kapitola=1 --skok_test
 b postavy "POSTAVY_VSETKY" --kapitola=1 --postavy_vsetky
 b cup "CUP predvolene" --kapitola=1 --cup_test
+# pravidlá zapojenia proti skutočnému toku prúdu: hra nesmie uznať nič, čo by v skutočnosti nešlo
+echo "elektrika: $(timeout 900 "$G" --headless --path . --script "$KOREN/nastroje/vydanie/elektrika_test.gd" -- 600 $RANDOM 2>&1 | grep -E "ELT (zle|HOTOVO)" | tail -3 | cut -c1-200 | tr '\n' ' ')" >> $O
+# schodisko do kríža, skrutka uprostred krútenia, zmena okna a jazyka, uspatie počítača, dosť kábla, každé poradie káblov
+for n in 9 12; do b "kriz$n" "TEST KRIZ" --kapitola=$n --vsetko --vyries --kriz_test --skrutka_test --jazyk=sk; done
+b velkost "TEST VEL" --kapitola=5 --vsetko --velkost_test --jazyk=sk; b jazyk_zmena "TEST JZM" --kapitola=1 --jazyk_zmena --jazyk=sk; b jazyk_dedina "TEST JZM" --kapitola=2 --jazyk_zmena=dedina --jazyk=sk
+# nastavenia sa ukladajú a načítavajú; po zmene jazyka neostane nič v starom
+D=$(mktemp -d); mkdir -p "$D/godot/app_userdata/Elektrikár"; printf '[nastavenia]\n\njazyk="sk"\n' > "$D/godot/app_userdata/Elektrikár/nastavenia.cfg"; printf '[postup]\n\nodomknute=17\nposledna=10\ndedina_videna=true\nhrdina={\n"meno": "Ela",\n"zena": true\n}\n' > "$D/godot/app_userdata/Elektrikár/postup.cfg"
+for t in jazyk nastavenia; do echo "$t: $(HOME=$D XDG_DATA_HOME=$D timeout -s KILL 300 "$G" --headless --fixed-fps 60 --path . --script "$KOREN/nastroje/vydanie/${t}_test.gd" -- --mpserver=127.0.0.1:9 2>&1 | grep -E "^(JAZT|NAS)|SCRIPT ERROR" | tail -3 | cut -c1-200 | tr '\n' ' ')" >> $O; done; rm -rf "$D"
+for n in 9 17; do b "spanok$n" "TEST SPA" --kapitola=$n --spanok_test --seed=$n --jazyk=sk; done
+for n in 2 6 12 14; do b "strom$n" "TEST (STR|KAB .*ZLE)" --kapitola=$n --kabel_test --strom_test --jazyk=sk; done
+# hra zavretá po ktoromkoľvek úkone aj uprostred pohybu
+for n in 1 6 11 16; do b "ulozenie$n" "TEST KU" --kapitola=$n --krok_ulozenie=12 --krok_medzi --chaos=150 --seed=$RANDOM --jazyk=sk; done; b ulozenie_por "TEST KU" --kapitola=10 --porucha=6 --krok_ulozenie=10 --krok_medzi --jazyk=sk
 # herný ovládač: chôdza, pohľad, menu a zapájanie; krížom sa musí dať na každé tlačidlo a svorku
 b ovladac "TEST OVLADAC" --kapitola=1 --ovladac_test --jazyk=sk
 for n in 4 14 $KAPITOL; do b "ovladac$n" "TEST OVLADAC" --kapitola=$n --vsetko --ovladac_test --jazyk=sk; done
@@ -56,6 +68,7 @@ d 9 --mp_spolu; d 3 --mp_spolu=vsetci; ONESK=400 d 12 --mp_spolu; d 9 --mp_spolu
 echo "dvojica naraz (u mňa má byť spolu 1, kábel 26.6 a 30): $(T=110 "$KOREN/nastroje/vydanie/dvojica.sh" 1 --mp_naraz=0 | grep MPN | grep -oE "(hostiteľ|hosť)|u mňa=[0-9]+|metrov=[0-9.]+" | tr '\n' ' ')" >> $O
 echo "to isté, keď pritom hosťovi vypadne spojenie: $(T=110 "$KOREN/nastroje/vydanie/dvojica.sh" 1 --mp_naraz=v | grep MPN | grep -oE "(hostiteľ|hosť)|u mňa=[0-9]+|metrov=[0-9.]+" | tr '\n' ' ')" >> $O
 for v in s h g; do echo "dvojica, jeden ostane sám ($v): $(T=220 "$KOREN/nastroje/vydanie/dvojica.sh" 5 --mp_sam=$v | grep MPO | grep -oE "(hostiteľ|hosť) hotovo=[a-z]+" | tr '\n' ' ')" >> $O; done   # s = obaja hotovo, h = hosť, g = hostiteľ
+for v in a b; do echo "dvojica, každý iný kábel ($v): $(T=150 "$KOREN/nastroje/vydanie/dvojica.sh" 2 --mp_flex=$v | grep MPF | grep -oE "(hostiteľ|hosť) hotovo=[a-z]+ platný=[a-z]+" | tr '\n' ' ')" >> $O; done
 echo "aktualizácia na zlom internete: hotové $("$KOREN/nastroje/vydanie/akt_test.sh" trha bez_casti zly nic | grep -oE "AKT koniec: [a-z]+" | sort | uniq -c | tr '\n' ' ')(má byť 3× hotovo, 1× chyba)" >> $O
 "$KOREN/nastroje/vydanie/supis_zdrojov.sh" --over | tail -1 >> $O   # vie hra, čo má načítavať vopred?
 # nezbední hráči: náhodné klikanie, pokazené uloženia, pomalý počítač, dvaja v jednej hre

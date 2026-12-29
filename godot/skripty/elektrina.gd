@@ -213,6 +213,21 @@ func _patri(id: String) -> bool:
 	return id == "panel" or h.k.get("mounts", []).any(func(m): return m["id"] == id)
 
 
+## Koľko žíl smie byť na svorke, keď na ňu hráč dáva žilu k. Pod výstup ističa idú dve žily, ak patria tomu istému obvodu:
+## od rozvádzača môžu viesť dva káble (ku každej zásuvke jeden) a oba istí ten istý istič.
+func kapacita(id: String, svorka: String, k: String) -> int:
+	var cap := 1
+	for s in svorky(id):
+		if s["id"] == svorka:
+			cap = int(s.get("cap", 1))
+	if id == "panel" and (svorka.begins_with("o:") or svorka.begins_with("n:")):
+		var p := tp(id)
+		var tu := zily(id).filter(func(z): return z["k"] == k or str(p.get(z["k"], "")) == svorka)
+		if tu.all(func(z): return z["ci"] == tu[0]["ci"] and z["rola"] == tu[0]["rola"]):
+			return 2
+	return cap
+
+
 func tp(id: String) -> Dictionary:
 	if not h.tp.has(id):
 		if not _patri(id):
@@ -348,6 +363,16 @@ func osad(predmet: String, slot: int) -> Dictionary:
 ## Vyberie nový prístroj z DIN lišty späť do inventára.
 func vyber(m: Dictionary) -> void:
 	h.mods.erase(m)
+	# žily, ktoré na ňom medzitým zapojil kamarát, ostanú voľné – inak by viseli na prístroji, ktorý už na lište nie je
+	var p := tp("panel")
+	for kk in p.keys():
+		if str(p[kk]).begins_with("o:%s:" % m["id"]) or str(p[kk]) == "n:" + str(m["id"]):
+			p.erase(kk)
+			if h.rt.has("panel"):
+				h.rt["panel"].erase(kk)
+	for kk in h.mz.keys():
+		if str(kk).begins_with(str(m["id"]) + "|"):
+			h.mz.erase(kk)
 	for k in I2M:
 		if I2M[k] == m["t"]:
 			h.inv[k] = h.inv.get(k, 0) + 1
@@ -371,6 +396,37 @@ func komplet() -> bool:
 
 func _sedi(t: Dictionary, r: String) -> bool:
 	return r in t.get("acc", []) or zaklad(r) in t.get("acc", [])
+
+
+## Svorky, na ktoré žila smie, najvhodnejšia prvá. Na schodiskovom vypínači je jedno, ktorý prepínací vodič je na 1 a ktorý na 2.
+func svorky_pre(id: String, r: String) -> Array:
+	var T := svorky(id)
+	var o := T.filter(func(t): return _sedi(t, r))
+	if zaklad(r) in ["T1", "T2"] and pristroj(id) == "sw6":
+		o += T.filter(func(t): return t["id"] in ["P1", "P2"] and not t in o)
+	return o
+
+
+## Prepínacie vodiče dvoch schodiskových vypínačov spojené v krabici do kríža (jednotka s dvojkou): svetlo sa dá prepínať
+## z oboch miest rovnako, chyba to nie je. Platí to, len keď sú spojené oba páry a v každom je po jednej žile z každého kábla.
+func krizne(id: String) -> bool:
+	if pristroj(id) != "box":
+		return false
+	var p := tp(id)
+	var pary := {}
+	for c in zily(id):
+		var sv := str(p.get(c["k"], ""))
+		if not sv.begins_with("w:"):
+			if zaklad(c["rola"]) in ["T1", "T2"]:
+				return false
+			continue
+		var wid := sv.split(":")[1]
+		if not pary.has(wid):
+			pary[wid] = []
+		pary[wid].append(c)
+	var s_prepinacimi := pary.values().filter(func(x): return x.any(func(c): return zaklad(c["rola"]) in ["T1", "T2"]))
+	return s_prepinacimi.size() == 2 and s_prepinacimi.all(func(x):
+		return x.size() == 2 and x.all(func(c): return zaklad(c["rola"]) in ["T1", "T2"]) and str(x[0]["k"]).split("#")[0] != str(x[1]["k"]).split("#")[0])
 
 
 func chyby(id: String, cid := "") -> Array:
@@ -399,10 +455,12 @@ func chyby(id: String, cid := "") -> Array:
 				podla[wid] = []
 			podla[wid].append(c)
 		var videl := {}
+		var do_kriza := krizne(id)
 		for t in podla:
 			var rs := {}
 			for c in podla[t]:
-				rs[c["rola"]] = 1
+				if not (do_kriza and zaklad(c["rola"]) in ["T1", "T2"]):
+					rs[c["rola"]] = 1
 			if rs.size() > 1:
 				er.append(JZ.t("%s: v jednej WAGO svorke sú spojené rôzne vodiče (%s). To je skrat!") % [nm, " + ".join(rs.keys().map(func(r): return JZ.t(ROLE[zaklad(r)])))])
 			for r in rs:
@@ -415,7 +473,7 @@ func chyby(id: String, cid := "") -> Array:
 		if tid == null:
 			continue
 		for t in T:
-			if t["id"] == tid and not _sedi(t, c["rola"]):
+			if t["id"] == tid and not t in svorky_pre(id, c["rola"]):
 				var kam := ""
 				for t2 in T:
 					if _sedi(t2, c["rola"]) and not t2.get("iso"):
@@ -501,7 +559,7 @@ func chyby_panel(cid := "") -> Array:
 		elif MT[t]["ph"] == 3:
 			var u := {}
 			for v in fd:
-				u[v] = 1
+				u[int(v)] = 1
 			if u.size() < 3:
 				er.append(JZ.t("Rozvádzač: na %s musia ísť tri rôzne fázy L1, L2 a L3.") % MT[t]["lab"])
 		var need: String = c.get("need", "")

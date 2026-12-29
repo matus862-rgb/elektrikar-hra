@@ -52,7 +52,7 @@ static func postav(m, g: Node3D, w: float, hl: float, v: float, svieti_tabula :=
 	m.kvader(w + 0.66, 0.24, 0.03, plech, Vector3(0, v + 0.1, hl + 0.46), g)
 	for s in [-1.0, 1.0]:
 		m.kvader(0.03, 0.24, hl + 0.8, plech, Vector3(s * (sx + 0.32), v + 0.1, hl * 0.5 + 0.075), g)
-	_text(g, "LIPOVEC · " + JZ.t("škola").to_upper(), Vector3(0, v + 0.1, hl + 0.478), 0.17, Color(0.95, 0.94, 0.88))
+	_v_jazyku(_text(g, "", Vector3(0, v + 0.1, hl + 0.478), 0.17, Color(0.95, 0.94, 0.88)), func() -> String: return "LIPOVEC · " + JZ.t("škola").to_upper())
 	# lavička: drevené laty na murovaných pätkách
 	var lat := _sada("weathered_brown_planks", 1.6, 0.12, Color(0.72, 0.56, 0.42))
 	var lx := w * 0.12
@@ -155,6 +155,13 @@ static func _text(g: Node3D, t: String, p: Vector3, vyska: float, farba: Color, 
 	return l
 
 
+## Nápis, ktorý sa po zmene jazyka uprostred hry napíše nanovo (hra.zmen_jazyk).
+static func _v_jazyku(l: Label3D, text: Callable) -> void:
+	l.text = text.call()
+	l.set_meta("preloz", func(x: Label3D): x.text = text.call())
+	l.add_to_group("prelozit")
+
+
 ## Zasklený cestovný poriadok.
 static func _poriadok(m, g: Node3D, p: Vector3) -> void:
 	var ram := _mat(0x5b6167, 0.4, 1.0)
@@ -162,7 +169,7 @@ static func _poriadok(m, g: Node3D, p: Vector3) -> void:
 	m.kvader(0.47, 0.67, 0.003, _mat(0xf4f1e6, 0.9), p + Vector3(0, 0, 0.0255), g, false)
 	m.kvader(0.47, 0.105, 0.001, _mat(0x1d4fa0, 0.8), p + Vector3(0, 0.282, 0.0275), g, false)
 	_drobne = 9.0
-	_text(g, JZ.t("CESTOVNÝ PORIADOK"), p + Vector3(0, 0.297, 0.0285), 0.04, Color(1, 1, 1))
+	_v_jazyku(_text(g, "", p + Vector3(0, 0.297, 0.0285), 0.04, Color(1, 1, 1)), func() -> String: return JZ.t("CESTOVNÝ PORIADOK"))
 	_text(g, "Lipovec – Štiavnik – Hrabovo", p + Vector3(0, 0.255, 0.0285), 0.026, Color(0.85, 0.9, 1.0))
 	var casy := [["4", "52"], ["5", "18   45"], ["6", "05   22   48"], ["7", "10   20   55"], ["8", "30"], ["10", "15"], ["12", "40"], ["13", "25   55"], ["14", "20   50"], ["15", "35"], ["17", "05"], ["19", "40"], ["22", "35"]]
 	for i in casy.size():

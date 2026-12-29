@@ -1129,10 +1129,12 @@ static func moduly(g: Node3D, mods: Array, zap: bool, droty: Dictionary) -> void
 			if zily.is_empty() and not m.get("inv", false) and str(m.get("pre", "")) in ["", "<null>"]:
 				zily = [0x1b1c1e]   # okruhy, ktoré boli zapojené už pred hráčom
 			for i in zily.size():
-				drot(n, [Vector3(x, hore - 0.004, zd), Vector3(x, hore + 0.024, zd + 0.004), Vector3(x + 0.003, 0.262, 0.05)], 0.0036, _izol(zily[i]), 8)
-		for f in droty.get("n:" + str(m["id"]), []):
-			var xn := slot_x(m["slot"] + w - 1)
-			drot(n, [Vector3(xn, hore - 0.004, zd), Vector3(xn, hore + 0.024, zd + 0.004), Vector3(xn + 0.003, 0.262, 0.05)], 0.0036, _izol(f), 8)
+				var xi := x + (i - (zily.size() - 1) / 2.0) * 0.0064      # dve vetvy jedného obvodu vedľa seba
+				drot(n, [Vector3(xi, hore - 0.004, zd), Vector3(xi, hore + 0.024, zd + 0.004), Vector3(xi + 0.003, 0.262, 0.05)], 0.0036, _izol(zily[i]), 8)
+		var nul: Array = droty.get("n:" + str(m["id"]), [])
+		for i in nul.size():
+			var xn := slot_x(m["slot"] + w - 1) + (i - (nul.size() - 1) / 2.0) * 0.0064
+			drot(n, [Vector3(xn, hore - 0.004, zd), Vector3(xn, hore + 0.024, zd + 0.004), Vector3(xn + 0.003, 0.262, 0.05)], 0.0036, _izol(nul[i]), 8)
 	# prepojovacia lišta v izolačnom profile
 	TV.rb(n, 12 * M * MER, 0.013, 0.02, 0.003, TV.plast(0x5f6b78, 0.5, 0.1), Vector3(slot_x(5.5), dole - 0.022, zd))
 	# záslepky na voľných miestach

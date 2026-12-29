@@ -401,6 +401,19 @@ static func cy(r: Node3D, r1: float, r2: float, h: float, m: Material, p: Vector
 	return mi(r, c, m, p, rot)
 
 
+## Nápis, ktorý sa po zmene jazyka uprostred hry napíše nanovo (hra.zmen_jazyk). kluc = slovenský text.
+static func napis_v_jazyku(r: Node3D, kluc: String, sirka: float, vyska: float, pozadie: Color, farba: Color, p: Vector3, velkost := 26) -> MeshInstance3D:
+	var m := napis(r, preload("res://skripty/jazyk.gd").t(kluc), sirka, vyska, pozadie, farba, p, velkost)
+	for i in range(r.get_child_count() - 1, -1, -1):
+		var l := r.get_child(i)
+		if l is Label3D:
+			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			l.set_meta("preloz", func(x: Label3D): x.text = preload("res://skripty/jazyk.gd").t(kluc))
+			l.add_to_group("prelozit")
+			break
+	return m
+
+
 static func napis(r: Node3D, text: String, sirka: float, vyska: float, pozadie: Color, farba: Color, p: Vector3, velkost := 26) -> MeshInstance3D:
 	var l := Label3D.new()
 	l.text = text

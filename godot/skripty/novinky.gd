@@ -2,6 +2,16 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.149", [
+		"Zásuvky môžeš zapojiť aj každú vlastným káblom z rozvádzača. Doteraz sa kapitola potom nedala dokončiť.",
+		"Kábla je vždy dosť, nech ho ťaháš v akomkoľvek poradí.",
+		"Keď zavrieš zapájanie alebo hru, kým sa skrutka ešte krúti, už sa nezasekne.",
+		"Zapájanie sa prispôsobí, keď zmeníš veľkosť okna alebo prepneš celú obrazovku. Na malom notebooku sa okno zmestí celé.",
+		"Na schodiskových vypínačoch je jedno, ktorý prepínací vodič dáš na svorku 1 a ktorý na 2.",
+		"Svoj okruh už nejde omylom pripojiť pod istič inej časti domu.",
+		"Po zmene jazyka sa hneď preložia aj názvy, tabule v dedine a nápisy v domoch.",
+		"Hra s kamarátom: keď obaja naraz ťaháte iný kábel, hra sa už nerozíde.",
+	]],
 	["1.148", [
 		"Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.",
 		"Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.",

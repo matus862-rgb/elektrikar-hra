@@ -1521,5 +1521,21 @@
 "Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.": "Gra z kolegą: gdy obaj naraz zamontujecie to samo, druga sztuka już nie przepada.",
 "Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.": "Gdy kolega odejdzie i nie wróci, jego rzeczy zostaną na podłodze i dokończysz rozdział także bez niego.",
 "Batoh ani mapa už neostanú otvorené, keď odídeš do menu alebo do iného domu.": "Plecak ani mapa nie pozostają już otwarte, gdy przechodzisz do menu lub do innego domu.",
-"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "Po utracie internetu gra łączy się ponownie pewniej, a w trakcie łączenia nie nadpisuje twojego własnego rozpoczętego rozdziału."
+"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "Po utracie internetu gra łączy się ponownie pewniej, a w trakcie łączenia nie nadpisuje twojego własnego rozpoczętego rozdziału.",
+"Kapitola %d": "Rozdział %d",
+"Kábla je málo. Kamarát ho má na svojom kotúči ešte dosť, tento nech natiahne on.": "Za mało kabla. Kolega ma jeszcze dość na swojej szpuli, niech on pociągnie ten odcinek.",
+"Kamarát práve natiahol iný kábel. Tvoj máš späť na kotúči.": "Kolega właśnie pociągnął inny kabel. Twój wrócił na szpulę.",
+"Pod týmto ističom (%s) je už iný okruh domu. Žilu zapoj pod istič svojho obvodu.": "Pod tym wyłącznikiem (%s) jest już inny obwód domu. Podłącz żyłę pod wyłącznik swojego obwodu.",
+"Zásuvky môžeš zapojiť aj každú vlastným káblom z rozvádzača. Doteraz sa kapitola potom nedala dokončiť.": "Każde gniazdko możesz podłączyć osobnym kablem z rozdzielnicy. Dotąd nie dało się wtedy ukończyć rozdziału.",
+"Kábla je vždy dosť, nech ho ťaháš v akomkoľvek poradí.": "Kabla zawsze wystarczy, niezależnie od kolejności układania.",
+"Keď zavrieš zapájanie alebo hru, kým sa skrutka ešte krúti, už sa nezasekne.": "Gdy zamkniesz podłączanie lub grę, zanim śruba przestanie się kręcić, już się nie zablokuje.",
+"Zapájanie sa prispôsobí, keď zmeníš veľkosť okna alebo prepneš celú obrazovku. Na malom notebooku sa okno zmestí celé.": "Ekran podłączania dopasowuje się, gdy zmienisz rozmiar okna lub włączysz pełny ekran. Na małym laptopie okno mieści się w całości.",
+"Na schodiskových vypínačoch je jedno, ktorý prepínací vodič dáš na svorku 1 a ktorý na 2.": "Przy łącznikach schodowych nie ma znaczenia, który przewód korespondencyjny trafi na zacisk 1, a który na 2.",
+"Svoj okruh už nejde omylom pripojiť pod istič inej časti domu.": "Nie można już przez pomyłkę podłączyć swojego obwodu pod wyłącznik innej części domu.",
+"Po zmene jazyka sa hneď preložia aj názvy, tabule v dedine a nápisy v domoch.": "Po zmianie języka od razu tłumaczą się też nazwy, tablice we wsi i napisy w domach.",
+"Hra s kamarátom: keď obaja naraz ťaháte iný kábel, hra sa už nerozíde.": "Gra z kolegą: gdy obaj naraz ciągniecie różne kable, gra już się nie rozjeżdża.",
+"Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "Materiał jest kompletny. Prąd jest wyłączony, możesz montować.",
+"ZAP": "WŁ",
+"VYP": "WYŁ",
+"B10 veranda": "B10 weranda"
 }

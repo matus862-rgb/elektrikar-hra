@@ -1150,31 +1150,44 @@ func _tabula(g: Node3D, b: Dictionary, p: Vector3) -> void:
 	_fas.stlpik_tabule(t)
 	var kap_i: int = b["kap"]
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")
-	var h = get_meta("hra", null)
-	var meno := ""
-	if h and kap_i < h.kapitoly.size():
-		meno = JZ.t(str(h.kapitoly[kap_i]["short"]))
-	var riadok3 := ""
-	var hv := -1
-	match stav:
-		"hotovo":
-			if kap_i == porucha_kap:
-				riadok3 = JZ.t("Porucha")
-			else:
-				hv = int(get_meta("hviezdy", {}).get(str(kap_i), 0))
-		"nova":
-			riadok3 = JZ.t("Nová zákazka")
-		_:
-			riadok3 = JZ.t("Zamknuté")
 	var l := Label3D.new()
 	l.font = PISMO
 	l.pixel_size = 0.0042
-	_text_tabule(l, [JZ.t("Vedľajšia úloha") if b.has("ved") else "%s %d" % [JZ.t("Kapitola"), kap_i + 1], meno, riadok3], hv)
+	_tabula_v_jazyku(l, func() -> Array:
+		var h = get_meta("hra", null)
+		var meno := ""
+		if h and kap_i < h.kapitoly.size():
+			meno = JZ.t(str(h.kapitoly[kap_i]["short"]))
+		var riadok3 := ""
+		var hv := -1
+		match stav:
+			"hotovo":
+				if kap_i == porucha_kap:
+					riadok3 = JZ.t("Porucha")
+				else:
+					hv = int(get_meta("hviezdy", {}).get(str(kap_i), 0))
+			"nova":
+				riadok3 = JZ.t("Nová zákazka")
+			_:
+				riadok3 = JZ.t("Zamknuté")
+		return [[JZ.t("Vedľajšia úloha") if b.has("ved") else JZ.t("Kapitola %d") % (kap_i + 1), meno, riadok3], hv])
 	l.modulate = Color(0.98, 0.95, 0.86)
 	l.outline_modulate = Color(0.12, 0.09, 0.06)
 	l.position = Vector3(0, 1.45, 0.085)
 	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	t.add_child(l)
+
+
+## Tabuľa, ktorá sa po zmene jazyka uprostred dediny napíše nanovo (hra.zmen_jazyk). riadky() → [[text, …], hviezdičky]
+func _tabula_v_jazyku(l: Label3D, riadky: Callable) -> void:
+	var napis := func(x: Label3D) -> void:
+		for hv in x.get_children():
+			hv.queue_free()
+		var q: Array = riadky.call()
+		_text_tabule(x, q[0], q[1])
+	napis.call(l)
+	l.set_meta("preloz", napis)
+	l.add_to_group("prelozit")
 
 
 ## Text na tabuľu 1,2 × 0,8 m: najväčšie písmo, pri ktorom sa celý zmestí (dlhé riadky sa
@@ -2702,14 +2715,15 @@ func _tabulka_ulohy(kap_i: int, g: Node3D, kde: Vector3, otoc := 0.0) -> void:
 	for s in [-1.0, 1.0]:
 		kvader(1.28, 0.06, 0.07, ram, Vector3(0, 1.45 + s * 0.4, -0.055), t)
 		kvader(0.06, 0.86, 0.07, ram, Vector3(s * 0.61, 1.45, -0.055), t)
-	var h = get_meta("hra", null)
-	var meno: String = JZ.t(str(h.kapitoly[kap_i]["short"])) if h else ""
 	var stav: String = stav_kapitol.get(kap_i, "zamknute")
-	var riadok3: String = JZ.t("Porucha") if kap_i == porucha_kap else (JZ.t("Nová zákazka") if stav == "nova" else (JZ.t("Zamknuté") if stav == "zamknute" else ""))
 	var l3 := Label3D.new()
 	l3.font = PISMO
 	l3.pixel_size = 0.0042
-	_text_tabule(l3, [JZ.t("Vedľajšia úloha"), meno, riadok3], int(get_meta("hviezdy", {}).get(str(kap_i), 0)) if riadok3 == "" else -1)
+	_tabula_v_jazyku(l3, func() -> Array:
+		var h = get_meta("hra", null)
+		var meno: String = JZ.t(str(h.kapitoly[kap_i]["short"])) if h else ""
+		var riadok3: String = JZ.t("Porucha") if kap_i == porucha_kap else (JZ.t("Nová zákazka") if stav == "nova" else (JZ.t("Zamknuté") if stav == "zamknute" else ""))
+		return [[JZ.t("Vedľajšia úloha"), meno, riadok3], int(get_meta("hviezdy", {}).get(str(kap_i), 0)) if riadok3 == "" else -1])
 	l3.modulate = Color(0.98, 0.95, 0.86)
 	l3.outline_modulate = Color(0.12, 0.09, 0.06)
 	l3.position = Vector3(0, 1.45, -0.085)

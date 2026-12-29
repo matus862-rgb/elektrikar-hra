@@ -154,28 +154,38 @@ func _pripomen_sa() -> void:
 func zoznam(f: Callable) -> void:
 	var r := HTTPRequest.new()
 	add_child(r)
+	r.timeout = 12.0
 	r.request_completed.connect(func(_res, kod_http, _h, telo):
 		var hry: Array = []
 		if kod_http == 200:
 			var d = JSON.parse_string(telo.get_string_from_utf8())
-			if d is Dictionary:
-				for x in d.get("rooms", []):
-					if str(x.get("chn", "")).begins_with(ZNACKA):
-						hry.append(x)
+			if d is Dictionary and d.get("rooms") is Array:
+				for x in d["rooms"]:
+					if x is Dictionary and str(x.get("chn", "")).begins_with(ZNACKA) and str(x.get("code", "")) != "":
+						# zakladateľ ju mohol zapísať v inom jazyku: názov domu podľa čísla kapitoly
+						var chn := str(x["chn"]).left(80)
+						var ch = x.get("ch")
+						if (ch is float or ch is int) and int(ch) >= 0 and int(ch) < hra.kapitoly.size():
+							chn = ZNACKA + (JZ.t("Nočná porucha") + " · " if " · " in chn.trim_prefix(ZNACKA) else "") + JZ.t(hra.kapitoly[int(ch)]["short"])
+						hry.append({"code": str(x["code"]), "name": str(x.get("name", "")).left(24), "chn": chn})
 		f.call(hry)
 		r.queue_free())
-	r.request("%s://%s/lobby" % [HTTP, SERVER])
+	if r.request("%s://%s/lobby" % [HTTP, SERVER]) != OK:
+		r.queue_free()
+		f.call([])
 
 
 func _lobby_zapis(zavri := false) -> void:
 	var r := HTTPRequest.new()
 	add_child(r)
+	r.timeout = 12.0
 	r.request_completed.connect(func(_a, _b, _c, _d): r.queue_free())
 	var ch: int = get_meta("kapitola", 0)
 	var telo := {"code": kod, "name": hra.hrdina["meno"], "ch": ch, "chn": ZNACKA + (JZ.t("Nočná porucha") + " · " if nocna else "") + JZ.t(hra.kapitoly[ch]["short"])}
 	if zavri:
 		telo = {"code": kod, "close": true}
-	r.request("%s://%s/lobby" % [HTTP, SERVER], ["content-type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(telo))
+	if r.request("%s://%s/lobby" % [HTTP, SERVER], ["content-type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(telo)) != OK:
+		r.queue_free()
 
 
 func _process(dt: float) -> void:
@@ -510,7 +520,10 @@ func _stav_od_kamarata(d: Dictionary, nedoslo: Array = []) -> void:
 		# staršia verzia hry alebo zosúladenie: celý stav; moje ešte neodoslané zmeny doň patria tiež
 		var moje: Array = ZH.rozdiel(_zname, ZH.plocho(hra.stav_slovnik()))
 		moje += nedoslo.filter(func(z): return not moje.any(func(m): return m[0] == z[0]))
+		# kábel, o ktorom kamarát ešte nevie, sa nesmie zrušiť len preto, že v jeho schéme zatiaľ nie je
+		hra.neodoslane_kable = moje.filter(func(z): return z[1] != null and str(z[0]).begins_with("kable" + ZH.O)).map(func(z): return str(z[0]).get_slice(ZH.O, 1))
 		hra.zluc_stav(d["s"])
+		hra.neodoslane_kable = []
 		_zname = ZH.plocho(hra.stav_slovnik())
 		_posledny = _otlacok(hra.stav_slovnik())
 		if not moje.is_empty() and hra.zluc_zmeny(moje):

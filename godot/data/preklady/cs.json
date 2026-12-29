@@ -1521,5 +1521,21 @@
 "Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.": "Hra s kamarádem: když oba najednou namontujete totéž, druhý kus se už neztratí.",
 "Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.": "Když kamarád odejde a nevrátí se, jeho věci zůstanou na zemi a kapitolu dokončíš i bez něj.",
 "Batoh ani mapa už neostanú otvorené, keď odídeš do menu alebo do iného domu.": "Batoh ani mapa už nezůstanou otevřené, když odejdeš do menu nebo do jiného domu.",
-"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "Po výpadku internetu se hra připojuje zpět spolehlivěji a než se připojí, nepřepíše tvou vlastní rozdělanou kapitolu."
+"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "Po výpadku internetu se hra připojuje zpět spolehlivěji a než se připojí, nepřepíše tvou vlastní rozdělanou kapitolu.",
+"Kapitola %d": "Kapitola %d",
+"Kábla je málo. Kamarát ho má na svojom kotúči ešte dosť, tento nech natiahne on.": "Kabelu je málo. Kamarád ho má na svém kotouči ještě dost, tenhle ať natáhne on.",
+"Kamarát práve natiahol iný kábel. Tvoj máš späť na kotúči.": "Kamarád právě natáhl jiný kabel. Tvůj máš zpátky na kotouči.",
+"Pod týmto ističom (%s) je už iný okruh domu. Žilu zapoj pod istič svojho obvodu.": "Pod tímto jističem (%s) už je jiný okruh domu. Žílu zapoj pod jistič svého obvodu.",
+"Zásuvky môžeš zapojiť aj každú vlastným káblom z rozvádzača. Doteraz sa kapitola potom nedala dokončiť.": "Zásuvky můžeš zapojit i každou vlastním kabelem z rozvaděče. Dosud se kapitola potom nedala dokončit.",
+"Kábla je vždy dosť, nech ho ťaháš v akomkoľvek poradí.": "Kabelu je vždy dost, ať ho taháš v jakémkoli pořadí.",
+"Keď zavrieš zapájanie alebo hru, kým sa skrutka ešte krúti, už sa nezasekne.": "Když zavřeš zapojování nebo hru, zatímco se šroub ještě točí, už se nezasekne.",
+"Zapájanie sa prispôsobí, keď zmeníš veľkosť okna alebo prepneš celú obrazovku. Na malom notebooku sa okno zmestí celé.": "Zapojování se přizpůsobí, když změníš velikost okna nebo přepneš celou obrazovku. Na malém notebooku se okno vejde celé.",
+"Na schodiskových vypínačoch je jedno, ktorý prepínací vodič dáš na svorku 1 a ktorý na 2.": "U schodišťových vypínačů je jedno, který přepínací vodič dáš na svorku 1 a který na 2.",
+"Svoj okruh už nejde omylom pripojiť pod istič inej časti domu.": "Svůj okruh už nejde omylem připojit pod jistič jiné části domu.",
+"Po zmene jazyka sa hneď preložia aj názvy, tabule v dedine a nápisy v domoch.": "Po změně jazyka se hned přeloží i názvy, tabule ve vesnici a nápisy v domech.",
+"Hra s kamarátom: keď obaja naraz ťaháte iný kábel, hra sa už nerozíde.": "Hra s kamarádem: když oba najednou taháte jiný kabel, hra se už nerozejde.",
+"Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "Materiál je kompletní. Proud je vypnutý, můžeš montovat.",
+"ZAP": "ZAP",
+"VYP": "VYP",
+"B10 veranda": "B10 veranda"
 }

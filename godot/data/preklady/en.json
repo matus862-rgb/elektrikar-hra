@@ -1521,5 +1521,21 @@
 "Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.": "Playing with a friend: if you both mount the same thing at once, the second piece is no longer lost.",
 "Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.": "If your friend leaves and doesn't come back, their things stay on the floor and you can finish the chapter alone.",
 "Batoh ani mapa už neostanú otvorené, keď odídeš do menu alebo do iného domu.": "The backpack and the map no longer stay open when you go to the menu or to another house.",
-"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "After losing the internet the game reconnects more reliably and, while reconnecting, doesn't overwrite your own unfinished chapter."
+"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "After losing the internet the game reconnects more reliably and, while reconnecting, doesn't overwrite your own unfinished chapter.",
+"Kapitola %d": "Chapter %d",
+"Kábla je málo. Kamarát ho má na svojom kotúči ešte dosť, tento nech natiahne on.": "Not enough cable. Your friend still has plenty on their reel, let them lay this one.",
+"Kamarát práve natiahol iný kábel. Tvoj máš späť na kotúči.": "Your friend just laid a different cable. Yours is back on the reel.",
+"Pod týmto ističom (%s) je už iný okruh domu. Žilu zapoj pod istič svojho obvodu.": "This breaker (%s) already feeds another circuit of the house. Connect the core to your own circuit's breaker.",
+"Zásuvky môžeš zapojiť aj každú vlastným káblom z rozvádzača. Doteraz sa kapitola potom nedala dokončiť.": "You can now wire each socket with its own cable from the panel. Until now the chapter couldn't be finished that way.",
+"Kábla je vždy dosť, nech ho ťaháš v akomkoľvek poradí.": "There is always enough cable, whatever order you lay it in.",
+"Keď zavrieš zapájanie alebo hru, kým sa skrutka ešte krúti, už sa nezasekne.": "If you close the wiring screen or the game while a screw is still turning, it no longer gets stuck.",
+"Zapájanie sa prispôsobí, keď zmeníš veľkosť okna alebo prepneš celú obrazovku. Na malom notebooku sa okno zmestí celé.": "The wiring screen adapts when you resize the window or switch to full screen. On a small laptop the whole window now fits.",
+"Na schodiskových vypínačoch je jedno, ktorý prepínací vodič dáš na svorku 1 a ktorý na 2.": "On two-way switches it no longer matters which traveller goes to terminal 1 and which to 2.",
+"Svoj okruh už nejde omylom pripojiť pod istič inej časti domu.": "You can no longer connect your circuit to the breaker of another part of the house by mistake.",
+"Po zmene jazyka sa hneď preložia aj názvy, tabule v dedine a nápisy v domoch.": "After changing the language, the titles, the signs in the village and in the houses are translated right away.",
+"Hra s kamarátom: keď obaja naraz ťaháte iný kábel, hra sa už nerozíde.": "Playing with a friend: laying different cables at the same moment no longer puts your games out of sync.",
+"Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "You have all the materials. The power is off, you can start installing.",
+"ZAP": "ON",
+"VYP": "OFF",
+"B10 veranda": "B10 porch"
 }

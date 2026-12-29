@@ -104,9 +104,13 @@ func zacni() -> void:
 	_podpis_postupu = ""
 	_bez_postupu = 0.0
 	visible = false
-	var ki: int = clampi(int(hra.kap_i), 0, KARTY.size() - 1)
-	_krokov = KARTY[ki][1]
-	_nadpis.text = JZ.t(KARTY[ki][0])
+	_krokov = KARTY[clampi(int(hra.kap_i), 0, KARTY.size() - 1)][1]
+	preloz()
+
+
+## Nadpis karty v zvolenom jazyku (hráč ho môže zmeniť aj uprostred kapitoly).
+func preloz() -> void:
+	_nadpis.text = JZ.t(KARTY[clampi(int(hra.kap_i), 0, KARTY.size() - 1)][0])
 
 
 ## Kartu vidí len ten, kto túto kapitolu ešte nikdy nedokončil.

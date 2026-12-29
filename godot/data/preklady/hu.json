@@ -1521,5 +1521,21 @@
 "Hra s kamarátom: keď obaja naraz namontujete to isté, druhý kus sa už nestratí.": "Közös játék: ha egyszerre szerelitek fel ugyanazt, a második darab már nem vész el.",
 "Keď kamarát odíde a nevráti sa, jeho veci ostanú na zemi a kapitolu dokončíš aj bez neho.": "Ha a barátod kilép és nem tér vissza, a holmija a földön marad, és egyedül is befejezheted a fejezetet.",
 "Batoh ani mapa už neostanú otvorené, keď odídeš do menu alebo do iného domu.": "A hátizsák és a térkép már nem marad nyitva, amikor a menübe vagy egy másik házba mész.",
-"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "Internetkiesés után a játék megbízhatóbban csatlakozik vissza, és közben nem írja felül a saját félbehagyott fejezetedet."
+"Po výpadku internetu sa hra pripája späť spoľahlivejšie a kým sa pripája, neprepíše tvoju vlastnú rozrobenú kapitolu.": "Internetkiesés után a játék megbízhatóbban csatlakozik vissza, és közben nem írja felül a saját félbehagyott fejezetedet.",
+"Kapitola %d": "%d. fejezet",
+"Kábla je málo. Kamarát ho má na svojom kotúči ešte dosť, tento nech natiahne on.": "Kevés a kábel. A barátod tekercsén még van elég, ezt húzza be ő.",
+"Kamarát práve natiahol iný kábel. Tvoj máš späť na kotúči.": "A barátod épp egy másik kábelt húzott be. A tiéd visszakerült a tekercsre.",
+"Pod týmto ističom (%s) je už iný okruh domu. Žilu zapoj pod istič svojho obvodu.": "Ezen a kismegszakítón (%s) már a ház másik áramköre van. Az eret a saját áramköröd kismegszakítójába kösd.",
+"Zásuvky môžeš zapojiť aj každú vlastným káblom z rozvádzača. Doteraz sa kapitola potom nedala dokončiť.": "Minden konnektort bekötheted saját kábellel is az elosztóból. Eddig így nem lehetett befejezni a fejezetet.",
+"Kábla je vždy dosť, nech ho ťaháš v akomkoľvek poradí.": "Mindig van elég kábel, bármilyen sorrendben húzod be.",
+"Keď zavrieš zapájanie alebo hru, kým sa skrutka ešte krúti, už sa nezasekne.": "Ha bezárod a bekötést vagy a játékot, miközben egy csavar még forog, már nem akad be.",
+"Zapájanie sa prispôsobí, keď zmeníš veľkosť okna alebo prepneš celú obrazovku. Na malom notebooku sa okno zmestí celé.": "A bekötés képernyője igazodik, ha átméretezed az ablakot vagy teljes képernyőre váltasz. Kis laptopon az egész ablak elfér.",
+"Na schodiskových vypínačoch je jedno, ktorý prepínací vodič dáš na svorku 1 a ktorý na 2.": "Az alternatív kapcsolóknál mindegy, melyik váltóvezeték kerül az 1-es és melyik a 2-es kapocsra.",
+"Svoj okruh už nejde omylom pripojiť pod istič inej časti domu.": "A saját áramkörödet már nem lehet véletlenül a ház más részének kismegszakítójára kötni.",
+"Po zmene jazyka sa hneď preložia aj názvy, tabule v dedine a nápisy v domoch.": "Nyelvváltás után a címek, a falu táblái és a házak feliratai is azonnal lefordulnak.",
+"Hra s kamarátom: keď obaja naraz ťaháte iný kábel, hra sa už nerozíde.": "Közös játék: ha egyszerre más-más kábelt húztok, a játék már nem csúszik szét.",
+"Materiál je kompletný. Prúd je vypnutý, môžeš montovať.": "Minden anyag megvan. Az áram le van kapcsolva, kezdheted a szerelést.",
+"ZAP": "BE",
+"VYP": "KI",
+"B10 veranda": "B10 veranda"
 }

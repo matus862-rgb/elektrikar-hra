@@ -2852,7 +2852,7 @@ func _p_stol_fero() -> void:
 	t.rotation = Vector3(-0.3, -0.1, 0.02)
 	g.add_child(t)
 	TV.bx(t, Vector3(0.25, 0.11, 0.003), TV.mat(0xb39063, 0.95), Vector3.ZERO)
-	var np := TV.napis(t, JZ.t("SKORO HOTOVÉ"), 0.24, 0.04, Color(0, 0, 0, 0), Color(0.16, 0.1, 0.08), Vector3(0, 0, 0.0022), 40)
+	var np := TV.napis_v_jazyku(t, "SKORO HOTOVÉ", 0.24, 0.04, Color(0, 0, 0, 0), Color(0.16, 0.1, 0.08), Vector3(0, 0, 0.0022), 40)
 	if np:
 		np.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hotovo(g)

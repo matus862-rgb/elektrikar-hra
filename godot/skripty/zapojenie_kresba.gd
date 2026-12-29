@@ -97,6 +97,7 @@ func nastav(hra, zariadenie: String) -> void:
 	h = hra
 	id = zariadenie
 	a = h.el.pristroj(id)
+	vrat_skrutky(h.el.kryt(id))
 	otvorenie = 1.0 if h.el.kryt(id)["st"] == "off" else 0.0
 	_kr = {}
 	var obr := a
@@ -432,6 +433,14 @@ func _skrutky() -> Array:
 	return [Vector2(180 - pol, 20 + bh / 2), Vector2(180 + pol, 20 + bh / 2)]
 
 
+## Skrutka, ktorá sa ešte krútila (1), keď hráč obrazovku zavrel a hneď znova otvoril alebo hru vypol, je tam, kde bola.
+## Inak by sa na ňu už nedalo kliknúť a kryt by sa nedal zložiť ani priskrutkovať.
+static func vrat_skrutky(c: Dictionary) -> void:
+	for i in c["s"].size():
+		if int(c["s"][i]) == 1:
+			c["s"][i] = 2 if c["st"] == "on" else 3
+
+
 func _toc_skrutku(i: int) -> void:
 	var c: Dictionary = h.el.kryt(id)
 	var von: bool = c["st"] == "on"
@@ -729,6 +738,15 @@ func _svg_hlava() -> String:
 
 func _kabel_stitky(ws: Array, cs: Array) -> String:
 	var o := ""
+	# v rozvádzači s piatimi káblami (alebo s dlhými menami v inom jazyku) by sa štítky prekrývali: každý druhý je o riadok vyššie
+	var tesno := false
+	if id == "panel":
+		var pred := -1000.0
+		for i in ws.size():
+			var sir: float = 16 + cs.filter(func(z): return z["w"] == ws[i])[0]["fs"].length() * 6.6
+			var stred := 360.0 * (i + 1) / (ws.size() + 1)
+			tesno = tesno or stred - sir / 2 < pred + 2.0
+			pred = stred + sir / 2
 	for i in ws.size():
 		var x: float = 360.0 * (i + 1) / (ws.size() + 1)
 		var q: Dictionary = cs.filter(func(z): return z["w"] == ws[i])[0]
@@ -737,7 +755,7 @@ func _kabel_stitky(ws: Array, cs: Array) -> String:
 		var tw: float = 14 + q["fs"].length() * fs * 0.55
 		var yy := 516.0 if (many and i % 2 == 1) else 538.0
 		if id == "panel":
-			yy = 694.0
+			yy = 694.0 if not tesno or i % 2 == 0 else 671.0
 			tw = 16 + q["fs"].length() * 6.6
 		o += _rect(x - tw / 2, yy, tw, 20, 10, "#1f9d55", "#0e5c30", 1)
 		_t(x, yy + 14, q["fs"], fs if id != "panel" else 12.0, "#ffffff", F7)
@@ -1048,6 +1066,19 @@ func _term_pt(tid: String) -> Variant:
 	return null
 
 
+## Koniec žily k na svorke ističa: dve žily jedného obvodu stoja vedľa seba.
+func _koniec_na(tid: String, k: String) -> Variant:
+	var e = _term_pt(tid)
+	if e == null:
+		return null
+	var p: Dictionary = h.el.tp(id)
+	var tu: Array = p.keys().filter(func(x): return str(p[x]) == tid)
+	if tu.size() > 1 and tu.has(k):
+		tu.sort()
+		e.x += (tu.find(k) - (tu.size() - 1) / 2.0) * 9.0
+	return e
+
+
 func _svg_panel() -> String:
 	var p: Dictionary = h.el.tp(id)
 	var R := _rt()
@@ -1150,7 +1181,7 @@ func _svg_panel() -> String:
 					ex = bp.x
 					ey = bp.y
 				else:
-					var tp2 = _term_pt(tid)
+					var tp2 = _koniec_na(tid, q["k"])
 					if tp2 != null:
 						ex = tp2.x
 						ey = tp2.y
@@ -1363,7 +1394,7 @@ func _konce() -> Dictionary:
 					if tid in ["N", "PE"]:
 						e = _bar_pos(tid, q["k"], cs)
 					else:
-						var tp2 = _term_pt(tid)
+						var tp2 = _koniec_na(tid, q["k"])
 						if tp2 != null:
 							e = tp2
 				elif a == "box":
@@ -1559,10 +1590,14 @@ func _prirad(k: String, tid) -> void:
 		_rt().erase(k)
 		zmena.emit()
 		return
-	var cap := 1
-	for s in h.el.svorky(id):
-		if s["id"] == tid:
-			cap = int(s.get("cap", 1))
+	if id == "panel" and str(tid).begins_with("o:"):
+		var mc = h.el.modul(str(tid).split(":")[1])
+		if mc != null and not mc.get("inv", false) and mc.get("pre") == null:
+			# pod svorkou už je kábel iného okruhu (kotol, kuchyňa…), dva okruhy na jeden istič nepatria
+			h.ui.oznam(JZ.t("Pod týmto ističom (%s) je už iný okruh domu. Žilu zapoj pod istič svojho obvodu.") % (JZ.t(str(mc.get("lbl", ""))) if str(mc.get("lbl", "")) != "" else JZ.t("iný obvod")))
+			zmena.emit()
+			return
+	var cap: int = h.el.kapacita(id, str(tid), k)
 	var obs := 0
 	for kk in p:
 		if p[kk] == tid and kk != k:
@@ -1917,7 +1952,7 @@ func _stlac_panel(q: Vector2) -> bool:
 			var w: float = E.MT[m3["t"]]["w"] * SW
 			if Rect2(RX + m3["slot"] * SW + 2, MY + 22, w - 4, 44).has_point(q):
 				if not m3.get("inv", false):
-					h.ui.oznam(JZ.t("Tento istič (%s) patrí k inej časti domu. Nechaj ho na mieste.") % (str(m3.get("lbl", "")) if str(m3.get("lbl", "")) != "" else JZ.t("iný obvod")))
+					h.ui.oznam(JZ.t("Tento istič (%s) patrí k inej časti domu. Nechaj ho na mieste.") % (JZ.t(str(m3.get("lbl", ""))) if str(m3.get("lbl", "")) != "" else JZ.t("iný obvod")))
 					return true
 				var pripojene := false
 				for kk in h.el.tp(id):

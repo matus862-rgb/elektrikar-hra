@@ -28,13 +28,14 @@ func _init(hra) -> void:
 
 
 func nova_izba() -> void:
-	_skuska = ["vyries", "hrac_test", "porucha_test", "poruchy_pribeh", "pribeh_test", "mp_spolu", "mp_chaos", "mp_pribeh", "mp_poruchy", "rada_zily", "po_chaose"].any(func(x): return h.argy.has(x)) and not h.argy.has("naostro")
+	_skuska = ["vyries", "hrac_test", "porucha_test", "poruchy_pribeh", "pribeh_test", "mp_spolu", "mp_chaos", "mp_pribeh", "mp_poruchy", "rada_zily", "po_chaose", "krok_ulozenie", "spanok_test", "strom_test", "poradie_test"].any(func(x): return h.argy.has(x)) and not h.argy.has("naostro")
 	_do.clear()
 	_poz.clear()
 	_napaja.clear()
 	zvonilo.clear()
 	_zvon_do.clear()
 	_dalsia = 0.0
+	_drzane.clear()
 
 
 func je_svetlo(id: String) -> bool:
@@ -88,6 +89,8 @@ func krok(dt: float) -> void:
 	for m in h.k["mounts"]:
 		if m["acc"] == "styk" and h.namontovane.has(m["id"]):
 			_krok_zvona(m["id"])
+		if m["acc"] == "tlac":
+			_krok_tlacidla(m["id"], dt)
 		if m["acc"] != "pir" or not h.namontovane.has(m["id"]):
 			continue
 		var id: String = m["id"]
@@ -174,6 +177,21 @@ func rada(id: String) -> String:
 		"styk":
 			return JZ.t("Podíď k: %s a stlač %s – rozozvuč zvon.") % [h.nazov(id), h._kl()]
 	return JZ.t("Podíď k: %s a stlač %s – rozsvieť svetlo.") % [h.nazov(id), h._kl()]
+
+
+var _drzane := {}
+
+## Hra sa vypla alebo kamarát odišiel práve vo chvíli, keď bolo tlačidlo stlačené: pustí sa samo, inak by už nezvonilo.
+func _krok_tlacidla(id: String, dt: float) -> void:
+	if not h.vyp.get(id, false):
+		_drzane.erase(id)
+		return
+	_drzane[id] = float(_drzane.get(id, 0.0)) + dt
+	if _drzane[id] > 1.0:
+		_drzane.erase(id)
+		h.vyp[id] = false
+		h.uloz()
+		h._aktualizuj_svetla()
 
 
 ## Stlačenie tlačidla: kontakt je zopnutý len chvíľu. false = nie je to tlačidlo.

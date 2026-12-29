@@ -208,7 +208,27 @@ func zmena_zvonka(kluce: Array) -> void:
 		prekresli()
 
 
-func _process(_dt: float) -> void:
+var _vs := Vector2.ZERO      # veľkosť, pre ktorú je obrazovka poskladaná
+var _vs_stoji := 0.0
+
+
+## Hráč zmenil veľkosť okna alebo prepol celú obrazovku, kým zapája: kresba aj lišta sa poskladajú nanovo, inak by spodné
+## tlačidlá ostali mimo obrazovky. Kým okno ešte ťahá, čaká sa.
+func _sleduj_velkost(dt: float) -> void:
+	if not visible or not zakryva_vsetko():
+		return
+	var vs := get_viewport().get_visible_rect().size
+	if vs.is_equal_approx(_vs):
+		_vs_stoji = 0.0
+		return
+	_vs_stoji += dt
+	if _vs_stoji > 0.15 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		_vs_stoji = 0.0
+		prekresli()
+
+
+func _process(dt: float) -> void:
+	_sleduj_velkost(dt)
 	if _po_pusteni and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_po_pusteni = false
 		if visible:
@@ -224,6 +244,7 @@ func prekresli() -> void:
 		c.queue_free()
 	var velke := druh == "zapojenie" or (druh == "panel" and panel_meranie)
 	var vs := get_viewport().get_visible_rect().size
+	_vs = vs
 	# zapájanie a meranie ako v pôvodnej hre: cez celú obrazovku, kresba vľavo, lišta vpravo
 	okno.custom_minimum_size = vs if velke else Vector2(1000, 800)
 	okno.add_theme_stylebox_override("panel", _styl(Color.hex(0x16181cff), Color(0, 0, 0, 0), 0) if velke else UI.panel_styl(Color(0.07, 0.08, 0.1, 0.97), 14))
@@ -453,7 +474,7 @@ func _panel_karta() -> void:
 	mriezka.add_theme_constant_override("h_separation", 10)
 	mriezka.add_theme_constant_override("v_separation", 10)
 	vb.add_child(mriezka)
-	var hm := "ZAP" if h.hlavny else "VYP" + (" · 0 V ✓" if h.okP else "")
+	var hm: String = JZ.t("ZAP") if h.hlavny else JZ.t("VYP") + (" · 0 V ✓" if h.okP else "")
 	mriezka.add_child(_brk(JZ.t("Hlavný vypínač"), hm, h.hlavny, true, func(): h.prepni_istic("main")))
 	var zoznam: Array = h.mods.filter(func(m): return m["t"] != "main")
 	zoznam.sort_custom(func(a, b): return int(a["slot"]) < int(b["slot"]))
@@ -462,7 +483,7 @@ func _panel_karta() -> void:
 		for c in h.el.obvody():
 			if h.el.modul_obvodu(c) == m:
 				mena.append(c["n"])
-		var popis: String = ", ".join(mena) if mena.size() else str(m.get("lbl", JZ.t("nič nenapája")))
+		var popis: String = ", ".join(mena) if mena.size() else JZ.t(str(m.get("lbl", "")))
 		if popis == "":
 			popis = JZ.t("nič nenapája")
 		var mid: String = m["id"]

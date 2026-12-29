@@ -484,9 +484,11 @@ static func _skusacka(g: Node3D) -> void:
 	var q2 := QuadMesh.new()
 	q2.size = Vector2(0.036, 0.018)
 	TV.mi(n, q2, nm, Vector3.ZERO)
-	for r in [[JZ.t("SKÚŠAČKA"), Color(0.95, 0.82, 0.13), 0.0045, 0.00016], [JZ.t("12 – 1000 V  AC/DC"), Color(0.91, 0.91, 0.91), -0.001, 0.0001], [JZ.t("CAT IV 600 V · IP65"), Color(0.78, 0.78, 0.78), -0.0058, 0.00008]]:
+	for r in [["SKÚŠAČKA", Color(0.95, 0.82, 0.13), 0.0045, 0.00016], ["12 – 1000 V  AC/DC", Color(0.91, 0.91, 0.91), -0.001, 0.0001], ["CAT IV 600 V · IP65", Color(0.78, 0.78, 0.78), -0.0058, 0.00008]]:
 		var t := Label3D.new()
-		t.text = r[0]
+		t.text = JZ.t(r[0])
+		t.set_meta("preloz", func(x: Label3D): x.text = JZ.t(r[0]))
+		t.add_to_group("prelozit")
 		t.font_size = 32
 		t.pixel_size = r[3]
 		t.modulate = r[1]

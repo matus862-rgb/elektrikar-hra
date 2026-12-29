@@ -148,9 +148,13 @@ func _process(dt: float) -> void:
 		return
 	# trhnutie hlavou (pružina) a jemný náklon pri chôdzi nabok
 	if _trh_v.length_squared() > 1e-8 or _trh.length_squared() > 1e-8:
-		var zrych := -_trh * 170.0 - _trh_v * 15.0
-		_trh_v += zrych * dt
-		_trh += _trh_v * dt
+		# po krátkych krokoch: pri dlhej snímke (načítavanie, slabý počítač) by sa pružina rozkmitala a hlava pretočila
+		var ostava := minf(dt, 0.25)
+		while ostava > 0.0:
+			var kus := minf(ostava, 1.0 / 60.0)
+			_trh_v += (-_trh * 170.0 - _trh_v * 15.0) * kus
+			_trh += _trh_v * kus
+			ostava -= kus
 		if _trh.length() < 0.0004 and _trh_v.length() < 0.004:
 			_trh = Vector2.ZERO
 			_trh_v = Vector2.ZERO

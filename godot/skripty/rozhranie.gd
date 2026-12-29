@@ -1115,6 +1115,8 @@ var _upoz_klaves := ""
 
 
 func _priradi_klaves(e: InputEventKey) -> void:
+	if e.physical_keycode == 0:
+		return      # kláves, ktorý systém nevie pomenovať (niektoré multimediálne) – počkaj na iný
 	if e.physical_keycode in Klavesy.ZAKAZANE and e.physical_keycode != KEY_ESCAPE:
 		# šípky a medzerník majú stálu úlohu – počkaj na iný kláves
 		_upoz_klaves = JZ.t("%s má stálu úlohu, vyber iný kláves.") % Klavesy.nazov_klavesu(e.physical_keycode)

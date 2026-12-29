@@ -122,10 +122,7 @@ func porad() -> String:
 func _plna(p: Dictionary, svorka: String, k: String) -> bool:
 	if svorka == "":
 		return false
-	for s in kr.h.el.svorky(kr.id):
-		if str(s["id"]) == svorka:
-			return p.keys().filter(func(x): return str(p[x]) == svorka and x != k).size() >= int(s.get("cap", 1))
-	return false
+	return p.keys().filter(func(x): return str(p[x]) == svorka and x != k).size() >= kr.h.el.kapacita(kr.id, svorka, k)
 
 
 ## Kde visí koniec žily, keď nie je na svorke.
@@ -149,8 +146,8 @@ func _ciel(c: Dictionary, plan: Dictionary) -> Dictionary:
 	var lay: Dictionary = kr._lay()
 	var dobre: Array = []
 	for izo in [false, true]:
-		for t in kr.h.el.svorky(kr.id):
-			if bool(t.get("iso", false)) == izo and kr.h.el._sedi(t, c["rola"]) and (dobre.is_empty() or not izo):
+		for t in kr.h.el.svorky_pre(kr.id, c["rola"]):
+			if bool(t.get("iso", false)) == izo and (dobre.is_empty() or not izo):
 				dobre.append(t)
 	if dobre.is_empty():
 		return {}
@@ -223,6 +220,8 @@ func _ciel_krabica(c: Dictionary, plan: Dictionary) -> Dictionary:
 	var tu := str(p.get(c["k"], ""))
 	if c["rola"] == "X":
 		return {"ok": tu == "X", "svorka": "X", "kam": [[Vector2(311, 58), 22.0]], "text": _popis(c) + " " + JZ.t("Tu ju netreba, zaizoluj ju.")}
+	if E.zaklad(c["rola"]) in ["T1", "T2"] and kr.h.el.krizne(kr.id):
+		return {"ok": true, "kam": [], "text": _popis(c)}
 	var r: Dictionary = plan[c["rola"]]
 	var spolu: Array = []
 	for q in kr._cs():
