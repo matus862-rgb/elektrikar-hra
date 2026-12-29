@@ -83,6 +83,7 @@ func zariad() -> void:
 		if has_method("_p_" + druh):
 			var pred := pridane.size()
 			call("_p_" + druh)
+			await m.nadych()
 			if info:
 				print("TEST DEKOR %s %s" % [druh, str(pridane.slice(pred)) if pridane.size() > pred else "nevošlo"])
 		elif info:

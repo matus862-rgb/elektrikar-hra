@@ -220,7 +220,7 @@ static func _mlaka(g: Node3D, r: float) -> void:
 	m.roughness = 0.04
 	m.metallic_specular = 0.6
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var x := TV.mi(g, st.commit(), m, Vector3.ZERO)
+	var x := TV.mi(g, preload("res://skripty/polia.gd").hotovo(st), m, Vector3.ZERO)
 	x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	x.name = "Mlaka"
 
@@ -469,7 +469,7 @@ static func _zvoncek(g: Node3D) -> void:
 		st.generate_normals()
 		var u := _r.randf() * TAU
 		var rr := _r.randf_range(0.08, 0.19)
-		var c := TV.mi(g, st.commit(), _obojstranny(bak), Vector3(cos(u) * rr, 0.0005, sin(u) * rr * 0.8), Vector3(_r.randf_range(-0.1, 0.1), _r.randf() * TAU, _r.randf_range(-0.1, 0.1)))
+		var c := TV.mi(g, preload("res://skripty/polia.gd").hotovo(st), _obojstranny(bak), Vector3(cos(u) * rr, 0.0005, sin(u) * rr * 0.8), Vector3(_r.randf_range(-0.1, 0.1), _r.randf() * TAU, _r.randf_range(-0.1, 0.1)))
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 

@@ -1539,5 +1539,9 @@
 "VYP": "KI",
 "B10 veranda": "B10 veranda",
 "Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "A dupla kattintás a menüben már nem indítja el véletlenül az egér alatt épp megjelent fejezetet.",
-"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Egy gyors gombnyomás a kontrolleren szünetben már nem lép ki véletlenül a játékból."
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Egy gyors gombnyomás a kontrolleren szünetben már nem lép ki véletlenül a játékból.",
+"Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Telepítés után a játék már nem fagy le, amikor belépsz az első házba. Amit korábban egyszerre készített elő, az most előre készen van.",
+"Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "A házak és a falu gyorsabban betöltődnek, és a játék betöltés közben is végig válaszol.",
+"Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "A teljes képernyőre váltás és a beállítások módosítása már nem akasztja meg egy pillanatra a játékot.",
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Játék közben a többi helyszín kíméletesebben készül elő a háttérben, ezért a játék kevésbé akadozik."
 }

@@ -1707,9 +1707,42 @@ func _zavri_tvorbu() -> void:
 		sc.visible = true
 
 
+const Zdroje := preload("res://skripty/zdroje.gd")
+const TV_DIELNA := ["T:materialy/old_wooden_floor_02_diff.jpg|s", "T:materialy/old_wooden_floor_02_nor.jpg|l", "T:materialy/old_wooden_floor_02_arm.jpg|l",
+	"T:materialy/painted_plaster_wall_diff.jpg|s", "T:materialy/painted_plaster_wall_nor.jpg|l", "T:materialy/painted_plaster_wall_arm.jpg|l",
+	"T:materialy/metal_009_nor.jpg|l", "T:materialy/plast_010_nor.jpg|l", "T:materialy/oak_veneer_01_diff.jpg|s", "T:materialy/oak_veneer_01_nor.jpg|l",
+	"T:materialy/oak_veneer_01_arm.jpg|l"]
+var _tv_caka := false      # postava sa ešte načítava, dovtedy sa nedá na nič kliknúť
+
+
+## Čo z balíka potrebuje úprava postavy.
+func zdroje_hrdinu() -> Array:
+	return TV_DIELNA + preload("res://skripty/mh_postava.gd").zdroje_hraca(PST.vzhlad(hra.hrdina))
+
+
 ## Úprava postavy (ako vo Farming Simulatori): vľavo otáčajúci sa 3D náhľad, vpravo pohlavie,
 ## pleť, účes, farba vlasov, brada, okuliare, farba montérok a prilby a meno.
+## Kým nie je z balíka načítaná postava a dielňa za ňou, ukáže sa načítacia obrazovka (predtým okno prvý raz niekoľko sekúnd stálo).
 func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
+	if _tv_caka:
+		return
+	var skuska: Node3D = null
+	var treba := zdroje_hrdinu()
+	if Zdroje._odklada() and not Zdroje.pripravene(treba):
+		_tv_caka = true
+		await hra._nacitaj_za_tmou(treba, JZ.t("Upraviť postavu"))
+		# dielňa a postava sa raz postavia bokom, každá v inej snímke: karta si pri nich pripraví povrchy a samotná úprava je hneď
+		skuska = Node3D.new()
+		skuska.visible = false
+		hra.add_child(skuska)
+		await get_tree().process_frame
+		_tv_dielna(skuska)
+		await get_tree().process_frame
+		skuska.add_child(PST.postav_hraca(PST.vzhlad(hra.hrdina)))
+		await get_tree().process_frame
+		_tv_caka = false
+		nacitavam("")
+		rozjasni(0.3)
 	_vycisti_menu()
 	titul.rezim("panel")
 	var sc: Control = menu.find_child("Posun", true, false)
@@ -2020,6 +2053,8 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 	kamera_k.call(false, true)
 	prestav[0].call()
 	PST.ukon(_tv_postava, "zamavaj")
+	if skuska:
+		skuska.queue_free()
 
 
 ## Scéna za postavou: kút zbrojnice s olejovým náterom, rozvádzačom, lampou a cievkami kábla.
@@ -3127,6 +3162,9 @@ func _druhy_klik_dvojkliku(e: InputEventMouseButton) -> bool:
 
 
 func _input(e: InputEvent) -> void:
+	if _tv_caka:
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _druhy_klik_dvojkliku(e):
 		get_viewport().set_input_as_handled()
 		return

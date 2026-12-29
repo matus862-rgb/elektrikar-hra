@@ -1539,5 +1539,9 @@
 "VYP": "OFF",
 "B10 veranda": "B10 porch",
 "Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "A double click in the menu no longer starts a chapter that just appeared under the mouse.",
-"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "A quick press on the controller while paused no longer quits the game by accident."
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "A quick press on the controller while paused no longer quits the game by accident.",
+"Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "After installation the game no longer freezes when you enter the first house. What it used to prepare all at once is now ready in advance.",
+"Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Houses and the village load faster, and the game keeps responding while loading.",
+"Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Switching to full screen and changing settings no longer make the game stutter.",
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "While you play, other places are prepared more gently in the background, so the game stutters less."
 }

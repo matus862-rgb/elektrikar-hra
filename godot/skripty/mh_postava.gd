@@ -550,10 +550,8 @@ static func _farba(c: int) -> Color:
 ## pohlavia, stavby a odevu, k nemu vlasy, brada a okuliare na tú istú kostru. Textúry sú
 ## zdieľané a farby (pleť, vlasy, bunda, tričko) sa nastavia tu. Vráti null, ak balík chýba.
 static func model_hraca(v: Dictionary) -> Node3D:
-	var g := "z" if bool(v.get("zena", false)) else "m"
-	var st := clampi(int(v.get("stavba", 1)), 0, 2)
-	var od := clampi(int(v.get("odev", 0)), 0, 2)
-	var id := "hrac/zaklad_%s%d_%d" % [g, st, od]
+	var kusy := casti_hraca(v)
+	var id: String = kusy.pop_front()
 	if not Z.existuje("modely/%s.glb" % id):
 		return null
 	var zak := Z.model(id)
@@ -566,16 +564,6 @@ static func model_hraca(v: Dictionary) -> Node3D:
 	if sk == null:
 		zak.free()
 		return null
-	var pokr := int(v.get("pokryvka", 3))
-	var ucs := int(v.get("ucs", 0))
-	var kusy: Array = []
-	if ucs != 6:
-		kusy.append("hrac/vlasy_%s_%d%s" % [g, ucs, "_c" if pokr != 3 else ""])
-	var br := int(v.get("brada", 0))
-	if g == "m" and br > 0:
-		kusy.append("hrac/brada_m_%d" % br)
-	if bool(v.get("okuliare", false)):
-		kusy.append("hrac/okuliare_%s_%d" % [g, clampi(int(v.get("okul", 0)), 0, 2) + 1])
 	for k in kusy:
 		if not Z.existuje("modely/%s.glb" % k):
 			continue
@@ -593,8 +581,34 @@ static func model_hraca(v: Dictionary) -> Node3D:
 		m.free()
 	_materialy_hraca(zak, v)
 	# ženský základ má 1,60 m – o kúsok vyššia, aby zodpovedala priemernej žene (1,66 m)
-	zak.scale = Vector3.ONE * float(HRAC_VYSKY[clampi(int(v.get("vyska", 1)), 0, 2)]) * (1.04 if g == "z" else 1.0)
+	zak.scale = Vector3.ONE * float(HRAC_VYSKY[clampi(int(v.get("vyska", 1)), 0, 2)]) * (1.04 if bool(v.get("zena", false)) else 1.0)
 	return zak
+
+
+## Modely, z ktorých sa postava skladá: prvý je základ, potom vlasy, brada a okuliare.
+static func casti_hraca(v: Dictionary) -> Array:
+	var g := "z" if bool(v.get("zena", false)) else "m"
+	var kusy: Array = ["hrac/zaklad_%s%d_%d" % [g, clampi(int(v.get("stavba", 1)), 0, 2), clampi(int(v.get("odev", 0)), 0, 2)]]
+	var ucs := int(v.get("ucs", 0))
+	if ucs != 6:
+		kusy.append("hrac/vlasy_%s_%d%s" % [g, ucs, "_c" if int(v.get("pokryvka", 3)) != 3 else ""])
+	var br := int(v.get("brada", 0))
+	if g == "m" and br > 0:
+		kusy.append("hrac/brada_m_%d" % br)
+	if bool(v.get("okuliare", false)):
+		kusy.append("hrac/okuliare_%s_%d" % [g, clampi(int(v.get("okul", 0)), 0, 2) + 1])
+	return kusy
+
+
+## Všetko z balíka, čo treba na ukázanie tejto postavy (kľúče pre Z.priprav).
+static func zdroje_hraca(v: Dictionary) -> Array:
+	var g := "z" if bool(v.get("zena", false)) else "m"
+	var von: Array = casti_hraca(v).filter(func(id): return Z.existuje("modely/%s.glb" % id)).map(func(id): return "M:" + id)
+	for t in ["koza_%s.jpg" % g, "oci_%d.png" % clampi(int(v.get("oci", 0)), 0, 4), "obocie_%s.png" % g, "odev%d.jpg" % clampi(int(v.get("odev", 0)), 0, 2), "topanky.jpg"]:
+		if Z.existuje("modely/hrac/tex/" + t):
+			von.append("T:modely/hrac/tex/%s|s" % t)
+	von.append("T:materialy/knitted_fleece_diff.jpg|s|512")
+	return von
 
 
 static func _materialy_hraca(zak: Node3D, v: Dictionary) -> void:

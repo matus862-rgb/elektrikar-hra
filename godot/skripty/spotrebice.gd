@@ -418,7 +418,7 @@ static func _vytlac(obrys: PackedVector2Array, hrubka: float) -> ArrayMesh:
 			q.reverse()
 		for j in [0, 2, 1, 0, 3, 2]:
 			st.add_vertex(q[j])
-	return st.commit()
+	return preload("res://skripty/polia.gd").hotovo(st, true)
 
 
 ## Nočné svetielko v tvare mesiačika, zasunuté rovno do zásuvky.
@@ -639,7 +639,7 @@ void fragment() {
 					st.set_uv(Vector2(id, v[1]))
 					st.set_normal(Vector3(cos(u) * 0.4, 0.6, 0.7).normalized())
 					st.add_vertex(Vector3(clampf(v[0].x, -W / 2 + 0.012, W / 2 - 0.012), minf(v[0].y, y0 + V - 0.075), clampf(v[0].z, -L / 2 + 0.012, L / 2 - 0.012)))
-	TV.mi(n, st.commit(), zel, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	TV.mi(n, preload("res://skripty/polia.gd").hotovo(st), zel, Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# filter v rohu a kryt so svetlom
 	TV.rb(n, 0.05, 0.24, 0.05, 0.008, tm, Vector3(-W / 2 + 0.036, y0 + V - 0.17, -L / 2 + 0.036))
 	TV.rb(n, W + 0.03, 0.055, L + 0.03, 0.012, tm, Vector3(0, y0 + V + 0.022, 0))
@@ -779,8 +779,8 @@ static func _krizok() -> Mesh:
 	tm.rings = 12
 	tm.ring_segments = 6
 	var st := SurfaceTool.new()
-	st.append_from(tm, 0, Transform3D(Basis(Vector3(1, 0, 0), PI / 2).scaled(Vector3(1, 1.5, 1)), Vector3.ZERO))
-	return st.commit()
+	st.append_from(preload("res://skripty/polia.gd").ako_siet(tm), 0, Transform3D(Basis(Vector3(1, 0, 0), PI / 2).scaled(Vector3(1, 1.5, 1)), Vector3.ZERO))
+	return preload("res://skripty/polia.gd").hotovo(st, true)
 
 
 ## Dielenský vysávač pri aute.

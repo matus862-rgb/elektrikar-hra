@@ -19,22 +19,40 @@ var kontajnery := {}
 var radiatory: Array[Node3D] = []
 
 
+var _nadych_od := 0
+
+## Medzi krokmi stavby sa hra nadýchne: keby dom vznikol v jedinej snímke, okno by na slabšom počítači prvý raz neodpovedalo aj
+## vyše 5 sekúnd a Windows by napísal „Neodpovedá“.
+func nadych() -> void:
+	if Time.get_ticks_usec() - _nadych_od > 60000:
+		await get_tree().process_frame
+		_nadych_od = Time.get_ticks_usec()
+
+
+## Treba počkať (await) – stavia sa cez viac snímok, za zatmenou obrazovkou.
 func postav(k: Dictionary) -> void:
 	kap = k
+	_nadych_od = Time.get_ticks_usec()
 	_povrchy()
 	_svetla()
+	await nadych()
 	for f in kap.get("furn", []):
 		_nabytok(f)
+		await nadych()
 	preload("res://skripty/nabytok.gd").new(self).vyzdoba()
+	await nadych()
 	_rozvadzac(kap["panel"])
+	await nadych()
 	for m in kap.get("mounts", []):
 		_znacka(m)
 	for c in kap.get("cont", []):
 		_kontajner(c)
+		await nadych()
 	_uprac_radiatory()
 	# zariadenie izby: nábytok a drobnosti tam, kde nezavadzajú pri práci
 	if not "--bez_dekoru" in OS.get_cmdline_user_args():
-		preload("res://skripty/dekor.gd").new(self).zariad()
+		var dekor = preload("res://skripty/dekor.gd").new(self)
+		await dekor.zariad()
 	if not "--bez_zlucenia" in OS.get_cmdline_user_args():
 		TVARY.zluc(self)
 	_kolizie()
@@ -724,7 +742,7 @@ func _obzor(cesta: String, r: float, opak: int, zem: float, jas: Color, otoc: fl
 	mt.disable_fog = true
 	mt.disable_receive_shadows = true
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = mt
 	mi.position = Vector3(0, 0, 2)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -811,7 +829,7 @@ func _rimsa(farba: Color) -> void:
 		for idx in [0, 2, 1, 0, 3, 2]:
 			st.add_vertex(p[idx])
 	st.generate_normals()
-	var mesh := st.commit()
+	var mesh := preload("res://skripty/polia.gd").hotovo(st)
 	var mt := StandardMaterial3D.new()
 	mt.albedo_color = farba
 	mt.roughness = 0.85
@@ -1359,7 +1377,7 @@ func _kruh_mesh() -> ArrayMesh:
 		for k in [0, 1, 2, 1, 3, 2]:
 			st.set_normal(Vector3.BACK)
 			st.add_vertex(p[k])
-	_zn_mesh = st.commit()
+	_zn_mesh = preload("res://skripty/polia.gd").hotovo(st)
 	return _zn_mesh
 
 
@@ -1563,23 +1581,22 @@ func _okno(a: float, y: float, stena: String) -> void:
 			pm.subdivide_width = 24
 			pm.orientation = PlaneMesh.FACE_Z
 			var st := SurfaceTool.new()
-			st.create_from(pm, 0)
+			st.create_from(preload("res://skripty/polia.gd").ako_siet(pm), 0)
 			var arr := st.commit_to_arrays()
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			for i in v.size():
 				v[i].z = sin(v[i].x * 38.0) * 0.025
 			arr[Mesh.ARRAY_VERTEX] = v
-			var am := ArrayMesh.new()
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var am: ArrayMesh = preload("res://skripty/polia.gd").z_poli(arr)
 			var st2 := SurfaceTool.new()
-			st2.create_from(am, 0)
+			st2.create_from(preload("res://skripty/polia.gd").ako_siet(am), 0)
 			st2.generate_normals()
 			st2.generate_tangents()
 			# záves visí z tyče – pántom navrchu, aby sa mohol jemne hojdať v prievane
 			var zp := Node3D.new()
 			zp.position = Vector3(s0 * 0.83, 0.6, 0.06)
 			g.add_child(zp)
-			TV.mi(zp, st2.commit(), lat, Vector3(0, -0.66, 0))
+			TV.mi(zp, preload("res://skripty/polia.gd").hotovo(st2), lat, Vector3(0, -0.66, 0))
 			zavesy.append(zp)
 		var tyc = TV.kov(0x8a8f95, 0.3)
 		TV.cy(g, 0.012, 0.012, 2.0, tyc, Vector3(0, 0.6, 0.07), Vector3(0, 0, PI / 2), 10)

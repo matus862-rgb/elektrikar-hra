@@ -63,7 +63,7 @@ static func _lipa(d, rng: RandomNumberGenerator) -> void:
 		d._valcek(st, v * 0.1 + Vector3(0, 0.62, 0), v * rng.randf_range(0.46, 0.58) + Vector3(0, -0.04, 0), 0.24, 0.13, 9)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = d._svet("bark_brown_02", 0.8, Color(0.62, 0.55, 0.48))
 	mi.position = STRED + Vector3(0, DLAZBA, 0)
 	d.add_child(mi)
@@ -82,7 +82,7 @@ static func _lipa(d, rng: RandomNumberGenerator) -> void:
 			var smer := ((k[1] as Vector3) + Vector3(rng.randf_range(-0.9, 0.9), rng.randf_range(-0.55, 0.35), rng.randf_range(-0.9, 0.9))).normalized()
 			_karta(kr, o - (k[1] as Vector3) * rng.randf_range(0.0, 0.5), smer, rng.randf_range(0.75, 1.1), rng.randf() * PI, stred, rng.randf_range(0.72, 1.12))
 	var lm := MeshInstance3D.new()
-	lm.mesh = kr.commit()
+	lm.mesh = preload("res://skripty/polia.gd").hotovo(kr)
 	lm.material_override = _listie_mat(d)
 	lm.position = mi.position
 	d.add_child(lm)
@@ -205,7 +205,7 @@ static func _list_mesh(k: int) -> ArrayMesh:
 		st.set_normal(Vector3.UP)
 		st.set_uv(u0 + uv[i])
 		st.add_vertex(b[i])
-	return st.commit()
+	return preload("res://skripty/polia.gd").hotovo(st)
 
 
 static func _list_mat(d) -> StandardMaterial3D:

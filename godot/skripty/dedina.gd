@@ -559,7 +559,7 @@ func _strecha(g: Node3D, w: float, d: float, h: float, sklon: float, stit: bool,
 	var mi := MeshInstance3D.new()
 	st.generate_normals()
 	st.generate_tangents()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = mat
 	if stit:
 		mi.rotation.y = PI / 2
@@ -576,7 +576,7 @@ func _strecha(g: Node3D, w: float, d: float, h: float, sklon: float, stit: bool,
 		_stvoruholnik(stl, [a, b2, c, e], [Vector2.ZERO, Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], s > 0.0)
 	var mp := MeshInstance3D.new()
 	stl.generate_normals()
-	mp.mesh = stl.commit()
+	mp.mesh = preload("res://skripty/polia.gd").hotovo(stl)
 	mp.material_override = drevo
 	if stit:
 		mp.rotation.y = PI / 2
@@ -595,7 +595,7 @@ func _strecha(g: Node3D, w: float, d: float, h: float, sklon: float, stit: bool,
 			sts.set_normal(n)
 			sts.add_vertex(p)
 	var ms := MeshInstance3D.new()
-	ms.mesh = sts.commit()
+	ms.mesh = preload("res://skripty/polia.gd").hotovo(sts)
 	ms.material_override = stena_mat
 	if stit:
 		ms.rotation.y = PI / 2
@@ -1469,7 +1469,7 @@ func _smrek(p: Vector3, vyska: float, sirka: float, rng: RandomNumberGenerator) 
 	for a in [0.0, PI / 2]:
 		_vetva_karta(st, Vector3(0, vyska * 0.86, 0), a, -1.5, vyska * 0.16, 0.0, odtien)
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = _ihlicie_mat()
 	mi.position = p
 	add_child(mi)
@@ -1639,7 +1639,7 @@ func _listnaty_holy(p: Vector3, vyska: float, rng: RandomNumberGenerator) -> voi
 	_konar(st, Vector3.ZERO, Vector3.UP, vyska * 0.42, 0.2, 0, rng)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = _svet("bark_brown_02", 0.6, Color(0.55, 0.47, 0.42))
 	mi.position = p
 	add_child(mi)
@@ -2118,9 +2118,9 @@ func _zlep() -> void:
 					# zlepením oindexovať: SurfaceTool by ich vrcholy pridal, ale žiadne trojuholníky
 					# – zmizli by a cez štít či auto by bolo vidieť oblohu.
 					var zdroj: Array = _s_indexom(mi.mesh, e[1])
-					st.append_from(zdroj[0], zdroj[1], inv * mi.global_transform)
+					st.append_from(preload("res://skripty/polia.gd").ako_siet(zdroj[0]), zdroj[1], inv * mi.global_transform)
 					zmazat[mi] = true
-				novy.mesh = st.commit()
+				novy.mesh = preload("res://skripty/polia.gd").hotovo(st)
 			novy.material_override = zoznam[0][0].material_override
 		novy.cast_shadow = zoznam[0][0].cast_shadow
 		if zoznam[0][2]:
@@ -2206,7 +2206,7 @@ func _da_sa_naraz(zoznam: Array) -> bool:
 
 ## Povrch siete s indexmi: ak ich nemá, vráti kópiu s indexmi 0, 1, 2… ([sieť, povrch]).
 static func _s_indexom(mesh: Mesh, si: int) -> Array:
-	var a: Array = mesh.surface_get_arrays(si)
+	var a: Array = preload("res://skripty/polia.gd").body(mesh, si).duplicate()
 	var ii = a[Mesh.ARRAY_INDEX]
 	if ii != null and (ii as PackedInt32Array).size() > 0:
 		return [mesh, si]
@@ -2216,9 +2216,7 @@ static func _s_indexom(mesh: Mesh, si: int) -> Array:
 	for i in n:
 		idx[i] = i
 	a[Mesh.ARRAY_INDEX] = idx
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return [am, 0]
+	return [preload("res://skripty/polia.gd").z_poli(a), 0]
 
 
 ## Zlepí siete do jednej – farba každej ide do farby jej vrcholov (ak sa farby líšia).
@@ -2290,14 +2288,12 @@ func _zlep_farebne(zoznam: Array, inv: Transform3D, tabulka := false, s_farbou :
 	polia[Mesh.ARRAY_INDEX] = indexy
 	if dotyc and maju_tang:
 		polia[Mesh.ARRAY_TANGENT] = tang
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, polia)
 	if dotyc and not maju_tang:
 		var st := SurfaceTool.new()
-		st.create_from(am, 0)
+		st.create_from_arrays(polia)
 		st.generate_tangents()
-		return st.commit()
-	return am
+		return preload("res://skripty/polia.gd").hotovo(st)
+	return preload("res://skripty/polia.gd").z_poli(polia)
 
 
 var _polia := {}
@@ -2306,7 +2302,7 @@ var _polia := {}
 func _polia_siete(mesh: Mesh, si: int) -> Array:
 	var k := [mesh, si]
 	if not _polia.has(k):
-		_polia[k] = mesh.surface_get_arrays(si)
+		_polia[k] = preload("res://skripty/polia.gd").body(mesh, si)
 	return _polia[k]
 
 

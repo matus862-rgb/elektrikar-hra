@@ -22,10 +22,17 @@ static func vie() -> bool:
 	return not _nejde and RenderingServer.get_rendering_device() != null
 
 
+## Skúšky s falošnou kartou, ktorá nič nepočíta (nastroje/vydanie/karta): komprimuje procesor. Vydaná hra to nevie.
+static func _procesorom() -> bool:
+	return OS.has_feature("editor") and "--kompresia_procesorom" in OS.get_cmdline_user_args()
+
+
 ## Skomprimuje obrázok na mieste (aj s mipmapami). Vráti false, keď to na tomto počítači nejde.
 static func komprimuj(img: Image, zdroj: int) -> bool:
 	if _nejde or img.is_compressed() or img.is_empty():
 		return false
+	if _procesorom():
+		return img.compress(Image.COMPRESS_S3TC, zdroj) == OK
 	var w := img.get_width()
 	var h := img.get_height()
 	if w % 4 != 0 or h % 4 != 0:

@@ -2,6 +2,12 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.151", [
+		"Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.",
+		"Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.",
+		"Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.",
+		"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.",
+	]],
 	["1.150", [
 		"Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.",
 		"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.",

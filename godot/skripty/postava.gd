@@ -407,7 +407,7 @@ static func _skalp(h: Node3D, tvar: int, zena: bool, hrubka: float, c: int, ofin
 					st.add_index(x)
 		st.generate_normals()
 		st.generate_tangents()
-		mesh = st.commit()
+		mesh = preload("res://skripty/polia.gd").hotovo(st, true)
 		_skalpy[kl] = mesh
 	var tx := _skalp_textura(zena, ofina)
 	var m := StandardMaterial3D.new()
@@ -522,7 +522,7 @@ static func _brada(h: Node3D, tvar: int, zena: bool, druh: String, hrubka: float
 					st.add_index(x)
 		st.generate_normals()
 		st.generate_tangents()
-		mesh = st.commit()
+		mesh = preload("res://skripty/polia.gd").hotovo(st, true)
 		_skalpy[kl] = mesh
 	var tx := _brada_textura(druh)
 	var m := StandardMaterial3D.new()
@@ -585,7 +585,7 @@ static func _obluk(r: Node3D, body: Array, od: float, do_: float, m: Material, m
 					st.add_vertex(v)
 		st.generate_normals()
 		st.generate_tangents()
-		mesh = st.commit()
+		mesh = preload("res://skripty/polia.gd").hotovo(st, true)
 		TV._geo[k] = mesh
 	var mi := TV.mi(r, mesh, m, Vector3.ZERO)
 	mi.scale = mierka
@@ -657,7 +657,7 @@ static func _hlava_siet(tvar: int, zena: bool) -> ArrayMesh:
 			for x in [a, a + 1, b, a + 1, b + 1, b]:
 				st.add_index(x)
 	st.generate_normals()
-	var m := st.commit()
+	var m := preload("res://skripty/polia.gd").hotovo(st, true)
 	_hlavy[kl] = m
 	return m
 
@@ -868,7 +868,7 @@ static func _zluc_uzol(uzol: Node) -> void:
 		var s_uv := true
 		var s_tang := true
 		for mi in z:
-			var a: Array = (mi as MeshInstance3D).mesh.surface_get_arrays(0)
+			var a: Array = preload("res://skripty/polia.gd").body((mi as MeshInstance3D).mesh)
 			polia_z.append(a)
 			if a[Mesh.ARRAY_TEX_UV] == null:
 				s_uv = false
@@ -916,10 +916,8 @@ static func _zluc_uzol(uzol: Node) -> void:
 		if s_tang:
 			polia[Mesh.ARRAY_TANGENT] = tt
 		polia[Mesh.ARRAY_INDEX] = ii
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, polia)
 		var novy := MeshInstance3D.new()
-		novy.mesh = am
+		novy.mesh = preload("res://skripty/polia.gd").z_poli(polia)
 		novy.material_override = (z[0] as MeshInstance3D).material_override
 		uzol.add_child(novy)
 		for mi in z:
@@ -1062,7 +1060,7 @@ static func _siltok() -> ArrayMesh:
 		stvorec.call(bod.call(i, NS, false), bod.call(i, NS, true), bod.call(i + 1, NS, true), bod.call(i + 1, NS, false), 2)
 	st.generate_normals()
 	st.generate_tangents()
-	_siltok_m = st.commit()
+	_siltok_m = preload("res://skripty/polia.gd").hotovo(st, true)
 	return _siltok_m
 
 
@@ -1576,7 +1574,7 @@ static func _obal(r: Node3D, body: Array, medzery: Array, m: Material, mierka: V
 					st.add_vertex(v)
 		st.generate_normals()
 		st.generate_tangents()
-		mesh = st.commit()
+		mesh = preload("res://skripty/polia.gd").hotovo(st, true)
 		TV._geo[k] = mesh
 	var mi := TV.mi(r, mesh, m, Vector3.ZERO)
 	mi.scale = mierka

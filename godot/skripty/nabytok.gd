@@ -31,7 +31,7 @@ func tram(sx: float, sy: float, sz: float, farba: Color, pos: Vector3, g: Node3D
 	if not Z.ma_sadu("oak_veneer_01") or preload("res://skripty/miestnost.gd").kvalita < 1:
 		return m.kvader(sx, sy, sz, f("oak_veneer_01", Vector2.ONE, farba), pos, g, tien)
 	var v := Vector3(sx, sy, sz)
-	var arr: Array = preload("res://skripty/tvary.gd").skoseny_kvader(v, clampf(minf(sx, minf(sy, sz)) * 0.12, 0.0015, 0.012)).surface_get_arrays(0)
+	var arr: Array = preload("res://skripty/polia.gd").polia(preload("res://skripty/tvary.gd").skoseny_kvader(v, clampf(minf(sx, minf(sy, sz)) * 0.12, 0.0015, 0.012)))
 	var dlha := v.max_axis_index()
 	var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nv: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -53,7 +53,7 @@ func tram(sx: float, sy: float, sz: float, farba: Color, pos: Vector3, g: Node3D
 	st.create_from_arrays(arr)
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	if _tram_mat == null:
 		_tram_mat = f("oak_veneer_01").duplicate()
 		_tram_mat.vertex_color_use_as_albedo = true
@@ -219,7 +219,7 @@ func _doska(g: Node3D, dl: float, o: Rect2, mt: Material) -> void:
 	st.index()
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = mt
 	g.add_child(mi)
 
@@ -277,7 +277,7 @@ func fridge(x: float, z: float) -> void:
 			while u != g:
 				tr = (u as Node3D).transform * tr
 				u = u.get_parent()
-			for v in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			for v in preload("res://skripty/polia.gd").body(mi.mesh, i)[Mesh.ARRAY_VERTEX]:
 				ob = AABB(tr * v, Vector3.ZERO) if ob == AABB() else ob.expand(tr * v)
 			g.set_meta("displej", ob)
 	g.add_to_group("chladnicka")
@@ -804,7 +804,7 @@ func _profil(g: Node3D, body: PackedVector2Array, sirka: float, mt: Material) ->
 			st.add_vertex(p[j])
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = mt
 	g.add_child(mi)
 
@@ -998,7 +998,7 @@ func curtain(x0: float, x1: float) -> void:
 		st.generate_tangents()
 		var mi := MeshInstance3D.new()
 		mi.name = "Opona"
-		mi.mesh = st.commit()
+		mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 		mi.material_override = mt
 		m.add_child(mi)
 	# zásteny (lambrekýn) so zlatým strapcom
@@ -1099,8 +1099,7 @@ func _obrus(g: Node3D, r0: float, y0: float, spodok: float, zahybov: int, seed_:
 	arr[Mesh.ARRAY_COLOR] = farby
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_INDEX] = ind
-	var am2 := ArrayMesh.new()
-	am2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var am2: ArrayMesh = preload("res://skripty/polia.gd").z_poli(arr)
 	var mt: StandardMaterial3D
 	var zak = f("rough_linen", Vector2(1, 1), Color.WHITE)
 	if zak is StandardMaterial3D:
@@ -1147,7 +1146,7 @@ func disco(x: float, y: float, z: float) -> void:
 				st.set_normal(n)
 				st.add_vertex(v)
 	var gula := MeshInstance3D.new()
-	gula.mesh = st.commit()
+	gula.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	var zm := StandardMaterial3D.new()
 	zm.albedo_color = Color(0.85, 0.87, 0.9)
 	zm.metallic = 0.75
@@ -1209,7 +1208,7 @@ func _vrstvy(vr: Array, mt: Material, g: Node3D, uzavri_dno := true) -> MeshInst
 	st.generate_normals()
 	st.generate_tangents()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = mt
 	g.add_child(mi)
 	return mi
@@ -1589,7 +1588,7 @@ func _balik_siet(seed_: int) -> ArrayMesh:
 						st.add_vertex(r4[h])
 	st.index()
 	st.generate_normals()
-	_baliky[var_] = st.commit()
+	_baliky[var_] = preload("res://skripty/polia.gd").hotovo(st, true)
 	return _baliky[var_]
 
 
@@ -1605,7 +1604,7 @@ static func _steblo() -> ArrayMesh:
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(v.x * 100.0, v.z))
 			st.add_vertex(v)
-		_steblo_siet = st.commit()
+		_steblo_siet = preload("res://skripty/polia.gd").hotovo(st, true)
 	return _steblo_siet
 
 

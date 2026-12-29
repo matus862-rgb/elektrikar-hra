@@ -324,7 +324,7 @@ static func _zavity(r1: float, r2: float, sirka: float, rk: float) -> ArrayMesh:
 						st.set_uv(q[h][2])
 						st.add_vertex(q[h][0])
 	st.index()
-	return st.commit()
+	return preload("res://skripty/polia.gd").hotovo(st, true)
 
 
 ## Namontované zariadenie: stred na stene, predná strana +Z (pre strop dole).

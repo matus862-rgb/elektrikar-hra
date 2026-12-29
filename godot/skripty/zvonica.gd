@@ -242,7 +242,7 @@ func _pas_s_napisom(t: float) -> void:
 			st.add_vertex(q[k][0])
 	st.index()
 	st.generate_tangents()
-	TV.mi(_zvon, st.commit(), _bronz(true), Vector3.ZERO).name = "Napis"
+	TV.mi(_zvon, preload("res://skripty/polia.gd").hotovo(st), _bronz(true), Vector3.ZERO).name = "Napis"
 
 
 ## Retiazka od motora ku kolesu – vidno ju, až keď je motor na stene.
@@ -288,7 +288,7 @@ func _cifernik() -> void:
 	_sklo.emission_texture = _sklo.albedo_texture
 	_sklo.emission = Color(0.0, 0.0, 0.0)
 	_sklo.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	var c := TV.mi(g, st.commit(), _sklo, Vector3(0, 0, 0.012))
+	var c := TV.mi(g, preload("res://skripty/polia.gd").hotovo(st), _sklo, Vector3(0, 0, 0.012))
 	c.name = "Sklo"
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cifernik_svieti(false)
@@ -325,7 +325,7 @@ func _ruky_hodin() -> void:
 			for v in [b[0], b[i + 1], b[i]]:
 				st.set_normal(Vector3(0, 0, 1))
 				st.add_vertex(Vector3(v.x, v.y, 0))
-		var x := TV.mi(r, st.commit(), tm, Vector3.ZERO)
+		var x := TV.mi(r, preload("res://skripty/polia.gd").hotovo(st), tm, Vector3.ZERO)
 		x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		x.name = "Rucicka"
 		_rucky.append(r)

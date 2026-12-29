@@ -96,7 +96,7 @@ func tvar(g: Node3D, b: PackedVector2Array, z0: float, z1: float, mt: Material, 
 			var n2 := Vector2(c.y - a.y, a.x - c.x).normalized() * (1.0 if plocha > 0.0 else -1.0)
 			_pas(st, a, c, z0, z1, Vector3(n2.x, n2.y, 0))
 	st.generate_tangents()
-	return TV.mi(g, st.commit(), mt, p)
+	return TV.mi(g, preload("res://skripty/polia.gd").hotovo(st), mt, p)
 
 
 static func _pas(st: SurfaceTool, a: Vector2, c: Vector2, z0: float, z1: float, n: Vector3) -> void:
@@ -139,7 +139,7 @@ func ram(g: Node3D, vn: PackedVector2Array, vo: PackedVector2Array, z0: float, z
 				n2 = -n2
 			_pas(st, a, c, z0, z1, Vector3(n2.x, n2.y, 0))
 	st.generate_tangents()
-	return TV.mi(g, st.commit(), mt, p)
+	return TV.mi(g, preload("res://skripty/polia.gd").hotovo(st), mt, p)
 
 
 func kresba(r: Rect2, sila := 0.0) -> Material:
@@ -535,7 +535,7 @@ static func _skridly(w: float, d: float) -> ArrayMesh:
 			st.add_vertex(v)
 	st.generate_normals()
 	st.generate_tangents()
-	_skr[k] = st.commit()
+	_skr[k] = preload("res://skripty/polia.gd").hotovo(st, true)
 	return _skr[k]
 
 
@@ -728,9 +728,9 @@ func latka(w: float, v: float, h: float, okruhla: bool) -> ArrayMesh:
 	# zadná strana (plot je vidieť aj z dvora)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.append_from(a.mesh, 0, Transform3D.IDENTITY)
-	st.append_from(a.mesh, 0, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
-	var m := st.commit()
+	st.append_from(preload("res://skripty/polia.gd").ako_siet(a.mesh), 0, Transform3D.IDENTITY)
+	st.append_from(preload("res://skripty/polia.gd").ako_siet(a.mesh), 0, Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO))
+	var m := preload("res://skripty/polia.gd").hotovo(st)
 	pom.free()
 	return m
 

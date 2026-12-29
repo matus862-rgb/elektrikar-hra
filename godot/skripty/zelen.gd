@@ -46,7 +46,7 @@ void fragment() {
 static func _siet(st: SurfaceTool, m: Material, rodic: Node3D, p := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Listie"      # nezlučuje sa s inými sieťami (má vlastné farby vrcholov)
-	mi.mesh = st.commit()
+	mi.mesh = preload("res://skripty/polia.gd").hotovo(st)
 	mi.material_override = m
 	mi.position = p
 	rodic.add_child(mi)

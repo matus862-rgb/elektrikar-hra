@@ -3,6 +3,7 @@ extends RefCounted
 ## nastavenia od hlavného menu cez kapitoly a dedinu. Každé hlásenie enginu vypíše aj s tým, čo sa práve robilo, a stráži,
 ## či hra nezostala visieť: z každého stavu sa musí dať za pár sekúnd vrátiť do hry alebo do menu.
 ## --opica_od=N (kapitola od 0, -1 = dedina), --opica_tahy = vypisuje každý krok.
+## --opica_nervozna: každý klik a kláves často zopakuje hneď o pár snímok (dvojklik) alebo ho preruší iným klávesom.
 
 const JZ := preload("res://skripty/jazyk.gd")
 
@@ -38,6 +39,7 @@ var drzane := {}
 var vela := false
 var pocty := {}
 var videne := {}
+var nervozna := false
 
 
 func _krok(co: String) -> void:
@@ -67,8 +69,9 @@ func _snimky(n: int) -> void:
 		await _strom().process_frame
 
 
-func _mys(p: Vector2, tl: int, dole: bool, maska := 0) -> void:
+func _mys(p: Vector2, tl: int, dole: bool, maska := 0, dvojklik := false) -> void:
 	var e := InputEventMouseButton.new()
+	e.double_click = dvojklik and dole
 	e.button_index = tl as MouseButton
 	e.pressed = dole
 	e.position = hra.get_viewport().get_final_transform() * p
@@ -98,6 +101,29 @@ func _klaves(k: int, dole: bool) -> void:
 		drzane[k] = true
 	else:
 		drzane.erase(k)
+
+
+## Netrpezlivý hráč: to isté ešte raz (aj trikrát) skôr, než hra stihne zareagovať, alebo hneď niečo iné.
+func _este_raz(p: Vector2, tl: int, k := 0) -> void:
+	if not nervozna:
+		return
+	if r.randf() < 0.6:
+		for i in r.randi_range(1, 3):
+			await _snimky(r.randi_range(0, 4))
+			if k != 0:
+				_klaves(k, true)
+				_klaves(k, false)
+			elif not _strom().root.find_children("*", "BaseButton", true, false).any(func(b): return b.is_visible_in_tree() and b.get_global_rect().grow(4.0).has_point(p) and _zakazane(b)):
+				_mys(p, tl, true, 1, true)
+				await _snimky(r.randi_range(0, 2))
+				_mys(p, tl, false)
+	if r.randf() < 0.35:
+		await _snimky(r.randi_range(0, 12))
+		var ine: Array = [KEY_ESCAPE, KEY_B, KEY_H, KEY_Q, KEY_M, KEY_1, KEY_2, KEY_3, KEY_4, KEY_E, KEY_F, KEY_P, KEY_L, KEY_U, KEY_ENTER]
+		var x: int = ine[r.randi() % ine.size()]
+		_krok("hneď nato %s" % OS.get_keycode_string(x))
+		_klaves(x, true)
+		_klaves(x, false)
 
 
 func _pusti_vsetko() -> void:
@@ -290,6 +316,7 @@ func spusti(h, krokov: int, seed_: int) -> void:
 		hra.ui.ukaz_uvod()
 	var vk: Rect2 = hra.get_viewport().get_visible_rect()
 	var klavesy: Array = Klavesy.mapa.values().map(func(x): return int(x)).filter(func(x): return x > 0) + [KEY_ESCAPE, KEY_ESCAPE, KEY_ENTER, KEY_SPACE, KEY_TAB, KEY_F11, KEY_F2, KEY_BACKSPACE, KEY_DELETE, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_N, KEY_V, KEY_C, KEY_G, KEY_Z, KEY_0, KEY_9]
+	nervozna = hra.argy.has("opica_nervozna")
 	var pred_pam := OS.get_static_memory_usage() / 1048576.0
 	for i in krokov:
 		if hra.argy.has("opica_spolu"):
@@ -310,6 +337,7 @@ func spusti(h, krokov: int, seed_: int) -> void:
 				_mys(vk.get_center(), MOUSE_BUTTON_LEFT, true, 1)
 				await _snimky(1 + r.randi() % 3)
 				_mys(vk.get_center(), MOUSE_BUTTON_LEFT, false)
+				await _este_raz(vk.get_center(), MOUSE_BUTTON_LEFT)
 			else:
 				a = 0.6
 		elif a < 0.42:
@@ -324,6 +352,7 @@ func spusti(h, krokov: int, seed_: int) -> void:
 				_mys(p, MOUSE_BUTTON_LEFT, true, 1)
 				await _snimky(r.randi() % 3)
 				_mys(p, MOUSE_BUTTON_LEFT, false)
+				await _este_raz(p, MOUSE_BUTTON_LEFT)
 		elif a < 0.50:
 			var p := _bod(vk)
 			var t: int = [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE][r.randi() % 4]
@@ -332,6 +361,7 @@ func spusti(h, krokov: int, seed_: int) -> void:
 			_mys(p, t, true, 1)
 			await _snimky(r.randi() % 2)
 			_mys(p, t, false)
+			await _este_raz(p, t)
 		elif a < 0.58:
 			# ťahanie: žily, páčky, posuvníky
 			var o := _ovladace()
@@ -353,6 +383,7 @@ func spusti(h, krokov: int, seed_: int) -> void:
 			if r.randf() < 0.75:
 				await _snimky(r.randi() % 12)
 				_klaves(kl, false)
+			await _este_raz(Vector2.ZERO, 0, kl)
 		elif a < 0.88:
 			var t: int = [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN][r.randi() % 2]
 			_krok("koliesko")

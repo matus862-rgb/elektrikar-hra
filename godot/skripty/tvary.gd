@@ -16,9 +16,7 @@ static func skoseny_kvader(v: Vector3, b: float) -> Mesh:
 	var k := "sk|%.4f|%.4f|%.4f|%.4f" % [v.x, v.y, v.z, b]
 	if _geo.has(k):
 		return _geo[k]
-	var bm := BoxMesh.new()
-	bm.size = v
-	var arr := bm.get_mesh_arrays()
+	var arr: Array = preload("res://skripty/polia.gd").kvader(v)
 	var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var pn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var pt: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
@@ -138,10 +136,8 @@ static func skoseny_kvader(v: Vector3, b: float) -> Mesh:
 	polia[Mesh.ARRAY_TANGENT] = PackedFloat32Array(tt)
 	polia[Mesh.ARRAY_TEX_UV] = PackedVector2Array(uu)
 	polia[Mesh.ARRAY_INDEX] = PackedInt32Array(ii)
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, polia)
-	_geo[k] = am
-	return am
+	_geo[k] = preload("res://skripty/polia.gd").z_poli(polia, true)
+	return _geo[k]
 
 
 ## Zaoblený kváder (šírka, výška, hĺbka, polomer rohov) – stred v strede.
@@ -210,7 +206,7 @@ static func rb_mesh(w: float, h: float, d: float, r: float) -> ArrayMesh:
 				st.add_vertex(v)
 	st.generate_normals()
 	st.generate_tangents()
-	var m := st.commit()
+	var m := preload("res://skripty/polia.gd").hotovo(st, true)
 	_geo[k] = m
 	return m
 
@@ -237,7 +233,7 @@ static func lathe_mesh(body: Array, seg := 28) -> ArrayMesh:
 				st.add_vertex(v)
 	st.generate_normals()
 	st.generate_tangents()
-	var m := st.commit()
+	var m := preload("res://skripty/polia.gd").hotovo(st, true)
 	_geo[k] = m
 	return m
 
@@ -319,9 +315,7 @@ static func papier(r: Node3D, w: float, h: float, vyrez: Rect2, p: Vector3, nakr
 	arr[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 	arr[Mesh.ARRAY_TEX_UV] = PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
 	arr[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var x := mi(r, am, papier_mat(obrazok, drs), p, Vector3(0, 0, nakrivo))
+	var x := mi(r, preload("res://skripty/polia.gd").z_poli(arr), papier_mat(obrazok, drs), p, Vector3(0, 0, nakrivo))
 	x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return x
 
@@ -355,9 +349,9 @@ static func zluc(uzol: Node) -> void:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for x in z:
-			st.append_from(x.mesh, 0, x.transform)
+			st.append_from(preload("res://skripty/polia.gd").ako_siet(x.mesh), 0, x.transform)
 		var novy := MeshInstance3D.new()
-		novy.mesh = st.commit()
+		novy.mesh = preload("res://skripty/polia.gd").hotovo(st)
 		novy.material_override = z[0].material_override
 		novy.cast_shadow = z[0].cast_shadow
 		novy.layers = z[0].layers
@@ -464,7 +458,7 @@ static func misa(r: Node3D, slucky: Array, m: Material, p: Vector3, seg := 8) ->
 			st.add_vertex(v)
 	st.index()
 	st.generate_normals()
-	return mi(r, st.commit(), m, p)
+	return mi(r, preload("res://skripty/polia.gd").hotovo(st), m, p)
 
 
 ## Hlavička skrutky (v smere +Z).

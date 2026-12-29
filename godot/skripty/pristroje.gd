@@ -163,7 +163,7 @@ static func profil(body: Array, w: float, b := 0.0008) -> ArrayMesh:
 				st.add_vertex(t)
 	st.generate_normals()
 	st.generate_tangents()
-	var m := st.commit()
+	var m := preload("res://skripty/polia.gd").hotovo(st, true)
 	_siete[kl] = m
 	return m
 
@@ -209,7 +209,7 @@ static func doska_s_otvorom(a: Vector2, rohy: float, r: float, d: float) -> Arra
 				st.add_vertex(t)
 	st.generate_normals()
 	st.generate_tangents()
-	var m := st.commit()
+	var m := preload("res://skripty/polia.gd").hotovo(st, true)
 	_siete[kl] = m
 	return m
 
@@ -257,9 +257,7 @@ static func drot(g: Node3D, body: Array, r: float, mt: Material, seg := 8) -> Me
 	arr[Mesh.ARRAY_TEX_UV] = uu
 	arr[Mesh.ARRAY_TANGENT] = tg
 	arr[Mesh.ARRAY_INDEX] = ii
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return TV.mi(g, m, mt, Vector3.ZERO)
+	return TV.mi(g, preload("res://skripty/polia.gd").z_poli(arr), mt, Vector3.ZERO)
 
 
 ## Skrutka s krížovou drážkou (hlava k hráčovi).
@@ -669,7 +667,7 @@ static func _lopatka() -> ArrayMesh:
 					st.add_vertex(t + Vector3(0, 0, -0.0004 if st_ == 0 else 0.0004))
 	st.generate_normals()
 	st.generate_tangents()
-	var m := st.commit()
+	var m := preload("res://skripty/polia.gd").hotovo(st, true)
 	_siete["lopatka"] = m
 	return m
 
@@ -794,7 +792,7 @@ static func _oblepka(g: Node3D, id: String, w: float, h: float, r: float, c: Vec
 				st.set_uv(q[k][2])
 				st.add_vertex(q[k][0])
 		st.generate_tangents()
-		_siete[kl] = st.commit()
+		_siete[kl] = preload("res://skripty/polia.gd").hotovo(st, true)
 	var x := TV.mi(g, _siete[kl], potlac(id), c, Vector3(0, u, 0))
 	x.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -936,7 +934,7 @@ static func _oblepka_os(g: Node3D, id: String, w: float, h: float, r: float, c: 
 			st.set_uv(q[k][2])
 			st.add_vertex(q[k][0])
 	st.generate_tangents()
-	TV.mi(p, st.commit(), potlac(id), Vector3.ZERO)
+	TV.mi(p, preload("res://skripty/polia.gd").hotovo(st), potlac(id), Vector3.ZERO)
 	return p
 
 
@@ -1329,7 +1327,7 @@ static func nabijacka() -> Node3D:
 		for v in [tr[0], tr[2], tr[1]]:
 			st.set_normal(Vector3(0, 0, 1))
 			st.add_vertex(Vector3(v.x, v.y, 0))
-	TV.mi(bl, st.commit(), pm, Vector3(0, 0.072, 0.1086))
+	TV.mi(bl, preload("res://skripty/polia.gd").hotovo(st), pm, Vector3(0, 0.072, 0.1086))
 	return g
 
 

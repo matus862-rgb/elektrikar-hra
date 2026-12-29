@@ -1539,5 +1539,9 @@
 "VYP": "AUS",
 "B10 veranda": "B10 Veranda",
 "Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "Ein Doppelklick im Menü startet nicht mehr versehentlich ein Kapitel, das gerade unter der Maus erschienen ist.",
-"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Ein schneller Tastendruck am Controller in der Pause beendet das Spiel nicht mehr versehentlich."
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Ein schneller Tastendruck am Controller in der Pause beendet das Spiel nicht mehr versehentlich.",
+"Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Nach der Installation friert das Spiel beim Betreten des ersten Hauses nicht mehr ein. Was es früher auf einmal vorbereitete, ist jetzt schon fertig.",
+"Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Häuser und das Dorf laden schneller, und das Spiel reagiert auch während des Ladens.",
+"Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Das Umschalten auf Vollbild und das Ändern der Einstellungen bringen das Spiel nicht mehr kurz ins Stocken.",
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Während du spielst, werden weitere Orte im Hintergrund schonender vorbereitet, deshalb ruckelt das Spiel weniger."
 }

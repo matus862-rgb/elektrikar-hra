@@ -1539,5 +1539,9 @@
 "VYP": "VYP",
 "B10 veranda": "B10 veranda",
 "Dvojklik v menu už omylom nespustí kapitolu, ktorá sa práve objavila pod myšou.": "Dvojklik v menu už omylem nespustí kapitolu, která se právě objevila pod myší.",
-"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Rychlé stisknutí na herním ovladači v pauze už omylem neukončí hru."
+"Rýchle stlačenie na hernom ovládači v pauze už omylom neukončí hru.": "Rychlé stisknutí na herním ovladači v pauze už omylem neukončí hru.",
+"Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Po instalaci už hra při vstupu do prvního domu nezamrzne. Co si předtím chystala najednou, má připravené předem.",
+"Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Domy i vesnice se načítají rychleji a při načítání hra pořád reaguje.",
+"Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Přepnutí celé obrazovky a změna nastavení už hru na chvíli nezaseknou.",
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Zatímco hraješ, další místa se na pozadí chystají šetrněji, a proto se hra méně seká."
 }

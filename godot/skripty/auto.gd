@@ -143,9 +143,7 @@ static func _sprav(vv: PackedVector3Array, nn: PackedVector3Array, uu: PackedVec
 	arr[Mesh.ARRAY_TEX_UV] = uu
 	arr[Mesh.ARRAY_TANGENT] = tt
 	arr[Mesh.ARRAY_INDEX] = ii
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return am
+	return preload("res://skripty/polia.gd").z_poli(arr)
 
 
 ## Bočnica od prahu po okná so skutočne vyrezanými podbehmi; aj zahnutý lem podbehu.

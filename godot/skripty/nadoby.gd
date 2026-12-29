@@ -141,7 +141,7 @@ func lata(g: Node3D, v: Vector3, mt: Material, p: Vector3, os := -1, zraz := 0.0
 	var variant := _rng.randi() % 6
 	var k := "%.4f|%.4f|%.4f|%d|%d|%.4f" % [v.x, v.y, v.z, os, variant, zraz]
 	if not _laty.has(k):
-		var arr := TV.skoseny_kvader(v, minf(zraz, minf(v.x, minf(v.y, v.z)) * 0.3)).surface_get_arrays(0)
+		var arr: Array = preload("res://skripty/polia.gd").polia(TV.skoseny_kvader(v, minf(zraz, minf(v.x, minf(v.y, v.z)) * 0.3)))
 		var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var pt: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
 		var pn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -166,9 +166,7 @@ func lata(g: Node3D, v: Vector3, mt: Material, p: Vector3, os := -1, zraz := 0.0
 			pt[i * 4 + 3] = -signf(n.cross(t).dot(vsm))
 		arr[Mesh.ARRAY_TEX_UV] = uv
 		arr[Mesh.ARRAY_TANGENT] = pt
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		_laty[k] = am
+		_laty[k] = preload("res://skripty/polia.gd").z_poli(arr, true)
 	return TV.mi(g, _laty[k], mt, p)
 
 
@@ -255,7 +253,7 @@ func _vypln(t: Node3D, mt: Material, w := 0.74, d := 0.49, hrby := 0.012) -> voi
 				st.add_vertex(v)
 	st.generate_normals()
 	st.generate_tangents()
-	TV.mi(t, st.commit(), mt, Vector3.ZERO)
+	TV.mi(t, preload("res://skripty/polia.gd").hotovo(st), mt, Vector3.ZERO)
 
 
 ## Debna z dosiek: rohové stĺpiky, dosky s medzerami, lišty s klincami, držadlá z povrazu.
@@ -636,7 +634,7 @@ func _hviezda(g: Node3D, mt: Material, p: Vector3, r: float, n_: int, vn: float)
 			st.set_uv(Vector2(v.x, v.y))
 			st.add_vertex(v)
 	st.generate_tangents()
-	TV.mi(g, st.commit(), mt, p)
+	TV.mi(g, preload("res://skripty/polia.gd").hotovo(st), mt, p)
 
 
 # --- skrinky ----------------------------------------------------------------------------------------

@@ -11,7 +11,7 @@ boot_splash/use_filter=true
 boot_splash/minimum_display_time=1200
 
 config/name="Elektrikár"
-config/version="1.150"
+config/version="1.151"
 run/main_scene="res://main.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
@@ -45,6 +45,10 @@ reflections/reflection_atlas/reflection_count=4
 limits/opengl/max_renderable_lights=48
 limits/opengl/max_lights_per_object=12
 textures/default_filters/anisotropic_filtering_level=4
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/programy/plugin.cfg")
 
 [gui]
 

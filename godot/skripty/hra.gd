@@ -8,6 +8,7 @@ const Dedina := preload("res://skripty/dedina.gd")
 const ZDROJE_SCEN := preload("res://skripty/zdroje_scen.gd")
 const POR := preload("res://skripty/porucha.gd")
 const FERO := preload("res://skripty/fero.gd")
+const ZAHRIATIE := preload("res://skripty/zahriatie.gd")
 var spotr = preload("res://skripty/spotrebice.gd").new(self)   # lampička, kanvica… pri zásuvkách
 var ovladac = preload("res://skripty/ovladac.gd").new()        # herný ovládač
 var samo = preload("res://skripty/samocinne.gd").new(self)   # snímač, zvonček, nabíjačka
@@ -101,6 +102,7 @@ func _ready() -> void:
 			TIENE_LISTIA.svetlo(n))
 	aktual = preload("res://skripty/aktualizacia.gd").new()
 	add_child(aktual)
+	Miestnost.Z.zapni_obrazky_modelov()
 	vykon = preload("res://skripty/vykon.gd").new()
 	vykon.hra = self
 	add_child(vykon)
@@ -182,13 +184,18 @@ func _ready() -> void:
 		return
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		_priprav_opengl()
+	else:
+		ZAHRIATIE.pripoj()
+		_zahrieva = true
+		await ZAHRIATIE.rozbehni(self)
+		_zahrieva = false
 	if argy.has("mpserver"):
 		siet.SERVER = argy["mpserver"]
 		siet.WS = "ws"
 		siet.HTTP = "http"
 	if not OS.has_feature("editor"):
 		# vo vydanej hre žiadne skúšobné prepínače
-		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "foto_test", "mena_test", "vydrz", "prepinaj", "len_kvalita", "pad_test", "stoj", "opica_spolu", "opica_dorob", "opica_dokonci", "opica_porucha", "opica", "opica_od", "opica_tahy", "male_tiene", "gi_pol", "plne_kuty", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "krok_ulozenie", "spanok_test", "kabel_test", "strom_test", "poradie_test", "strom_uloz", "krok_medzi", "skrutka_test", "kriz_test", "jazyk_zmena", "velkost_test", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "mp_naraz", "mp_flex", "mp_sam", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
+		for x in ["mptest", "naostro", "ovladac_test", "ovladac_uvod", "ovladac_ui", "bez_3d", "kroky_log", "mphost", "mpguest", "mp_poruchy", "kamarat", "fero_test", "fero_hovor", "kapitola", "menu", "uvod", "obrazovka_menu", "snimka", "vsetko", "vyries", "stlac_e", "mier", "stav", "dvojklik", "vnutro", "tz", "prekryv", "schema", "obhliadka", "flex", "tahaj", "rada", "uraz", "iskry", "meraj_cas", "uloz_stav", "vypis", "zasah", "chyba", "dalsia", "prehliadka", "batoh", "klavesy_test", "ui_zapoj", "ui_panel", "ui_meranie", "zamer_test", "mp_dalsia", "mp_spolu", "mp_chaos", "cudzi_test", "mp_pribeh", "od_kapitoly", "rada_kroky", "rada_zily", "cas_skriptov", "tah_test", "zila_test", "foto_test", "mena_test", "vydrz", "prepinaj", "len_kvalita", "pad_test", "stoj", "opica_spolu", "opica_dorob", "opica_dokonci", "opica_nervozna", "opica_porucha", "opica", "opica_od", "opica_tahy", "male_tiene", "gi_pol", "plne_kuty", "atlas_test", "gi_pohyb", "porovnaj", "tien_test", "kresba_test", "dosah_test", "porucha", "porucha_test", "poruchy_pribeh", "porucha_koniec", "bez_poruch", "vlakna", "cas_prechodov", "postupy", "cakaj_menu", "snimka_nacitania", "prestavka", "supis_zdrojov", "bez_pripravy", "zataz_test", "zataz_supis", "pribeh_test", "poradit", "mp_zivoty", "mys_klik", "hrac_test", "cely", "vyhod_test", "unik_test", "cas_nacitania", "polovica", "fps", "chaos", "po_chaose", "krok_ulozenie", "spanok_test", "kabel_test", "strom_test", "poradie_test", "strom_uloz", "krok_medzi", "skrutka_test", "kriz_test", "jazyk_zmena", "velkost_test", "seed", "mp_vypadok", "menu_chaos", "stavy_test", "udaje", "bez_kreslenia", "kresli", "otvor_test", "zakrytie_test", "mutacie", "mp_rejoin", "mp_naraz", "mp_flex", "mp_sam", "nacitaj_fuzz", "kabel_popis", "mier_kabel", "mier_na", "drz", "odstup", "zacni_z", "dokonci", "ukaz_trasu", "postavy_test", "otvor_kont", "zily", "krabica_test", "vznasanie", "jazyk", "jazyk_test", "jazyk_prvy", "jazyk_subor", "audit", "texty", "pretec", "text_fit", "ui_vypis", "cup_test", "okno", "over_stav", "mp_fuzz", "hostitel", "ruky_poza", "ruky_pozy", "film", "dedina", "dedina_stav", "dedina_test", "pohlady", "mapa", "vychod_test", "dvere_otvor", "tulanie", "pamat_test", "tex_diag", "skok_test", "kable_test", "bez_ui", "tv_nahodne", "postavy_vsetky", "trailer", "tr_bez_zil", "tr_nezapinaj",
 				"test_postup", "test_postup_bez_kopie", "klient_info", "klienti_test", "klienti_kto", "bez_klienta", "klienti_vsetci", "dialog_uvod", "vychod_otoc", "oslava_hned", "pozri_klienta", "cakaj", "oslava_test", "klient_ukon", "klient_ukon_t", "osvetli", "bez_dekoru", "hydina_test", "bez_mh", "mat_audit", "kamery", "bez_tabul", "skus_postup", "bez_prudu", "menu_start", "dedina_hotove", "svetla_test"]:
 			argy.erase(x)
 	if argy.has("bez_kreslenia"):
@@ -313,9 +320,9 @@ func _ready() -> void:
 				"kapitoly": ui.ukaz_kapitoly(kapitoly)
 				"novinky": ui.ukaz_novinky(kapitoly)
 				"pomoc": ui.ukaz_pomoc(func(): pass)
-				"hrdina": ui.ukaz_hrdinu(kapitoly)
+				"hrdina": await ui.ukaz_hrdinu(kapitoly)
 				"hrdina_telo", "hrdina_tvar", "hrdina_vlasy", "hrdina_odev":
-					ui.ukaz_hrdinu(kapitoly)
+					await ui.ukaz_hrdinu(kapitoly)
 					var zm := {}
 					if argy.has("tv_nahodne"):
 						seed(int(argy["tv_nahodne"]))
@@ -446,6 +453,30 @@ func _kym_je_v_hre(izba) -> bool:
 	return miestnost == izba and is_instance_valid(izba) and (v_kapitole or v_dedine)
 
 
+## Staré karty (OpenGL) si program pre povrch chystajú až vtedy, keď ho majú prvý raz nakresliť, a hra na to čaká. Keby prvá snímka
+## ukázala všetko naraz, okno by pri prvom spustení dlho neodpovedalo. Za tmou sa preto scéna odkrýva po kúskoch, dopredu aj dozadu.
+func _rozkresli(kde: Vector3, natocenie: float, dosahy: Array) -> void:
+	if not Miestnost.opengl or DisplayServer.get_name() == "headless" or argy.has("bez_kreslenia"):
+		return
+	var kam := Camera3D.new()
+	kam.fov = 100.0
+	add_child(kam)
+	var sonda = miestnost.odrazy
+	if sonda:
+		sonda.visible = false      # odrazy kreslia celú izbu naraz, prídu na rad až po nej
+	for uhol in [0.0, PI]:
+		kam.global_transform = Transform3D(Basis(Vector3.UP, natocenie + uhol), kde)
+		for d in dosahy:
+			kam.far = d
+			kam.current = true
+			await get_tree().process_frame
+	if sonda:
+		sonda.visible = true
+		await get_tree().process_frame
+	hrac.kamera.current = true
+	kam.queue_free()
+
+
 func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	_zahod_dedinu_vopred()
 	await _nacitaj_za_tmou(ZDROJE_SCEN.kapitola(i, Miestnost.kvalita), JZ.t(str(kapitoly[i].get("short", kapitoly[i]["name"]))))
@@ -519,10 +550,28 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		var d: Dictionary = di[j]
 		mods.append({"id": "p%d" % j, "t": d["t"], "slot": d["slot"], "in": d["in"].duplicate(), "on": d.get("on", true) != false, "pre": d.get("pre"), "lbl": _stitok_modulu(j), "nin": true})
 	P.PR.miesto = str(k.get("short", ""))
-	miestnost = Miestnost.new()
-	miestnost.name = "Miestnost"
-	add_child(miestnost)
-	miestnost.postav(k)
+	# dom sa stavia cez viac snímok; kým nestojí celý, nikto naň nesiahne (miestnost je null)
+	klient = null
+	ui.nacitavam(JZ.t(str(k.get("short", k["name"]))))      # tma (a po chvíli názov), aby rozostavaný dom nebolo vidieť
+	var nova := Miestnost.new()
+	nova.name = "Miestnost"
+	nova.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(nova)
+	if hrac == null:
+		# pri prvom dome ešte niet hráča: s kamerou sa programy karty chystajú priebežne, nie všetky naraz v prvej snímke hotového domu
+		var docasna := Camera3D.new()
+		docasna.name = "DocasnaKamera"
+		docasna.position = Vector3(0, 1.6, 1.8)
+		nova.add_child(docasna)
+		docasna.current = true
+	await nova.postav(k)
+	var veci: Array = []
+	for it in k.get("items", []):
+		veci.append(P.vytvor(it["t"], IT))
+		P.TV.zluc(veci[-1])
+		await nova.nadych()
+	nova.process_mode = Node.PROCESS_MODE_INHERIT
+	miestnost = nova
 	spotr.nova_izba()
 	miestnost.blesk.connect(zv.hrom)
 	if k.get("storm", false):
@@ -538,7 +587,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 		zv.vietor_zapni(-22.0)
 	else:
 		zv.vietor_vypni()
-	_predmety()
+	_predmety(veci)
 	for z in miestnost.znacky:
 		klik.append({"uzol": z, "druh": "miesto", "m": z.get_meta("montaz")})
 	for id in miestnost.kontajnery:
@@ -552,6 +601,9 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if not hrac:
 		hrac = Hrac.new()
 		add_child(hrac)
+		hrac.kamera.current = true
+		if miestnost.has_node("DocasnaKamera"):
+			miestnost.get_node("DocasnaKamera").queue_free()
 		if not argy.has("kapitola"):
 			pouzi_nastavenia()
 		elif argy.has("fps") or argy.has("snimka"):
@@ -559,7 +611,9 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	hrac.kamera.far = 120.0   # izba je malá – ďalej netreba nič kresliť
 	TIENE_LISTIA.priprav(miestnost)
 	_atlas_tienov()
+	await _rozkresli(Vector3(0, 1.6, 1.8), 0.0, [1.0, 2.0, 2.8, 3.6, 4.6, 6.0, 10.0, 120.0])
 	_uvolni_neskor()
+	await get_tree().process_frame
 	_postav_klienta()
 	hrac.umiestni(Vector3(0, 0, 1.8), 0.0)
 	hrac.umiestni(await _volny_start(Vector3(0, 0, 1.8)), 0.0)
@@ -1262,6 +1316,7 @@ func _priprav_dedinu() -> void:
 ## Textúry a modely, ktoré ešte nie sú v pamäti, načítajú vedľajšie vlákna; na obrazovke
 ## medzitým beží prúd po žilách (hra nezamrzne).
 var _nacitava := false
+var _zahrieva := false        # pri štarte sa za úvodným obrazom rozbieha kreslenie
 
 func _nacitaj_za_tmou(treba: Array, miesto: String) -> void:
 	var Z := Miestnost.Z
@@ -1305,7 +1360,9 @@ func _priprav_vopred(dt: float) -> void:
 		elif int(citaj_postup("odomknute", 0)) > 0:
 			Miestnost.Z.priprav(ZDROJE_SCEN.dedina(Miestnost.kvalita))
 		else:
-			Miestnost.Z.priprav(ZDROJE_SCEN.kapitola(maxi(0, posl), Miestnost.kvalita))
+			# nový hráč: najprv si upraví postavu, potom ide do prvého domu
+			Miestnost.Z.priprav(ui.zdroje_hrdinu() + ZDROJE_SCEN.kapitola(maxi(0, posl), Miestnost.kvalita))
+		Miestnost.Z.priprav_programy()
 		if not _vopred_disk:
 			_vopred_disk = true
 			Miestnost.Z.odloz_vsetko(ZDROJE_SCEN.vsetko(Miestnost.kvalita))
@@ -1422,6 +1479,10 @@ func spusti_dedinu(z_kapitoly := -1, nehotova := false) -> void:
 		_postav_fera(d)
 	if hrac.ruky:
 		hrac.ruky.drz(null, IT)
+	# prvá snímka novej dediny trvá dlhšie: odohrá sa ešte za tmou, aby sa potom rozjasnila plynulo
+	await _rozkresli(kde[0] + Vector3(0, 1.6, 0), float(kde[1]), [4.0, 8.0, 12.0, 17.0, 23.0, 30.0, 40.0, 55.0, 80.0, 120.0, 260.0])
+	for i in 2:
+		await get_tree().process_frame
 	ui.zacni_dedinu()
 	ui.obnov()
 	ui.rozjasni(0.7)
@@ -1514,6 +1575,7 @@ func _uvolni_neskor() -> void:
 		var prib: int = Miestnost.Z.podrz_programy(miestnost)
 		if argy.has("cas_prechodov"):
 			print("TEST PRECH   druhy povrchov: +%d, spolu %d (%.1f ms)" % [prib, Miestnost.Z._drzane.size(), (Time.get_ticks_usec() - t0) / 1000.0])
+	preload("res://skripty/polia.gd").uprac()
 	var n := Miestnost.Z.uvolni_nepouzite()
 	if argy.has("pamat_test"):
 		await get_tree().process_frame
@@ -1690,11 +1752,10 @@ func _uloz_na_dno(o: Node3D, c: Dictionary) -> void:
 	o.position += Vector3(miesto.x - stred.x, miesto.y - bb.position.y, miesto.z - stred.y)
 
 
-func _predmety() -> void:
+func _predmety(veci: Array) -> void:
 	for pi in k.get("items", []).size():
 		var it: Dictionary = k["items"][pi]
-		var o := P.vytvor(it["t"], IT)
-		P.TV.zluc(o)
+		var o: Node3D = veci[pi]
 		o.set_meta("info", {"t": it["t"], "extra": it.get("extra"), "idx": pi, "m": it.get("m")})
 		if it.has("in"):
 			var c: Dictionary = miestnost.kontajnery[it["in"]]
@@ -2022,6 +2083,7 @@ func _skontroluj_pretek(n: Control, tx: String) -> void:
 
 func _process(_dt: float) -> void:
 	Miestnost.Z.uprac()
+	Miestnost.Z.hra_sa = not _spustam and miestnost != null and ui.v_hre()
 	_dynamicke_rozlisenie(_dt)
 	_zvon_dediny(_dt)
 	if JZ.zber:
@@ -2843,7 +2905,7 @@ static func _iskra_tvar() -> ArrayMesh:
 		for v in [[a + hore, hlava], [b + hore, hlava], [b + dole, chvost], [a + hore, hlava], [b + dole, chvost], [a + dole, chvost]]:
 			st.set_color(v[1])
 			st.add_vertex(v[0])
-	_iskra_mesh = st.commit()
+	_iskra_mesh = preload("res://skripty/polia.gd").hotovo(st)
 	return _iskra_mesh
 
 
@@ -3888,8 +3950,8 @@ func _input(e: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not ui.v_hre():
-		return
+	if not ui.v_hre() or _spustam or miestnost == null:
+		return      # kým sa dom stavia, nemá sa čo ovládať (rada by hľadala rozvádzač, ktorý ešte nestojí)
 	if e is InputEventKey and e.pressed and not e.echo:
 		if e.physical_keycode == KEY_ESCAPE:
 			ui.ukaz_pauzu()
@@ -10931,6 +10993,8 @@ func _menu_pohyb(_dt: float) -> void:
 		len_menu = true   # snímky obrazoviek bez čakania na 3D (vývoj)
 	if _nacitava:
 		len_menu = true   # za načítacou obrazovkou netreba nič kresliť
+	if _zahrieva:
+		len_menu = false
 	if ui != null and ui.obr != null and ui.obr.zakryva_vsetko():
 		len_menu = true   # zapájanie a meranie sú cez celú obrazovku: izbu za nimi nevidno
 	if vp.disable_3d != len_menu:
@@ -11205,12 +11269,18 @@ func _okno_na_obrazovku() -> void:
 
 
 ## Tiene a rozlíšenie vykresľovania podľa nastavení (menej = plynulejšie na slabšom počítači).
+var _filtr_tienov := -1
+
 func _pouzi_vykreslovanie() -> void:
 	var q := Miestnost.kvalita   # = nastavenie kvality (pri skúškach ho môže prepísať --kvalita)
 	# kvalita mäkkých tieňov: Nízka → nízka … Ultra → najvyššia; Vysoká ostáva ako doteraz
 	var filtr: int = [RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH, RenderingServer.SHADOW_QUALITY_SOFT_ULTRA][clampi(q, 0, 3)]
-	RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
-	RenderingServer.directional_soft_shadow_filter_set_quality(filtr)
+	# len pri zmene: aj rovnaká hodnota zahodí všetky pripravené programy povrchov a karta by ich skladala odznova (najdlhšia snímka
+	# pri vstupe do prvého domu, zaseknutie po F11 a po každej zmene v nastaveniach)
+	if filtr != _filtr_tienov:
+		_filtr_tienov = filtr
+		RenderingServer.positional_soft_shadow_filter_set_quality(filtr)
+		RenderingServer.directional_soft_shadow_filter_set_quality(filtr)
 	# objemová hmla a tiene v kútoch: na Strednej v menšom rozlíšení, od Vysokej ako doteraz,
 	# na Ultra všetko v najvyššej kvalite (nepriame svetlo, GI, hmla, odrazy)
 	if q <= 1:

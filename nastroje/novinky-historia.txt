@@ -1,3 +1,4 @@
+Verzia 1.151: Po inštalácii už hra pri vstupe do prvého domu nezamrzne, domy aj dedina sa načítajú rýchlejšie, menej sekania počas hry. Prvá aktualizácia je väčšia (o 70 MB), lebo hra si so sebou nesie pripravenú grafiku.
 Verzia 1.150: Dvojklik v menu už omylom nespustí kapitolu a rýchle stlačenie na ovládači v pauze neukončí hru.
 Verzia 1.149: Zásuvky sa dajú zapojiť každá vlastným káblom, kábla je vždy dosť, skrutky sa nezaseknú, zapájanie sa prispôsobí veľkosti okna, hra s kamarátom sa už nerozíde a veľa ďalších opráv.
 Verzia 1.148: Hra s kamarátom: nič sa nestratí, keď robíte naraz to isté, a kapitolu dokončíš aj sám, keď kamarát odíde. Spoľahlivejšie pripojenie po výpadku internetu.

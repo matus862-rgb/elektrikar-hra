@@ -308,6 +308,29 @@ static func model(id: String) -> Node3D:
 ## sa odloží na disk – prečítať ho odtiaľ je mnohonásobne rýchlejšie než rozbaľovať .glb.
 ## Materiály, ktoré vyrobí rozbaľovanie .glb, Godot priebežne dokončuje v hlavnom vlákne. Vedľajšie vlákno ich preto nesmie
 ## zahodiť (hra by mohla spadnúť) a hra radšej používa kópiu prečítanú z disku, na tej sa už vlákna nestretnú.
+## Obrázky z modelu si hra rozbalí sama a engine dostane len drobnú značku (šírka = poradie + 1). Inak by ich celé nahral do
+## grafickej karty a hra by ich odtiaľ hneď čítala späť, aby im dorobila mipmapy – celý obraz pri tom čaká.
+class ObrazkyModelu extends GLTFDocumentExtension:
+	func _parse_image_data(st: GLTFState, data: PackedByteArray, mime: String, von: Image) -> Error:
+		var zoz = st.get_additional_data(OBR)
+		if not zoz is Array:
+			return OK
+		var img := Image.new()
+		var e := img.load_jpg_from_buffer(data) if mime == "image/jpeg" else (img.load_png_from_buffer(data) if mime == "image/png" else ERR_SKIP)
+		if e != OK or img.is_empty():
+			zoz.append(null)
+			return OK      # iný druh: spracuje ho engine po svojom
+		zoz.append(img)
+		von.set_data(zoz.size(), 1, false, Image.FORMAT_L8, PackedByteArray(range(zoz.size()).map(func(_x): return 255)))
+		return OK
+
+
+const OBR := &"obrazky_hry"
+
+static func zapni_obrazky_modelov() -> void:
+	GLTFDocument.register_gltf_document_extension(ObrazkyModelu.new(), true)
+
+
 static func _nacitaj_model(id: String, len_na_disk := false) -> PackedScene:
 	var rel := "modely/%s.glb" % id
 	if not existuje(rel):
@@ -321,13 +344,15 @@ static func _nacitaj_model(id: String, len_na_disk := false) -> PackedScene:
 				return r
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
+	var obrazky: Array = []
+	st.set_additional_data(OBR, obrazky)
 	if doc.append_from_file(cesta(rel), st) != OK:
 		return null
 	var n := doc.generate_scene(st)
 	if n == null:
 		_zahod_v_hlavnom([st])
 		return null
-	_oprav_textury(n)
+	_oprav_textury(n, obrazky)
 	var sc := PackedScene.new()
 	sc.pack(n)
 	_zahod_v_hlavnom([st, sc, n])
@@ -468,9 +493,11 @@ static func _pracuj() -> void:
 		_zamok.unlock()
 		var zdroj: Resource = null
 		var casti := k.substr(2).split("|")
-		var hned: bool = r[1] and _je_odlozene(k, casti)
+		var hned: bool = r[1] and k[0] != "P" and _je_odlozene(k, casti)
 		if hned:
 			pass
+		elif k[0] == "P":
+			_priprav_program(casti[0])
 		elif k[0] == "M":
 			zdroj = _nacitaj_model(casti[0], r[1])
 		else:
@@ -483,7 +510,24 @@ static func _pracuj() -> void:
 			_vopred[k] = zdroj
 		_zamok.unlock()
 		if r[1] and not hned:
-			OS.delay_msec(15)   # odkladanie na disk nikam neponáhľa, hra má prednosť
+			_pockaj_na_hru()
+
+
+static var hra_sa := false      # hráč sa práve hýbe po dome či dedine (nie menu, rozhovor, načítavanie)
+
+## Odkladanie na disk nikam neponáhľa, hra má prednosť. Príprava textúry zamestná kartu a uloženie modelu ju na chvíľu zastaví;
+## v menu a pri načítavaní to nevadí, počas hry by z toho bolo malé seknutie za druhým – vtedy ide len jedna vec za dve sekundy.
+static func _pockaj_na_hru() -> void:
+	OS.delay_msec(15)
+	for i in 100:
+		if not hra_sa or _koniec:
+			return
+		_zamok.lock()
+		var treba: bool = _rad.any(func(r): return not r[1])
+		_zamok.unlock()
+		if treba:
+			return      # niečo treba hneď
+		OS.delay_msec(20)
 
 
 static func _je_odlozene(k: String, casti: PackedStringArray) -> bool:
@@ -654,6 +698,34 @@ static func uloz_druhy() -> int:
 	return n
 
 
+static func _supis_programov() -> Array:
+	var von: Array = []
+	for s in ResourceLoader.list_directory("res://povrchy"):
+		von.append("res://povrchy/" + s)
+	for s in ["povrch", "kabel", "koberec", "vyhlad_okno", "ruky", "ruky_potlac", "dazd_sklo", "kaluz", "zvyraznenie", "nocna_obloha", "obloha_dedina"]:
+		von.append("res://shadery/%s.gdshader" % s)
+	return von
+
+
+## Nové karty (Vulkan) vedia prijať programy povrchov z vedľajšieho vlákna: menu sa pri tom neseká a prvý dom ich má už hotové.
+## Volá sa raz z menu. Na starých kartách (OpenGL) to ide len v hlavnom vlákne, po jednom cez dalsi_program.
+static func priprav_programy() -> void:
+	if _programy_rad != null or not _odklada() or RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	_programy_rad = []
+	priprav(_supis_programov().map(func(c): return "P:" + c), true)
+
+
+static func _priprav_program(c: String) -> void:
+	var r = ResourceLoader.load(c)
+	if r is Material or r is Shader:
+		r.get_rid()      # až tu sa program naozaj zloží, a to v tomto vlákne
+		_zamok.lock()
+		_programy.append(r)
+		_zamok.unlock()
+
+
+
 static var _programy: Array = []       # pripravené druhy povrchov – držia programy grafickej karty
 static var _programy_rad = null
 
@@ -663,11 +735,7 @@ static func dalsi_program() -> bool:
 	if not _odklada():
 		return false
 	if _programy_rad == null:
-		_programy_rad = []
-		for s in ResourceLoader.list_directory("res://povrchy"):
-			_programy_rad.append("res://povrchy/" + s)
-		for s in ["povrch", "kabel", "koberec", "vyhlad_okno", "ruky", "ruky_potlac", "dazd_sklo", "kaluz", "zvyraznenie", "nocna_obloha", "obloha_dedina"]:
-			_programy_rad.append("res://shadery/%s.gdshader" % s)
+		_programy_rad = _supis_programov()
 	if _programy_rad.is_empty():
 		return false
 	var r = ResourceLoader.load(_programy_rad.pop_front())
@@ -679,7 +747,7 @@ static func dalsi_program() -> bool:
 ## Textúry modelov načítaných za behu nemajú mipmapy – pri pohybe by trblietali.
 ## Materiál, ktorý už patrí modelu, sa na pozadí nesmie meniť: Godot by ho zapísal do zoznamu, ktorý v tej istej chvíli spracúva
 ## hlavné vlákno, a hra by z času na čas spadla. Preto sa upraví kópia a do modelu sa vloží až hotová.
-static func _oprav_textury(n: Node) -> void:
+static func _oprav_textury(n: Node, obrazky: Array = []) -> void:
 	var hotove := {}
 	var materialy := {}
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -703,7 +771,8 @@ static func _oprav_textury(n: Node) -> void:
 				if hotove.has(tx):
 					mat.set_texture(slot, hotove[tx])
 					continue
-				var img: Image = tx.get_image()
+				var ktory: int = tx.get_width() - 1
+				var img: Image = obrazky[ktory] if tx.get_height() == 1 and ktory < obrazky.size() and obrazky[ktory] != null else tx.get_image()
 				if img == null:
 					continue
 				if img.is_compressed():
