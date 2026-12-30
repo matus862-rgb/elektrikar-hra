@@ -618,7 +618,6 @@
 "Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách.": "A(z) %s – %s összeköttetésnek itt nincs értelme. Nézd meg a kapcsolási rajzot a feladatoknál.",
 "Spojenie je späť – veci máš stále pri sebe.": "A kapcsolat helyreállt – a dolgaid még nálad vannak.",
 "Spojenie je späť.": "A kapcsolat helyreállt.",
-"Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…": "Megszakadt a kapcsolat a barátoddal – újracsatlakozás (%d/5)…",
 "Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.": "Nem sikerült helyreállítani a kapcsolatot. Egyedül játszol tovább – a barátodat a Játék baráttal menüben hívhatod meg újra.",
 "Spojené s %s %s (kód %s).": "Kapcsolódva: %s %s (kód: %s).",
 "Sporák": "Tűzhely",
@@ -1554,5 +1553,9 @@
 "Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Amíg nyitva van a bekötési képernyő, a karakter egy helyben áll, akkor is, ha nyomva tartod a mozgás billentyűjét.",
 "V hlavnom menu už nepočuť spotrebiče z posledného domu.": "A főmenüben már nem hallatszanak az utolsó ház készülékei.",
 "Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Macen a bekötési képernyő két ujjal az érintőpadon is nagyítható és mozgatható.",
-"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Játék baráttal: több egymás utáni internetkimaradás után is mindenkinél pontosan az marad, ami a hátizsákjában volt."
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Játék baráttal: több egymás utáni internetkimaradás után is mindenkinél pontosan az marad, ami a hátizsákjában volt.",
+"Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Megszakadt a kapcsolat a barátoddal – újracsatlakozom. Addig játssz tovább.",
+"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Játék baráttal: ha valakinek megszakad a Wi-Fi-je, a játék magától visszahozza, még ha eltart is egy ideig.",
+"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "A grafika minőségének módosítása azonnal látszik a kéményfüstön, az autó fényein és a lámpák árnyékain is.",
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Az előrehaladásod akkor sem vész el, ha véletlenül kétszer indítod el egyszerre a játékot."
 }

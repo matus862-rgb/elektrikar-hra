@@ -143,7 +143,7 @@ func zapni() -> void:
 	_natoc()
 	# fotky v plnom rozlíšení, aj keď ho hra práve znížila kvôli plynulosti
 	get_viewport().scaling_3d_scale = clampf(float(hra.nastavenia.get("mierka3d", 1.0)), 0.5, 1.0)
-	if not hra.siet.zapnute():
+	if not hra.siet.spolu():
 		get_tree().paused = true
 	hra.zv.process_mode = Node.PROCESS_MODE_ALWAYS      # vietor, hudba a cvaknutie znejú, aj keď svet stojí
 	_postav()
@@ -761,7 +761,11 @@ func odfot() -> void:
 	# zápis PNG trvá aj pol sekundy, preto beží bokom
 	var ok := [false]
 	_ulozene_ok = ok
-	_uklada = WorkerThreadPool.add_task(func(): ok[0] = im.save_png(cesta) == OK, false, "fotka")
+	_uklada = WorkerThreadPool.add_task(func():
+		ok[0] = im.save_png(cesta) == OK
+		if not ok[0]:
+			DirAccess.remove_absolute(cesta)      # na plnom disku ostane len kus súboru, ktorý sa nedá otvoriť
+		, false, "fotka")
 
 
 var _dokreslene := false

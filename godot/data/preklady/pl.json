@@ -618,7 +618,6 @@
 "Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách.": "Połączenie %s – %s nie ma tu sensu. Zobacz schemat w zadaniach.",
 "Spojenie je späť – veci máš stále pri sebe.": "Połączenie wróciło – nadal masz swoje rzeczy.",
 "Spojenie je späť.": "Połączenie wróciło.",
-"Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…": "Połączenie z kolegą zostało przerwane – łączę ponownie (%d/5)…",
 "Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.": "Nie udało się przywrócić połączenia. Grasz dalej {sama|sam} – kolegę zaprosisz ponownie w menu Gra z kolegą.",
 "Spojené s %s %s (kód %s).": "Połączono z %s %s (kod %s).",
 "Sporák": "Kuchenka",
@@ -1554,5 +1553,9 @@
 "Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Gdy ekran podłączania jest otwarty, postać stoi w miejscu, nawet jeśli trzymasz klawisz ruchu.",
 "V hlavnom menu už nepočuť spotrebiče z posledného domu.": "W menu głównym nie słychać już urządzeń z ostatniego domu.",
 "Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Na Macu ekran podłączania można przybliżać i przesuwać także dwoma palcami na gładziku.",
-"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Gra ze znajomym: nawet po kilku przerwach w internecie z rzędu każdy zachowa dokładnie to, co miał w plecaku."
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Gra ze znajomym: nawet po kilku przerwach w internecie z rzędu każdy zachowa dokładnie to, co miał w plecaku.",
+"Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Połączenie ze znajomym zostało przerwane – łączę ponownie. Graj na razie dalej.",
+"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Gra ze znajomym: gdy komuś zniknie Wi-Fi, gra sama przywróci połączenie, nawet jeśli chwilę to potrwa.",
+"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Zmiana jakości grafiki od razu działa także na dym z kominów, światła auta i cienie lamp.",
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Postęp nie zginie, nawet jeśli przypadkiem uruchomisz grę dwa razy naraz."
 }

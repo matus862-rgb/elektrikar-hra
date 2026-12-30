@@ -403,6 +403,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			o.omni_attenuation = 1.5
 			o.light_energy = 0.0
 			o.shadow_enabled = tien
+			o.add_to_group("tiene_od_vysokej")
 			o.shadow_blur = 2.0
 			o.light_size = 0.02
 			o.position = Vector3(0, 0.17, -0.06)
@@ -441,6 +442,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			o.omni_attenuation = 1.4
 			o.light_energy = 0.0
 			o.shadow_enabled = tien
+			o.add_to_group("tiene_od_vysokej")
 			o.shadow_blur = 2.0
 			o.light_size = 0.04
 			o.position = Vector3(0, -0.12, -0.02)
@@ -466,6 +468,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			s.spot_attenuation = 1.0
 			s.light_energy = 0.0
 			s.shadow_enabled = tien
+			s.add_to_group("tiene_od_vysokej")
 			s.position = Vector3(0, 0, -0.095)
 			drzak.add_child(s)
 			svetlo = s
@@ -498,6 +501,7 @@ func _svetlo_do_ruky(druh: String) -> void:
 			s.spot_attenuation = 1.4
 			s.light_energy = 0.0
 			s.shadow_enabled = tien
+			s.add_to_group("tiene_od_vysokej")
 			s.position = Vector3(0.022, 0.09, -0.012) if _mh_drz else Vector3(0.02, 0.06, -0.04)
 			drzak.add_child(s)
 			svetlo = s

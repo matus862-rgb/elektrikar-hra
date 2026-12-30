@@ -1274,13 +1274,13 @@ func ukaz_pauzu() -> void:
 		_mb(JZ.t("Mapa"), "", func():
 			pokracuj()
 			prepni_mapu())
-	_mb(JZ.t("Fotiť"), "" if hra.siet.zapnute() else JZ.t("Zastav svet a poleť okolo s fotoaparátom"), func():
+	_mb(JZ.t("Fotiť"), "" if hra.siet.spolu() else JZ.t("Zastav svet a poleť okolo s fotoaparátom"), func():
 		pokracuj()
 		hra.fotak.zapni())
 	_mb("Nastavenia", "", func(): ukaz_nastavenia(true))
 	_mb(JZ.t("Ako hrať"), "", func(): ukaz_pomoc(func(): ukaz_pauzu()))
 	if not hra.v_dedine:
-		if not hra.siet.zapnute() and int(hra.citaj_postup("odomknute", 0)) > 0:
+		if not hra.siet.zapnute() and not hra.siet.obnovuje_sa() and int(hra.citaj_postup("odomknute", 0)) > 0:
 			if hra.hotovo:
 				_mb(JZ.t("Vyjsť do dediny"), "", func():
 					menu.visible = false
@@ -1301,7 +1301,7 @@ func ukaz_pauzu() -> void:
 			if not await hra.odznova():
 				pokracuj())
 	_mb(JZ.t("Hlavné menu"), "", func():
-		if hra.siet.zapnute():
+		if hra.siet.zapnute() or hra.siet.obnovuje_sa():      # (aj keď sa po výpadku ešte len pripája: inak by ho kamarátova hra o chvíľu vytiahla z menu)
 			hra.siet.odpoj()
 		ukaz_menu(hra.kapitoly))
 	_mb(JZ.t("Ukončiť hru"), "", func():

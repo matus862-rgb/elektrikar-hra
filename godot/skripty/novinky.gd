@@ -2,6 +2,11 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.153", [
+		"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.",
+		"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.",
+		"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.",
+	]],
 	["1.152", [
 		"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.",
 		"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.",

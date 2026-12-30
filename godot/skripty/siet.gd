@@ -8,6 +8,8 @@ var SERVER := "elektrikar-mp.matus862.workers.dev"
 var WS := "wss"
 var HTTP := "https"
 const ZH := preload("res://skripty/zhoda.gd")
+const ULOZ := preload("res://skripty/ulozene.gd")
+const SUBOR_OZNACENIA := "user://kamarat.txt"
 const CAKANIE := 30.0        # toľko sekúnd čakajú veci kamaráta, ktorému vypadlo spojenie (dlhšie, než sa hra sama pripája)
 const ZNACKA := "◆ "   # hry novej verzie v zozname (aby sa nemiešali so starou)
 
@@ -37,8 +39,12 @@ var _zname := {}            # rozložený stav, o ktorom kamarát už vie (pozri
 var _cislo := 0             # číslo mojej poslednej správy o stave
 var _prijate := 0           # číslo poslednej správy, ktorú som od kamaráta spracoval
 var _poslane := {}          # kľúč → v ktorej správe som ho naposledy zmenil
+var _prve := {}             # kľúč → v ktorej správe som ho poslal po prvý raz (od začiatku izby)
 var _cas_kon := 0.0
 var _nezhody := 0
+## Po výpadku Wi-Fi server ešte chvíľu nevie, že hráč zmizol, a návrat odmieta (izba je preňho plná). Skúša sa preto asi tri minúty.
+const POKUSOV := 40
+var _oznacenie := ""        # náhodné označenie tohto hráča v tejto hre
 var _pokusy := 0            # opätovné pripájanie po výpadku spojenia
 var nocna := false          # hostiteľ založil nočnú poruchu (inak kapitolu)
 var druhy_porucha := false  # kamarátova hra vie nočné poruchy vo dvojici (staršie verzie nie)
@@ -61,6 +67,11 @@ func obnovuje_sa() -> bool:
 	return _pokusy > 0 and kod != "" and not pripojene
 
 
+## Spoločná hra, aj keď sa po výpadku práve pripája späť: čo hráč zatiaľ urobí, sa potom bude zlaďovať s kamarátom.
+func spolu() -> bool:
+	return zapnute() or obnovuje_sa()
+
+
 func _nahodny_kod() -> String:
 	var z := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 	var s := ""
@@ -80,9 +91,21 @@ func zaloz(kapitola: int, pevny_kod := "", porucha := false) -> void:
 	_lobby_zapis()
 
 
+## Hostiteľovi sa stavia iný dom (aj počas výpadku, keď ho spustil ako v hre pre jedného): čo mal kamarát v batohu v tom
+## predošlom, sem nepatrí. Kamarát, ktorému práve vypadol internet, by to inak dostal späť.
+func nova_izba() -> void:
+	if not som_hostitel:
+		_beh = 0      # izba, v ktorej by sa po výpadku dalo pokračovať, už nestojí (začal ju odznova alebo odišiel inam)
+		return
+	_beh += 1
+	stav_druheho = {}
+	_cakajuce = {}
+	nechaj = {}
+
+
 ## Hostiteľ prešiel na inú kapitolu či poruchu; kým čaká na kamaráta, zmení sa aj v zozname hier.
 func nastav_hru(kapitola: int, porucha: bool) -> void:
-	_beh += 1
+	nova_izba()
 	set_meta("kapitola", kapitola)
 	nocna = porucha
 	if zapnute() and som_hostitel and druhy < 2:
@@ -96,16 +119,33 @@ func pripoj(k: String) -> void:
 	som_hostitel = false
 	_beh = 0
 	_zacate = false
+	_oznacenie_hosta()
 	_pripoj()
 
 
+## Keď hosťovi zhasol celý počítač, server ešte chvíľu drží jeho staré spojenie a izba by bola preňho plná. Do tej istej
+## hry sa preto vracia s tým istým označením aj po reštarte.
+func _oznacenie_hosta() -> void:
+	var q := FileAccess.get_file_as_string(SUBOR_OZNACENIA).split(" ") if FileAccess.file_exists(SUBOR_OZNACENIA) else PackedStringArray()
+	if q.size() == 2 and q[0] == kod and q[1].length() in range(8, 25) and q[1].is_valid_identifier():
+		_oznacenie = q[1]
+		return
+	_oznacenie = "h" + _nahodny_kod() + _nahodny_kod()      # (h: označenie sa nesmie začínať číslicou, podľa toho sa overuje)
+	ULOZ.zapis_text(kod + " " + _oznacenie, SUBOR_OZNACENIA)
+
+
 func _pripoj() -> void:
+	if _oznacenie == "":
+		_oznacenie = "h" + _nahodny_kod() + _nahodny_kod()
 	ws = WebSocketPeer.new()
 	_stav_ws = -1      # keď pokus zlyhá hneď, stav „zatvorené“ sa nesmie pomýliť s tým z predošlého spojenia – ďalší pokus by už neprišiel
 	# kým sa jednému načítava scéna alebo má pomalý internet, správy čakajú v rade – predvolených 64 kB by celé stavy zahadzovalo
 	ws.inbound_buffer_size = 1 << 20
 	ws.outbound_buffer_size = 1 << 20
-	ws.connect_to_url("%s://%s/r/%s" % [WS, SERVER, kod])
+	# aj keď sa práve nič neposiela (hostiteľ čaká na kamaráta), spojenie žije – a keď internet zmizne, hra to do pol minúty zistí
+	ws.heartbeat_interval = 15.0
+	# označenie hráča: po výpadku Wi-Fi ho server spozná a pustí hneď späť (starší server si ho nevšíma)
+	ws.connect_to_url("%s://%s/r/%s?h=%s" % [WS, SERVER, kod, _oznacenie])
 	pripojene = false
 	druhy = 0
 	zmena.emit()
@@ -137,7 +177,7 @@ func _posli(o: Dictionary) -> void:
 
 
 func _predstav_sa() -> void:
-	_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {}), "por": 1})
+	_posli({"t": "hi", "v": "g1", "meno": hra.hrdina["meno"], "zena": hra.hrdina["zena"], "dat": hra.otlacok_dat, "vzhlad": hra.hrdina.get("vzhlad", {}), "por": 1, "zac": _zacate})
 
 
 ## Hosť bol v miestnosti skôr než hostiteľ (tomu práve vypadlo spojenie): jeho pozdrav nemal kto počuť a obaja by
@@ -210,6 +250,11 @@ func _process(dt: float) -> void:
 			pripojene = false
 			var zatvorenie := ws.get_close_code()
 			ws = null
+			if zatvorenie == 4000:
+				# hráč sa medzitým pripojil do tej istej hry z druhého okna: to platí, inak by sa okná navzájom odpájali dookola
+				odpoj()
+				hra.ui.oznam(hra.G(JZ.t("Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.")), 5.0)
+				return
 			if zatvorenie == 409 or (not som_hostitel and druhy == 0 and _pokusy == 0 and not bol_v_hre):
 				hra.ui.oznam(JZ.t("Do hry sa nedá pripojiť – kód neexistuje alebo je hra plná."), 4.0)
 			elif not _umyselne and kod != "":
@@ -217,10 +262,11 @@ func _process(dt: float) -> void:
 				druhy = 0
 				if avatar and is_instance_valid(avatar):
 					avatar.visible = false
-				if _pokusy < 5:
+				if _pokusy < POKUSOV:
 					_pokusy += 1
-					hra.ui.oznam(JZ.t("Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…") % _pokusy, 3.0)
-					get_tree().create_timer(1.5 * _pokusy).timeout.connect(func():
+					if _pokusy <= 2 or _pokusy % 5 == 0:
+						hra.ui.oznam(JZ.t("Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej."), 4.0)
+					get_tree().create_timer(minf(1.5 * _pokusy, 5.0)).timeout.connect(func():
 						if ws == null and not _umyselne and kod != "":
 							_pripoj())
 				else:
@@ -333,6 +379,14 @@ func _sprava(d: Dictionary) -> void:
 				# hostiteľ pošle kapitolu a celý stav
 				var ch: int = get_meta("kapitola", 0)
 				var hra_sa: bool = hra.v_kapitole and hra.miestnost != null
+				if not hra_sa:
+					# čo mal kamarát v dome, z ktorého som už odišiel, do ďalšieho nepatrí
+					_cakajuce = {}
+					stav_druheho = {}
+				if not hra_sa and d.get("zac") is bool and d["zac"]:
+					# kamarátovi len vypadol internet, kým som v dedine alebo v menu: nič sa nezačína, ďalší dom vyberiem ja
+					hra.ui.oznam(JZ.t("%s je v hre s tebou.") % meno_druheho, 3.5)
+					return
 				if not druhy_porucha and (not hra.porucha.is_empty() if hra_sa else nocna):
 					hra.ui.oznam(JZ.t("%s má staršiu verziu hry, v ktorej sa nočné poruchy nedajú hrať spolu. Najprv ju treba aktualizovať v hlavnom menu.") % meno_druheho, 8.0)
 					return
@@ -343,7 +397,6 @@ func _sprava(d: Dictionary) -> void:
 					set_meta("kapitola", ch)
 				elif nocna:
 					nechaj = {}
-					_cakajuce = {}
 					hra.ui.oznam(JZ.t("%s je v hre s tebou.") % meno_druheho, 3.5)
 					await hra.spusti_poruchu_dvojica()
 					return
@@ -352,8 +405,14 @@ func _sprava(d: Dictionary) -> void:
 					nechaj = {}
 					if hra.miestnost == null or not hra.v_kapitole:
 						return
+				var nanovo: bool = d.get("zac") is bool and not d["zac"]
+				if hra_sa and nanovo and _cakajuce.is_empty() and not stav_druheho.is_empty():
+					# do hry vstúpil odznova (z menu, po reštarte počítača) skôr, ako server zistil, že mu vypadol internet:
+					# batoh má prázdny, hoci tu je ešte zapísané, čo v ňom mal
+					_cakajuce = {"inv": stav_druheho.get("inv", {}), "metre": stav_druheho.get("metre", {})}
 				# krátky výpadok: jeho veci ešte neostali na zemi, takže môže pokračovať vo svojej izbe
-				var pokracuje: bool = hra_sa and nechaj.is_empty()
+				# (kto vstúpil odznova, nemá v čom pokračovať: izba sa mu postaví a veci dostane do batohu)
+				var pokracuje: bool = hra_sa and nechaj.is_empty() and not nanovo
 				if not _cakajuce.is_empty():
 					nechaj = {"_batoh": {"inv": _cakajuce["inv"], "metre": _cakajuce["metre"]}}
 					# kým sa sám neozve, stále platí, že má toto: internet mu môže hneď vypadnúť znova
@@ -386,10 +445,14 @@ func _sprava(d: Dictionary) -> void:
 				_izba_startu = hra.miestnost
 				_zname = ZH.plocho(hra.stav_slovnik())
 				_prijate = _cele(d.get("c"), 0)
+				_cislo = maxi(_cislo, _cele(d.get("p"), 0))      # po reštarte hry sa čísluje od začiatku a hostiteľ by nové správy pokladal za dávno vybavené
 				_beh = _cele(d.get("b"), 0)
 				_poslane = {}
+				_prve = {}
 				_nezhody = 0
 				var nech = d.get("nechaj", {})
+				if (not nech is Dictionary or nech.is_empty()) and d.get("jeho") is Dictionary and not d["jeho"].is_empty():
+					nech = {"_batoh": d["jeho"]}
 				hra.vrat_veci(nech if nech is Dictionary else {}))
 			await hra.spusti(ch_s, false, d.get("stav"))
 			if hra.miestnost == null or not hra.v_kapitole or hra.miestnost != _izba_startu:
@@ -473,10 +536,13 @@ func posli_start(ch: int, nech: Dictionary, pokracuje := false) -> void:
 	var st: Dictionary = hra.stav_slovnik()
 	_zname = ZH.plocho(st)
 	_poslane = {}
+	_prve = {}
 	_nezhody = 0
 	if not pokracuje or _beh <= 0:
 		_beh += 1      # aj prvý vstup kamaráta do domu, kde hostiteľ už hrá: bez čísla by po výpadku nemohol pokračovať so svojimi vecami
-	_posli({"t": "start", "ch": ch, "stav": st, "nechaj": nech, "c": _cislo, "p": _prijate, "b": _beh, "nav": pokracuje})
+	# jeho batoh: ak už vo svojej izbe pokračovať nemôže (vstúpil odznova, bol zatiaľ inde), postaví sa mu nová a veci nesmie stratiť
+	var jeho := {"inv": stav_druheho.get("inv", {}), "metre": stav_druheho.get("metre", {})} if pokracuje and not stav_druheho.is_empty() else {}
+	_posli({"t": "start", "ch": ch, "stav": st, "nechaj": nech, "jeho": jeho, "c": _cislo, "p": _prijate, "b": _beh, "nav": pokracuje})
 
 
 ## Hosťovi na chvíľu vypadlo spojenie a hostiteľ hrá tú istú izbu ďalej: izba sa nestavia nanovo, oba stavy sa len
@@ -496,8 +562,9 @@ func _pokracuj_po_vypadku(d: Dictionary, ch: int) -> bool:
 	var jeho := ZH.plocho(d["stav"])
 	var zdvojene := {}
 	for z in nedoslo:
-		if z[1] != null and jeho.has(z[0]) and not str(z[0]).get_slice(ZH.O, 0) in ["zobrate", "zdv"]:
-			zdvojene[z[0]] = true      # (čo som zobral, o tom mohol hostiteľ vedieť odo mňa – vec mi ostáva)
+		# čo som zobral, o tom mohol hostiteľ vedieť aj odo mňa z niektorej skoršej správy – vtedy mi vec ostáva
+		if z[1] != null and jeho.has(z[0]) and (not str(z[0]).get_slice(ZH.O, 0) in ["zobrate", "zdv"] or int(_prve.get(z[0], 0)) > _cele(d.get("p"), 0)):
+			zdvojene[z[0]] = true
 	for z in ZH.rozdiel(_zname, teraz):
 		if z[1] != null and jeho.has(z[0]):
 			zdvojene[z[0]] = true
@@ -617,6 +684,8 @@ func posli_stav(st: Dictionary) -> void:
 	_cislo += 1
 	for z in zm:
 		_poslane[z[0]] = _cislo
+		if not _prve.has(z[0]):
+			_prve[z[0]] = _cislo
 	_posli({"t": "stav", "s": st, "zm": zm, "c": _cislo, "p": _prijate, "b": _beh})
 
 

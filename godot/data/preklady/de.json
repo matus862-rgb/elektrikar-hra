@@ -618,7 +618,6 @@
 "Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách.": "Die Verbindung %s – %s ergibt hier keinen Sinn. Schau dir den Plan in den Aufgaben an.",
 "Spojenie je späť – veci máš stále pri sebe.": "Die Verbindung ist wieder da – du hast deine Sachen noch.",
 "Spojenie je späť.": "Die Verbindung ist wieder da.",
-"Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…": "Die Verbindung zu deinem Freund ist abgebrochen – verbinde neu (%d/5)…",
 "Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.": "Die Verbindung konnte nicht wiederhergestellt werden. Du spielst allein weiter – lade deinen Freund im Menü Mit einem Freund spielen erneut ein.",
 "Spojené s %s %s (kód %s).": "Verbunden mit %s %s (Code %s).",
 "Sporák": "Herd",
@@ -1554,5 +1553,9 @@
 "Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Solange der Verdrahtungsbildschirm offen ist, bleibt deine Figur stehen, auch wenn du eine Bewegungstaste gedrückt hältst.",
 "V hlavnom menu už nepočuť spotrebiče z posledného domu.": "Im Hauptmenü sind die Geräte aus dem letzten Haus nicht mehr zu hören.",
 "Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Auf dem Mac lässt sich der Verdrahtungsbildschirm auch mit zwei Fingern auf dem Trackpad zoomen und verschieben.",
-"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Spiel mit einem Freund: Auch nach mehreren Internetausfällen hintereinander behält jeder genau das, was er im Rucksack hatte."
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Spiel mit einem Freund: Auch nach mehreren Internetausfällen hintereinander behält jeder genau das, was er im Rucksack hatte.",
+"Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Die Verbindung zu deinem Freund ist abgebrochen – ich verbinde neu. Spiel solange weiter.",
+"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Spiel mit einem Freund: Fällt bei jemandem das WLAN aus, holt ihn das Spiel von selbst zurück, auch wenn es etwas dauert.",
+"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Eine geänderte Grafikqualität wirkt sich jetzt sofort auch auf den Rauch aus den Schornsteinen, die Autolichter und die Lampenschatten aus.",
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Dein Fortschritt geht nicht verloren, auch wenn du das Spiel versehentlich zweimal gleichzeitig startest."
 }

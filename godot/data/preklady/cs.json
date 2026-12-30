@@ -618,7 +618,6 @@
 "Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách.": "Spoj %s – %s tady nedává smysl. Podívej se na schéma v úkolech.",
 "Spojenie je späť – veci máš stále pri sebe.": "Spojení je zpět – věci máš pořád u sebe.",
 "Spojenie je späť.": "Spojení je zpět.",
-"Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…": "Spojení s kamarádem se přerušilo – připojuji se znovu (%d/5)…",
 "Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.": "Spojení se nepodařilo obnovit. Hraješ dál {sama|sám} – kamaráda pozveš znovu v menu Hra s kamarádem.",
 "Spojené s %s %s (kód %s).": "Spojeno s %s %s (kód %s).",
 "Sporák": "Sporák",
@@ -1554,5 +1553,9 @@
 "Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Dokud máš otevřené zapojování, postava stojí na místě, i když držíš klávesu pro chůzi.",
 "V hlavnom menu už nepočuť spotrebiče z posledného domu.": "V hlavním menu už nejsou slyšet spotřebiče z posledního domu.",
 "Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Na Macu se zapojování přibližuje a posouvá i dvěma prsty na trackpadu.",
-"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Hra s kamarádem: i po několika výpadcích internetu za sebou zůstane každému přesně to, co měl v batohu."
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Hra s kamarádem: i po několika výpadcích internetu za sebou zůstane každému přesně to, co měl v batohu.",
+"Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Spojení s kamarádem se přerušilo – připojuji se znovu. Hraj zatím dál.",
+"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Hra s kamarádem: když někomu vypadne Wi-Fi, hra ho sama vrátí zpět, i když to chvíli trvá.",
+"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Změna kvality grafiky se hned projeví i na kouři z komínů, světlech auta a stínech lamp.",
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Postup se neztratí, ani když hru omylem spustíš dvakrát najednou."
 }

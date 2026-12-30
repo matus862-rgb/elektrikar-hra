@@ -2,21 +2,32 @@
 // Každá miestnosť (kód) je jeden Durable Object, ktorý len preposiela správy medzi hráčmi.
 export class Room {
   constructor(ctx, env) { this.ctx = ctx; }
-  peers(except) { return this.ctx.getWebSockets().filter(s => s !== except); }
+  // Keď hráčovi vypadne Wi-Fi, server sa to dozvie až o chvíľu. Hráč sa medzitým vráti novým spojením s tým istým
+  // označením (?h=…): staré sa vyradí, inak by ho izba odmietla ako tretieho.
+  info(s) { return s.deserializeAttachment() || {}; }
+  live() { return this.ctx.getWebSockets().filter(s => !this.info(s).old); }
+  peers(except) { return this.live().filter(s => s !== except); }
   tell(list, obj) { const m = JSON.stringify(obj); for (const s of list) { try { s.send(m); } catch (e) {} } }
   async fetch(req) {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Elektrikar room", { status: 200 });
-    if (this.ctx.getWebSockets().length >= 2) return new Response("plno", { status: 409 });
+    const id = (new URL(req.url).searchParams.get("h") || "").slice(0, 24);
+    if (id) for (const s of this.live()) {
+      if (this.info(s).id !== id) continue;
+      s.serializeAttachment({ id, old: true });
+      try { s.close(4000, "nahradene"); } catch (e) {}
+    }
+    if (this.live().length >= 2) return new Response("plno", { status: 409 });
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1]);
-    this.tell(this.ctx.getWebSockets(), { t: "peers", n: this.ctx.getWebSockets().length });
+    pair[1].serializeAttachment({ id });
+    this.tell(this.live(), { t: "peers", n: this.live().length });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
   webSocketMessage(ws, msg) {
-    if (typeof msg === "string" && msg.length > 512 * 1024) return;
+    if (typeof msg === "string" && msg.length > 512 * 1024 || this.info(ws).old) return;
     for (const s of this.peers(ws)) { try { s.send(msg); } catch (e) {} }
   }
-  webSocketClose(ws) { try { ws.close(); } catch (e) {} this.tell(this.peers(ws), { t: "peers", n: this.peers(ws).length }); }
+  webSocketClose(ws) { try { ws.close(); } catch (e) {} if (this.info(ws).old) return; this.tell(this.peers(ws), { t: "peers", n: this.peers(ws).length }); }
   webSocketError(ws) { this.webSocketClose(ws); }
 }
 

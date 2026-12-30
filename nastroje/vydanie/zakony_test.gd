@@ -57,10 +57,11 @@ func _krok() -> void:
 	_plati("kábel bez obrazu", not bez.is_empty(), 60, str(bez))
 	var nm: Array = h.namontovane.keys().filter(func(x): return not is_instance_valid(h.namontovane[x]))
 	_plati("namontované bez obrazu", not nm.is_empty(), 60, str(nm))
-	if not h.porucha.is_empty():
-		return
 	if not h.siet._cakajuce.is_empty():
 		return      # kamarátovi vypadol internet, jeho veci čakajú, kým sa vráti
+	if h.siet.obnovuje_sa():
+		_zlom = Time.get_ticks_msec()
+		return      # pripájam sa späť: čo má kamarát v batohu, má stále
 	var s := {}
 	if h.siet.zapnute():
 		if h.siet.druhy < 2 or h.siet.stav_druheho.is_empty():
@@ -97,6 +98,11 @@ func _krok() -> void:
 	for d in h.k.get("din", []):
 		for t in I2M:
 			if I2M[t] == d["t"]: ma[t] = int(ma.get(t, 0)) + 1
+	if not h.porucha.is_empty():
+		# pri poruche je všetko namontované už od začiatku: platí, čo v dome bolo na začiatku
+		var por := "%d/%s" % [h.kap_i, h.porucha.get("n")]
+		if not ma_byt.has(por): ma_byt[por] = s.duplicate()
+		ma = ma_byt[por]
 	var ine := []
 	for x in ma.keys() + s.keys():
 		if x in ["wago", "tester", "main"] or not h.IT.has(x) or h.IT[x].get("cable", 0): continue

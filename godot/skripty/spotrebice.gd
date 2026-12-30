@@ -220,6 +220,7 @@ func _lampicka(s: Dictionary, p: Vector3) -> void:
 	l.omni_range = 6.5
 	l.omni_attenuation = 0.6     # mäkký prechod, aby stena pri tienidle nebola prepálená
 	l.shadow_enabled = h.Miestnost.kvalita >= 2
+	l.add_to_group("tiene_od_vysokej")
 	l.light_size = 0.05
 	_svetlo(s, l, 0.5, p + Vector3(0, 0.3, 0.02))
 	l.light_specular = 0.04      # tienidlo zakrýva žiarovku – na doske sa nemá zrkadliť
@@ -381,6 +382,7 @@ func _nad_ponkom(s: Dictionary, p: Vector3) -> void:
 	l.spot_angle = 58.0
 	l.spot_angle_attenuation = 0.8
 	l.shadow_enabled = h.Miestnost.kvalita >= 2
+	l.add_to_group("tiene_od_vysokej")
 	l.rotation = Vector3(-PI / 2 + 0.28, 0, 0)
 	l.spot_attenuation = 0.6
 	_svetlo(s, l, 1.3, c + Vector3(0, -0.09, 0.02))
@@ -761,6 +763,7 @@ func _infra(s: Dictionary, p: Vector3) -> void:
 	l.spot_angle_attenuation = 0.7
 	l.spot_attenuation = 0.6
 	l.shadow_enabled = h.Miestnost.kvalita >= 2
+	l.add_to_group("tiene_od_vysokej")
 	l.rotation.x = -PI / 2
 	_svetlo(s, l, 2.2, p + Vector3(0, -0.07, 0))
 	l.light_color = Color(1.0, 0.28, 0.12)

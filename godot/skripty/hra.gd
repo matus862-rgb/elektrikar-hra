@@ -419,6 +419,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	_spustam = true
 	_spusteni += 1
 	var ja := _spusteni
+	if siet:
+		siet.nova_izba()
 	vykon.zaznac()
 	if ui._dlg_bezi:
 		ui.dialog_zavri()       # kamarát ešte čítal záver predchádzajúcej kapitoly
@@ -1158,7 +1160,7 @@ func odznova() -> bool:
 
 ## Rozohraná hra sa po dokončení zmaže. Vo dvojici sa neukladá, preto tam môže čakať iná, vlastná porucha – tá ostane.
 func _zmaz_rozohrane() -> void:
-	if siet and siet.zapnute() and not porucha.is_empty():
+	if siet and siet.spolu() and not porucha.is_empty():
 		var st = rozohrana_porucha()
 		if st != null and (int(st["i"]) != kap_i or int(st["porucha"].get("n", -1)) != int(porucha.get("n", -1))):
 			return
@@ -3663,13 +3665,14 @@ func _zober(c: Dictionary) -> void:
 	var tw := create_tween()
 	# vec vyskočí a priletí presne do dlane, ktorá sa k nej naťahuje
 	var slabo: WeakRef = weakref(o)      # vec môže počas letu zaniknúť (načítanie, reštart)
+	var otocenie0: float = o.rotation.y
 	tw.tween_method(func(x: float):
 		var q = slabo.get_ref()
 		if q:
 			var e := x * x * (3.0 - 2.0 * x)
 			q.global_position = start.lerp(kam.call(), e) + Vector3.UP * sin(x * PI) * 0.1
 			q.scale = s0 * lerp(1.0, 0.45, e)
-			q.rotation.y += 0.05
+			q.rotation.y = otocenie0 + x      # (nie po snímkach: na 240 Hz by sa vec roztočila)
 		, 0.0, 1.0, 0.34)
 	if not do_ruky:
 		# ruka s vecou ide k telu a vec zmizne v batohu
@@ -3683,18 +3686,20 @@ func _zober(c: Dictionary) -> void:
 	if not is_instance_valid(o) or miestnost != izba:
 		return   # medzitým sa kapitola reštartovala alebo načítala – vec patrí starej miestnosti
 	o.queue_free()
+	if siet and siet.spolu() and (info["zem"] in zdvihnute if info.has("zem") else zobrate.any(func(x): return int(x) == int(info["idx"]))):
+		return   # siahli sme po nej obaja a kamarát ju má skôr (správa prišla, kým vec letela do ruky)
 	var m_pred: float = metre.get(info["t"], 0.0)
 	var znacka := ""
 	if info.has("zem"):
 		zdvihnute.append(info["zem"])
 		na_zemi.erase(info["zem"])
 		znacka = "zdv\t" + str(info["zem"])
-	elif not (info["t"] == "tester" and siet and siet.zapnute()):
+	elif not (info["t"] == "tester" and siet and siet.spolu()):
 		# v hre s kamarátom si skúšačku berie každý svoju
 		zobrate.append(info["idx"])
 		znacka = "zobrate\t" + str(int(info["idx"]))
 	dostan(info["t"], info.get("extra"), info.get("m"))
-	if znacka != "" and siet and siet.zapnute():
+	if znacka != "" and siet and siet.spolu():
 		_moje_veci[znacka] = [info["t"], maxf(0.0, float(metre.get(info["t"], 0.0)) - m_pred)]
 	if do_ruky and sel == info["t"] and hrac and hrac.ruky:
 		hrac.ruky.prevezmi(sel, IT)   # vec ostane v ruke, ktorá ju chytila
@@ -8101,7 +8106,7 @@ func _testovacie_kroky() -> void:
 					ui.ukaz_menu(kapitoly)
 					print("TEST MPO ", kto_s, " odišiel")
 					return
-		await get_tree().create_timer(38.0).timeout
+		await get_tree().create_timer(215.0 if str(argy["mp_sam"]) == "s" else 38.0).timeout      # (kým to hra s pripájaním vzdá)
 		samo._skuska = true
 		await _dokonci_po_chaose()
 		print("TEST MPO ", kto_s, " hotovo=", hotovo)
@@ -8858,9 +8863,9 @@ func _testovacie_kroky() -> void:
 				"por":
 					m.merge([{"rady": r.randi() % 4}, {"cas": r.randf() * 500.0}, {"vypadol": str(el.obvody()[r.randi() % el.obvody().size()]["id"])}, {"rady": nahodna.call(), "cas": nahodna.call(), "vypadol": nahodna.call()}][r.randi() % 4])
 				"hi":
-					m.merge({"v": "g1", "meno": "Kamarát", "zena": r.randf() < 0.5, "dat": otlacok_dat, "vzhlad": {"plet": r.randi() % 5, "ucs": r.randi() % 8, "prilba": r.randi() % 3}})
+					m.merge({"v": "g1", "meno": "Kamarát", "zena": r.randf() < 0.5, "dat": otlacok_dat, "vzhlad": {"plet": r.randi() % 5, "ucs": r.randi() % 8, "prilba": r.randi() % 3}, "por": 1, "zac": [false, false, true, nahodna.call()][r.randi() % 4]})
 				"peers":
-					m["n"] = 2
+					m["n"] = [2, 2, 1, 0][r.randi() % 4]
 				"start":
 					m.merge({"ch": kap_i, "stav": zaklad, "nechaj": {"c15": 1}})
 			if t != "stav" and r.randf() < 0.7:
@@ -10030,15 +10035,40 @@ func _nacitaj_postup() -> ConfigFile:
 			spolu.set_value("postup", kl, v)
 	if najdene > 0:
 		print("POSTUP načítaný z %d kópií, odomknuté %s" % [najdene, str(spolu.get_value("postup", "odomknute", 0))])
+	_postup_zapisany = FileAccess.get_modified_time(SUBOR_POSTUP) if FileAccess.file_exists(SUBOR_POSTUP) else 0
 	return spolu
 
 
+## Hra spustená omylom dvakrát: druhé okno medzitým odomklo ďalšie kapitoly. Staršie okno ich svojím zápisom nesmie zmazať.
+var _postup_zapisany := 0
+
+func _prevezmi_z_druheho_okna() -> void:
+	var cesta := ULOZ.na_citanie(SUBOR_POSTUP)
+	if not FileAccess.file_exists(cesta) or FileAccess.get_modified_time(cesta) == _postup_zapisany:
+		return
+	var cf := ConfigFile.new()
+	if cf.load(cesta) != OK or not cf.has_section("postup"):
+		return
+	var o = ULOZ.postup("odomknute", cf.get_value("postup", "odomknute", 0))
+	if o != null and int(o) > int(_postup.get_value("postup", "odomknute", 0)):
+		_postup.set_value("postup", "odomknute", int(o))
+	var hv = ULOZ.postup("hviezdy", cf.get_value("postup", "hviezdy", {}))
+	if hv is Dictionary:
+		var moje: Dictionary = _postup.get_value("postup", "hviezdy", {}).duplicate()
+		for kk in hv:
+			moje[str(kk)] = max(int(moje.get(str(kk), 0)), int(hv[kk]))
+		if not moje.is_empty():
+			_postup.set_value("postup", "hviezdy", moje)
+
+
 func _uloz_postup_vsade() -> void:
+	_prevezmi_z_druheho_okna()
 	for cesta in _postup_cesty():
 		var dir: String = str(cesta).get_base_dir()
 		if not DirAccess.dir_exists_absolute(dir):
 			DirAccess.make_dir_recursive_absolute(dir)
 		ULOZ.zapis(_postup, cesta)
+	_postup_zapisany = FileAccess.get_modified_time(SUBOR_POSTUP)
 
 
 func _zmaz_subor(cesta: String) -> void:
@@ -10224,12 +10254,24 @@ func _zapis_stav() -> void:
 		# Okno sa dá zavrieť kedykoľvek. Kým sa kapitola stavia, ešte v nej nie je to, čo mal hráč hotové – prázdny začiatok by
 		# prepísal jeho prácu. A prehratá alebo zahodená kapitola sa po zavretí z menu nesmie vrátiť.
 		return
-	st["cas"] = Time.get_unix_time_from_system()
+	st["cas"] = _cas_ulozenia()
 	# cez dočasný súbor – pád hry počas zápisu nesmie pokaziť rozohranú kapitolu
 	var subor := _subor_stavu(kap_i, not porucha.is_empty())
 	DirAccess.make_dir_recursive_absolute(STAVY)
 	if ULOZ.zapis_text(JSON.stringify(st), subor):
 		_rozohrane = null
+
+
+var _cas_posledny := -1.0      # najnovšie uloženie na disku; -1 = ešte sa naň nepozrel
+
+## Podľa času uloženia sa vyberá, na čom hráč robil naposledy. Hodiny počítača sa môžu vrátiť aj o roky (vybitá batéria
+## na doske), nové uloženie je však vždy novšie než všetky doterajšie.
+func _cas_ulozenia() -> float:
+	if _cas_posledny < 0.0:
+		_rozohrane = null
+		rozohrana(0)      # (menu ich už zvyčajne prečítalo, pri hraní netreba)
+	_cas_posledny = maxf(Time.get_unix_time_from_system(), _cas_posledny + 1.0)
+	return _cas_posledny
 
 
 static func _subor_stavu(i: int, je_porucha: bool) -> String:
@@ -10290,8 +10332,11 @@ func rozohrana(i: int) -> bool:
 	if _rozohrane == null:
 		_prenes_stary_stav()
 		_rozohrane = {}
+		_cas_posledny = maxf(_cas_posledny, 0.0)
 		for s in _subory_stavov():
 			var d = _citaj_stav(STAVY.path_join(s))
+			if d != null:
+				_cas_posledny = maxf(_cas_posledny, float(d.get("cas", 0.0)))
 			if d != null and not d.has("porucha"):
 				_rozohrane[int(d["i"])] = true
 	return _rozohrane.has(i)
@@ -10373,7 +10418,7 @@ func platny_stav(d) -> bool:
 				return false
 		return true
 	var povinne := {"i": cis, "inv": slo, "kable": pol, "metre": slo, "namontovane": pol, "otvorene": pol, "zobrate": pol, "ziskane": slo, "tp": slo, "mz": slo, "vyp": slo, "stat": slo, "zivoty": cis, "hlavny": bul, "tv": bul, "okP": bul, "mpN": bul, "mpPE": bul, "svieti": bul}
-	var volitelne := {"allW": pol, "batoh": pol, "bh": slo, "hot": pol, "kryt": slo, "mods": pol, "odiz": slo, "poz": pol, "rt": slo, "wg": slo, "wgid": cis, "zdv": pol, "zem": slo}
+	var volitelne := {"cas": cis, "allW": pol, "batoh": pol, "bh": slo, "hot": pol, "kryt": slo, "mods": pol, "odiz": slo, "poz": pol, "rt": slo, "wg": slo, "wgid": cis, "zdv": pol, "zem": slo}
 	for kl in povinne:
 		if not d.has(kl) or not povinne[kl].call(d[kl]):
 			return false
@@ -11364,6 +11409,8 @@ func pouzi_nastavenia(vsetko := true) -> void:
 	if miestnost and miestnost.env:
 		miestnost.env.tonemap_exposure = Miestnost.expozicia(v_dedine)
 	if vsetko:
+		for l in get_tree().get_nodes_in_group("tiene_od_vysokej"):      # lampička, digestor, svetlo v ruke obyvateľa
+			l.shadow_enabled = Miestnost.kvalita >= 2
 		if miestnost:
 			miestnost.pouzi_kvalitu()
 			if not v_dedine and miestnost.env:

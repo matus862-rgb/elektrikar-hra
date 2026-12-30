@@ -51,12 +51,16 @@ async def spoj(r, w):
                 o = {'ok': True}
             t = json.dumps(o).encode()
             w.write(b'HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\ncontent-length: %d\r\n\r\n' % len(t) + t); await w.drain(); w.close(); return
+        cesta, _, dotaz = cesta.partition('?')
         izba = izby.setdefault(cesta, [])
+        oz = dotaz[2:] if dotaz.startswith('h=') else ''
+        for x in [x for x in izba if oz and x.oz == oz]:      # vrátil sa po výpadku: staré spojenie sa vyradí (ako na serveri)
+            izba.remove(x); x.u.cancel()
         if len(izba) >= 2:
             w.write(b'HTTP/1.1 409 Conflict\r\ncontent-length: 0\r\nconnection: close\r\n\r\n'); await w.drain(); w.close(); return
         k = base64.b64encode(hashlib.sha1((h['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest())
         w.write(b'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + k + b'\r\n\r\n')
-        ja = Hrac(w); izba.append(ja)
+        ja = Hrac(w); ja.oz = oz; izba.append(ja)
         for x in izba: x.daj(json.dumps({'t': 'peers', 'n': len(izba)}).encode())
         try:
             while True:
@@ -67,7 +71,9 @@ async def spoj(r, w):
                     for x in izba:
                         if x is not ja: x.daj(d)
         finally:
-            izba.remove(ja); ja.u.cancel()
+            ja.u.cancel()
+            if ja in izba: izba.remove(ja)
+            else: w.close(); return
             for x in izba: x.daj(json.dumps({'t': 'peers', 'n': len(izba)}).encode())
             w.close()
     except Exception: 

@@ -287,7 +287,7 @@ func _spolu(i: int) -> void:
 			if str(hra.argy["opica_spolu"]) == "h":
 				var kap := r.randi() % 5
 				_krok("zakladá hru, kapitola %d" % (kap + 1))
-				S.zaloz(kap, "TEST1")
+				S.zaloz(kap, "TEST1", hra.argy.has("opica_porucha") and r.randf() < 0.8)      # (nočná porucha pre dvojicu)
 			else:
 				_krok("pripája sa")
 				S.pripoj("TEST1")

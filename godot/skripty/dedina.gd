@@ -336,6 +336,12 @@ func pouzi_kvalitu() -> void:
 		env.fog_enabled = true
 		env.ssr_max_steps = 96 if ultra else 40
 		env.volumetric_fog_length = 64.0 if ultra else 48.0
+	for p in _dymy:
+		if is_instance_valid(p):
+			_nastav_dym(p)
+	for l in _svetla_auta:
+		if is_instance_valid(l):
+			l.visible = kvalita >= 1
 	if is_inside_tree() and not dvere.is_empty():
 		_optimalizuj()
 
@@ -1831,24 +1837,26 @@ func _auto_vytvor() -> void:
 	for sx in [-0.62, 0.62]:
 		kvader(0.22, 0.09, 0.012, predne, Vector3(sx * 0.766, 0.612, -2.198), g, false)
 		kvader(0.15, 0.075, 0.012, zadne, Vector3(sx * 0.95, 0.752, 2.19), g, false)
-		if kvalita >= 1:
-			var l := SpotLight3D.new()
-			l.light_color = Color(1.0, 0.94, 0.82)
-			l.light_energy = 7.0
-			l.spot_range = 30.0
-			l.spot_angle = 26.0
-			l.spot_angle_attenuation = 1.2
-			l.shadow_enabled = false
-			l.position = Vector3(sx * 0.766, 0.62, -2.3)
-			l.rotation.x = -0.09
-			g.add_child(l)
-	if kvalita >= 1:
-		var zl := OmniLight3D.new()
-		zl.light_color = Color(1.0, 0.1, 0.06)
-		zl.light_energy = 0.6
-		zl.omni_range = 2.5
-		zl.position = Vector3(0, 0.8, 2.6)
-		g.add_child(zl)
+		var l := SpotLight3D.new()
+		l.light_color = Color(1.0, 0.94, 0.82)
+		l.light_energy = 7.0
+		l.spot_range = 30.0
+		l.spot_angle = 26.0
+		l.spot_angle_attenuation = 1.2
+		l.shadow_enabled = false
+		l.position = Vector3(sx * 0.766, 0.62, -2.3)
+		l.rotation.x = -0.09
+		g.add_child(l)
+		_svetla_auta.append(l)
+		l.visible = kvalita >= 1
+	var zl := OmniLight3D.new()
+	zl.light_color = Color(1.0, 0.1, 0.06)
+	zl.light_energy = 0.6
+	zl.omni_range = 2.5
+	zl.position = Vector3(0, 0.8, 2.6)
+	g.add_child(zl)
+	_svetla_auta.append(zl)
+	zl.visible = kvalita >= 1
 	_auto_motor = AudioStreamPlayer3D.new()
 	_auto_motor.stream = load("res://zvuky/auto_motor.wav")
 	_auto_motor.volume_db = -4.0
@@ -2336,13 +2344,23 @@ static func _otoc_dotycnice(b: Basis, povodne: PackedFloat32Array) -> PackedFloa
 
 # --- život v dedine: dym, svetielka, satelity, antény, drevo, autá, značky -----------
 
+var _dymy: Array = []
+var _svetla_auta: Array = []      # reflektory prechádzajúceho auta (na nízkej grafike nesvietia)
+
+## Na nízkej grafike sa nedymí, na strednej je dymu menej. Platí aj hneď po zmene v nastaveniach.
+func _nastav_dym(p: GPUParticles3D) -> void:
+	p.visible = kvalita > 0
+	var n := 16 if kvalita <= 1 else 26
+	if p.amount != n:
+		p.amount = n
+
+
 ## Dym z komína: pomaly stúpa a vietor ho odnáša; osvetľuje ho mesiac a lampy.
 func _dym(g: Node3D, kde: Vector3) -> void:
-	if kvalita <= 0:
-		return
 	var p := GPUParticles3D.new()
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.amount = 16 if kvalita == 1 else 26
+	_nastav_dym(p)
+	_dymy.append(p)
 	p.lifetime = 11.0
 	p.preprocess = 11.0
 	p.randomness = 0.35

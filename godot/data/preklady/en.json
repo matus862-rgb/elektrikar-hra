@@ -618,7 +618,6 @@
 "Spoj %s – %s tu nedáva zmysel. Pozri schému v úlohách.": "Connecting %s – %s makes no sense here. Check the diagram in the tasks.",
 "Spojenie je späť – veci máš stále pri sebe.": "The connection is back – you still have your things.",
 "Spojenie je späť.": "The connection is back.",
-"Spojenie s kamarátom sa prerušilo – pripájam sa znova (%d/5)…": "The connection to your friend dropped – reconnecting (%d/5)…",
 "Spojenie sa nepodarilo obnoviť. Hráš ďalej {sama|sám} – kamaráta pozveš znova v menu Hra s kamarátom.": "The connection couldn't be restored. You carry on alone – invite your friend again from the Play with a friend menu.",
 "Spojené s %s %s (kód %s).": "Connected with %s %s (code %s).",
 "Sporák": "Cooker",
@@ -1554,5 +1553,9 @@
 "Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "While the wiring screen is open, your character stays put even if you hold a movement key.",
 "V hlavnom menu už nepočuť spotrebiče z posledného domu.": "You no longer hear the appliances from the last house in the main menu.",
 "Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "On a Mac, you can also zoom and pan the wiring screen with two fingers on the trackpad.",
-"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Playing with a friend: even after several internet dropouts in a row, both of you keep exactly what was in your backpack."
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Playing with a friend: even after several internet dropouts in a row, both of you keep exactly what was in your backpack.",
+"Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "The connection to your friend dropped – reconnecting. Keep playing in the meantime.",
+"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Playing with a friend: if someone's Wi-Fi drops, the game brings them back by itself, even if it takes a while.",
+"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Changing the graphics quality now also takes effect at once on chimney smoke, car lights and lamp shadows.",
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Your progress is safe even if you accidentally start the game twice at once."
 }

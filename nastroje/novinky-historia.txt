@@ -1,3 +1,4 @@
+Verzia 1.153: hra s kamarátom sa po výpadku internetu sama spojí a nikto nepríde o svoje veci, zmena kvality grafiky platí hneď na všetko, postup sa nestratí pri dvoch spustených hrách.
 Verzia 1.152: Kurzor na obrazovke zapájania už nezmizne, keď pohneš kolieskom. Rada ukáže aj veci na zemi. Hra s kamarátom znesie aj viac výpadkov internetu za sebou.
 Verzia 1.151: Po inštalácii už hra pri vstupe do prvého domu nezamrzne, domy aj dedina sa načítajú rýchlejšie, menej sekania počas hry. Prvá aktualizácia je väčšia (o 70 MB), lebo hra si so sebou nesie pripravenú grafiku.
 Verzia 1.150: Dvojklik v menu už omylom nespustí kapitolu a rýchle stlačenie na ovládači v pauze neukončí hru.
