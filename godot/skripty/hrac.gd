@@ -71,7 +71,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		pitch = clamp(pitch - e.relative.y * citlivost * k * (-1.0 if obratena_os else 1.0), -1.45, 1.45)
 		_otoc()
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and mys_pohlad:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		# koliesko prejde sem aj cez otvorenú obrazovku zapájania – tam musí kurzor ostať
+		var h = get_parent()
+		if h and h.has_method("zachyt_mys"):
+			h.zachyt_mys()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("lampa"):
 		prepni_lampu()
 
@@ -189,7 +194,8 @@ func _physics_process(dt: float) -> void:
 	if not aktivny:
 		return
 	_otacanie_pri_okraji(dt)
-	var smer := Input.get_vector("vlavo", "vpravo", "vpred", "vzad")
+	# pri otvorenej obrazovke zapájania stojí (držané W alebo páčka, ktorou sa hýbe kurzor, by ho odviedli preč)
+	var smer := Input.get_vector("vlavo", "vpravo", "vpred", "vzad") if _v_hre() else Vector2.ZERO
 	var v := (transform.basis * Vector3(smer.x, 0, smer.y))
 	v.y = 0
 	# čupnutie (Ctrl): nižší pohľad, pomalšia chôdza, v podrepe sa nebeží

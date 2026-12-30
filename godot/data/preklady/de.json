@@ -753,8 +753,6 @@
 "Vonku platí to isté čo v pivnici: zásuvka IP44 a chránič. Reflektor nech ide cez vypínač pri dverách a cez krabicu, ako u Hrušovej.": "Draußen gilt dasselbe wie im Keller: IP44-Steckdose und FI. Der Strahler läuft über den Schalter an der Tür und eine Dose, wie bei Frau Hrušová.",
 "Vrkoč": "Zopf",
 "Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.": "Der N-Eingang des FI %s ist mit der N-Schiene verbunden. Den Neutralleiter des Stromkreises auf seine untere N-Klemme.",
-"Vyber %s v inventári a namier na modrý krúžok, kam patrí.": "Wähl %s im Inventar und ziel auf den blauen Ring, wo es hingehört.",
-"Vyber kábel %s a klikni na %s, potom na %s.": "Wähl das Kabel %s und klick auf %s, dann auf %s.",
 "Vyber prvý a druhý hrot. Najprv skúšačku over na prívode (L1 proti N), potom zmeraj výstup vypnutého ističa proti N aj proti PE.": "Wähl die erste und zweite Prüfspitze. Prüf den Prüfer zuerst an der Zuleitung (L1 gegen N), dann miss den Ausgang des ausgeschalteten LS-Schalters gegen N und gegen PE.",
 "Vyber si jazyk · Choose your language": "Sprache wählen · Choose your language",
 "Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.": "Auf den Boden geworfen: %s. Mit %s hebst du es wieder auf.",
@@ -1543,5 +1541,18 @@
 "Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Nach der Installation friert das Spiel beim Betreten des ersten Hauses nicht mehr ein. Was es früher auf einmal vorbereitete, ist jetzt schon fertig.",
 "Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Häuser und das Dorf laden schneller, und das Spiel reagiert auch während des Ladens.",
 "Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Das Umschalten auf Vollbild und das Ändern der Einstellungen bringen das Spiel nicht mehr kurz ins Stocken.",
-"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Während du spielst, werden weitere Orte im Hintergrund schonender vorbereitet, deshalb ruckelt das Spiel weniger."
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Während du spielst, werden weitere Orte im Hintergrund schonender vorbereitet, deshalb ruckelt das Spiel weniger.",
+"Kamarát má pri sebe: %s. Nech to namontuje, alebo položí na zem.": "Dein Freund hat bei sich: %s. Er soll es montieren oder auf den Boden legen.",
+"Kamarát má pri sebe: %s. Nech to natiahne, alebo položí na zem.": "Dein Freund hat bei sich: %s. Er soll es verlegen oder auf den Boden legen.",
+"Vyber v inventári: %s. Potom namier na modrý krúžok, kam to patrí.": "Wähl im Inventar: %s. Ziel dann auf den blauen Ring, wo es hingehört.",
+"Vyber kábel %s a klikni sem: %s. Potom sem: %s.": "Wähl das Kabel %s und klick hier: %s. Dann hier: %s.",
+"Lipovec svieti, všetky zákazky máš hotové. Do domov so zelenou značkou môžeš vojsť znova.": "Lipovec leuchtet, alle Aufträge sind erledigt. In Häuser mit grüner Markierung kannst du wieder hineingehen.",
+"Hotovo! Dvere sú otvorené – vyjdi von do dediny.": "Fertig! Die Tür ist offen – geh hinaus ins Dorf.",
+"%s. Najprv sem treba natiahnuť kábel. Pohľadaj ho.": "%s. Hierher muss zuerst ein Kabel verlegt werden. Such danach.",
+"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.": "Der Mauszeiger verschwindet nicht mehr, wenn du auf dem Verdrahtungsbildschirm am Mausrad drehst.",
+"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.": "Der Tipp zeigt auch Dinge, die du auf den Boden gelegt hast, und schickt dich nicht mehr auf die Suche nach einer Rolle, die es im Haus nicht gibt.",
+"Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Solange der Verdrahtungsbildschirm offen ist, bleibt deine Figur stehen, auch wenn du eine Bewegungstaste gedrückt hältst.",
+"V hlavnom menu už nepočuť spotrebiče z posledného domu.": "Im Hauptmenü sind die Geräte aus dem letzten Haus nicht mehr zu hören.",
+"Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Auf dem Mac lässt sich der Verdrahtungsbildschirm auch mit zwei Fingern auf dem Trackpad zoomen und verschieben.",
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Spiel mit einem Freund: Auch nach mehreren Internetausfällen hintereinander behält jeder genau das, was er im Rucksack hatte."
 }

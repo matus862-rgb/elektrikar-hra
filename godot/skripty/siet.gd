@@ -25,10 +25,12 @@ var meno_druheho := ""
 var zena_druheho := false
 var druhy_pri := ""         # prístroj, ktorý kamarát práve zapája (id alebo prázdne)
 var vzhlad_druheho := {}
+var _vypadok_c := 0
+var _izba_startu = null      # izba, ktorú postavil posledný začiatok od hostiteľa
 var aplikujem := false
 var stav_druheho := {}      # posledný stav od kamaráta (jeho inventár)
 var nechaj := {}            # čo dostane kamarát späť po opätovnom pripojení
-var _jeho_na_zemi: Array = []   # čo po ňom ostalo ležať; keď sa hostiteľ vráti, má to stále pri sebe
+var _jeho_na_zemi: Dictionary = {}   # čo po ňom ostalo ležať (id → vec); keď sa hostiteľ vráti, má to stále pri sebe
 var _cakajuce := {}         # veci kamaráta, ktorému vypadlo spojenie – chvíľu čakajú, kým sa vráti
 var _posledny := ""
 var _zname := {}            # rozložený stav, o ktorom kamarát už vie (pozri zhoda.gd)
@@ -118,7 +120,7 @@ func odpoj() -> void:
 		_lobby_zapis(true)
 	stav_druheho = {}
 	_cakajuce = {}
-	_jeho_na_zemi = []
+	_jeho_na_zemi = {}
 	ws = null
 	pripojene = false
 	druhy = 0
@@ -263,8 +265,13 @@ func _kde_stal() -> Vector3:
 func _veci_ostanu(cak: Dictionary) -> void:
 	var pred: Array = hra.na_zemi.keys()
 	nechaj = hra.kamarat_odisiel(cak["inv"], cak["metre"], cak["kde"])
+	if som_hostitel:
+		_beh += 1      # jeho veci už ležia tu: keď sa vráti, nesmie pokračovať s tými istými v batohu
 	_cakajuce = {}
-	_jeho_na_zemi = hra.na_zemi.keys().filter(func(id): return not id in pred)
+	_jeho_na_zemi = {}
+	for id in hra.na_zemi:
+		if not id in pred:
+			_jeho_na_zemi[id] = hra.na_zemi[id].duplicate(true)
 
 
 ## Stojím v izbe kapitoly? (V dedine a v menu je hra.miestnost iná scéna alebo ostala po predošlej hre.)
@@ -281,7 +288,7 @@ func _sprava(d: Dictionary) -> void:
 			if druhy >= 2 and som_hostitel:
 				_lobby_zapis(true)
 				_predstav_sa()
-				if _vratil_sa and druhy_porucha and hra.v_kapitole and hra.miestnost:
+				if _vratil_sa and druhy_porucha and hra.v_kapitole and hra.miestnost and nechaj.is_empty():
 					posli_start(hra.kap_i, {}, true)   # kamarát hral ďalej, izbu má; staršia verzia by ju postavila nanovo
 				_vratil_sa = false
 			elif druhy < 2 and meno_druheho != "":
@@ -294,8 +301,10 @@ func _sprava(d: Dictionary) -> void:
 					var cak := {"inv": stav_druheho.get("inv", {}), "metre": stav_druheho.get("metre", {}), "kde": kde}
 					_cakajuce = cak
 					stav_druheho = {}
+					_vypadok_c += 1
+					var ja := _vypadok_c      # (skorší výpadok s tým istým batohom nesmie skrátiť čakanie pri tomto)
 					get_tree().create_timer(CAKANIE).timeout.connect(func():
-						if _cakajuce == cak and druhy < 2 and _v_izbe():
+						if ja == _vypadok_c and _cakajuce == cak and druhy < 2 and _v_izbe():
 							_veci_ostanu(cak))
 				if avatar:
 					avatar.queue_free()
@@ -347,6 +356,8 @@ func _sprava(d: Dictionary) -> void:
 				var pokracuje: bool = hra_sa and nechaj.is_empty()
 				if not _cakajuce.is_empty():
 					nechaj = {"_batoh": {"inv": _cakajuce["inv"], "metre": _cakajuce["metre"]}}
+					# kým sa sám neozve, stále platí, že má toto: internet mu môže hneď vypadnúť znova
+					stav_druheho = {"inv": _cakajuce["inv"], "metre": _cakajuce["metre"]}
 					_cakajuce = {}
 				posli_start(ch, nechaj, pokracuje)
 				nechaj = {}
@@ -360,24 +371,29 @@ func _sprava(d: Dictionary) -> void:
 			_zacate = true
 			_cakajuce = {}
 			if not _jeho_na_zemi.is_empty() and _v_izbe():
-				hra.zabudni_na_zemi(_jeho_na_zemi)      # hostiteľ je späť a svoje veci má pri sebe
-			_jeho_na_zemi = []
+				hra.vrat_kamaratovi(_jeho_na_zemi)      # hostiteľ je späť a svoje veci má pri sebe
+			_jeho_na_zemi = {}
 			if hra.platny_stav(d.get("stav")):
 				stav_druheho = {"inv": d["stav"].get("inv", {}), "metre": d["stav"].get("metre", {})}
 			if _pokracuj_po_vypadku(d, ch_s):
 				return
-			aplikujem = true
+			# všetko, čo patrí k stavu hry, sa dorovná hneď, ako izba stojí. Kým sa potom ukazuje názov kapitoly, chodia už ďalšie
+			# správy a hostiteľ mohol poslať aj nový začiatok – ten tento starý nesmie prepísať.
+			_izba_startu = null
+			_po_postaveni(func():
+				if hra.miestnost == null or not hra.v_kapitole or hra.kap_i != ch_s:
+					return
+				_izba_startu = hra.miestnost
+				_zname = ZH.plocho(hra.stav_slovnik())
+				_prijate = _cele(d.get("c"), 0)
+				_beh = _cele(d.get("b"), 0)
+				_poslane = {}
+				_nezhody = 0
+				var nech = d.get("nechaj", {})
+				hra.vrat_veci(nech if nech is Dictionary else {}))
 			await hra.spusti(ch_s, false, d.get("stav"))
-			aplikujem = false
-			if hra.miestnost == null or not hra.v_kapitole or hra.kap_i != ch_s:
-				return       # kým sa izba stavala, odišiel do menu
-			_zname = ZH.plocho(hra.stav_slovnik())
-			_prijate = _cele(d.get("c"), 0)
-			_beh = _cele(d.get("b"), 0)
-			_poslane = {}
-			_nezhody = 0
-			var nech = d.get("nechaj", {})
-			hra.vrat_veci(nech if nech is Dictionary else {})
+			if hra.miestnost == null or not hra.v_kapitole or hra.miestnost != _izba_startu:
+				return       # kým sa izba stavala, odišiel do menu alebo sa už začalo niečo iné
 			hra.ui.oznam(JZ.t("Hráte spolu – %s a ty. Postup sa započíta obom.") % meno_druheho, 4.0)
 			if not hra.porucha.is_empty():
 				hra.porucha.erase("varovany")   # prvý dotyk pod napätím odpustí hra každému zvlášť
@@ -396,9 +412,8 @@ func _sprava(d: Dictionary) -> void:
 			if int(d["s"].get("i", hra.kap_i)) != hra.kap_i:
 				# stav z inej kapitoly sa nesmie zlúčiť do tejto miestnosti
 				if not som_hostitel:
-					aplikujem = true
-					await hra.spusti(int(d["s"]["i"]), false, d["s"])
-					aplikujem = false
+					_po_postaveni(func(): _zname = ZH.plocho(hra.stav_slovnik()))
+					hra.spusti(int(d["s"]["i"]), false, d["s"])
 				return
 			stav_druheho = {"inv": d["s"].get("inv", {}), "metre": d["s"].get("metre", {})}
 			_stav_od_kamarata(d)
@@ -459,8 +474,8 @@ func posli_start(ch: int, nech: Dictionary, pokracuje := false) -> void:
 	_zname = ZH.plocho(st)
 	_poslane = {}
 	_nezhody = 0
-	if not pokracuje:
-		_beh += 1
+	if not pokracuje or _beh <= 0:
+		_beh += 1      # aj prvý vstup kamaráta do domu, kde hostiteľ už hrá: bez čísla by po výpadku nemohol pokračovať so svojimi vecami
 	_posli({"t": "start", "ch": ch, "stav": st, "nechaj": nech, "c": _cislo, "p": _prijate, "b": _beh, "nav": pokracuje})
 
 
@@ -480,7 +495,10 @@ func _pokracuj_po_vypadku(d: Dictionary, ch: int) -> bool:
 	# to isté miesto či kábel, ktorý som medzitým spravil ja, spravil aj hostiteľ
 	var jeho := ZH.plocho(d["stav"])
 	var zdvojene := {}
-	for z in ZH.rozdiel(_zname, teraz) + nedoslo:
+	for z in nedoslo:
+		if z[1] != null and jeho.has(z[0]) and not str(z[0]).get_slice(ZH.O, 0) in ["zobrate", "zdv"]:
+			zdvojene[z[0]] = true      # (čo som zobral, o tom mohol hostiteľ vedieť odo mňa – vec mi ostáva)
+	for z in ZH.rozdiel(_zname, teraz):
 		if z[1] != null and jeho.has(z[0]):
 			zdvojene[z[0]] = true
 	_poslane = {}
@@ -488,8 +506,19 @@ func _pokracuj_po_vypadku(d: Dictionary, ch: int) -> bool:
 	_stav_od_kamarata({"s": d["stav"], "c": d.get("c"), "cely": true}, nedoslo)
 	for kl in zdvojene:
 		_spravil_aj_on(kl)
+	_posledny = ""      # hostiteľ sa musí dozvedieť, čo mám v batohu, aj keď sa v izbe nič nezmenilo
 	hra.uloz()
 	return true
+
+
+## Kým sa stavia izba podľa hostiteľa, platí jeho stav (bez jeho batohu). Hneď ako stojí, spraví sa toto a hrá sa ďalej.
+func _po_postaveni(potom: Callable) -> void:
+	for c in hra.izba_stoji.get_connections():
+		hra.izba_stoji.disconnect(c["callable"])
+	aplikujem = true
+	hra.izba_stoji.connect(func():
+		aplikujem = false
+		potom.call(), CONNECT_ONE_SHOT)
 
 
 ## Kamarát osadil prístroj alebo natiahol kábel – ak som to isté spravil aj ja, druhý kus sa vráti (pozri hra.kamarat_osadil).
@@ -498,6 +527,8 @@ func _spravil_aj_on(kl: String) -> void:
 		hra.kamarat_osadil(kl.get_slice(ZH.O, 1))
 	elif kl.begins_with("kable" + ZH.O):
 		hra.kamarat_natiahol(kl.get_slice(ZH.O, 1))
+	elif kl.begins_with("zobrate" + ZH.O) or kl.begins_with("zdv" + ZH.O):
+		hra.kamarat_zobral(kl)
 
 
 func _stav_od_kamarata(d: Dictionary, nedoslo: Array = []) -> void:
@@ -526,6 +557,12 @@ func _stav_od_kamarata(d: Dictionary, nedoslo: Array = []) -> void:
 		hra.neodoslane_kable = []
 		_zname = ZH.plocho(hra.stav_slovnik())
 		_posledny = _otlacok(hra.stav_slovnik())
+		# veci, ktoré len pribúdajú (zobraté, namontované…), v stave ostali – kamarát o nich ale ešte nevie, treba mu ich poslať
+		var jeho := ZH.plocho(d["s"])
+		for z in moje:
+			if z[1] != null and not jeho.has(z[0]) and _zname.has(z[0]):
+				_zname.erase(z[0])
+				_posledny = ""
 		if not moje.is_empty() and hra.zluc_zmeny(moje):
 			hra.uprac_po_zluceni()
 			hra.uloz()

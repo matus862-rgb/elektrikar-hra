@@ -753,8 +753,6 @@
 "Vonku platí to isté čo v pivnici: zásuvka IP44 a chránič. Reflektor nech ide cez vypínač pri dverách a cez krabicu, ako u Hrušovej.": "Outdoors the same applies as in the cellar: an IP44 socket and an RCBO. Run the floodlight through the switch by the door and through a box, like at Mrs Hrušová's.",
 "Vrkoč": "Braid",
 "Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.": "The N input of RCBO %s is connected to the neutral bar. Put the circuit's neutral on its bottom N terminal.",
-"Vyber %s v inventári a namier na modrý krúžok, kam patrí.": "Pick %s in your inventory and aim at the blue ring where it belongs.",
-"Vyber kábel %s a klikni na %s, potom na %s.": "Pick the %s cable and click %s, then %s.",
 "Vyber prvý a druhý hrot. Najprv skúšačku over na prívode (L1 proti N), potom zmeraj výstup vypnutého ističa proti N aj proti PE.": "Choose the first and second probe point. First check the tester on the supply (L1 against N), then measure the output of the switched-off breaker against N and against PE.",
 "Vyber si jazyk · Choose your language": "Choose your language",
 "Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.": "Dropped on the floor: %s. Pick it back up with %s.",
@@ -1543,5 +1541,18 @@
 "Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "After installation the game no longer freezes when you enter the first house. What it used to prepare all at once is now ready in advance.",
 "Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Houses and the village load faster, and the game keeps responding while loading.",
 "Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Switching to full screen and changing settings no longer make the game stutter.",
-"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "While you play, other places are prepared more gently in the background, so the game stutters less."
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "While you play, other places are prepared more gently in the background, so the game stutters less.",
+"Kamarát má pri sebe: %s. Nech to namontuje, alebo položí na zem.": "Your friend is carrying: %s. Let them install it or put it on the floor.",
+"Kamarát má pri sebe: %s. Nech to natiahne, alebo položí na zem.": "Your friend is carrying: %s. Let them run it or put it on the floor.",
+"Vyber v inventári: %s. Potom namier na modrý krúžok, kam to patrí.": "Pick this in your inventory: %s. Then aim at the blue ring where it belongs.",
+"Vyber kábel %s a klikni sem: %s. Potom sem: %s.": "Pick the %s cable and click here: %s. Then here: %s.",
+"Lipovec svieti, všetky zákazky máš hotové. Do domov so zelenou značkou môžeš vojsť znova.": "Lipovec is lit up and all your jobs are done. You can go back into the houses with a green marker.",
+"Hotovo! Dvere sú otvorené – vyjdi von do dediny.": "Done! The door is open – head out into the village.",
+"%s. Najprv sem treba natiahnuť kábel. Pohľadaj ho.": "%s. A cable has to be run here first. Look for one.",
+"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.": "The cursor no longer disappears when you scroll the mouse wheel on the wiring screen.",
+"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.": "The hint also points to things you left on the floor and no longer sends you looking for a reel that isn't in the house.",
+"Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "While the wiring screen is open, your character stays put even if you hold a movement key.",
+"V hlavnom menu už nepočuť spotrebiče z posledného domu.": "You no longer hear the appliances from the last house in the main menu.",
+"Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "On a Mac, you can also zoom and pan the wiring screen with two fingers on the trackpad.",
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Playing with a friend: even after several internet dropouts in a row, both of you keep exactly what was in your backpack."
 }

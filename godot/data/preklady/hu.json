@@ -753,8 +753,6 @@
 "Vonku platí to isté čo v pivnici: zásuvka IP44 a chránič. Reflektor nech ide cez vypínač pri dverách a cez krabicu, ako u Hrušovej.": "Kint ugyanaz érvényes, mint a pincében: IP44-es konnektor és áramvédő. A reflektor az ajtó melletti kapcsolón és egy dobozon át menjen, mint Hrušová néninél.",
 "Vrkoč": "Copf",
 "Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.": "A(z) %s áramvédő N bemenete össze van kötve a nullasínnel. Az áramkör nulláját az alsó N kapcsára tedd.",
-"Vyber %s v inventári a namier na modrý krúžok, kam patrí.": "Válaszd ki a(z) %s tárgyat a leltárban, és célozd meg a kék kört, ahová való.",
-"Vyber kábel %s a klikni na %s, potom na %s.": "Válaszd ki a(z) %s kábelt, kattints erre: %s, aztán erre: %s.",
 "Vyber prvý a druhý hrot. Najprv skúšačku over na prívode (L1 proti N), potom zmeraj výstup vypnutého ističa proti N aj proti PE.": "Válaszd ki az első és a második mérőcsúcsot. Előbb próbáld ki a vizsgálót a betápon (L1 az N-hez), aztán mérd a lekapcsolt kismegszakító kimenetét N-hez és PE-hez.",
 "Vyber si jazyk · Choose your language": "Válassz nyelvet · Choose your language",
 "Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.": "Ledobva a földre: %s. A(z) %s gombbal veszed fel újra.",
@@ -1543,5 +1541,18 @@
 "Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Telepítés után a játék már nem fagy le, amikor belépsz az első házba. Amit korábban egyszerre készített elő, az most előre készen van.",
 "Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "A házak és a falu gyorsabban betöltődnek, és a játék betöltés közben is végig válaszol.",
 "Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "A teljes képernyőre váltás és a beállítások módosítása már nem akasztja meg egy pillanatra a játékot.",
-"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Játék közben a többi helyszín kíméletesebben készül elő a háttérben, ezért a játék kevésbé akadozik."
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Játék közben a többi helyszín kíméletesebben készül elő a háttérben, ezért a játék kevésbé akadozik.",
+"Kamarát má pri sebe: %s. Nech to namontuje, alebo položí na zem.": "A barátodnál van: %s. Szerelje fel, vagy tegye le a földre.",
+"Kamarát má pri sebe: %s. Nech to natiahne, alebo položí na zem.": "A barátodnál van: %s. Húzza be, vagy tegye le a földre.",
+"Vyber v inventári: %s. Potom namier na modrý krúžok, kam to patrí.": "Válaszd ki a leltárban: %s. Aztán célozd meg a kék kört, ahová való.",
+"Vyber kábel %s a klikni sem: %s. Potom sem: %s.": "Válaszd ki a(z) %s kábelt, és kattints ide: %s. Aztán ide: %s.",
+"Lipovec svieti, všetky zákazky máš hotové. Do domov so zelenou značkou môžeš vojsť znova.": "Lipovec fényben úszik, minden munkád kész. A zöld jelzésű házakba újra bemehetsz.",
+"Hotovo! Dvere sú otvorené – vyjdi von do dediny.": "Kész! Nyitva az ajtó – menj ki a faluba.",
+"%s. Najprv sem treba natiahnuť kábel. Pohľadaj ho.": "%s. Előbb ide kábelt kell húzni. Keress egyet.",
+"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.": "A kurzor már nem tűnik el, ha a bekötési képernyőn megmozdítod az egérgörgőt.",
+"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.": "A tanács a földre letett dolgokat is megmutatja, és nem küld olyan dob keresésére, amely nincs a házban.",
+"Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Amíg nyitva van a bekötési képernyő, a karakter egy helyben áll, akkor is, ha nyomva tartod a mozgás billentyűjét.",
+"V hlavnom menu už nepočuť spotrebiče z posledného domu.": "A főmenüben már nem hallatszanak az utolsó ház készülékei.",
+"Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Macen a bekötési képernyő két ujjal az érintőpadon is nagyítható és mozgatható.",
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Játék baráttal: több egymás utáni internetkimaradás után is mindenkinél pontosan az marad, ami a hátizsákjában volt."
 }

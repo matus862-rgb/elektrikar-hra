@@ -422,6 +422,8 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	vykon.zaznac()
 	if ui._dlg_bezi:
 		ui.dialog_zavri()       # kamarát ešte čítal záver predchádzajúcej kapitoly
+	if (not v_kapitole or i != kap_i) and not (siet and siet.zapnute()):
+		ui.skry_oznam()         # hlásenie z predchádzajúceho domu už neplatí
 	await _spusti(i, s_dialogom, stav)
 	if ja == _spusteni:
 		_spustam = false        # medzitým mohol hráč spustiť inú kapitolu, tá sa ešte načítava
@@ -441,6 +443,7 @@ func _pred_odchodom() -> void:
 		ui.zavri_okna()
 
 
+signal izba_stoji      # izba kapitoly je postavená (názov kapitoly sa ešte len ukáže)
 var _spusteni := 0
 
 
@@ -448,7 +451,7 @@ var _spusteni := 0
 ## to, čo sa malo stať potom, sa už stať nesmie.
 func _kym_je_v_hre(izba) -> bool:
 	while miestnost == izba and is_instance_valid(izba) and (v_kapitole or v_dedine) \
-			and (ui.menu.visible or fotak.zapnuty or (ui.batoh_okno and ui.batoh_okno.visible) or (ui._mapa_okno and ui._mapa_okno.visible)):
+			and (ui.menu.visible or fotak.zapnuty or ui.obr.visible or (ui.batoh_okno and ui.batoh_okno.visible) or (ui._mapa_okno and ui._mapa_okno.visible)):
 		await get_tree().process_frame
 	return miestnost == izba and is_instance_valid(izba) and (v_kapitole or v_dedine)
 
@@ -539,6 +542,7 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	_montuje = ""
 	_montuje_na = ""
 	_moje_montaze = {}
+	_moje_veci = {}
 	_moje_kable = {}
 	svieti = false
 	hotovo = false
@@ -629,9 +633,11 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	else:
 		_izba_uz_hotova()
 	_spustam = false   # miestnosť je postavená, ďalšie spustenie už nič nepokazí
+	izba_stoji.emit()
 	vykon.zaznac()
 	var izba = miestnost
 	if not argy.has("snimka") and not argy.has("kapitola") and not argy.has("mphost") and not argy.has("mpguest"):
+		hrac.aktivny = false      # za čiernym titulkom nevidno, na čo by klikol
 		await ui.titulok_kapitoly(i, hlavnych(), JZ.t(str(k.get("short", k.get("name", "")))), je_vedlajsia(i), JZ.t("Nočná porucha") if not porucha.is_empty() else "")
 		if not await _kym_je_v_hre(izba):
 			return       # počas titulku odišiel cez pauzu do menu
@@ -1121,6 +1127,8 @@ func _uvod_poruchy() -> void:
 		return
 	if porucha.has("nova"):
 		var izba = miestnost
+		if not await _kym_je_v_hre(izba):
+			return
 		hrac.aktivny = false
 		if klient and is_instance_valid(klient):
 			_pozri_na(klient.hlava_bod(), 1.1)
@@ -1505,6 +1513,8 @@ func spusti_dedinu(z_kapitoly := -1, nehotova := false) -> void:
 		ui.oznam(JZ.t("%s ti máva na rozlúčku.") % _meno_klienta(), 4.5)
 	elif d.porucha_kap >= 0 and not d.stav_kapitol.values().has("nova"):
 		ui.oznam(JZ.t("Lipovec. V dome s červenou značkou čaká porucha. Mapa je na klávese %s.") % Klavesy.nazov("mapa"), 4.0)
+	elif not d.stav_kapitol.values().has("nova"):
+		ui.oznam(JZ.t("Lipovec svieti, všetky zákazky máš hotové. Do domov so zelenou značkou môžeš vojsť znova."), 5.0)
 	else:
 		ui.oznam(JZ.t("Lipovec. Vyber si dom so žltou značkou – alebo sa pozri na mapu (%s).") % Klavesy.nazov("mapa"), 4.0)
 
@@ -1545,7 +1555,9 @@ func ukaz_vychod() -> void:
 		tw.tween_property(zn, "position:y", 2.45, 0.8).set_trans(Tween.TRANS_SINE)
 	hrac.aktivny = true
 	zachyt_mys()
-	ui.oznam(JZ.t("Hotovo! Dvere sú otvorené – vyjdi von do dediny a vyber si ďalší dom."), 4.5)
+	var hv: Dictionary = citaj_postup("hviezdy", {})
+	var dalsi := range(kapitoly.size()).any(func(i): return not hv.has(str(i)))
+	ui.oznam(JZ.t("Hotovo! Dvere sú otvorené – vyjdi von do dediny a vyber si ďalší dom.") if dalsi else JZ.t("Hotovo! Dvere sú otvorené – vyjdi von do dediny."), 4.5)
 
 
 ## Hráč otvorí dvere izby a vyjde do dediny (pred dvere domu, kde práve robil).
@@ -1846,7 +1858,8 @@ var _klik_od := Vector2.INF
 
 
 func zachyt_mys() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if bool(nastavenia.get("mys_pohlad", true)) else Input.MOUSE_MODE_VISIBLE
+	var voli: bool = ui != null and ui.treba_kurzor()   # otvorená obrazovka: bez kurzora by sa na nej nedalo klikať
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if bool(nastavenia.get("mys_pohlad", true)) and not voli else Input.MOUSE_MODE_VISIBLE
 
 
 func sync_hot() -> void:
@@ -2360,7 +2373,7 @@ func _meno_ciela(c: Dictionary) -> String:
 		"predmet":
 			return IT[c["t"]]["s"]
 		"navnada":
-			return "Predmet"
+			return JZ.t("Predmet")
 		"klient":
 			return _meno_klienta()
 		"fero":
@@ -2369,7 +2382,7 @@ func _meno_ciela(c: Dictionary) -> String:
 			return JZ.t("Zvonček")
 		"kont":
 			var dr: String = miestnost.kontajnery[c["id"]]["druh"]
-			return JZ.t(preload("res://skripty/nadoby.gd").meno(k)) if dr == "crate" else (JZ.t("Kufrík") if dr == "tool" else "Skrinka")
+			return JZ.t(preload("res://skripty/nadoby.gd").meno(k)) if dr == "crate" else (JZ.t("Kufrík") if dr == "tool" else JZ.t("Skrinka"))
 		"miesto":
 			return JZ.t("Miesto: ") + nazov(str(c["m"].get("id", ""))) if c["m"].has("id") else JZ.t("Miesto: ") + IT[c["m"]["acc"]]["s"]
 		"svorka":
@@ -2472,8 +2485,11 @@ func _text_vyzvy() -> String:
 					return _kl() + JZ.t(" – zrušiť ťahanie kábla")
 				if caka != null and _nahlad != null:
 					var zost: float = metre.get(sel, 0.0)
-					if zost < _nahlad_dlzka:
+					# posledný kotúč v dome vystačí vždy (pozri _svorka), vtedy hráča neposielaj hľadať ďalší
+					if zost < _nahlad_dlzka and _iny_kotuc(sel):
 						return JZ.t("%s – sem treba %s m kábla, máš len %s m. Hľadaj ďalší kotúč.") % [meno, _m(_nahlad_dlzka), _m(zost)]
+					if zost < _nahlad_dlzka and _kamarat_ma_kabel(sel, _nahlad_dlzka):
+						return JZ.t("Kábla je málo. Kamarát ho má na svojom kotúči ešte dosť, tento nech natiahne on.")
 					return _kl() + JZ.t(" – dotiahnuť kábel sem: %s (%s m)") % [meno, _m(_nahlad_dlzka)]
 				return (_kl() + JZ.t(" – dotiahnuť kábel sem: ") if caka != null else _kl() + JZ.t(" – začať ťahať kábel z: ")) + meno
 			return meno
@@ -2586,7 +2602,8 @@ func _svorka(id: String) -> void:
 			return
 		if el.zily(id).is_empty():
 			_ukon("siahni", svorky[id]["p"])
-			ui.oznam(JZ.t("%s. Najprv sem natiahni kábel: vyber ho v inventári.") % nazov(id))
+			var mam: bool = inv.keys().any(func(t): return IT.has(t) and IT[t].get("cable", 0))
+			ui.oznam((JZ.t("%s. Najprv sem natiahni kábel: vyber ho v inventári.") if mam else JZ.t("%s. Najprv sem treba natiahnuť kábel. Pohľadaj ho.")) % nazov(id))
 			return
 		if el.pristroj(id) == "box" and not inv.has("wago"):
 			ui.oznam(JZ.t("V krabici budeš spájať žily svorkami WAGO. Najprv ich nájdi."))
@@ -2652,7 +2669,7 @@ func _svorka(id: String) -> void:
 		if _iny_kotuc(sel):
 			ui.oznam(JZ.t("Kábla je málo. Hľadaj ďalší kotúč."))
 			return
-		if siet and siet.zapnute() and float(siet.stav_druheho.get("metre", {}).get(sel, 0.0)) >= dl and int(siet.stav_druheho.get("inv", {}).get(sel, 0)) > 0:
+		if _kamarat_ma_kabel(sel, dl):
 			ui.oznam(JZ.t("Kábla je málo. Kamarát ho má na svojom kotúči ešte dosť, tento nech natiahne on."), 4.5)
 			return
 		metre[sel] = dl      # posledný kotúč v dome: vyjde naozaj len tak-tak, inak by sa kapitola nedala dokončiť
@@ -2666,6 +2683,10 @@ func _svorka(id: String) -> void:
 	_poloz_kabel(kluc, body, sel, true)
 	ui.oznam(JZ.t("Natiahnuté: %s m kábla %s.") % [String.num(dl, 1).replace(".", "," if JZ.kod != "en" else "."), IT[sel]["s"]])
 	ui.obnov()
+
+
+func _kamarat_ma_kabel(t: String, dl: float) -> bool:
+	return siet != null and siet.zapnute() and float(siet.stav_druheho.get("metre", {}).get(t, 0.0)) >= dl and int(siet.stav_druheho.get("inv", {}).get(t, 0)) > 0
 
 
 ## Je ešte niekde v dome (aj v zatvorenej debne alebo zahodený na zemi) ďalší kotúč tohto kábla?
@@ -2744,6 +2765,8 @@ func hviezdy() -> int:
 
 
 func zasah() -> void:
+	if zivoty <= 0:
+		return      # už leží na zemi, úraz sa o chvíľu ukáže; ďalšia rana by ho ohlásila dvakrát
 	zv.hraj("zasah", -2.0)
 	_cas_zasahu = Time.get_ticks_msec() / 1000.0
 	if klient and is_instance_valid(klient) and hrac:
@@ -3620,6 +3643,9 @@ func _zober(c: Dictionary) -> void:
 	if not is_instance_valid(c["uzol"]):
 		return
 	var o: Node3D = c["uzol"]
+	if o.has_meta("bere"):
+		return      # druhý klik v tej istej snímke: vec už letí do ruky, nesmie pribudnúť dvakrát
+	o.set_meta("bere", true)
 	var izba: Node3D = miestnost
 	var info: Dictionary = o.get_meta("info")
 	# do ruky ide vec, keď je pravá ruka prázdna; inak ju ľavá ruka vezme a odloží do batohu
@@ -3657,13 +3683,19 @@ func _zober(c: Dictionary) -> void:
 	if not is_instance_valid(o) or miestnost != izba:
 		return   # medzitým sa kapitola reštartovala alebo načítala – vec patrí starej miestnosti
 	o.queue_free()
+	var m_pred: float = metre.get(info["t"], 0.0)
+	var znacka := ""
 	if info.has("zem"):
 		zdvihnute.append(info["zem"])
 		na_zemi.erase(info["zem"])
+		znacka = "zdv\t" + str(info["zem"])
 	elif not (info["t"] == "tester" and siet and siet.zapnute()):
 		# v hre s kamarátom si skúšačku berie každý svoju
 		zobrate.append(info["idx"])
+		znacka = "zobrate\t" + str(int(info["idx"]))
 	dostan(info["t"], info.get("extra"), info.get("m"))
+	if znacka != "" and siet and siet.zapnute():
+		_moje_veci[znacka] = [info["t"], maxf(0.0, float(metre.get(info["t"], 0.0)) - m_pred)]
 	if do_ruky and sel == info["t"] and hrac and hrac.ruky:
 		hrac.ruky.prevezmi(sel, IT)   # vec ostane v ruke, ktorá ju chytila
 
@@ -3734,8 +3766,32 @@ func _otvor(c: Dictionary) -> void:
 var _montuje := ""
 var _montuje_na := ""          # miesto, na ktoré práve skrutkujem
 var _zdvojene := false         # to isté miesto medzitým namontoval kamarát
+var _moje_veci := {}           # dvojica: „zobrate/zdv + číslo“ → [druh, metre], ktoré som zobral ja
 var _moje_montaze := {}        # dvojica: miesto → vec, ktorú som tam dal ja
 var _moje_kable := {}          # dvojica: kábel → [druh, metre], ktorý som natiahol ja
+
+
+## Obaja sme naraz siahli po tej istej veci: ostáva hostiteľovi, inak by bola v dome dvakrát.
+func kamarat_zobral(znacka: String) -> void:
+	if siet.som_hostitel or not _moje_veci.has(znacka):
+		return
+	var v: Array = _moje_veci[znacka]
+	_moje_veci.erase(znacka)
+	var t: String = v[0]
+	if int(inv.get(t, 0)) <= 0:
+		return
+	inv[t] = int(inv[t]) - 1
+	if float(v[1]) > 0.0:
+		metre[t] = maxf(0.0, float(metre.get(t, 0.0)) - float(v[1]))
+	if int(inv[t]) <= 0:
+		inv.erase(t)
+		metre.erase(t)
+		if sel == t:
+			sel = null
+			caka = null
+	sync_hot()
+	ui.obnov()
+	uloz()
 
 
 ## Kamarát oznámil, že na toto miesto namontoval prístroj, resp. natiahol tento kábel. Keď sme to isté spravili naraz,
@@ -10779,6 +10835,35 @@ func zabudni_na_zemi(id: Array) -> void:
 	_zluc_zem({"zdv": id})
 
 
+## Hostiteľ sa vrátil a svoje veci má stále pri sebe: čo po ňom ležalo na zemi, zmizne. Čo som si z toho medzitým zobral,
+## odovzdám – inak by tá istá vec bola v dome dvakrát.
+func vrat_kamaratovi(veci: Dictionary) -> void:
+	for id in veci:
+		if not id in zdvihnute:
+			continue
+		var t := str(veci[id]["t"])
+		if int(inv.get(t, 0)) > 0:
+			var ex = veci[id].get("extra")
+			inv[t] = int(inv[t]) - 1
+			if ex is Dictionary and ex.has("m"):
+				metre[t] = maxf(0.0, float(metre.get(t, 0.0)) - float(ex["m"]))
+			if int(inv[t]) <= 0:
+				inv.erase(t)
+				metre.erase(t)
+				if sel == t:
+					sel = null
+					caka = null
+		else:
+			for ine in na_zemi.keys():      # zase som ju položil inam
+				if not veci.has(ine) and str(na_zemi[ine]["t"]) == t:
+					zabudni_na_zemi([ine])
+					break
+	zabudni_na_zemi(veci.keys())
+	sync_hot()
+	ui.obnov()
+	uloz()
+
+
 ## Vyhodené veci: zlúči zoznam vecí na zemi a zdvihnutých (od kamaráta alebo z uloženia).
 func _zluc_zem(st: Dictionary) -> void:
 	for id in st.get("zdv", []):
@@ -10923,7 +11008,7 @@ func vrat_veci(nechaj: Dictionary) -> void:
 		var bm = b.get("metre", {})
 		for t in (bi if bi is Dictionary else {}):
 			if IT.has(t) and cis.call(bi[t]) and int(bi[t]) > 0:
-				inv[t] = inv.get(t, 0) + int(bi[t])
+				inv[t] = inv.get(t, 0) + int(bi[t]) if t != "tester" else 1      # skúšačku má každý len jednu
 				ziskane[t] = max(ziskane.get(t, 0), 1)
 		for t in (bm if bm is Dictionary else {}):
 			if IT.has(t) and cis.call(bm[t]) and float(bm[t]) > 0.0:
@@ -10937,7 +11022,7 @@ func vrat_veci(nechaj: Dictionary) -> void:
 		if not IT.has(t) or not cis.call(nechaj[t]) or int(nechaj[t]) <= 0:
 			continue
 		nieco = true
-		inv[t] = inv.get(t, 0) + int(nechaj[t])
+		inv[t] = inv.get(t, 0) + int(nechaj[t]) if t != "tester" else 1
 		ziskane[t] = max(ziskane.get(t, 0), 1)
 		for c in miestnost.kontajnery.values():
 			var o = c["predmet"]
@@ -10982,6 +11067,7 @@ func pozadie_menu() -> void:
 	# za menu je titulný obraz (rozhranie.titul) – 3D scéna sa pre menu nestavia, hra nabehne skôr
 	zv.dazd_vypni()
 	zv.vietor_zapni(-20.0)
+	zv.stlm_hudbu(false)      # reproduktor z kultúrneho domu v menu nehrá, vráti sa hudba hry
 	vykon.zaznac()
 
 
@@ -10999,6 +11085,10 @@ func _menu_pohyb(_dt: float) -> void:
 		len_menu = true   # zapájanie a meranie sú cez celú obrazovku: izbu za nimi nevidno
 	if vp.disable_3d != len_menu:
 		vp.disable_3d = len_menu
+	# v hlavnom menu nepočuť spotrebiče a sliepky z domu, z ktorého hráč odišiel (v pauze áno)
+	var pocuje: bool = v_kapitole or v_dedine or ui == null or not ui.menu.visible
+	if vp.audio_listener_enable_3d != pocuje:
+		vp.audio_listener_enable_3d = pocuje
 
 
 ## Skúška: koľko rôznych shaderov scéna naozaj potrebuje. Každá kombinácia vlastností materiálu
@@ -11056,6 +11146,58 @@ func _mat_predvolene(v: String):
 	return _predv_mat.get(v)
 
 
+## Kde v miestnosti je vec, ktorú hráč nemá pri sebe: leží na očiach, alebo je v nádobe. Prázdne pole = nikde.
+func _kde_je(t: String) -> Array:
+	for c in klik:
+		if c["druh"] == "predmet" and c["t"] == t and is_instance_valid(c["uzol"]):
+			return [JZ.t("Chýba %s. Tu je.") % IT[t]["n"], [c["uzol"].global_position]]
+	for naozaj in [true, false]:      # najprv potrebné kusy, náhradné až potom
+		for pi in k.get("items", []).size():
+			var it: Dictionary = k["items"][pi]
+			if it["t"] == t and it.has("in") and bool(it.get("extra", false)) != naozaj and not (pi in zobrate) and miestnost.kontajnery.has(it["in"]):
+				var kc: Dictionary = miestnost.kontajnery[it["in"]]
+				return [JZ.t("Tu ťa čaká: %s.") % IT[t]["n"] if kc["otvoreny"] else JZ.t("Skús sa pozrieť sem. Chýba ešte %s.") % IT[t]["n"], [kc["g"].global_position]]
+	return []
+
+
+## Čo ešte treba namontovať, osadiť a natiahnuť: druh → koľko kusov.
+func _este_treba() -> Dictionary:
+	var von := {}
+	for m in k.get("mounts", []):
+		if not namontovane.has(m["id"]):
+			von[m["acc"]] = int(von.get(m["acc"], 0)) + 1
+	var osad: Array = mods.filter(func(m): return m.get("inv", false)).map(func(m): return m["t"])
+	for x in k.get("panelMounts", []):
+		var i := osad.find(EL.I2M[x])
+		if i >= 0:
+			osad.remove_at(i)
+		else:
+			von[x] = int(von.get(x, 0)) + 1
+	for w in k.get("wires", []):
+		if not kable.has(w[0] + "|" + w[1]):
+			von[w[2]] = 1
+	if el.zariadenia().any(func(d): return el.pristroj(d) == "box" and not el.hotove(d)):
+		von["wago"] = 1
+	return von
+
+
+## Vo dvojici má každý vlastný batoh: toto ja nemám a kamarát áno.
+func _ma_kamarat(t: String) -> bool:
+	return siet != null and siet.zapnute() and siet.druhy >= 2 and int(inv.get(t, 0)) <= 0 and _montuje != t and int(siet.stav_druheho.get("inv", {}).get(t, 0)) > 0
+
+
+var _dlzky := {}
+
+## Koľko kábla treba na spoj zo schémy (počíta sa len raz pre to, čo je práve natiahnuté).
+func _dlzka_spoja(w: Array) -> float:
+	if not svorky.has(w[0]) or not svorky.has(w[1]):
+		return 0.0
+	var kl := "%d|%s|%s|%s" % [_spusteni, w[0], w[1], kable.keys()]
+	if not _dlzky.has(kl):
+		_dlzky = {kl: K.dlzka(K.najlepsia_trasa(svorky[w[0]], svorky[w[1]], k, kable.values()))}
+	return _dlzky[kl]
+
+
 ## Rada: čo robiť ďalej (podľa pôvodnej hry).
 func _rada(dalej := false) -> Array:
 	if not porucha.is_empty():
@@ -11067,15 +11209,15 @@ func _rada(dalej := false) -> Array:
 	var r := potrebne()
 	for t in r:
 		if ziskane.get(t, 0) < r[t]:
+			var kd := _kde_je(t)
+			return kd if not kd.is_empty() else [JZ.t("Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky.") % IT[t]["n"], []]
+	# už to mal, ale zahodil to na zem
+	var este := _este_treba()
+	for t in este:
+		if int(inv.get(t, 0)) + int(_montuje == t) < int(este[t]):
 			for c in klik:
 				if c["druh"] == "predmet" and c["t"] == t and is_instance_valid(c["uzol"]):
 					return [JZ.t("Chýba %s. Tu je.") % IT[t]["n"], [c["uzol"].global_position]]
-			for pi in k.get("items", []).size():
-				var it: Dictionary = k["items"][pi]
-				if it["t"] == t and it.has("in") and not it.get("extra") and not (pi in zobrate) and miestnost.kontajnery.has(it["in"]):
-					var kc: Dictionary = miestnost.kontajnery[it["in"]]
-					return [JZ.t("Tu ťa čaká: %s.") % IT[t]["n"] if kc["otvoreny"] else JZ.t("Skús sa pozrieť sem. Chýba ešte %s.") % IT[t]["n"], [kc["g"].global_position]]
-			return [JZ.t("Chýba ešte %s. Skús otvoriť debny, skrinky a kufríky.") % IT[t]["n"], []]
 	if not tv:
 		return [JZ.t("Najprv over, že skúšačka funguje: v rozvádzači daj Merať a zmeraj L1 prívod proti N."), [svorky["panel"]["p"]]]
 	var pp: Array = [svorky["panel"]["p"]]
@@ -11091,9 +11233,15 @@ func _rada(dalej := false) -> Array:
 			return JZ.t("Zmeraj skúšačkou výstup ističa %s proti N aj proti PE.") % lab
 		return ""
 	var pin := JZ.t("Do rozvádzača siahneš až pri vypnutom hlavnom vypínači.") if hlavny else (JZ.t("Za vypnutým hlavným vypínačom zmeraj výstup ističa proti N aj PE.") if not okP else "")
+	var bez_veci := ""      # vo dvojici: patrí sem niečo, čo má pri sebe kamarát
 	for m in k["mounts"]:
 		if not namontovane.has(m["id"]):
-			return [JZ.t("Vyber %s v inventári a namier na modrý krúžok, kam patrí.") % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
+			if _ma_kamarat(m["acc"]):
+				bez_veci = m["acc"]
+				continue
+			return [JZ.t("Vyber v inventári: %s. Potom namier na modrý krúžok, kam to patrí.") % IT[m["acc"]]["n"], [Miestnost.wpos(m)]]
+	if bez_veci != "":
+		return [JZ.t("Kamarát má pri sebe: %s. Nech to namontuje, alebo položí na zem.") % IT[bez_veci]["n"], []]
 	if el.osadene() < el.treba_osadit():
 		return [pin if pin != "" else (JZ.t("Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho tri horné svorky prepoj na L1, L2 a L3 a modrú svorku na lištu N.") if el.chyba_osadit() == el.chyba_osadit("rcbo3") else JZ.t("Otvor rozvádzač, odskrutkuj kryt a z tácky potiahni na voľné miesto DIN lišty: %s. Potom jeho hornú svorku prepoj na fázu L1, L2 alebo L3.")) % el.chyba_osadit(), pp]
 	for m in mods:
@@ -11109,11 +11257,20 @@ func _rada(dalej := false) -> Array:
 			break
 	for w in k["wires"]:
 		if not kable.has(w[0] + "|" + w[1]):
+			if _ma_kamarat(w[2]):
+				bez_veci = w[2]
+				continue
+			if _iny_kotuc(w[2]) and metre.get(w[2], 0.0) < _dlzka_spoja(w):
+				var kk := _kde_je(w[2])
+				if not kk.is_empty():
+					return [JZ.t("Kábla je málo. Hľadaj ďalší kotúč."), kk[1]]
 			var bw: Array = []
 			for x in [w[0], w[1]]:
 				if svorky.has(x):
 					bw.append(svorky[x]["p"])
-			return [JZ.t("Vyber kábel %s a klikni na %s, potom na %s.") % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])], bw]
+			return [JZ.t("Vyber kábel %s a klikni sem: %s. Potom sem: %s.") % [IT[w[2]]["s"], nazov(w[0]), nazov(w[1])], bw]
+	if bez_veci != "":
+		return [JZ.t("Kamarát má pri sebe: %s. Nech to natiahne, alebo položí na zem.") % IT[bez_veci]["n"], []]
 	for d in el.zariadenia():
 		if not el.hotove(d):
 			var tx2: String = pin if d == "panel" else pwr.call(el.obvod_zariadenia(d))
@@ -11148,6 +11305,8 @@ var _stlpy: Array = []
 
 ## H: rada; druhé stlačenie do 4 sekúnd radu aj stĺp schová (toggleHint v pôvodnej hre).
 func prepni_radu() -> void:
+	if _spustam or miestnost == null or not v_kapitole:
+		return      # tlačidlo na obrazovke počas načítavania: izba ešte nestojí, niet v čom radiť
 	if _rada_cas > 0 and Time.get_ticks_msec() - _rada_cas < 4200:
 		_rada_cas = 0
 		for st in _stlpy:

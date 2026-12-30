@@ -1704,6 +1704,23 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 		prekresli()
 		return
+	# dotyková plocha na Macu neposiela koliesko: dva prsty od seba priblížia, posun dvoma prstami posúva
+	if e is InputEventMagnifyGesture:
+		var q2 := _q(e.position)
+		var k1 := zk
+		zk = clamp(zk * e.factor, 1.0, 3.0)
+		zo = q2 - (q2 - zo) * k1 / zk
+		_obmedz()
+		accept_event()
+		prekresli()
+		return
+	if e is InputEventPanGesture:
+		accept_event()
+		if zk > 1.0:
+			zo += e.delta * 8.0 / (S * zk)
+			_obmedz()
+			prekresli()
+		return
 	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 		accept_event()
 		if e.pressed and e.double_click and e.button_index == MOUSE_BUTTON_RIGHT:

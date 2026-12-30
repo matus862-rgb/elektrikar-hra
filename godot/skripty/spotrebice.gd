@@ -884,7 +884,9 @@ func _hraj_polku(s: Dictionary, on: bool) -> void:
 	a.unit_size = 5.0
 	a.max_distance = 40.0
 	a.attenuation_filter_cutoff_hz = 9000.0
-	a.volume_db = linear_to_db(maxf(float(h.nastavenia.get("hudba", 45.0)) / 100.0, 0.0001)) - 2.0
+	a.volume_db = h.zv.v_priestore(float(h.nastavenia.get("hudba", 45.0))) - 2.0
+	a.set_meta("db", -2.0)
+	a.add_to_group("hudba3d")      # posuvník Hudba platí hneď aj tu
 	a.position = Vector3(0, 1.7, 0.2)
 	n.add_child(a)
 	a.play()

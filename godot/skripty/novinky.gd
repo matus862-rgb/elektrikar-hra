@@ -2,6 +2,14 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.152", [
+		"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.",
+		"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.",
+		"Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.",
+		"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.",
+		"V hlavnom menu už nepočuť spotrebiče z posledného domu.",
+		"Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.",
+	]],
 	["1.151", [
 		"Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.",
 		"Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.",

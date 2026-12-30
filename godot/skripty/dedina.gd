@@ -1355,7 +1355,9 @@ func _tancovacka() -> void:
 			a.bus = "ZaStenou"
 			a.unit_size = 7.0
 			a.max_distance = 34.0
-			a.volume_db = linear_to_db(maxf(float(h.nastavenia.get("hudba", 45.0)) / 100.0, 0.0001)) + 1.0
+			a.volume_db = h.zv.v_priestore(float(h.nastavenia.get("hudba", 45.0))) + 1.0
+			a.set_meta("db", 1.0)
+			a.add_to_group("hudba3d")      # posuvník Hudba platí hneď aj tu
 			a.position = Vector3(float(b["x"]), 2.0, float(b["z"]) + float(b["d"]) * 0.5)
 			a.autoplay = true
 			add_child(a)

@@ -38,6 +38,10 @@ b velkost "TEST VEL" --kapitola=5 --vsetko --velkost_test --jazyk=sk; b jazyk_zm
 # nastavenia sa ukladajú a načítavajú; po zmene jazyka neostane nič v starom; dvojklik v menu; tvary a obrázky modelov bez čítania z karty
 for t in jazyk nastavenia dvojklik polia obrazky_modelov; do D=$(mktemp -d); mkdir -p "$D/godot/app_userdata/Elektrikár"; printf '[nastavenia]\n\njazyk="sk"\n' > "$D/godot/app_userdata/Elektrikár/nastavenia.cfg"; printf '[postup]\n\nodomknute=17\nposledna=10\ndedina_videna=true\nhrdina={\n"meno": "Ela",\n"zena": true\n}\n' > "$D/godot/app_userdata/Elektrikár/postup.cfg"
   echo "$t: $(HOME=$D XDG_DATA_HOME=$D timeout -s KILL 300 "$G" --headless --fixed-fps 60 --path . --script "$KOREN/nastroje/vydanie/${t}_test.gd" -- --mpserver=127.0.0.1:9 2>&1 | grep -E "^(JAZT|NAS|DVK HOTOVO|POL|OBM)|SCRIPT ERROR" | tail -3 | cut -c1-200 | tr '\n' ' ')" >> $O; rm -rf "$D"; done
+# poslušný hráč: veci porozhadzuje a potom robí len to, čo mu povie rada; kurzor na obrazovkách nesmie zmiznúť ani po koliesku
+for t in 1,2,3,4,5,6 7,8,9,10,11,12 13,14,15,16,17; do D=$(mktemp -d); mkdir -p "$D/godot/app_userdata/Elektrikár"; printf '[nastavenia]\n\njazyk="sk"\n' > "$D/godot/app_userdata/Elektrikár/nastavenia.cfg"
+  echo "rada $t: $(HOME=$D XDG_DATA_HOME=$D timeout -s KILL 900 "$G" --headless --fixed-fps 60 --path . --script "$KOREN/nastroje/vydanie/rada_test.gd" -- $t 1 200 $((RANDOM * 100)) --mpserver=127.0.0.1:9 --bez_kreslenia 2>&1 | grep -E "RADT (ZLE|HOTOVO)|SCRIPT ERROR" | tail -3 | cut -c1-250 | tr '\n' ' ')" >> $O; rm -rf "$D"; done
+D=$(mktemp -d); echo "kurzor: $(HOME=$D XDG_DATA_HOME=$D timeout -s KILL 150 xvfb-run -a -s "-screen 0 1280x720x24" "$G" --path . --audio-driver Dummy --rendering-method gl_compatibility --resolution 1280x720 --script "$KOREN/nastroje/vydanie/kurzor_test.gd" -- --bez_3d --jazyk_prvy=sk --mpserver=127.0.0.1:9 2>&1 | grep -E "KURZOR (ZLE|HOTOVO)|SCRIPT ERROR" | tail -3 | cut -c1-200 | tr '\n' ' ')" >> $O; rm -rf "$D"
 for n in 9 17; do b "spanok$n" "TEST SPA" --kapitola=$n --spanok_test --seed=$n --jazyk=sk; done
 for n in 2 6 12 14; do b "strom$n" "TEST (STR|KAB .*ZLE)" --kapitola=$n --kabel_test --strom_test --jazyk=sk; done
 # hra zavretá po ktoromkoľvek úkone aj uprostred pohybu
@@ -72,8 +76,9 @@ for v in a b; do echo "dvojica, každý iný kábel ($v): $(T=150 "$KOREN/nastro
 echo "aktualizácia na zlom internete: hotové $("$KOREN/nastroje/vydanie/akt_test.sh" trha bez_casti zly nic | grep -oE "AKT koniec: [a-z]+" | sort | uniq -c | tr '\n' ' ')(má byť 3× hotovo, 1× chyba)" >> $O
 "$KOREN/nastroje/vydanie/supis_zdrojov.sh" --over | tail -1 >> $O   # vie hra, čo má načítavať vopred?
 # nezbední hráči: náhodné klikanie, pokazené uloženia, pomalý počítač, dvaja v jednej hre
-V="$KOREN/nastroje/vydanie"; "$V/opica.sh" 700 501 508; NERV=1 "$V/opica.sh" 700 561 568; ZLE=1 "$V/opica.sh" 150 521 540; FPS=5 "$V/opica.sh" 300 541 543; "$V/opica_spolu.sh" 500 551 554
-for f in opica opica_nerv opica_zle opica5 opica_spolu; do echo "$f: v poriadku $(grep -c 'zle=0 skript=0' $L/$f.txt) z $(grep -vc HOTOVO $L/$f.txt); $(grep -v 'zle=0 skript=0\|HOTOVO' $L/$f.txt | tr '\n' ' ')" >> $O; done
+V="$KOREN/nastroje/vydanie"; "$V/opica.sh" 700 501 508; NERV=1 "$V/opica.sh" 700 561 568; ZLE=1 "$V/opica.sh" 150 521 540; FPS=5 "$V/opica.sh" 300 541 543; "$V/opica_spolu.sh" 500 551 554; "$V/vypadky.sh" 1 3
+for f in opica opica_nerv opica_zle opica5 opica_spolu; do echo "$f: v poriadku $(grep -c 'zle=0 skript=0 zákon=0' $L/$f.txt) z $(grep -vc HOTOVO $L/$f.txt); $(grep -v 'zle=0 skript=0 zákon=0\|HOTOVO' $L/$f.txt | tr '\n' ' ')" >> $O; done
+echo "výpadky internetu: $(tr '\n' ' ' < $L/vypadky.txt)" >> $O
 timeout -s KILL 150 xvfb-run -a -s "-screen 0 64x64x24" "$G" --path . --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 64x64 --audio-driver Dummy --script "$V/vlakna_test.gd" > $L/vlakna.log 2>&1
 echo "vlákna: $(grep VLAKNA $L/vlakna.log) pokazené=$(grep -c 'p_elem->_root\|material. is null\|handle_crash' $L/vlakna.log)" >> $O
 b vydrz "VYDRZ kolo" --vydrz=2 --jazyk=sk

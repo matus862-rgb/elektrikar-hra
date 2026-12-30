@@ -753,8 +753,6 @@
 "Vonku platí to isté čo v pivnici: zásuvka IP44 a chránič. Reflektor nech ide cez vypínač pri dverách a cez krabicu, ako u Hrušovej.": "Na zewnątrz obowiązuje to samo co w piwnicy: gniazdo IP44 i różnicówka. Reflektor niech idzie przez łącznik przy drzwiach i przez puszkę, jak u Hrušovej.",
 "Vrkoč": "Warkocz",
 "Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.": "Wejście N różnicówki %s jest połączone z szyną neutralną. Neutralny obwodu daj na jej dolny zacisk N.",
-"Vyber %s v inventári a namier na modrý krúžok, kam patrí.": "Wybierz %s w ekwipunku i wyceluj w niebieskie kółko, gdzie należy.",
-"Vyber kábel %s a klikni na %s, potom na %s.": "Wybierz kabel %s i kliknij %s, potem %s.",
 "Vyber prvý a druhý hrot. Najprv skúšačku over na prívode (L1 proti N), potom zmeraj výstup vypnutého ističa proti N aj proti PE.": "Wybierz pierwszy i drugi grot. Najpierw sprawdź próbnik na zasilaniu (L1 względem N), potem zmierz wyjście wyłączonego wyłącznika względem N i PE.",
 "Vyber si jazyk · Choose your language": "Wybierz język · Choose your language",
 "Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.": "Wyrzucono na ziemię: %s. Podniesiesz go klawiszem %s.",
@@ -1543,5 +1541,18 @@
 "Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Po instalacji gra nie zawiesza się już przy wejściu do pierwszego domu. To, co wcześniej przygotowywała naraz, ma gotowe z góry.",
 "Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Domy i wioska wczytują się szybciej, a gra cały czas odpowiada podczas wczytywania.",
 "Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Przełączenie na pełny ekran i zmiana ustawień nie przycinają już gry na chwilę.",
-"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Gdy grasz, kolejne miejsca przygotowują się w tle łagodniej, dlatego gra mniej się przycina."
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Gdy grasz, kolejne miejsca przygotowują się w tle łagodniej, dlatego gra mniej się przycina.",
+"Kamarát má pri sebe: %s. Nech to namontuje, alebo položí na zem.": "Kolega ma przy sobie: %s. Niech to zamontuje albo położy na podłodze.",
+"Kamarát má pri sebe: %s. Nech to natiahne, alebo položí na zem.": "Kolega ma przy sobie: %s. Niech to rozciągnie albo położy na podłodze.",
+"Vyber v inventári: %s. Potom namier na modrý krúžok, kam to patrí.": "Wybierz w ekwipunku: %s. Potem wyceluj w niebieskie kółko, gdzie to należy.",
+"Vyber kábel %s a klikni sem: %s. Potom sem: %s.": "Wybierz kabel %s i kliknij tutaj: %s. Potem tutaj: %s.",
+"Lipovec svieti, všetky zákazky máš hotové. Do domov so zelenou značkou môžeš vojsť znova.": "Lipovec świeci, wszystkie zlecenia masz zrobione. Do domów z zielonym znacznikiem możesz wejść ponownie.",
+"Hotovo! Dvere sú otvorené – vyjdi von do dediny.": "Gotowe! Drzwi są otwarte – wyjdź do wsi.",
+"%s. Najprv sem treba natiahnuť kábel. Pohľadaj ho.": "%s. Najpierw trzeba tu poprowadzić przewód. Poszukaj go.",
+"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.": "Kursor nie znika już, gdy na ekranie podłączania poruszysz kółkiem myszy.",
+"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.": "Rada wskazuje także rzeczy odłożone na podłogę i nie wysyła cię już po szpulę, której w domu nie ma.",
+"Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Gdy ekran podłączania jest otwarty, postać stoi w miejscu, nawet jeśli trzymasz klawisz ruchu.",
+"V hlavnom menu už nepočuť spotrebiče z posledného domu.": "W menu głównym nie słychać już urządzeń z ostatniego domu.",
+"Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Na Macu ekran podłączania można przybliżać i przesuwać także dwoma palcami na gładziku.",
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Gra ze znajomym: nawet po kilku przerwach w internecie z rzędu każdy zachowa dokładnie to, co miał w plecaku."
 }

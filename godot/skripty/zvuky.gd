@@ -35,10 +35,19 @@ var _hudba_v := 45.0
 var stlmena := false      # v izbe hrá iná hudba (reproduktor v kultúrnom dome)
 
 
+static func v_priestore(v: float) -> float:
+	return linear_to_db(maxf(v / 100.0, 0.0001))
+
+
 func nastav_hudbu(v: float) -> void:
 	_hudba_v = v
 	if hudba == null:
 		return
+	if is_inside_tree():
+		for p in get_tree().get_nodes_in_group("hudba3d"):      # reproduktor v kultúrnom dome a na námestí
+			p.volume_db = v_priestore(v) + float(p.get_meta("db", 0.0))
+	if _stlm_tw and _stlm_tw.is_valid():
+		_stlm_tw.kill()        # práve sa stišovala alebo vracala: nová hlasitosť platí hneď
 	hudba.volume_db = linear_to_db(max(v / 100.0 * 0.6, 0.0001))
 	hudba.stream_paused = v <= 0.5 or stlmena
 

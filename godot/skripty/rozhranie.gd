@@ -1045,6 +1045,9 @@ func obnov_zivoty() -> void:
 ## Obrazovka po dokončení kapitoly so štatistikou.
 ## Prišiel si o všetky životy – obrazovka ako v pôvodnej hre.
 func ukaz_uraz() -> void:
+	if obr:
+		obr.zrus()             # nič nesmie túto stránku prekryť
+	zavri_okna()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.visible = false
 	_vycisti_menu()
@@ -1102,6 +1105,8 @@ func ukaz_klavesy(z_pauzy := false) -> void:
 	_mb(JZ.t("Obnoviť predvolené"), "", func():
 		hra.nastavenia["klavesy"] = {}
 		Klavesy.nastav({})
+		_caka_klaves = ""
+		_upoz_klaves = ""
 		hra.uloz_nastavenia()
 		obnov_klavesy()
 		ukaz_klavesy(_klavesy_z_pauzy))
@@ -1255,6 +1260,8 @@ func ukaz_pauzu() -> void:
 	if hra._spustam or hra.hrac == null:
 		return       # za tmou sa práve mení scéna, pauza by ostala visieť nad novou
 	zavri_okna()
+	if obr and obr.visible:
+		obr.zavri()      # karta rozvádzača by pauzu prekryla
 	hra.hrac.aktivny = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hra._zapis_stav()
@@ -2159,6 +2166,11 @@ func zalozka_hrdinu(i: int, zmeny := {}) -> void:
 		_tv_prestav.call()
 
 
+## Otvorené je niečo, na čo sa kliká kurzorom.
+func treba_kurzor() -> bool:
+	return menu.visible or _dlg_bezi or (obr and obr.visible) or (batoh_okno and batoh_okno.visible) or (_mapa_okno and _mapa_okno.visible)
+
+
 func v_hre() -> bool:
 	return hud.visible and not menu.visible and not _dlg_bezi and not (obr and obr.visible) and not (batoh_okno and batoh_okno.visible) and not (_mapa_okno and _mapa_okno.visible)
 
@@ -2271,7 +2283,10 @@ func _hud() -> void:
 	med.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	med.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hore.add_child(med)
-	lampa_b = _tlacidlo(JZ.t("💡 Čelovka"), Klavesy.nazov("lampa"), func(): hra.hrac.prepni_lampu(); obnov_lampu())
+	lampa_b = _tlacidlo(JZ.t("💡 Čelovka"), Klavesy.nazov("lampa"), func():
+		if hra.hrac and not hra._spustam:
+			hra.hrac.prepni_lampu()
+			obnov_lampu())
 	hore.add_child(lampa_b)
 	ulohy_b = _tlacidlo(JZ.t("Úlohy"), Klavesy.nazov("ulohy"), prepni_ulohy)
 	hore.add_child(ulohy_b)
@@ -2484,6 +2499,12 @@ func oznam(t: String, cas := 2.6) -> void:
 	oznam_l.text = hra.G(JZ.t(t))
 	oznam_panel.visible = true
 	_oznam_cas = cas
+
+
+func skry_oznam() -> void:
+	_oznam_cas = 0.0
+	if oznam_panel:
+		oznam_panel.visible = false
 
 
 ## Počítadlo snímok za sekundu vpravo hore (Nastavenia → Ukazovať snímky za sekundu).
@@ -3199,6 +3220,8 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		prepni_mapu()
 		return
+	if _caka_klaves != "" and not menu.visible:
+		_caka_klaves = ""      # stránka s klávesmi sa medzitým zavrela (kamarát spustil kapitolu)
 	if _caka_klaves != "" and e is InputEventKey and e.pressed and not e.echo:
 		get_viewport().set_input_as_handled()
 		_priradi_klaves(e)

@@ -753,8 +753,6 @@
 "Vonku platí to isté čo v pivnici: zásuvka IP44 a chránič. Reflektor nech ide cez vypínač pri dverách a cez krabicu, ako u Hrušovej.": "Venku platí totéž co ve sklepě: zásuvka IP44 a chránič. Reflektor ať jde přes vypínač u dveří a přes krabici, jako u Hrušové.",
 "Vrkoč": "Cop",
 "Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.": "Vstup N chrániče %s je propojený s nulovou lištou. Nulák obvodu dej na jeho spodní svorku N.",
-"Vyber %s v inventári a namier na modrý krúžok, kam patrí.": "Vyber %s v inventáři a namiř na modrý kroužek, kam patří.",
-"Vyber kábel %s a klikni na %s, potom na %s.": "Vyber kabel %s a klikni na %s, potom na %s.",
 "Vyber prvý a druhý hrot. Najprv skúšačku over na prívode (L1 proti N), potom zmeraj výstup vypnutého ističa proti N aj proti PE.": "Vyber první a druhý hrot. Nejdřív zkoušečku ověř na přívodu (L1 proti N), potom změř výstup vypnutého jističe proti N i proti PE.",
 "Vyber si jazyk · Choose your language": "Vyber si jazyk · Choose your language",
 "Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.": "Vyhozeno na zem: %s. Zvedneš ho zpátky klávesou %s.",
@@ -1543,5 +1541,18 @@
 "Po inštalácii už hra pri vstupe do prvého domu nezamrzne. Čo si predtým chystala naraz, má pripravené vopred.": "Po instalaci už hra při vstupu do prvního domu nezamrzne. Co si předtím chystala najednou, má připravené předem.",
 "Domy aj dedina sa načítajú rýchlejšie a pri načítavaní hra stále odpovedá.": "Domy i vesnice se načítají rychleji a při načítání hra pořád reaguje.",
 "Prepnutie celej obrazovky a zmena nastavení už hru na chvíľu nezaseknú.": "Přepnutí celé obrazovky a změna nastavení už hru na chvíli nezaseknou.",
-"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Zatímco hraješ, další místa se na pozadí chystají šetrněji, a proto se hra méně seká."
+"Kým hráš, ďalšie miesta sa na pozadí chystajú šetrnejšie, preto hra menej seká.": "Zatímco hraješ, další místa se na pozadí chystají šetrněji, a proto se hra méně seká.",
+"Kamarát má pri sebe: %s. Nech to namontuje, alebo položí na zem.": "Kamarád má u sebe: %s. Ať to namontuje, nebo položí na zem.",
+"Kamarát má pri sebe: %s. Nech to natiahne, alebo položí na zem.": "Kamarád má u sebe: %s. Ať to natáhne, nebo položí na zem.",
+"Vyber v inventári: %s. Potom namier na modrý krúžok, kam to patrí.": "Vyber v inventáři: %s. Pak namiř na modrý kroužek, kam to patří.",
+"Vyber kábel %s a klikni sem: %s. Potom sem: %s.": "Vyber kabel %s a klikni sem: %s. Pak sem: %s.",
+"Lipovec svieti, všetky zákazky máš hotové. Do domov so zelenou značkou môžeš vojsť znova.": "Lipovec svítí, všechny zakázky máš hotové. Do domů se zelenou značkou můžeš vejít znovu.",
+"Hotovo! Dvere sú otvorené – vyjdi von do dediny.": "Hotovo! Dveře jsou otevřené – vyjdi ven do vesnice.",
+"%s. Najprv sem treba natiahnuť kábel. Pohľadaj ho.": "%s. Nejdřív sem je třeba natáhnout kabel. Poohlédni se po něm.",
+"Keď na obrazovke zapájania pohneš kolieskom myši, kurzor už nezmizne.": "Když na obrazovce zapojování pohneš kolečkem myši, kurzor už nezmizí.",
+"Rada ukáže aj vec, ktorú máš položenú na zemi, a nepošle ťa hľadať kotúč, ktorý v dome nie je.": "Rada ukáže i věc, kterou máš položenou na zemi, a nepošle tě hledat kotouč, který v domě není.",
+"Kým máš otvorené zapájanie, postava stojí na mieste, aj keď držíš kláves na chôdzu.": "Dokud máš otevřené zapojování, postava stojí na místě, i když držíš klávesu pro chůzi.",
+"V hlavnom menu už nepočuť spotrebiče z posledného domu.": "V hlavním menu už nejsou slyšet spotřebiče z posledního domu.",
+"Na Macu sa zapájanie približuje a posúva aj dvoma prstami na dotykovej ploche.": "Na Macu se zapojování přibližuje a posouvá i dvěma prsty na trackpadu.",
+"Hra s kamarátom: aj po viacerých výpadkoch internetu za sebou ostane každému presne to, čo mal v batohu.": "Hra s kamarádem: i po několika výpadcích internetu za sebou zůstane každému přesně to, co měl v batohu."
 }
