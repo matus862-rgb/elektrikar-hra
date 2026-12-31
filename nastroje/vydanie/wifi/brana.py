@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""brana.py PORT SERVER_PORT RIAD – TCP brána pred serverom. Súbor RIAD: 'ok' prepúšťa; 'mraz' = Wi-Fi zmizla ('mraz vie' = počítač to hneď zistí) (nič neprejde, nikto sa to nedozvie,
+"""brana.py PORT SERVER_PORT RIAD – TCP brána pred serverom. Súbor RIAD: 'ok' prepúšťa; 'mraz' = Wi-Fi zmizla ('mraz vie' = počítač to hneď zistí, 'mraz vie hned' = aj server) (nič neprejde, nikto sa to nedozvie,
 nové spojenia sa nenadviažu); 'nova N' = internet je späť, no staré spojenia sú mŕtve a server ich zavrie až o N sekúnd."""
 import asyncio, sys, time, os
 P, S, R = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
@@ -33,6 +33,7 @@ async def spoj(r, w):
     async def dozor():
         while not (g + 1 in koniec and time.time() >= koniec[g + 1]):
             if g != gen[0] and stav[0] == 'mraz' and len(stav) > 1 and not w.is_closing(): w.transport.abort()      # počítač o výpadku vie, server nie
+            if g != gen[0] and stav[0] == 'mraz' and len(stav) > 2 and not sw.is_closing(): sw.transport.abort()      # ('mraz vie hned': zistí to hneď aj server)
             await asyncio.sleep(0.1)
     u = [asyncio.create_task(x) for x in (prud(r, sw), prud(sr, w), dozor())]
     # kým je spojenie mŕtve, zavretie z jednej strany sa na druhú nedostane

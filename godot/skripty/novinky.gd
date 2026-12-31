@@ -2,6 +2,12 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.154", [
+		"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.",
+		"Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.",
+		"Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.",
+		"Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.",
+	]],
 	["1.153", [
 		"Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.",
 		"Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.",

@@ -51,7 +51,7 @@ func _zapojeny(dev: int, ano: bool) -> void:
 		if hra.ui and hra.ui.v_hre():
 			hra.ui.ukaz_pauzu()
 		if hra.ui:
-			hra.ui.oznam(JZ.t("Ovládač sa odpojil."), 4.0)
+			hra.ui.oznam_vsade(JZ.t("Ovládač sa odpojil."), 4.0)
 
 
 const JZ := preload("res://skripty/jazyk.gd")

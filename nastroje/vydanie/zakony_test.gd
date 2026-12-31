@@ -26,14 +26,16 @@ func _plati(co: String, zle: bool, snimok: int, viac = "") -> void:
 		hlasene[co] = int(hlasene.get(co, 0)) + 1
 		if hlasene[co] <= 5:
 			print("ZAKON ", co, " [kap=%d por=%s hotovo=%s zamok=%s] %s" % [h.kap_i + 1, h.porucha, h.hotovo, h.zamok, viac])
+func _oznam() -> String:
+	return h.ui.oznam_l.text.left(60) if h.ui and h.ui.oznam_panel and h.ui.oznam_panel.visible else ""
 func _krok() -> void:
 	n += 1
 	if h.argy.has("zakony_stopa") and h.siet:
 		var sd = h.siet
-		var tx := "ja=%s on=%s cak=%s nechaj=%s druhy=%d pokus=%d sp=%d ded=%s kap=%s v_kap=%s zob=%s zem=%s" % [h.inv, sd.stav_druheho.get("inv"), sd._cakajuce.get("inv"), sd.nechaj, sd.druhy, sd._pokusy, h._spusteni, h.v_dedine, h.kap_i + 1, h.v_kapitole, h.zobrate, h.na_zemi.size()]
-		if tx != _px and (sd.zapnute() or sd.druhy > 0):
+		var tx := "kod=%s oz=%s ja=%s on=%s cak=%s nechaj=%s druhy=%d pokus=%d beh=%d c=%d p=%d cakam=%s sp=%d ded=%s kap=%s v_kap=%s zob=%s zem=%s" % [sd.kod, _oznam(), h.inv, sd.stav_druheho.get("inv"), sd._cakajuce.get("inv"), sd.nechaj, sd.druhy, sd._pokusy, sd._beh, sd._cislo, sd._prijate, sd._cakam_start, h._spusteni, h.v_dedine, h.kap_i + 1, h.v_kapitole, h.zobrate, h.na_zemi.size()]
+		if tx != _px:
 			_px = tx
-			print("SPO %d %s" % [Time.get_ticks_msec(), tx])
+			print("SPO %s %d %s" % [Time.get_time_string_from_system(), Time.get_ticks_msec(), tx])
 	if n % 5 != 0 or h.ui == null or h.hrac == null:
 		return
 	if paused: return

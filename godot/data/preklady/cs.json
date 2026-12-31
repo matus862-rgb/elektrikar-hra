@@ -1557,5 +1557,12 @@
 "Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Spojení s kamarádem se přerušilo – připojuji se znovu. Hraj zatím dál.",
 "Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Hra s kamarádem: když někomu vypadne Wi-Fi, hra ho sama vrátí zpět, i když to chvíli trvá.",
 "Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Změna kvality grafiky se hned projeví i na kouři z komínů, světlech auta a stínech lamp.",
-"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Postup se neztratí, ani když hru omylem spustíš dvakrát najednou."
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Postup se neztratí, ani když hru omylem spustíš dvakrát najednou.",
+"V hre s kódom %s zatiaľ nikto nie je. Skontroluj kód alebo počkaj na kamaráta.": "Ve hře s kódem %s zatím nikdo není. Zkontroluj kód, nebo počkej na kamaráda.",
+"Server pre hru s kamarátom neodpovedá. Skontroluj internet a skús to znova.": "Server pro hru s kamarádem neodpovídá. Zkontroluj internet a zkus to znovu.",
+"Odpojiť sa": "Odpojit se",
+"Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.": "Hra s kamarádem: hlášení (špatný kód, výpadek, kdo vybírá dům) jsou teď vidět i v menu a v čekárně.",
+"Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.": "Další dům pro dva jde vybrat i přes Kapitoly nebo dveře ve vesnici, kamarád jde vždy s tebou.",
+"Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.": "Když kamarád odejde, rozdělaný dům se ti uloží a můžeš ho dokončit i bez něj.",
+"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Po delším výpadku internetu se práce obou hráčů spojí a nic se z ní neztratí."
 }

@@ -1557,5 +1557,12 @@
 "Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Megszakadt a kapcsolat a barátoddal – újracsatlakozom. Addig játssz tovább.",
 "Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Játék baráttal: ha valakinek megszakad a Wi-Fi-je, a játék magától visszahozza, még ha eltart is egy ideig.",
 "Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "A grafika minőségének módosítása azonnal látszik a kéményfüstön, az autó fényein és a lámpák árnyékain is.",
-"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Az előrehaladásod akkor sem vész el, ha véletlenül kétszer indítod el egyszerre a játékot."
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Az előrehaladásod akkor sem vész el, ha véletlenül kétszer indítod el egyszerre a játékot.",
+"V hre s kódom %s zatiaľ nikto nie je. Skontroluj kód alebo počkaj na kamaráta.": "A(z) %s kódú játékban még nincs senki. Ellenőrizd a kódot, vagy várj a barátodra.",
+"Server pre hru s kamarátom neodpovedá. Skontroluj internet a skús to znova.": "A baráttal való játék szervere nem válaszol. Ellenőrizd az internetet, és próbáld újra.",
+"Odpojiť sa": "Kapcsolat bontása",
+"Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.": "Játék baráttal: az üzenetek (rossz kód, kapcsolatvesztés, ki választ házat) már a menüben és a váróban is látszanak.",
+"Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.": "A következő közös ház a Fejezetekben vagy a falu ajtóinál is kiválasztható, a barátod mindig veled tart.",
+"Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.": "Ha a barátod kilép, a félkész ház elmentődik, és egyedül is befejezheted.",
+"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Hosszabb kapcsolatvesztés után mindkét játékos munkája összeáll, és semmi sem vész el belőle."
 }

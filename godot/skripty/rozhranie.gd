@@ -447,7 +447,8 @@ func ukaz_menu(kapitoly: Array) -> void:
 	_aktual_banner()
 	var odomk: int = hra.citaj_postup("odomknute", 0)
 	var posl: int = hra.citaj_postup("posledna", -1)
-	var st = hra.nacitaj_stav()
+	# kým sú spojení dvaja, vlastná rozrobená práca počká: v spoločnej hre sa neukladá
+	var st = hra.nacitaj_stav() if not (hra.siet and hra.siet.zapnute() and hra.siet.druhy >= 2) else null
 	if hotove_domy() > 0:
 		menu_stlpec.add_child(_domceky(hotove_domy(), hra.hlavnych()))
 	var ma_pokracovat := false
@@ -460,13 +461,13 @@ func ukaz_menu(kapitoly: Array) -> void:
 			popis = JZ.t("Nočná porucha · %s · rozrobená") % meno
 		elif hra.je_vedlajsia(ci):
 			popis = JZ.t("Vedľajšia úloha · %s · rozohraná") % meno
-		_mb(JZ.t("Pokračovať"), popis, func(): hra.spusti(ci, false, hra.rozohrana_porucha() if je_p else hra.nacitaj_stav(ci)), true)
+		_mb(JZ.t("Pokračovať"), popis, func(): hra.pokracuj(ci, je_p), true)
 		ma_pokracovat = true
 	elif posl >= 0 and posl < kapitoly.size() and odomk > 0:
 		_mb(JZ.t("Pokračovať"), JZ.t("Dedina Lipovec · vyber si zákazku"), func(): hra.spusti_dedinu(-1), true)
 		ma_pokracovat = true
 	elif posl >= 0 and posl < kapitoly.size():
-		_mb(JZ.t("Pokračovať"), JZ.t("Kapitola %d · %s") % [posl + 1, JZ.t(kapitoly[posl]["short"])], func(): hra.spusti(posl), true)
+		_mb(JZ.t("Pokračovať"), JZ.t("Kapitola %d · %s") % [posl + 1, JZ.t(kapitoly[posl]["short"])], func(): hra.vstup(posl), true)
 		ma_pokracovat = true
 	_mb(JZ.t("Nová hra"), JZ.t("Začneš od prvej kapitoly") if odomk > 0 else JZ.t("Búrka, tma a dvanásť zákaziek v Lipovci"), func(): ukaz_hrdinu(kapitoly), not ma_pokracovat)
 	_mb(JZ.t("Hra s kamarátom (cez internet)"), JZ.t("Čakáreň – spolu si vyberiete kapitolu"), func(): ukaz_online(kapitoly))
@@ -1535,15 +1536,26 @@ func ukaz_online(kapitoly: Array) -> void:
 		DisplayServer.clipboard_set(S.kod)
 		kopia.text = JZ.t("Kód je skopírovaný"))
 	menu_stlpec.add_child(kopia)
+	# z hlavného menu sa spojenie inak zrušiť nedá (z domu a z dediny áno: pauza → Hlavné menu)
+	var odid := Button.new()
+	odid.name = "OdpojitSa"
+	odid.text = JZ.t("Odpojiť sa")
+	odid.custom_minimum_size = Vector2(285, 38)
+	odid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	odid.pressed.connect(func(): S.odpoj())
+	menu_stlpec.add_child(odid)
 	var obnov_stav := func():
 		if not is_instance_valid(stav):
 			return
 		kopia.text = JZ.t("Skopírovať kód")
 		kopia.visible = S.kod != "" and S.som_hostitel and S.pripojene and S.druhy < 2
+		odid.visible = S.pripojene and S.druhy >= 2
 		if S.kod == "":
 			stav.text = JZ.t("Založ hru a pošli kamarátovi kód, alebo sa pripoj do jeho hry.")
 		elif not S.pripojene:
 			stav.text = JZ.t("Pripájam sa k hre %s…") % S.kod
+		elif S.druhy < 2 and not S.som_hostitel:
+			stav.text = JZ.t("V hre s kódom %s zatiaľ nikto nie je. Skontroluj kód alebo počkaj na kamaráta.") % S.kod
 		elif S.druhy < 2:
 			stav.text = JZ.t("Kód hry: %s – čakám na kamaráta. Hra je aj v zozname nižšie.") % S.kod
 		else:
@@ -2040,12 +2052,14 @@ func ukaz_hrdinu(kapitoly: Array, uprava := false) -> void:
 		PST.ukon(_tv_postava, "zamavaj"))
 	var hlavne := _mb(JZ.t("Uložiť") if uprava else JZ.t("Začať hru"), "", func():
 		uloz.call()
+		if not uprava and hra.vybera_hostitel():
+			return
 		_zavri_tvorbu()
 		if uprava:
 			ukaz_menu(kapitoly)
 		else:
 			hra.zmaz_kapitolu(0)
-			hra.spusti(0), true)
+			hra.vstup(0), true)
 	var spat := _mb(JZ.t("Späť"), "", func(): ukaz_menu(kapitoly))
 	spat.set_meta("spat", true)
 	for b in [nb, hlavne, spat]:
@@ -2496,9 +2510,24 @@ func vyzva(t: String) -> void:
 
 
 func oznam(t: String, cas := 2.6) -> void:
+	_oznam_do(hud)
 	oznam_l.text = hra.G(JZ.t(t))
 	oznam_panel.visible = true
 	_oznam_cas = cas
+
+
+## Hlásenie, ktoré musí byť vidno aj v menu (hra s kamarátom, odpojený ovládač): herný displej je tam skrytý, preto sa
+## kartička na ten čas presunie nad menu.
+func oznam_vsade(t: String, cas := 2.6) -> void:
+	oznam(t, cas)
+	if menu.visible and not hud.visible:
+		_oznam_do(self)
+
+
+func _oznam_do(kam: Node) -> void:
+	if oznam_panel.get_parent() != kam:
+		oznam_panel.reparent(kam, false)
+		kam.move_child(oznam_panel, -1)
 
 
 func skry_oznam() -> void:
@@ -2551,6 +2580,8 @@ func _process(dt: float) -> void:
 		_oznam_cas -= dt
 		if _oznam_cas <= 0:
 			oznam_panel.visible = false
+	if oznam_panel.get_parent() == self and (hud.visible or not menu.visible):
+		_oznam_do(hud)
 
 
 ## Zásah prúdom: červený pulzujúci okraj obrazovky.

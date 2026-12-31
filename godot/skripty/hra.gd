@@ -421,6 +421,9 @@ func spusti(i: int, s_dialogom := true, stav = null) -> void:
 	var ja := _spusteni
 	if siet:
 		siet.nova_izba()
+	_dom_zo_spolocnej = siet != null and siet.spolu()
+	dom_neukladat = false
+	_spolocny_subor = ""
 	vykon.zaznac()
 	if ui._dlg_bezi:
 		ui.dialog_zavri()       # kamarát ešte čítal záver predchádzajúcej kapitoly
@@ -1084,7 +1087,7 @@ func spusti_poruchu(i: int, n := -1, chyb := 0) -> void:
 ## (kap_i, n) len pri opakovaní tej istej poruchy odznova.
 func spusti_poruchu_dvojica(i := -1, n := -1) -> bool:
 	if siet.druhy >= 2 and not siet.som_hostitel:
-		ui.oznam(JZ.t("Ďalšiu poruchu spúšťa ten, kto hru vytvoril."), 4.0)
+		ui.oznam_vsade(JZ.t("Ďalšiu poruchu spúšťa ten, kto hru vytvoril."), 4.0)
 		return false
 	if _spustam:
 		return false
@@ -1099,7 +1102,7 @@ func spusti_poruchu_dvojica(i := -1, n := -1) -> bool:
 	st["porucha"]["ucen"] = FERO.je_ucen(int(citaj_postup("fero", 0)))
 	siet.nastav_hru(i, true)
 	await spusti(i, false, st)
-	if kap_i != i or not v_kapitole or porucha.is_empty():
+	if kap_i != i or not v_kapitole or porucha.is_empty() or miestnost == null or _spustam:
 		return false
 	if siet.druhy >= 2:
 		siet.posli_start(i, {})
@@ -1683,6 +1686,12 @@ func _vojdi(i: int) -> void:
 	if miestnost.stav_kapitol.get(i, "zamknute") == "zamknute":
 		ui.oznam(JZ.t("Tu je zatiaľ zamknuté. Najprv dokonči predchádzajúce zákazky."), 3.2)
 		return
+	var je_porucha: bool = i == miestnost.porucha_kap
+	if vybera_hostitel(je_porucha):
+		return
+	if je_porucha and siet and siet.zapnute() and siet.druhy >= 2 and not siet.druhy_porucha:
+		ui.oznam(JZ.t("%s má staršiu verziu hry, v ktorej sa nočné poruchy nedajú hrať spolu. Najprv ju treba aktualizovať v hlavnom menu.") % siet.meno_druheho, 8.0)
+		return
 	zamok = true
 	hrac.aktivny = false
 	miestnost.otvor_dvere(i)
@@ -1697,16 +1706,37 @@ func _vojdi(i: int) -> void:
 	if not await _kym_je_v_hre(d):
 		ui.rozjasni(0.2)
 		return
-	if i == miestnost.porucha_kap:
+	var ide: bool
+	if je_porucha and siet and siet.zapnute() and siet.druhy >= 2:
+		ide = await spusti_poruchu_dvojica(i, POR.DVOJICA + int(citaj_postup("poruchy", {}).get("dv", 0)))
+	elif je_porucha:
 		spusti_poruchu(i)
+		ide = true
 	else:
-		vstup(i)
+		ide = await vstup(i)
+	if not ide and miestnost == d and v_dedine and not ui.menu.visible:
+		ui.rozjasni(0.2)      # (kým sa stmievalo, zmenila sa hra vo dvojici) ostáva sa stáť pred domom
+		hrac.aktivny = true
 
 
 ## Hráč príde do domu: rozrobená práca pokračuje, kde skončila, inak sa začína od úvodu.
-func vstup(i: int, s_dialogom := true) -> void:
+func vstup(i: int, s_dialogom := true) -> bool:
+	if siet and siet.zapnute():
+		if siet.druhy >= 2:
+			return await spusti_spolocne(i, s_dialogom)      # aj cez kartu kapitoly či dvere v dedine ide kamarát so mnou
+		if siet.som_hostitel:
+			siet.nastav_hru(i, false)      # na kamaráta sa ešte čaká: izba aj zoznam hier ukazujú novú kapitolu
 	var st = null if siet and siet.zapnute() else nacitaj_stav(i)
 	await spusti(i, s_dialogom and st == null, st)
+	return true
+
+
+## „Pokračovať“ v hlavnom menu. Kým sú spojení dvaja, nepokračuje sa vo vlastnej rozrobenej práci, tá počká.
+func pokracuj(i: int, je_porucha: bool) -> void:
+	if siet and siet.zapnute() and siet.druhy >= 2:
+		await vstup(i)
+	else:
+		await spusti(i, false, rozohrana_porucha() if je_porucha else nacitaj_stav(i))
 
 
 ## Z rozrobenej práce von do dediny (z pauzy). Všetko počká uložené.
@@ -6766,7 +6796,7 @@ func _mp_pribeh_test() -> void:
 	var kto := "hostiteľ" if siet.som_hostitel else "hosť"
 	var prva: int = int(argy.get("mphost", argy.get("od_kapitoly", "1"))) - 1
 	var cakaj := func(podm: Callable, s: float) -> bool:
-		var do_ms := Time.get_ticks_msec() + int(s * 1000.0)
+		var do_ms := Time.get_ticks_msec() + int(s * (6000.0 if argy.has("mp_burka") else 1000.0))      # (--mp_burka: internet stále vypadáva)
 		while not podm.call():
 			if ui._dlg_bezi:
 				ui.dalej.emit()
@@ -6775,8 +6805,8 @@ func _mp_pribeh_test() -> void:
 			await get_tree().process_frame
 		return true
 	for i in range(prva, mini(prva + int(argy["mp_pribeh"]), kapitoly.size())):
-		if not await cakaj.call(func(): return kap_i == i and v_kapitole and miestnost != null and not _spustam and not hotovo and k.has("wires"), 60.0):
-			print("TEST MPB zle: ", kto, " nie je v kapitole ", i + 1, " (je v ", kap_i + 1, ")")
+		if not await cakaj.call(func(): return kap_i == i and v_kapitole and miestnost != null and not _spustam and not hotovo and k.has("wires"), 200.0 if argy.has("mp_burka") else 60.0):
+			print("TEST MPB zle: ", kto, " nie je v kapitole ", i + 1, " (je v ", kap_i + 1, ") ", [siet.kod, siet.druhy, siet._pokusy, siet._zacate, siet._beh, v_kapitole, _spustam, hotovo])
 			break
 		if siet.som_hostitel:
 			for id in miestnost.kontajnery:
@@ -6801,8 +6831,10 @@ func _mp_pribeh_test() -> void:
 			if (vsetky.find(d) % 2 == 0) == siet.som_hostitel:
 				await _zapoj_podla_rady(d)
 				ui.obr.zavri()
+				if argy.has("mp_burka"):
+					print("TEST MPB ", Time.get_time_string_from_system(), " ", kto, " zapojil ", d, " hotové=", el.hotove(d), " druhy=", siet.druhy, " c/p=", [siet._cislo, siet._prijate])
 		if not await cakaj.call(func(): return el.zariadenia().all(func(d): return el.hotove(d)), 90.0):
-			print("TEST MPB zle: ", kto, " kapitola ", i + 1, " nezapojené ", el.zariadenia().filter(func(d): return not el.hotove(d)), " druhy=", siet.druhy, " aplikujem=", siet.aplikujem, " čísla=", [siet._cislo, siet._prijate], " nezhody=", siet._nezhody, " ulozit=", _ulozit, " kap=", kap_i, " vpred=", v_kapitole)
+			print("TEST MPB zle: ", kto, " kapitola ", i + 1, " nezapojené ", el.zariadenia().filter(func(d): return not el.hotove(d)), " ", el.zariadenia().filter(func(d): return not el.hotove(d)).map(func(d): return [el.chyby(d), siet.ZH.plocho(stav_slovnik()).keys().filter(func(x): return str(x).contains(d))]), " druhy=", siet.druhy, " aplikujem=", siet.aplikujem, " čísla=", [siet._cislo, siet._prijate], " nezhody=", siet._nezhody, " ulozit=", _ulozit, " kap=", kap_i, " vpred=", v_kapitole)
 			break
 		if siet.som_hostitel:
 			await cakaj.call(func(): return siet.druhy_pri == "", 20.0)
@@ -6816,13 +6848,19 @@ func _mp_pribeh_test() -> void:
 					prepni_vypinac(d)
 					await get_tree().create_timer(0.5).timeout
 		var koniec: bool = await cakaj.call(func(): return hotovo and ui.menu.visible and not ui._dlg_bezi, 60.0)
-		print("TEST MPB ", kto, " kapitola ", i + 1, " koniec=", koniec, " hviezdy=", int(citaj_postup("hviezdy", {}).get(str(i), 0)), " svieti=", svieti, " chyba=", posledna_chyba, " uzly=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), "" if koniec else " kap=%d hotovo=%s menu=%s dialóg=%s hlavný=%s vypínače=%s čísla=%s" % [kap_i + 1, hotovo, ui.menu.visible, ui._dlg_bezi, hlavny, vyp, [siet._cislo, siet._prijate]])
+		print("TEST MPB ", Time.get_time_string_from_system(), " ", kto, " kapitola ", i + 1, " koniec=", koniec, " hviezdy=", int(citaj_postup("hviezdy", {}).get(str(i), 0)), " svieti=", svieti, " chyba=", posledna_chyba, " uzly=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), "" if koniec else " kap=%d hotovo=%s menu=%s dialóg=%s hlavný=%s vypínače=%s čísla=%s" % [kap_i + 1, hotovo, ui.menu.visible, ui._dlg_bezi, hlavny, vyp, [siet._cislo, siet._prijate]])
 		if not koniec:
 			break
 		if siet.som_hostitel:
 			# po prvej kapitole hostiteľ pokračuje hneď, kým kamarát ešte číta záver; inak ho počká
 			await get_tree().create_timer(1.0 if i == prva and prva == 1 else 16.0).timeout
+			if argy.has("mp_burka"):
+				for ticho in 100:      # kamarát musí vidieť koniec, preto naňho počká
+					await cakaj.call(func(): return siet.druhy >= 2, 60.0)
+					if not await cakaj.call(func(): return siet.druhy < 2, 1.5):
+						break
 			if i + 1 < mini(prva + int(argy["mp_pribeh"]), kapitoly.size()):
+				print("TEST MPB hostiteľ ide do kapitoly ", i + 2, " ", Time.get_time_string_from_system(), " druhy=", siet.druhy)
 				await spusti_spolocne(i + 1)
 	Engine.time_scale = 1.0
 	await get_tree().create_timer(3.0).timeout
@@ -8829,7 +8867,7 @@ func _testovacie_kroky() -> void:
 		siet.druhy = 2
 		siet.meno_druheho = "Test"
 		var n := int(argy["mp_fuzz"])
-		var druhy_spr := {"peers": 0, "hi": 0, "start": 0, "stav": 0, "zm": 0, "kon": 0, "cely": 0, "p": 0, "bye": 0, "u": 0, "por": 0, "?": 0}
+		var druhy_spr := {"peers": 0, "hi": 0, "start": 0, "stav": 0, "zm": 0, "kon": 0, "cely": 0, "p": 0, "bye": 0, "u": 0, "por": 0, "pouzite": 0, "netreba": 0, "?": 0}
 		const ZHF := preload("res://skripty/zhoda.gd")
 		var kusky: Dictionary = ZHF.plocho(zaklad)
 		var zmeny := func() -> Array:
@@ -8845,13 +8883,13 @@ func _testovacie_kroky() -> void:
 				o.append(nahodna.call())
 			return o
 		for i in n:
-			var t: String = ["p", "p", "p", "p", "stav", "stav", "stav", "hi", "hi", "peers", "start", "bye", "u", "u", "?", "zm", "zm", "zm", "zm", "zm", "kon", "cely", "por", "por"][r.randi() % 24]
+			var t: String = ["p", "p", "p", "p", "stav", "stav", "stav", "hi", "hi", "peers", "start", "bye", "u", "u", "?", "zm", "zm", "zm", "zm", "zm", "kon", "cely", "por", "por", "pouzite", "netreba"][r.randi() % 26]
 			var m := {"t": t}
 			match t:
 				"u":
 					m["k"] = ["zober", "montuj", "vypinac", "otvor", "zasah", "lampa", "kabel", "nic"][r.randi() % 8]
 				"p":
-					m.merge({"x": r.randf_range(-3, 3), "z": r.randf_range(-3, 3), "y": r.randf() * 6.0, "pi": r.randf() - 0.5, "c": r.randi() % 2, "s": ["", "c15", "box", "tester"][r.randi() % 4]})
+					m.merge({"x": r.randf_range(-3, 3), "z": r.randf_range(-3, 3), "y": r.randf() * 6.0, "pi": r.randf() - 0.5, "c": r.randi() % 2, "s": ["", "c15", "box", "tester"][r.randi() % 4], "k": [kap_i, kap_i, -1][r.randi() % 3]})
 				"stav":
 					m["s"] = zaklad if r.randf() < 0.2 else pokaz.call(zaklad)
 				"zm":
@@ -8868,6 +8906,12 @@ func _testovacie_kroky() -> void:
 					m["n"] = [2, 2, 1, 0][r.randi() % 4]
 				"start":
 					m.merge({"ch": kap_i, "stav": zaklad, "nechaj": {"c15": 1}})
+					if r.randf() < 0.6:
+						m.merge({"nechaj": {}, "nav": true, "b": siet._beh, "c": i, "p": i, "jeho": {"inv": {"c15": 1, "box": 1}, "metre": {"c15": 4.0}}, "pouzite": {"c15": 1, "box": 1}}, true)
+				"pouzite":
+					m.merge({"b": siet._beh, "v": {"c15": 1, "box": 2, "nic": 1}})
+			if i % 37 == 5 and miestnost != null and v_kapitole:
+				siet._veci_ostanu({"inv": {"tester": 1, "box": 1, "c15": 1}, "metre": {"c15": 5.0}, "kde": Vector3.ZERO})
 			if t != "stav" and r.randf() < 0.7:
 				m = pokaz.call(m)
 				m["t"] = ("stav" if t == "zm" else t) if r.randf() < 0.9 else nahodna.call()
@@ -10247,8 +10291,9 @@ func _zapis_stav() -> void:
 	var st := stav_slovnik()
 	if siet and siet.zapnute():
 		siet.posli_stav(st)
-		return  # v hre s kamarátom sa rozohraná kapitola neukladá
-	if siet and siet.obnovuje_sa():
+		if hotovo or not siet.sam_dlho():
+			return  # v hre s kamarátom sa rozohraná kapitola neukladá; keď kamarát odišiel, je to už len moja práca
+	if siet and siet.obnovuje_sa() or dom_neukladat:
 		return
 	if _spustam or not v_kapitole or zivoty <= 0:
 		# Okno sa dá zavrieť kedykoľvek. Kým sa kapitola stavia, ešte v nej nie je to, čo mal hráč hotové – prázdny začiatok by
@@ -10257,9 +10302,26 @@ func _zapis_stav() -> void:
 	st["cas"] = _cas_ulozenia()
 	# cez dočasný súbor – pád hry počas zápisu nesmie pokaziť rozohranú kapitolu
 	var subor := _subor_stavu(kap_i, not porucha.is_empty())
+	if _dom_zo_spolocnej and _spolocny_subor != subor:
+		if not _je_dalej(st, _citaj_stav(subor)):
+			return
+		_spolocny_subor = subor
 	DirAccess.make_dir_recursive_absolute(STAVY)
 	if ULOZ.zapis_text(JSON.stringify(st), subor):
 		_rozohrane = null
+
+
+var dom_neukladat := false          # hráč odišiel z hry s kamarátom od rozrobeného domu
+var _dom_zo_spolocnej := false      # tento dom sa začal v hre s kamarátom
+var _spolocny_subor := ""           # sem sa z neho už ukladalo
+
+## Dom zo spoločnej hry nesmie prepísať vlastnú rozrobenú prácu v tom istom dome, ak je v nej hráč ďalej.
+func _je_dalej(st: Dictionary, vlastny) -> bool:
+	if vlastny == null:
+		return true
+	if st.has("porucha") or vlastny.has("porucha"):      # iná porucha je iná práca
+		return st.get("porucha", {}).get("n") == vlastny.get("porucha", {}).get("n") and int(st["i"]) == int(vlastny["i"])
+	return siet.ZH.plocho(st).size() >= siet.ZH.plocho(vlastny).size()
 
 
 var _cas_posledny := -1.0      # najnovšie uloženie na disku; -1 = ešte sa naň nepozrel
@@ -10497,20 +10559,23 @@ func _obnov_stav(st: Dictionary) -> void:
 ## Spustenie kapitoly z obrazovky konca alebo pauzy. V hre s kamarátom ju spúšťa len ten,
 ## kto hru vytvoril, a kamarátovi ju hneď pošle (ako v pôvodnej hre).
 func spusti_spolocne(i: int, s_dialogom := true) -> bool:
-	if siet and siet.zapnute() and siet.som_hostitel and siet.druhy < 2:
-		# hostiteľ čaká na kamaráta a ide ďalej sám: izba aj zoznam hier ukazujú novú kapitolu
-		siet.nastav_hru(i, false)
 	if siet and siet.zapnute() and siet.druhy >= 2:
-		if not siet.som_hostitel:
-			ui.oznam(JZ.t("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril."), 4.0)
+		if vybera_hostitel():
 			return false
 		siet.nastav_hru(i, false)
 		await spusti(i, false)
-		if kap_i != i or not v_kapitole:
-			return false
+		if kap_i != i or not v_kapitole or miestnost == null or _spustam:
+			return false      # kým sa čakalo, začalo sa stavať už niečo iné
 		siet.posli_start(i, {})
 		return true
-	await vstup(i, s_dialogom)
+	return await vstup(i, s_dialogom)
+
+
+## Domy pre dvojicu vyberá ten, kto hru vytvoril. Hosťovi to hra povie, nech sa spýta odkiaľkoľvek (menu, dvere v dedine).
+func vybera_hostitel(je_porucha := false) -> bool:
+	if not siet or not siet.zapnute() or siet.druhy < 2 or siet.som_hostitel:
+		return false
+	ui.oznam_vsade(JZ.t("Ďalšiu poruchu spúšťa ten, kto hru vytvoril.") if je_porucha else JZ.t("Ďalšiu kapitolu spúšťa ten, kto hru vytvoril."), 4.0)
 	return true
 
 
@@ -10882,7 +10947,8 @@ func zabudni_na_zemi(id: Array) -> void:
 
 ## Hostiteľ sa vrátil a svoje veci má stále pri sebe: čo po ňom ležalo na zemi, zmizne. Čo som si z toho medzitým zobral,
 ## odovzdám – inak by tá istá vec bola v dome dvakrát.
-func vrat_kamaratovi(veci: Dictionary) -> void:
+func vrat_kamaratovi(veci: Dictionary) -> Array:
+	var pouzite: Array = []
 	for id in veci:
 		if not id in zdvihnute:
 			continue
@@ -10899,14 +10965,37 @@ func vrat_kamaratovi(veci: Dictionary) -> void:
 					sel = null
 					caka = null
 		else:
+			var nasla := false
 			for ine in na_zemi.keys():      # zase som ju položil inam
 				if not veci.has(ine) and str(na_zemi[ine]["t"]) == t:
 					zabudni_na_zemi([ine])
+					nasla = true
 					break
+			if not nasla:
+				pouzite.append(t)      # už som ju namontoval
 	zabudni_na_zemi(veci.keys())
 	sync_hot()
 	ui.obnov()
 	uloz()
+	return pouzite
+
+
+## Kým mi vypadol internet, kamarát použil veci, ktoré mám v batohu: druhý raz v dome nie sú.
+func pouzil_kamarat(veci: Dictionary) -> void:
+	for t in veci:
+		if not (t is String and IT.has(t)) or not (veci[t] is int or veci[t] is float) or not is_finite(float(veci[t])):
+			continue
+		var ostane := int(inv.get(t, 0)) - maxi(0, int(veci[t]))
+		if ostane > 0:
+			inv[t] = ostane
+		elif inv.has(t):
+			inv.erase(t)
+			metre.erase(t)
+			if sel == t:
+				sel = null
+				caka = null
+	sync_hot()
+	ui.obnov()
 
 
 ## Vyhodené veci: zlúči zoznam vecí na zemi a zdvihnutých (od kamaráta alebo z uloženia).

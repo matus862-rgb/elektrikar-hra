@@ -79,6 +79,11 @@ echo "aktualizácia na zlom internete: hotové $("$KOREN/nastroje/vydanie/akt_te
 V="$KOREN/nastroje/vydanie"; "$V/opica.sh" 700 501 508; NERV=1 "$V/opica.sh" 700 561 568; ZLE=1 "$V/opica.sh" 150 521 540; FPS=5 "$V/opica.sh" 300 541 543; "$V/opica_spolu.sh" 500 551 554; "$V/vypadky.sh" 1 3; POR=1 "$V/opica.sh" 400 801 810
 for f in opica opica_nerv opica_zle opica5 opica_por opica_spolu; do echo "$f: v poriadku $(grep -c 'zle=0 skript=0 zákon=0' $L/$f.txt) z $(grep -vc HOTOVO $L/$f.txt); $(grep -v 'zle=0 skript=0 zákon=0\|HOTOVO' $L/$f.txt | tr '\n' ' ')" >> $O; done
 echo "zmiznutá Wi-Fi: $("$V/wifi.sh" g 6 25 25 vie) $("$V/wifi.sh" h 45 10 35) $(ODCHOD=menu "$V/wifi.sh" g 6 40 20 vie) $(ODCHOD=reset "$V/wifi.sh" g 4 60 25)" >> $O
+# čakáreň, výber ďalšieho domu, kamarát odíde a dorába sa sám, náhodní hráči v búrke výpadkov
+echo "čakáreň: $("$V/cakaren.sh" | tr '\n' ' ')" >> $O; "$V/vyber_domu.sh" | tr '\n' ' ' >> $O; echo >> $O
+for c in cisto pouzil obaja hostitel; do "$V/dlhy_vypadok.sh" $c 2>/dev/null | tr '\n' ' ' >> $O; echo >> $O; done
+for c in prazdne vlastne porucha; do "$V/ostal_sam.sh" $c | tr '\n' ' ' >> $O; echo >> $O; done
+"$V/burka.sh" $((RANDOM % 900 + 1)) 1000 2>/dev/null >> $O; "$V/burka.sh" $((RANDOM % 900 + 1)) 1000 --opica_porucha=1000 2>/dev/null >> $O
 echo "výpadky internetu: $(tr '\n' ' ' < $L/vypadky.txt)" >> $O
 timeout -s KILL 150 xvfb-run -a -s "-screen 0 64x64x24" "$G" --path . --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 64x64 --audio-driver Dummy --script "$V/vlakna_test.gd" > $L/vlakna.log 2>&1
 echo "vlákna: $(grep VLAKNA $L/vlakna.log) pokazené=$(grep -c 'p_elem->_root\|material. is null\|handle_crash' $L/vlakna.log)" >> $O

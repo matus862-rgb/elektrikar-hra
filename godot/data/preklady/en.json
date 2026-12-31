@@ -1557,5 +1557,12 @@
 "Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "The connection to your friend dropped – reconnecting. Keep playing in the meantime.",
 "Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Playing with a friend: if someone's Wi-Fi drops, the game brings them back by itself, even if it takes a while.",
 "Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Changing the graphics quality now also takes effect at once on chimney smoke, car lights and lamp shadows.",
-"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Your progress is safe even if you accidentally start the game twice at once."
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Your progress is safe even if you accidentally start the game twice at once.",
+"V hre s kódom %s zatiaľ nikto nie je. Skontroluj kód alebo počkaj na kamaráta.": "Nobody is in the game with code %s yet. Check the code or wait for your friend.",
+"Server pre hru s kamarátom neodpovedá. Skontroluj internet a skús to znova.": "The server for playing with a friend isn't responding. Check your internet and try again.",
+"Odpojiť sa": "Disconnect",
+"Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.": "Playing with a friend: messages (wrong code, connection loss, who picks the house) now show in the menu and the lobby too.",
+"Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.": "The next house for two can also be picked in Chapters or at a door in the village; your friend always comes along.",
+"Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.": "When your friend leaves, the unfinished house is saved and you can finish it on your own.",
+"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "After a longer connection loss, both players' work is merged and none of it is lost."
 }

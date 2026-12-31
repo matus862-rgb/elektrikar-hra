@@ -1557,5 +1557,12 @@
 "Spojenie s kamarátom sa prerušilo – pripájam sa znova. Hraj zatiaľ ďalej.": "Die Verbindung zu deinem Freund ist abgebrochen – ich verbinde neu. Spiel solange weiter.",
 "Hra s kamarátom: keď niekomu vypadne Wi-Fi, hra ho sama vráti späť, aj keď to chvíľu trvá.": "Spiel mit einem Freund: Fällt bei jemandem das WLAN aus, holt ihn das Spiel von selbst zurück, auch wenn es etwas dauert.",
 "Zmena kvality grafiky sa hneď prejaví aj na dyme z komínov, svetlách auta a tieňoch lámp.": "Eine geänderte Grafikqualität wirkt sich jetzt sofort auch auf den Rauch aus den Schornsteinen, die Autolichter und die Lampenschatten aus.",
-"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Dein Fortschritt geht nicht verloren, auch wenn du das Spiel versehentlich zweimal gleichzeitig startest."
+"Postup sa nestratí, ani keď hru omylom spustíš dvakrát naraz.": "Dein Fortschritt geht nicht verloren, auch wenn du das Spiel versehentlich zweimal gleichzeitig startest.",
+"V hre s kódom %s zatiaľ nikto nie je. Skontroluj kód alebo počkaj na kamaráta.": "Im Spiel mit dem Code %s ist noch niemand. Prüfe den Code oder warte auf deinen Freund.",
+"Server pre hru s kamarátom neodpovedá. Skontroluj internet a skús to znova.": "Der Server für das Spiel mit Freund antwortet nicht. Prüfe die Internetverbindung und versuche es erneut.",
+"Odpojiť sa": "Verbindung trennen",
+"Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.": "Spiel mit Freund: Meldungen (falscher Code, Verbindungsabbruch, wer das Haus auswählt) sind jetzt auch im Menü und im Warteraum zu sehen.",
+"Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.": "Das nächste Haus für zwei lässt sich auch über die Kapitel oder an einer Tür im Dorf wählen – dein Freund kommt immer mit.",
+"Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.": "Wenn dein Freund geht, wird das angefangene Haus gespeichert und du kannst es allein fertigstellen.",
+"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Nach einem längeren Verbindungsabbruch wird die Arbeit beider Spieler zusammengeführt, nichts geht verloren."
 }

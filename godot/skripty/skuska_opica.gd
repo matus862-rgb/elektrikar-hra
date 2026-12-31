@@ -284,12 +284,19 @@ func _spolu(i: int) -> void:
 	var S = hra.siet
 	if not S.zapnute():
 		if i % 25 == 0:
-			if str(hra.argy["opica_spolu"]) == "h":
+			if str(hra.argy["opica_spolu"]) == "h" and S.obnovuje_sa():
+				pass      # hostiteľ počká, kým sa spojenie obnoví
+			elif str(hra.argy["opica_spolu"]) == "h":
 				var kap := r.randi() % 5
 				_krok("zakladá hru, kapitola %d" % (kap + 1))
 				S.zaloz(kap, "TEST1", hra.argy.has("opica_porucha") and r.randf() < 0.8)      # (nočná porucha pre dvojicu)
-			else:
+			elif not S.obnovuje_sa():
 				_krok("pripája sa")
+				S.pripoj("TEST1")
+			elif r.randf() < 0.3:
+				_krok("nečaká na spojenie: odíde do menu a pripojí sa kódom")
+				S.odpoj()
+				hra.ui.ukaz_menu(hra.kapitoly)
 				S.pripoj("TEST1")
 	elif r.randf() < 0.012 and S.ws != null:
 		_krok("vypadol internet")
@@ -443,8 +450,12 @@ func spusti(h, krokov: int, seed_: int) -> void:
 					hra.spusti_dedinu(r.randi_range(-1, hra.kapitoly.size() - 1), r.randf() < 0.5)
 					continue
 				_krok("spustí kapitolu %d" % (kam + 1))
-				hra.ui.menu.visible = false
-				hra.spusti(kam, r.randf() < 0.3)      # bez čakania: úvodný rozhovor musí niekto odklikať
+				if not hra.vybera_hostitel():
+					hra.ui.menu.visible = false      # (hosťovi ostane menu otvorené, dom vyberá hostiteľ)
+				if hra.argy.has("opica_spolu"):
+					hra.vstup(kam, r.randf() < 0.3)      # (ako kartou kapitoly z menu)
+				else:
+					hra.spusti(kam, r.randf() < 0.3)      # bez čakania: úvodný rozhovor musí niekto odklikať
 	await _navrat()
 	_hlas()
 	print("OPICA HOTOVO kroky=%d hlásení=%d zle=%d stavy=%s pamäť %.0f -> %.0f MB, objektov %d, sirôt %d" % [krokov, chyb, zle, pocty, pred_pam, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)])
@@ -458,11 +469,66 @@ func spusti(h, krokov: int, seed_: int) -> void:
 		hra.samo._skuska = true      # pod snímačom sa odteraz akoby stále niekto hýbal
 		await hra._dokonci_po_chaose()
 		_hlas()
+	if hra.argy.has("opica_zhoda"):
+		await _zhoda()
 	for k in videne:
 		if videne[k] > 1:
 			print("OPICA opakované %d×: %s" % [videne[k], k])
 	OS.remove_logger(strazca)
 	Node.print_orphan_nodes()
+
+
+## --opica_zhoda=cesta: po vyčíňaní vo dvojici (a výpadkoch) musia mať obaja rovnaký dom, a keď hosť odíde, hostiteľ ho musí
+## vedieť dokončiť sám. Obaja na seba čakajú cez súbory cesta_h1, cesta_g1…
+func _zhoda() -> void:
+	var S = hra.siet
+	var c := str(hra.argy["opica_zhoda"])
+	var ja := str(hra.argy["opica_spolu"])
+	var on := "g" if ja == "h" else "h"
+	var znacka := func(n: int): FileAccess.open("%s_%s%d" % [c, ja, n], FileAccess.WRITE).store_string("x")
+	var pockaj := func(podm: Callable, ms: int) -> bool:
+		var c0 := Time.get_ticks_msec()
+		while not podm.call() and Time.get_ticks_msec() - c0 < ms:
+			if hra.ui._dlg_bezi:
+				hra.ui.dalej.emit()
+			await _snimky(2)
+		return podm.call()
+	if hra.fotak.zapnuty:
+		hra.fotak.vypni()
+	znacka.call(1)
+	await pockaj.call(func(): return FileAccess.file_exists("%s_%s1" % [c, on]), 400000)
+	if S.kod != "TEST1":      # (mohol sa v čakárni naklikať aj do inej hry)
+		S.odpoj()
+		if ja == "g":
+			S.pripoj("TEST1")
+		else:
+			S.zaloz(r.randi() % 5, "TEST1")
+	var spolu: bool = await pockaj.call(func(): return S.druhy >= 2, 90000)
+	if not spolu and ja == "g":      # hostiteľ hru medzitým založil odznova
+		S.odpoj()
+		S.pripoj("TEST1")
+		spolu = await pockaj.call(func(): return S.druhy >= 2, 30000)
+	await pockaj.call(func(): return false, 6000)
+	if ja == "h" and (not hra.v_kapitole or hra.v_dedine or hra.miestnost == null):
+		hra.ui.menu.visible = false
+		hra.spusti_spolocne(r.randi() % 5)
+	await pockaj.call(func(): return not hra._spustam and hra.v_kapitole and hra.miestnost != null, 60000)
+	await _navrat()
+	await pockaj.call(func(): return false, 25000)
+	print("ZHODA %s spolu=%s kap=%d por=%s v_kap=%s stav=%s hotovo=%s ja=%s on=%s" % [ja, S.druhy >= 2, hra.kap_i + 1, hra.porucha.get("n"), hra.v_kapitole, S.ZH.otlacok(S.ZH.plocho(hra.stav_slovnik())).left(12), hra.hotovo, hra.inv, S.stav_druheho.get("inv")])
+	znacka.call(2)
+	await pockaj.call(func(): return FileAccess.file_exists("%s_%s2" % [c, on]), 60000)
+	if ja == "g":
+		S.odpoj()
+		await pockaj.call(func(): return false, 1500)
+		return
+	await pockaj.call(func(): return S.druhy < 2 and S._cakajuce.is_empty() and S.stav_druheho.is_empty(), 60000)
+	await pockaj.call(func(): return false, 2000)
+	hra.samo._skuska = true
+	if not hra.hotovo:
+		await hra._dokonci_po_chaose()
+	print("ZHODA dokončené=%s kap=%d por=%s" % [hra.hotovo, hra.kap_i + 1, hra.porucha.get("n")])
+	_hlas()
 
 
 func _spat_do_domu() -> void:
