@@ -632,6 +632,8 @@ func _spusti(i: int, s_dialogom := true, stav = null) -> void:
 	if stav is Dictionary:
 		_obnov_stav(stav)
 		s_dialogom = false
+	if siet and siet.zapnute() and not siet.som_hostitel:
+		hrac.umiestni(await _start_vedla(hrac.global_position), hrac.yaw)
 	ui.obnov()
 	if porucha.is_empty():
 		zapis_postup("posledna", i)
@@ -2142,6 +2144,7 @@ func _process(_dt: float) -> void:
 	if v_dedine and fero != null:
 		_fero_vola()
 	_ukaz_cakajuce(_dt)
+	_skus_zapisat_znova(_dt)
 	if not porucha.is_empty() and not hotovo and not porucha.has("cas_pevny") and (ui.v_hre() or siet.zapnute() and siet.druhy >= 2):
 		porucha["cas"] = float(porucha["cas"]) + minf(_dt, 1.0)      # keď počítač medzitým spal, čas opravy nebeží
 	for id in namontovane:
@@ -4167,6 +4170,28 @@ func _volny_start(p: Vector3) -> Vector3:
 			if ss.intersect_shape(q, 1).is_empty():
 				return Vector3(x, 0, z)
 	return p
+
+
+## Hosť sa v hre pre dvoch postaví vedľa hostiteľa, nie doňho (len tam, kam sa od neho dá aj dôjsť). Uložený stav domu mu
+## dá presne hostiteľovu polohu.
+func _start_vedla(p: Vector3) -> Vector3:
+	for bok in [Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, -0.9)]:
+		var v: Vector3 = await _volny_start(p + bok)
+		var d := Vector2(v.x - p.x, v.z - p.z).length()
+		if d < 0.6 or d > 1.5:
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		var tv := CapsuleShape3D.new()
+		tv.radius = 0.28
+		tv.height = 1.6
+		q.shape = tv
+		q.exclude = [hrac.get_rid()]
+		q.transform = Transform3D(Basis(), Vector3(p.x, 0.9, p.z))
+		q.motion = Vector3(v.x - p.x, 0, v.z - p.z)
+		if get_viewport().get_world_3d().direct_space_state.cast_motion(q)[0] >= 0.99:
+			return v
+	return p
+
 
 # --- test: kapitola ako hráč (pozícia, krížik, Použiť) ------------------------------------
 
@@ -10133,11 +10158,13 @@ func _prevezmi_z_druheho_okna() -> void:
 
 func _uloz_postup_vsade() -> void:
 	_prevezmi_z_druheho_okna()
+	var ok := false      # stačí jedna z kópií, pri štarte sa zlúčia
 	for cesta in _postup_cesty():
 		var dir: String = str(cesta).get_base_dir()
 		if not DirAccess.dir_exists_absolute(dir):
 			DirAccess.make_dir_recursive_absolute(dir)
-		ULOZ.zapis(_postup, cesta)
+		ok = ULOZ.zapis(_postup, cesta) or ok
+	_zapisane("postup", ok)
 	_postup_zapisany = FileAccess.get_modified_time(SUBOR_POSTUP)
 
 
@@ -10333,8 +10360,52 @@ func _zapis_stav() -> void:
 			return
 		_spolocny_subor = subor
 	DirAccess.make_dir_recursive_absolute(STAVY)
-	if ULOZ.zapis_text(JSON.stringify(st), subor):
+	var ok: bool = ULOZ.zapis_text(JSON.stringify(st), subor)
+	_zapisane("dom", ok)
+	if ok:
 		_rozohrane = null
+
+
+## Keď sa nedá zapisovať (plný disk, zápis blokuje antivírus), hráč to musí vedieť: inak by hral ďalej a po vypnutí by
+## o všetko prišiel. Hra to skúša znova sama a povie, keď sa už zas ukladá.
+var _neulozene := {}            # čo sa naposledy nepodarilo zapísať
+var _neulozene_znova := 0.0
+var _neulozene_oznam := -1      # kedy to hráč videl naposledy (ms)
+
+
+func _zapisane(co: String, ok: bool) -> void:
+	if ok:
+		_neulozene.erase(co)
+		if _neulozene.is_empty() and _neulozene_oznam >= 0:
+			_neulozene_oznam = -1
+			ui.oznam_vsade(JZ.t("Hra sa už znova ukladá."), 3.0)
+		return
+	if _neulozene.is_empty():
+		_neulozene_znova = 10.0
+	_neulozene[co] = true
+	if ui == null or ui.oznam_panel == null or (_neulozene_oznam >= 0 and Time.get_ticks_msec() - _neulozene_oznam < 60000):
+		return
+	_neulozene_oznam = Time.get_ticks_msec()
+	ui.oznam_vsade(JZ.t("Hra sa nedá uložiť. Uvoľni miesto na disku alebo jej povoľ zápis v antivíruse. Dovtedy ju nevypínaj."), 9.0)
+
+
+func _skus_zapisat_znova(dt: float) -> void:
+	if _neulozene.is_empty() or _spustam:
+		return
+	_neulozene_znova -= dt
+	if _neulozene_znova > 0.0:
+		return
+	_neulozene_znova = 10.0
+	var co := _neulozene.keys()
+	if "dom" in co:
+		if v_kapitole and not v_dedine and not hotovo:
+			_zapis_stav()
+		else:
+			_neulozene.erase("dom")      # z domu už hráč odišiel
+	if "postup" in co:
+		_uloz_postup_vsade()
+	if "nastavenia" in co:
+		uloz_nastavenia()
 
 
 var dom_neukladat := false          # hráč odišiel z hry s kamarátom od rozrobeného domu
@@ -11702,7 +11773,7 @@ func uloz_nastavenia() -> void:
 	for kl in nastavenia:
 		cf.set_value("nastavenia", kl, nastavenia[kl])
 	cf.set_value("grafika", "kvalita", int(nastavenia["kvalita"]))
-	ULOZ.zapis(cf, "user://nastavenia.cfg")
+	_zapisane("nastavenia", ULOZ.zapis(cf, "user://nastavenia.cfg"))
 
 
 

@@ -1,3 +1,4 @@
+Verzia 1.156: Keď sa hra nedá uložiť, povie ti to a skúša to znova. S kamarátom začínate dom vedľa seba a nezakryje ti výhľad. Ľudia so svetlom ti zblízka nestrkajú ruku do záberu.
 Verzia 1.155: Hlásenia vidno aj pri zapájaní a meraní, dlhšie pokyny ostanú dosť dlho, schéma po Esc nevisí cez ďalšiu obrazovku, v čakárni ide kamarát do ďalšej kapitoly s tebou.
 Verzia 1.154: hra s kamarátom po dlhšom výpadku internetu spojí prácu oboch, hlásenia vidno aj v menu a v čakárni, ďalší dom sa dá vybrať aj cez Kapitoly či dvere v dedine a po odchode kamaráta sa rozrobený dom uloží.
 Verzia 1.153: hra s kamarátom sa po výpadku internetu sama spojí a nikto nepríde o svoje veci, zmena kvality grafiky platí hneď na všetko, postup sa nestratí pri dvoch spustených hrách.

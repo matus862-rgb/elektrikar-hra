@@ -1570,5 +1570,10 @@
 "Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.": "Spiel mit einem Freund: Wenn du im Warteraum das nächste Kapitel auswählst, kommt dein Freund mit und der Spielcode ändert sich nicht mehr.",
 "Zoznam otvorených hier povie, keď server neodpovedá.": "Die Liste der offenen Spiele sagt jetzt, wenn der Server nicht antwortet.",
 "izol.": "isol.",
-"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "Der Schaltplan bleibt nach dem Drücken von Esc nicht mehr über dem nächsten Bildschirm hängen."
+"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "Der Schaltplan bleibt nach dem Drücken von Esc nicht mehr über dem nächsten Bildschirm hängen.",
+"Hra sa nedá uložiť. Uvoľni miesto na disku alebo jej povoľ zápis v antivíruse. Dovtedy ju nevypínaj.": "Das Spiel kann nicht gespeichert werden. Schaffe Speicherplatz oder erlaube ihm im Virenschutz das Schreiben. Beende es bis dahin nicht.",
+"Hra sa už znova ukladá.": "Das Spiel wird wieder gespeichert.",
+"Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.": "Wenn sich das Spiel nicht speichern lässt (voller Datenträger, Virenschutz), sagt es dir das sofort und versucht es von selbst weiter.",
+"Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.": "Spiel mit einem Freund: Am Anfang eines Hauses steht ihr nebeneinander. Steht ihr an derselben Stelle, verdeckt dir dein Freund nicht mehr die Sicht.",
+"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.": "Leute, die mit Handy oder Kerze leuchten, halten dir aus der Nähe nicht mehr die Hand ins Bild."
 }

@@ -2,6 +2,11 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.156", [
+		"Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.",
+		"Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.",
+		"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.",
+	]],
 	["1.155", [
 		"Pri zapájaní a meraní už vidno aj hlásenia hry, napríklad „Pozor: 230 V!“ Predtým ostali schované pod oknom.",
 		"Dlhšie pokyny ostanú na obrazovke tak dlho, aby sa dali v pokoji prečítať, a navzájom sa neprepíšu.",

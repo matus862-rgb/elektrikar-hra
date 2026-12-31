@@ -1570,5 +1570,10 @@
 "Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.": "Playing with a friend: when you pick the next chapter in the lobby, your friend comes along and the game code no longer changes.",
 "Zoznam otvorených hier povie, keď server neodpovedá.": "The list of open games now says when the server isn't responding.",
 "izol.": "ins.",
-"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "After pressing Esc, the wiring diagram no longer stays hanging over the next screen."
+"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "After pressing Esc, the wiring diagram no longer stays hanging over the next screen.",
+"Hra sa nedá uložiť. Uvoľni miesto na disku alebo jej povoľ zápis v antivíruse. Dovtedy ju nevypínaj.": "The game can't be saved. Free up disk space or allow it to write files in your antivirus. Don't quit until then.",
+"Hra sa už znova ukladá.": "The game is saving again.",
+"Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.": "If the game can't be saved (full disk, antivirus), it tells you right away and keeps trying on its own.",
+"Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.": "Playing with a friend: you now start each house side by side. If you both stand on the same spot, your friend won't block your view.",
+"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.": "People holding a phone light or a candle no longer stick their hand into your view up close."
 }

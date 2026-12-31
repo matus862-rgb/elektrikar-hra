@@ -208,8 +208,7 @@ func _preco_nie() -> void:
 func _ostal_sam() -> void:
 	kod = ""
 	druhy = 0
-	if avatar and is_instance_valid(avatar):
-		avatar.visible = false
+	_ukaz_avatar(false)
 	if _cakajuce.is_empty() and not stav_druheho.is_empty():
 		_cakajuce = {"inv": stav_druheho.get("inv", {}), "metre": stav_druheho.get("metre", {}), "kde": _kde_stal()}
 	stav_druheho = {}
@@ -322,8 +321,7 @@ func _process(dt: float) -> void:
 			elif not _umyselne and kod != "":
 				# výpadok spojenia (napr. Wi-Fi): kamarát „zamrzne“ – povedať to a skúsiť sa pripojiť znova
 				druhy = 0
-				if avatar and is_instance_valid(avatar):
-					avatar.visible = false
+				_ukaz_avatar(false)
 				if _pokusy < POKUSOV:
 					_pokusy += 1
 					if not _bol_spojeny:
@@ -808,6 +806,28 @@ func posli_stav(st: Dictionary) -> void:
 
 # --- postava kamaráta ----------------------------------------------------------
 
+var _je_tu := false      # kamarát je so mnou v dome (nie je preč, inde ani bez spojenia)
+var _v_nom := false      # obaja stojíme na tom istom mieste
+
+
+func _ukaz_avatar(tu: bool) -> void:
+	_je_tu = tu
+	if avatar and is_instance_valid(avatar):
+		avatar.visible = _je_tu and not _v_nom
+
+
+## Postavy sa v hre pre dvoch dajú prekryť (obaja pri rozvádzači). Kamarátova hlava by vtedy zakryla celú obrazovku a jeho ruky
+## by vyzerali ako moje, preto sa na tú chvíľu skryje.
+func _prekrytie() -> void:
+	var kam = hra.hrac.kamera if hra.hrac and is_instance_valid(hra.hrac) else null
+	if kam == null or not kam.is_inside_tree():
+		return
+	var d := Vector2(kam.global_position.x - avatar.global_position.x, kam.global_position.z - avatar.global_position.z).length()
+	var nove := d < (0.5 if _v_nom else 0.4)
+	if nove != _v_nom:
+		_v_nom = nove
+		_ukaz_avatar(_je_tu)
+
 func _poloha(d: Dictionary) -> void:
 	if not _v_izbe():
 		return
@@ -826,7 +846,7 @@ func _poloha(d: Dictionary) -> void:
 		avatar = _postava()
 		hra.miestnost.add_child(avatar)
 		avatar.position = Vector3(px, 0, pz)
-	avatar.visible = not inde
+	_ukaz_avatar(not inde)
 	# pri ktorom prístroji má kamarát práve otvorené zapájanie (staršia verzia to neposiela)
 	var pri: String = d["o"] if d.get("o") is String and hra.el and (d["o"] == "" or d["o"] == "panel" or hra.namontovane.has(d["o"])) else ""
 	if inde:
@@ -892,6 +912,7 @@ func _physics_process(dt: float) -> void:
 		var pred: Vector3 = avatar.position
 		avatar.position = avatar.position.lerp(avatar.get_meta("ciel"), min(1.0, dt * 10))
 		avatar.rotation.y = lerp_angle(avatar.rotation.y, avatar.get_meta("yaw"), min(1.0, dt * 10))
+		_prekrytie()
 		# chôdza podľa toho, ako rýchlo sa postava naozaj posúva
 		var rychlost: float = Vector2(avatar.position.x - pred.x, avatar.position.z - pred.z).length() / max(dt, 0.001)
 		preload("res://skripty/postava.gd").animuj(avatar, dt, rychlost, str(avatar.get_meta("drzi", "")) != "", float(avatar.get_meta("sklon", 0.0)), float(avatar.get_meta("cup", 0.0)))

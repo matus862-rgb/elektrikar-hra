@@ -1570,5 +1570,10 @@
 "Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.": "Hra s kamarádem: když v čekárně vybereš další kapitolu, kamarád jde s tebou a kód hry se už nemění.",
 "Zoznam otvorených hier povie, keď server neodpovedá.": "Seznam otevřených her řekne, když server neodpovídá.",
 "izol.": "izol.",
-"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "Schéma zapojení po stisknutí Esc už nezůstane viset přes další obrazovku."
+"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "Schéma zapojení po stisknutí Esc už nezůstane viset přes další obrazovku.",
+"Hra sa nedá uložiť. Uvoľni miesto na disku alebo jej povoľ zápis v antivíruse. Dovtedy ju nevypínaj.": "Hru nejde uložit. Uvolni místo na disku nebo jí povol zápis v antiviru. Do té doby ji nevypínej.",
+"Hra sa už znova ukladá.": "Hra se už zase ukládá.",
+"Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.": "Když hru nejde uložit (plný disk, antivirus), hned ti to řekne a sama to zkouší znovu.",
+"Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.": "Hra s kamarádem: na začátku domu stojíte vedle sebe. Když si stoupnete na stejné místo, kamarád ti nezakryje výhled.",
+"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.": "Lidé, kteří si svítí mobilem nebo svíčkou, ti zblízka už nestrkají ruku do záběru."
 }

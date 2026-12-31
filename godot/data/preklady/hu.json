@@ -1570,5 +1570,10 @@
 "Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.": "Játék baráttal: ha a váróban kiválasztod a következő fejezetet, a barátod veled tart, és a játék kódja már nem változik.",
 "Zoznam otvorených hier povie, keď server neodpovedá.": "A nyitott játékok listája jelzi, ha a szerver nem válaszol.",
 "izol.": "szig.",
-"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "A kapcsolási rajz az Esc megnyomása után már nem marad ott a következő képernyő fölött."
+"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "A kapcsolási rajz az Esc megnyomása után már nem marad ott a következő képernyő fölött.",
+"Hra sa nedá uložiť. Uvoľni miesto na disku alebo jej povoľ zápis v antivíruse. Dovtedy ju nevypínaj.": "A játékot nem lehet menteni. Szabadíts fel helyet a lemezen, vagy engedélyezd neki az írást a vírusirtóban. Addig ne lépj ki.",
+"Hra sa už znova ukladá.": "A játék újra ment.",
+"Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.": "Ha a játékot nem lehet menteni (megtelt lemez, vírusirtó), azonnal szól, és magától újra próbálkozik.",
+"Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.": "Játék baráttal: a házak elején egymás mellett álltok. Ha ugyanarra a helyre álltok, a barátod nem takarja el a kilátást.",
+"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.": "Akik mobillal vagy gyertyával világítanak, közelről már nem nyújtják a kezüket a képbe."
 }

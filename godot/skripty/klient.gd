@@ -103,6 +103,13 @@ const POZY_MH := {
 	"barle": [-0.12, -0.16, 0.5, 0.0],
 }
 
+## Keď je hráč tesne pri ňom, ruku so svetlom spustí nižšie k telu. Vystretá by hráčovi trčala do záberu bez neho a vyzerala
+## by ako jeho tretia ruka.
+const POZY_ZBLIZKA := {
+	"mobil": [0.05, 0.08, 0.4, 0.0],
+	"svieca": [-0.3, 0.14, 1.1, 0.15],
+}
+
 ## Čo zákazník povie, keď sa mu elektrikár prihovorí – podľa toho, ktorá úloha je na rade.
 const VETY_ULOH := [
 	"Ešte ti niečo chýba? Pozri do skriniek a debien, tam sa nájde všeličo.",
@@ -896,9 +903,13 @@ var _luc_chyba := 1.0      # a lúč baterky od toho, kam má svietiť
 
 
 func _kludny() -> bool:
-	return _cas > maxf(_hovor_do, _krut_do) and _hovor_s <= 0.0 and _odklada < 0.0 and not _otaca and _tlesk_t < 0.0 and not _rozlucka \
+	return _blizko == _blizko_ciel and _cas > maxf(_hovor_do, _krut_do) and _hovor_s <= 0.0 and _odklada < 0.0 and not _otaca and _tlesk_t < 0.0 and not _rozlucka \
 		and _oh == null and _ukon_w >= 1.0 and _hl_chyba < 0.02 and _luc_chyba < 0.02 and str(postava.get_meta("ukon", "")) == "" \
 		and (_drz_s <= 0.0 or _drz_s >= 1.0) and (_postoj_s <= 0.0 or _postoj_s >= 1.0)
+
+
+var _blizko := 0.0         # 1 = hráč stojí tesne pri ňom
+var _blizko_ciel := 0.0
 
 
 func _animuj(dt: float) -> void:
@@ -909,6 +920,11 @@ func _animuj(dt: float) -> void:
 	var hrac = hra.hrac
 	if hrac and is_instance_valid(hrac) and hrac.kamera:
 		ciel = hrac.kamera.global_position
+		if POZY_ZBLIZKA.has(drzi):
+			# (hranice sa líšia, aby ruka nekmitala, keď hráč stojí práve na nich)
+			var vz_h := Vector2(ciel.x - global_position.x, ciel.z - global_position.z).length()
+			_blizko_ciel = 1.0 if vz_h < (1.15 if _blizko_ciel > 0.0 else 0.95) else 0.0
+			_blizko = move_toward(_blizko, _blizko_ciel, dt * 2.2)
 	if _oh != null:
 		_sleduj_ohnostroj()
 		if _oh_bod != Vector3.INF:
@@ -993,6 +1009,10 @@ func _animuj(dt: float) -> void:
 		if s < 0 and drzi != "" and _drz_s > 0.001:
 			ciel_p = POZY_MH.get(drzi, POZY[drzi]) if _mh_drz else POZY[drzi]
 			w = smoothstep(0.0, 1.0, _drz_s)
+			if _blizko > 0.0:
+				var wb := smoothstep(0.0, 1.0, _blizko)
+				var zb: Array = POZY_ZBLIZKA[drzi]
+				ciel_p = range(4).map(func(q): return lerpf(ciel_p[q], zb[q], wb))
 			if _odklada >= 0.0:
 				var wo := smoothstep(0.0, 0.7, _odklada)
 				ciel_p = [lerpf(ciel_p[0], POZY["poloz"][0], wo), lerpf(ciel_p[1], POZY["poloz"][1], wo),
