@@ -42,5 +42,28 @@ func _initialize() -> void:
 	var ok2: bool = h.siet.kod != "" and (h.ui.oznam_l.text.contains("neodpovedá") != net)
 	print("CAK založenie ok=", ok2, " oznam=", h.ui.oznam_l.text, " kod=", h.siet.kod != "")
 	if not ok2: zle += 1
+	# iná kapitola, kým sa čaká: kód, ktorý už kamarát má, platí ďalej a svieti nová kapitola
+	if net:
+		var kod: String = h.siet.kod
+		var nova: Button = null
+		for b in h.ui.menu.find_children("*", "Button", true, false):
+			if b.text.begins_with("3 ·"): nova = b
+		nova.pressed.emit()
+		await _ms(1200)
+		var svieti: Array = h.ui.menu.find_children("*", "Button", true, false).filter(func(b): return b.toggle_mode and b.button_pressed).map(func(b): return b.text)
+		var ok3: bool = h.siet.kod == kod and int(h.siet.get_meta("kapitola", -1)) == 2 and svieti.size() == 1 and svieti[0].begins_with("3 ·")
+		if not ok3: zle += 1
+		print("CAK iná kapitola ok=", ok3, " kód=", kod, "→", h.siet.kod, " svieti=", svieti)
+	# zoznam hier: po stlačení sa hneď niečo ukáže a bez internetu netvrdí, že hry nie sú
+	h.siet.odpoj()
+	await _ms(600)
+	for b in h.ui.menu.find_children("*", "Button", true, false):
+		if b.text == h.JZ.t("Obnoviť zoznam"): b.pressed.emit()
+	var hned: bool = h.ui.menu.find_children("*", "Label", true, false).any(func(l): return l.text == "…" and not l.is_queued_for_deletion())
+	await _ms(2000)
+	var napis: Array = h.ui.menu.find_children("*", "Label", true, false).map(func(l): return l.text)
+	var ok4: bool = hned and napis.any(func(t): return t.begins_with("Server pre hru s kamarátom neodpovedá")) != net and napis.has("Zatiaľ žiadne.") == net
+	if not ok4: zle += 1
+	print("CAK zoznam ok=", ok4, " hneď=", hned)
 	print("CAK HOTOVO zle=", zle)
 	quit()

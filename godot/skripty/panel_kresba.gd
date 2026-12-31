@@ -179,10 +179,10 @@ func _body() -> Dictionary:
 
 # --- skladanie SVG ---------------------------------------------------------------
 
-func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
+func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle", najviac := 1000.0) -> void:
 	txt = JZ.t(txt)
 	# najväčšia šírka: nápis nesmie vybehnúť z rozvádzača (dlhšie preklady sa zmenšia)
-	var maxw: float = (354.0 - x) if zarov == "start" else 2.0 * min(x - 6.0, 354.0 - x)
+	var maxw: float = minf(najviac, (354.0 - x) if zarov == "start" else 2.0 * min(x - 6.0, 354.0 - x))
 	_texty.append([Vector2(x, y), txt, vel, Color.html(farba), f, zarov, false, maxw])
 
 
@@ -289,7 +289,7 @@ func _bus() -> String:
 			o += _kruh(RX + (sl + 0.5) * SW, y, 2.4, "#0d0f12", "#5c5f63", 0.6)
 		o += _kruh(x0 + 15 + (ph - 1) * 6, y, 3.4, "#d4d8dc", "#333", 1)
 		o += _rect(302, y - 5, 38, 10, 2, "#000000", "", 1, ' fill-opacity="0.35"')
-		_t(321, y + 3.2, JZ.t("L%d lišta") % ph, 8, "#ffffff", F8)
+		_t(321, y + 3.2, JZ.t("L%d lišta") % ph, 8, "#ffffff", F8, "middle", 35.0)      # popis nesmie zakryť dierku posledného prístroja
 	return o
 
 
@@ -332,7 +332,7 @@ func _modul(m: Dictionary, x: float, y: float) -> String:
 	o += _rect(lx + 2, py + 1.6, lw - 4, ph_, 2, "#000000", "", 1, ' fill-opacity="0.55"')
 	o += _rect(lx + 1.6, py, lw - 3.2, ph_, 1.8, "#c8372d" if main else "#34373b") + _rect(lx + 1.6, py, lw - 3.2, ph_, 1.8, "url(#gLesk)")
 	o += _rect(lx + 3.6, py + ph_ / 2 - 0.6, lw - 7.2, 1.2, 0.6, "#ffffff", "", 1, ' fill-opacity="0.8"')
-	_t(x + 1 + w / 2, y + 58.5 if main else y + 61, E.MT[m["t"]]["lab"], 8 if w < 30 else (10.5 if main else 8.5), "#15171a", F7)
+	_t(x + 1 + w / 2, y + 58.5 if main else y + 61, E.znacka(m["t"]), 8 if w < 30 else (10.5 if main else 8.5), "#15171a", F7)
 	if main:
 		_t(x + 1 + w / 2, y - 19, JZ.t("HLAVNÝ"), 9, "#555555", F7)
 	for p in ph:
@@ -590,9 +590,9 @@ func ulohy() -> Array:
 		if not h.el.pripojeny(c) or m == null:
 			u.append(["na", JZ.t("„%s“: ešte nie je pripojený v rozvádzači – merať netreba.") % c["n"]])
 			continue
-		var kde := JZ.t("ističa %s na pozícii %d") % [E.MT[m["t"]]["lab"], int(m["slot"]) + 1]
+		var kde := JZ.t("ističa %s na pozícii %d") % [E.znacka(m["t"]), int(m["slot"]) + 1]
 		if h.el.zivy(c):
-			u.append(["ok" if h.el.overeny(c) else "warn", (JZ.t("„%s“: overené (teraz je zapnutý)") % c["n"]) if h.el.overeny(c) else (JZ.t("„%s“: POD NAPÄTÍM – najprv vypni istič %s na pozícii %d (alebo hlavný vypínač).") % [c["n"], E.MT[m["t"]]["lab"], int(m["slot"]) + 1])])
+			u.append(["ok" if h.el.overeny(c) else "warn", (JZ.t("„%s“: overené (teraz je zapnutý)") % c["n"]) if h.el.overeny(c) else (JZ.t("„%s“: POD NAPÄTÍM – najprv vypni istič %s na pozícii %d (alebo hlavný vypínač).") % [c["n"], E.znacka(m["t"]), int(m["slot"]) + 1])])
 			continue
 		if h.el.overeny(c):
 			u.append(["ok", JZ.t("„%s“: overené 0 V (%s)") % [c["n"], kde]])

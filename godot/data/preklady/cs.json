@@ -1564,5 +1564,11 @@
 "Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.": "Hra s kamarádem: hlášení (špatný kód, výpadek, kdo vybírá dům) jsou teď vidět i v menu a v čekárně.",
 "Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.": "Další dům pro dva jde vybrat i přes Kapitoly nebo dveře ve vesnici, kamarád jde vždy s tebou.",
 "Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.": "Když kamarád odejde, rozdělaný dům se ti uloží a můžeš ho dokončit i bez něj.",
-"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Po delším výpadku internetu se práce obou hráčů spojí a nic se z ní neztratí."
+"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Po delším výpadku internetu se práce obou hráčů spojí a nic se z ní neztratí.",
+"Pri zapájaní a meraní už vidno aj hlásenia hry, napríklad „Pozor: 230 V!“ Predtým ostali schované pod oknom.": "Při zapojování a měření už jsou vidět i hlášení hry, například „Pozor: 230 V!“ Dřív zůstávala schovaná pod oknem.",
+"Dlhšie pokyny ostanú na obrazovke tak dlho, aby sa dali v pokoji prečítať, a navzájom sa neprepíšu.": "Delší pokyny zůstanou na obrazovce tak dlouho, aby se daly v klidu přečíst, a navzájem se nepřepíšou.",
+"Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.": "Hra s kamarádem: když v čekárně vybereš další kapitolu, kamarád jde s tebou a kód hry se už nemění.",
+"Zoznam otvorených hier povie, keď server neodpovedá.": "Seznam otevřených her řekne, když server neodpovídá.",
+"izol.": "izol.",
+"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "Schéma zapojení po stisknutí Esc už nezůstane viset přes další obrazovku."
 }

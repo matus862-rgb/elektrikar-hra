@@ -242,13 +242,17 @@ func _pripomen_sa(kolky := 1) -> void:
 		_pripomen_sa(kolky + 1))
 
 
-## Zoznam otvorených hier – zavolá f(pole hier).
+## Zoznam otvorených hier – zavolá f(pole hier); či server vôbec odpovedal, povie zoznam_dosiel.
+var zoznam_dosiel := false
+
+
 func zoznam(f: Callable) -> void:
 	var r := HTTPRequest.new()
 	add_child(r)
 	r.timeout = 12.0
 	r.request_completed.connect(func(_res, kod_http, _h, telo):
 		var hry: Array = []
+		zoznam_dosiel = kod_http == 200
 		if kod_http == 200:
 			var d = JSON.parse_string(telo.get_string_from_utf8())
 			if d is Dictionary and d.get("rooms") is Array:
@@ -264,6 +268,7 @@ func zoznam(f: Callable) -> void:
 		r.queue_free())
 	if r.request("%s://%s/lobby" % [HTTP, SERVER]) != OK:
 		r.queue_free()
+		zoznam_dosiel = false
 		f.call([])
 
 

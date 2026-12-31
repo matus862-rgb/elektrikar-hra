@@ -957,7 +957,7 @@ func _svg_box() -> String:
 		var x := 24.0 + i * 62
 		o += _rect(x, 49, 56, 26, 7, "#000000", "", 1, ' fill-opacity="0.3"')
 		o += _rect(x, 48, 56, 26, 7, "#f08a1c" if int(h.get_meta("wago_sel", 2)) == n else "#3b3f45", "#15171a", 1) + _rect(x, 48, 56, 26, 7, "url(#gLesk)")
-		_t(x + 28, 65, wg_lab(n), 11, "#ffffff", F7)
+		_t(x + 28, 65, wg_lab(n), 11, "#ffffff", F7, "middle", 50.0)
 	o += _rect(282, 46, 58, 24, 5, "#1d1f22") + _rect(282, 46, 58, 24, 5, "url(#gLesk)")
 	_t(311, 40, JZ.t("izolácia"), 9.5, "#ffffff", F4)
 	o += _vr.rez()          # krabica ostáva, keď sa v nej posúva svorka
@@ -1942,7 +1942,7 @@ func _stlac_panel(q: Vector2) -> bool:
 			m["nin"] = not m.get("nin", false)
 			if m["nin"]:
 				_skrutkuj_kratko(Vector2(_pk._nx(m), MY + 8))
-				h.ui.oznam(JZ.t("Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.") % E.MT[m["t"]]["lab"], 4.2)
+				h.ui.oznam(JZ.t("Vstup N chrániča %s je prepojený s nulovou lištou. Nulák obvodu daj na jeho spodnú svorku N.") % E.znacka(m["t"]), 4.2)
 			zmena.emit()
 			prekresli()
 			return true

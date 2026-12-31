@@ -1564,5 +1564,11 @@
 "Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.": "Játék baráttal: az üzenetek (rossz kód, kapcsolatvesztés, ki választ házat) már a menüben és a váróban is látszanak.",
 "Ďalší dom pre dvoch sa dá vybrať aj cez Kapitoly či dvere v dedine, kamarát ide vždy s tebou.": "A következő közös ház a Fejezetekben vagy a falu ajtóinál is kiválasztható, a barátod mindig veled tart.",
 "Keď kamarát odíde, rozrobený dom sa ti uloží a môžeš ho dokončiť aj bez neho.": "Ha a barátod kilép, a félkész ház elmentődik, és egyedül is befejezheted.",
-"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Hosszabb kapcsolatvesztés után mindkét játékos munkája összeáll, és semmi sem vész el belőle."
+"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.": "Hosszabb kapcsolatvesztés után mindkét játékos munkája összeáll, és semmi sem vész el belőle.",
+"Pri zapájaní a meraní už vidno aj hlásenia hry, napríklad „Pozor: 230 V!“ Predtým ostali schované pod oknom.": "Bekötés és mérés közben már a játék üzenetei is látszanak, például „Vigyázat: 230 V!” Korábban az ablak alatt maradtak.",
+"Dlhšie pokyny ostanú na obrazovke tak dlho, aby sa dali v pokoji prečítať, a navzájom sa neprepíšu.": "A hosszabb utasítások addig maradnak a képernyőn, amíg nyugodtan el lehet olvasni őket, és nem írják felül egymást.",
+"Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.": "Játék baráttal: ha a váróban kiválasztod a következő fejezetet, a barátod veled tart, és a játék kódja már nem változik.",
+"Zoznam otvorených hier povie, keď server neodpovedá.": "A nyitott játékok listája jelzi, ha a szerver nem válaszol.",
+"izol.": "szig.",
+"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.": "A kapcsolási rajz az Esc megnyomása után már nem marad ott a következő képernyő fölött."
 }

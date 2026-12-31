@@ -137,7 +137,7 @@ func _info(ci: String) -> Dictionary:
 			cc = c
 	var md = h.el.modul_obvodu(cc) if cc != null else null
 	var t: String = md["t"] if md != null else (str(cc.get("need", "")) if cc != null else "")
-	var lab: String = E.MT[t]["lab"] if E.MT.has(t) else ""
+	var lab: String = E.znacka(t) if E.MT.has(t) else ""
 	return {"md": md, "lab": lab, "rcd": t.begins_with("rcbo"), "pos": (JZ.t(" (pozícia %d)") % (int(md["slot"]) + 1)) if md != null else "", "nm": str(cc["n"]) if cc != null else ""}
 
 
@@ -178,6 +178,11 @@ func _vyries() -> Dictionary:
 
 
 # --- obrázok -------------------------------------------------------------------------
+
+## „chránič FI 3f“; kde už značka prístroja hovorí, čo to je („RCBO 3ph“, „FI/LS 3ph“), stačí sama.
+func _chranic(znacka: String) -> String:
+	return JZ.t("chránič ") + znacka if znacka.begins_with("FI ") else znacka
+
 
 func _t(x: float, y: float, txt: String, vel: float, farba: String, f: Font = F8, zarov := "middle") -> void:
 	_texty.append([Vector2(x, y), JZ.t(txt), vel, Color.html(farba), f, zarov])
@@ -224,16 +229,16 @@ func _svg() -> String:
 			if k.begins_with("I:"):
 				var cast: Array = k.substr(2).split("|")
 				var I := _info(cast[1])
-				targets.append({"k": k, "l1": (JZ.t("chránič ") if I["rcd"] else JZ.t("istič ")) + I["lab"], "l2": JZ.t("svorka %d") % {"L": 2, "L1": 2, "L2": 4, "L3": 6}.get(cast[0], 2), "sub": I["nm"] + ((JZ.t(" · poz. %d") % (int(I["md"]["slot"]) + 1)) if I["md"] != null else ""), "cls": ""})
+				targets.append({"k": k, "l1": _chranic(I["lab"]) if I["rcd"] else JZ.t("istič ") + I["lab"], "l2": JZ.t("svorka %d") % {"L": 2, "L1": 2, "L2": 4, "L3": 6}.get(cast[0], 2), "sub": I["nm"] + ((JZ.t(" · poz. %d") % (int(I["md"]["slot"]) + 1)) if I["md"] != null else ""), "cls": ""})
 			elif k.begins_with("F:"):
 				var I2 := _info(k.substr(2))
-				targets.append({"k": k, "l1": JZ.t("chránič ") + I2["lab"], "l2": JZ.t("spodná svorka N"), "sub": I2["nm"], "cls": "n"})
+				targets.append({"k": k, "l1": _chranic(I2["lab"]), "l2": JZ.t("spodná svorka N"), "sub": I2["nm"], "cls": "n"})
 			else:
 				targets.append({"k": k, "l1": JZ.t("nulová lišta") if k == "N" else (JZ.t("ochranná lišta") if k == "PE" else k), "l2": k if k in ["N", "PE"] else "", "cls": _cls(k)})
 	else:
 		for t in V["T"]:
 			if cs.any(func(c): return V["map"].get(c["k"]) == t["id"]):
-				targets.append({"k": t["id"], "lab": str(t["n"]) + ((" · " + str(t["d"])) if str(t.get("d", "")) != "" else ""), "cls": _cls(str(t.get("acc", [""])[0]) if t.get("acc", []).size() else "")})
+				targets.append({"k": t["id"], "lab": JZ.t(str(t["n"])) + ((" · " + str(t["d"])) if str(t.get("d", "")) != "" else ""), "cls": _cls(str(t.get("acc", [""])[0]) if t.get("acc", []).size() else "")})
 	if V.has("box") or V.has("panel"):
 		var mean := func(k: String) -> float:
 			var q: Array = cs.filter(func(c): return V["map"][c["k"]] == k)
@@ -266,7 +271,8 @@ func _svg() -> String:
 		var x0c := 20 + tw * i + tw / 2
 		var ty := TY + (RH if (stag and i % 2 == 1) else 0.0)
 		var fc := "#dfe9fb" if t["cls"] == "n" else ("#e2f3e2" if t["cls"] == "pe" else ("#eeeeee" if t["cls"] == "x" else "#fbe7d0"))
-		var bw: float = min(178.0, (2 * tw - 26) if stag else (tw - 14))
+		# (krajné rámčeky sa posúvajú dovnútra: ani potom sa nesmú dotknúť susedných)
+		var bw: float = min(178.0, min(2 * tw - 26, (2.5 * tw - 6) / 1.5) if stag else (tw - 14))
 		var x: float = clamp(x0c, 18 + bw / 2, W - 18 - bw / 2)
 		var mw := bw - 10
 		var l1: String = str(t.get("l1", t.get("lab", "")))

@@ -2,6 +2,13 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.155", [
+		"Pri zapájaní a meraní už vidno aj hlásenia hry, napríklad „Pozor: 230 V!“ Predtým ostali schované pod oknom.",
+		"Dlhšie pokyny ostanú na obrazovke tak dlho, aby sa dali v pokoji prečítať, a navzájom sa neprepíšu.",
+		"Hra s kamarátom: keď v čakárni vyberieš ďalšiu kapitolu, kamarát ide s tebou a kód hry sa už nemení.",
+		"Zoznam otvorených hier povie, keď server neodpovedá.",
+		"Schéma zapojenia po stlačení Esc už neostane visieť cez ďalšiu obrazovku.",
+	]],
 	["1.154", [
 		"Po dlhšom výpadku internetu sa práca oboch hráčov spojí a nič z nej sa nestratí.",
 		"Hra s kamarátom: hlásenia (zlý kód, výpadok, kto vyberá dom) vidno už aj v menu a v čakárni.",

@@ -289,7 +289,7 @@ func _ciel_panel(c: Dictionary) -> Dictionary:
 	var p: Dictionary = kr.h.el.tp("panel")
 	var tu := str(p.get(c["k"], ""))
 	var zr := E.zaklad(c["rola"])
-	var lab: String = E.MT[m["t"]]["lab"]
+	var lab: String = E.znacka(m["t"])
 	var tid: String
 	var kde: String
 	var ok: bool
@@ -338,7 +338,7 @@ func pristroj_na_rade() -> Dictionary:
 					faza = _volna_faza()
 				var od := Vector2(kr._pk._mx(m, i), kr.MY + 8)
 				var text := JZ.t("Trojfázový prístroj %s: jeho tri horné svorky prepoj na tri rôzne fázy – prvú na L1, druhú na L2, tretiu na L3.") if tri else JZ.t("Prepoj vstup prístroja %s na fázu: potiahni z jeho hornej svorky na hrebeň L1, L2 alebo L3. Ktorú fázu zvolíš, je na tebe.")
-				return {"text": text % E.MT[m["t"]]["lab"], "od": od, "kam": [[Vector2(od.x, kr.BUSY[faza]), 7.0]]}
+				return {"text": text % E.znacka(m["t"]), "od": od, "kam": [[Vector2(od.x, kr.BUSY[faza]), 7.0]]}
 		if m["t"] in ["rcbo", "rcbo3"] and not m.get("nin", false):
 			return {"text": JZ.t("Chránič musí mať pripojený aj nulák: klikni na jeho hornú modrú svorku N – prepojí sa s nulovou lištou."), "kam": [[Vector2(kr._pk._nx(m), kr.MY + 8), 12.0]]}
 	if el.osadene() < el.treba_osadit():

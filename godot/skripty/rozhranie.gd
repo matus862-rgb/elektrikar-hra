@@ -1544,9 +1544,12 @@ func ukaz_online(kapitoly: Array) -> void:
 	odid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	odid.pressed.connect(func(): S.odpoj())
 	menu_stlpec.add_child(odid)
+	var domy: Array = []      # [tlačidlo, kapitola, porucha] – svieti to, na čo hostiteľ čaká s kamarátom
 	var obnov_stav := func():
 		if not is_instance_valid(stav):
 			return
+		for x in domy:
+			x[0].set_pressed_no_signal(S.kod != "" and S.som_hostitel and int(S.get_meta("kapitola", -1)) == x[1] and S.nocna == x[2])
 		kopia.text = JZ.t("Skopírovať kód")
 		kopia.visible = S.kod != "" and S.som_hostitel and S.pripojene and S.druhy < 2
 		odid.visible = S.pripojene and S.druhy >= 2
@@ -1580,11 +1583,18 @@ func ukaz_online(kapitoly: Array) -> void:
 		var b := Button.new()
 		b.text = JZ.t("%d · %s") % [i + 1, JZ.t(kapitoly[i]["short"])] if not hra.je_vedlajsia(i) else "• " + JZ.t(kapitoly[i]["short"])
 		b.custom_minimum_size = Vector2(285, 38)
+		b.toggle_mode = true
 		b.pressed.connect(func():
-			S.odpoj()
-			S.zaloz(i)
+			if S.druhy >= 2 and S.zapnute():
+				hra.vstup(i)      # sme spolu: kamarát ide so mnou (hosť sa dozvie, že vyberá ten druhý)
+			elif S.som_hostitel and (S.pripojene or S.obnovuje_sa() and S._bol_spojeny):
+				S.nastav_hru(i, false)      # iná kapitola, ten istý kód: kamarát ho už možno má
+			else:
+				S.odpoj()
+				S.zaloz(i)
 			obnov_stav.call())
 		mriezka.add_child(b)
+		domy.append([b, i, false])
 	var dom_p: int = hra.dom_dvojice()
 	if dom_p >= 0:
 		menu_stlpec.add_child(_label(JZ.t("Alebo spolu nájdite, čo Fero doladil:"), 16, Color(1, 1, 1, 0.65)))
@@ -1593,11 +1603,18 @@ func ukaz_online(kapitoly: Array) -> void:
 		bp.text = "%s · %s" % [JZ.t("Nočná porucha"), JZ.t(kapitoly[dom_p]["short"])]
 		bp.custom_minimum_size = Vector2(574, 38)
 		bp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		bp.toggle_mode = true
 		bp.pressed.connect(func():
-			S.odpoj()
-			S.zaloz(dom_p, "", true)
+			if S.druhy >= 2 and S.zapnute():
+				hra.spusti_poruchu_dvojica()
+			elif S.som_hostitel and (S.pripojene or S.obnovuje_sa() and S._bol_spojeny):
+				S.nastav_hru(dom_p, true)
+			else:
+				S.odpoj()
+				S.zaloz(dom_p, "", true)
 			obnov_stav.call())
 		menu_stlpec.add_child(bp)
+		domy.append([bp, dom_p, true])
 	else:
 		menu_stlpec.add_child(_label(JZ.t("Nočné poruchy sa vo dvojici odomknú po %d. kapitole.") % hra.POR.OD_KAPITOLY, 14, Color(1, 1, 1, 0.45)))
 	menu_stlpec.add_child(_label(JZ.t("Pripojiť sa kódom:"), 16, Color(1, 1, 1, 0.65)))
@@ -1627,13 +1644,22 @@ func ukaz_online(kapitoly: Array) -> void:
 	menu_stlpec.add_child(zoz)
 	var kam: WeakRef = weakref(zoz)      # odpoveď zo servera môže prísť, až keď hráč z čakárne odíde
 	var nacitaj := func():
+		for c in zoz.get_children():
+			c.queue_free()
+		zoz.add_child(_label("…", 15, Color(1, 1, 1, 0.5)))      # kým príde odpoveď, nech vidno, že sa zoznam načítava
+		var od := Time.get_ticks_msec()
 		S.zoznam(func(hry: Array):
+			var dosiel: bool = S.zoznam_dosiel
+			if Time.get_ticks_msec() - od < 400:
+				await get_tree().create_timer(0.4).timeout      # bez internetu príde odpoveď hneď a stlačenie by nebolo vidno
 			var zoz2 = kam.get_ref()
 			if zoz2 == null:
 				return
 			for c in zoz2.get_children():
 				c.queue_free()
-			if hry.is_empty():
+			if not dosiel:
+				zoz2.add_child(_label(JZ.t("Server pre hru s kamarátom neodpovedá. Skontroluj internet a skús to znova."), 15, ZLTA))
+			elif hry.is_empty():
 				zoz2.add_child(_label(JZ.t("Zatiaľ žiadne."), 15, Color(1, 1, 1, 0.5)))
 			for x in hry:
 				if x["code"] == S.kod:
@@ -2357,15 +2383,13 @@ func _hud() -> void:
 	ts.shadow_size = 14
 	ts.shadow_offset = Vector2(0, 8)
 	oznam_panel.add_theme_stylebox_override("panel", ts)
-	oznam_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	oznam_panel.offset_top = 64
-	oznam_panel.offset_left = -240
-	oznam_panel.offset_right = 240
+	_oznam_hore()
 	oznam_l = _label("", 15, Color.hex(0x15171aff))
 	oznam_l.add_theme_font_override("font", TUCNE)
 	oznam_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	oznam_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	oznam_panel.add_child(oznam_l)
+	oznam_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE      # hlásenie nesmie brať kliknutia tomu, čo je pod ním
 	oznam_panel.visible = false
 	hud.add_child(oznam_panel)
 	# úlohy vľavo pod horným riadkom
@@ -2510,18 +2534,62 @@ func vyzva(t: String) -> void:
 
 
 func oznam(t: String, cas := 2.6) -> void:
-	_oznam_do(hud)
+	_oznam_nad_menu = false
 	oznam_l.text = hra.G(JZ.t(t))
 	oznam_panel.visible = true
-	_oznam_cas = cas
+	# dlhší pokyn (a dlhší preklad) ostane tak dlho, aby sa dal pokojne prečítať: asi 16 písmen za sekundu
+	_oznam_cas = maxf(cas, 0.8 + oznam_l.text.length() / 16.0)
+	_umiestni_oznam()
 
 
 ## Hlásenie, ktoré musí byť vidno aj v menu (hra s kamarátom, odpojený ovládač): herný displej je tam skrytý, preto sa
 ## kartička na ten čas presunie nad menu.
 func oznam_vsade(t: String, cas := 2.6) -> void:
 	oznam(t, cas)
-	if menu.visible and not hud.visible:
-		_oznam_do(self)
+	_oznam_nad_menu = true
+	_umiestni_oznam()
+
+
+var _oznam_nad_menu := false
+
+
+## Okná (zapájanie, meranie, mapa, batoh) ležia nad herným displejom, takže hlásenie pod nimi nebolo vidno. Kým je okno
+## otvorené, kartička je nad ním; pri zapájaní a meraní vpravo v lište, aby nezakryla svorky ani žily.
+func _umiestni_oznam() -> void:
+	var okno: Control = null
+	for o in [obr, batoh_okno, _mapa_okno]:
+		if o and o.visible:
+			okno = o
+	var lista := Rect2()
+	if okno:
+		if oznam_panel.get_parent() != self:
+			oznam_panel.reparent(self, false)
+			move_child(oznam_panel, okno.get_index() + 1)
+		elif oznam_panel.get_index() < okno.get_index():
+			move_child(oznam_panel, okno.get_index())
+		if okno == obr:
+			lista = obr.volne_v_liste()
+	else:
+		_oznam_do(self if _oznam_nad_menu and menu.visible and not hud.visible else hud)
+	if lista.size.x > 10.0:
+		var y := roundf(minf(lista.position.y + 10.0, lista.end.y - oznam_panel.size.y))
+		if oznam_panel.anchor_left != 0.0 or absf(oznam_panel.offset_top - y) > 0.5 or absf(oznam_panel.offset_left - lista.position.x) > 0.5:
+			oznam_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			oznam_panel.offset_left = lista.position.x
+			oznam_panel.offset_right = lista.end.x
+			oznam_panel.offset_top = y
+			oznam_panel.offset_bottom = y
+	elif oznam_panel.anchor_left != 0.5:
+		_oznam_hore()
+
+
+## Kartička hore v strede (výšku si určí text).
+func _oznam_hore() -> void:
+	oznam_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	oznam_panel.offset_top = 64
+	oznam_panel.offset_bottom = 64
+	oznam_panel.offset_left = -240
+	oznam_panel.offset_right = 240
 
 
 func _oznam_do(kam: Node) -> void:
@@ -2580,8 +2648,8 @@ func _process(dt: float) -> void:
 		_oznam_cas -= dt
 		if _oznam_cas <= 0:
 			oznam_panel.visible = false
-	if oznam_panel.get_parent() == self and (hud.visible or not menu.visible):
-		_oznam_do(hud)
+	if oznam_panel.visible:
+		_umiestni_oznam()
 
 
 ## Zásah prúdom: červený pulzujúci okraj obrazovky.

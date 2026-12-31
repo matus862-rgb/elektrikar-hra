@@ -710,7 +710,8 @@ func _meno_fera() -> String:
 
 ## Keď má Fero čo povedať, na hráča zakýva, len čo príde bližšie.
 func _fero_vola() -> void:
-	if _fero_volal or fero == null or not is_instance_valid(fero) or not hrac.aktivny or ui._dlg_bezi or hrac.global_position.distance_to(fero.global_position) > 8.0:
+	# (kým je na obrazovke iné hlásenie, počká: inak by hneď po príchode prepísal vysvetlenie o červenej značke)
+	if _fero_volal or fero == null or not is_instance_valid(fero) or not hrac.aktivny or ui._dlg_bezi or ui.oznam_panel.visible or hrac.global_position.distance_to(fero.global_position) > 8.0:
 		return
 	_fero_volal = true
 	if not FERO.caka(int(citaj_postup("fero", 0)), POR.opravene(citaj_postup("poruchy", {}))):
@@ -2140,6 +2141,7 @@ func _process(_dt: float) -> void:
 	samo.krok(_dt)
 	if v_dedine and fero != null:
 		_fero_vola()
+	_ukaz_cakajuce(_dt)
 	if not porucha.is_empty() and not hotovo and not porucha.has("cas_pevny") and (ui.v_hre() or siet.zapnute() and siet.druhy >= 2):
 		porucha["cas"] = float(porucha["cas"]) + minf(_dt, 1.0)      # keď počítač medzitým spal, čas opravy nebeží
 	for id in namontovane:
@@ -2765,7 +2767,7 @@ func prepni_istic(id: String) -> void:
 	else:
 		var m = el.modul(id)
 		m["on"] = not m["on"]
-		var lab: String = EL.MT[m["t"]]["lab"]
+		var lab: String = EL.znacka(m["t"])
 		if m["on"]:
 			for kk in mz.keys():
 				if kk.begins_with(id + "|"):
@@ -3029,14 +3031,14 @@ func vypadok(c: Dictionary, er: Array) -> void:
 	ui.blesk(Color(1, 0.9, 0.6, 0.5))
 	_iskry_rozvadzaca()
 	if not porucha.is_empty():
-		ui.oznam(JZ.t("%s (%s) hneď vypadol. Na jeho obvode je skrat alebo zámena žíl. Patria tam: %s.") % [EL.MT[m["t"]]["lab"] if m else JZ.t("Istič"), c["n"], POR._mena(self, c["devs"])], 6.5)
+		ui.oznam(JZ.t("%s (%s) hneď vypadol. Na jeho obvode je skrat alebo zámena žíl. Patria tam: %s.") % [EL.znacka(m["t"]) if m else JZ.t("Istič"), c["n"], POR._mena(self, c["devs"])], 6.5)
 		if siet and siet.zapnute() and not siet.aplikujem:
 			siet.posli_poruchu({"vypadol": str(c["id"])})
 		if ui.obr.visible:
 			ui.obr.prekresli()
 		return
 	posledna_chyba = er.duplicate()
-	ui.oznam(JZ.t("%s (%s) vypadol! %s%s") % [EL.MT[m["t"]]["lab"] if m else JZ.t("Istič"), c["n"], er[0], (JZ.t(" (a ďalšie chyby: %d)") % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
+	ui.oznam(JZ.t("%s (%s) vypadol! %s%s") % [EL.znacka(m["t"]) if m else JZ.t("Istič"), c["n"], er[0], (JZ.t(" (a ďalšie chyby: %d)") % (er.size() - 1)) if er.size() > 1 else ""], 7.0)
 	if ui.obr.visible:
 		ui.obr.prekresli()
 
@@ -3754,16 +3756,35 @@ func dostan(t: String, extra = null, na_kotuci = null) -> void:
 		if ziskane.get(x, 0) < r[x]:
 			hotovo = false
 	if hotovo:
-		_oznam_neskor(3.3, JZ.t("Materiál je kompletný. Prúd je vypnutý, môžeš montovať.") if okP and not hlavny else JZ.t("Materiál je kompletný. Teraz k rozvádzaču: vypni istič a over skúšačkou."), 4.2)
+		_oznam_neskor(3.3, func(): return JZ.t("Materiál je kompletný. Prúd je vypnutý, môžeš montovať.") if okP and not hlavny else JZ.t("Materiál je kompletný. Teraz k rozvádzaču: vypni istič a over skúšačkou."), 4.2)
 	ui.obnov()
 
 
-## Hlásenie o chvíľu – patrí k tejto miestnosti; keď hráč medzitým odíde inam, už sa neukáže.
-func _oznam_neskor(za: float, text: String, cas: float) -> void:
+## Hlásenie o chvíľu – patrí k tejto miestnosti; keď hráč medzitým odíde inam, už sa neukáže. Počká, kým zmizne to, čo je
+## práve na obrazovke: predtým sa dve hlásenia stretli v jednej chvíli („Materiál je kompletný“ a „je v batohu“) a prvé
+## nebolo vidno vôbec. „text“ je text, alebo funkcia, ktorá ho zostaví až pri ukázaní.
+var _cakajuce: Array = []
+
+
+func _oznam_neskor(za: float, text, cas: float) -> void:
+	_cakajuce = _cakajuce.filter(func(c): return typeof(c["text"]) != typeof(text) or c["text"] != text)
+	_cakajuce.append({"za": za, "text": text, "cas": cas, "izba": miestnost.get_instance_id() if is_instance_valid(miestnost) else 0})
+
+
+func _ukaz_cakajuce(dt: float) -> void:
+	if _cakajuce.is_empty() or _spustam:
+		return
 	var izba: int = miestnost.get_instance_id() if is_instance_valid(miestnost) else 0
-	get_tree().create_timer(za).timeout.connect(func():
-		if is_instance_valid(miestnost) and miestnost.get_instance_id() == izba and not _spustam:
-			ui.oznam(text, cas))
+	for c in _cakajuce:
+		c["za"] -= dt
+	_cakajuce = _cakajuce.filter(func(c): return c["izba"] == izba and izba != 0 and c["za"] > -20.0)
+	if ui.oznam_panel.visible or not ui.hud.visible or ui.menu.visible or ui._dlg_bezi:
+		return
+	for c in _cakajuce:
+		if c["za"] <= 0.0:
+			_cakajuce.erase(c)
+			ui.oznam(c["text"].call() if c["text"] is Callable else c["text"], c["cas"])
+			return
 
 
 func _otvor(c: Dictionary) -> void:
@@ -4964,6 +4985,9 @@ func _velkost_test() -> void:
 			await _okno_test(velkosti[i + 1])
 			for f in 20:
 				await get_tree().process_frame
+			_cakajuce.clear()
+			ui.skry_oznam()      # (dve rôzne hlásenia majú rôznu výšku, tu ide o rozloženie obrazovky)
+			await get_tree().process_frame
 			var a := _rozlozenie()
 			obrazovky[m][1].call()
 			for f in 40:
@@ -4971,6 +4995,8 @@ func _velkost_test() -> void:
 			obrazovky[m][0].call()
 			for f in 40:
 				await get_tree().process_frame
+			ui.skry_oznam()
+			await get_tree().process_frame
 			var b := _rozlozenie()
 			obrazovky[m][1].call()
 			for f in 40:
@@ -11360,7 +11386,7 @@ func _rada(dalej := false) -> Array:
 		if c == null or not el.pripojeny(c):
 			return ""
 		var m = el.modul_obvodu(c)
-		var lab: String = (JZ.t("%s na pozícii %d") % [EL.MT[m["t"]]["lab"], int(m["slot"]) + 1]) if m else ""
+		var lab: String = (JZ.t("%s na pozícii %d") % [EL.znacka(m["t"]), int(m["slot"]) + 1]) if m else ""
 		if el.zivy(c):
 			return JZ.t("Obvod „%s“ je pod napätím. V rozvádzači vypni jeho istič (%s) alebo hlavný vypínač.") % [c["n"], lab]
 		if not el.overeny(c):

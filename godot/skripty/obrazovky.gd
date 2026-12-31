@@ -75,10 +75,24 @@ func _input(e: InputEvent) -> void:
 		return
 	if e.physical_keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		zavri()
+		if not _zavri_schemu():
+			zavri()
 	elif druh == "zapojenie" and Klavesy.je(e, "rada") and porad.is_valid():
 		get_viewport().set_input_as_handled()
+		_zavri_schemu()      # rada sa ukazuje pod ňou
 		porad.call()
+
+
+var _schema: Control      # otvorené okno „Schéma zapojenia“
+
+
+## Zavrie okno so schémou, ak je otvorené. Bez toho by ostalo visieť a prekrylo by ďalšiu obrazovku.
+func _zavri_schemu() -> bool:
+	if _schema == null or not is_instance_valid(_schema) or _schema.is_queued_for_deletion():
+		return false
+	_schema.visible = false
+	_schema.queue_free()
+	return true
 
 
 var porad := Callable()      # rada na otvorenej obrazovke zapájania
@@ -97,6 +111,7 @@ func zavri() -> void:
 	h.uloz()
 	if h.miestnost and (druh == "panel" or zariadenie == "panel"):
 		h.miestnost.dvierka_rozvadzaca(false)
+	_zavri_schemu()
 	visible = false
 	druh = ""
 	h.zachyt_mys()
@@ -105,6 +120,7 @@ func zavri() -> void:
 
 ## Hráč odchádza z izby: obrazovka zmizne aj s ňou, v novej scéne by jej tlačidlá siahali na zariadenia, ktoré tam nie sú.
 func zrus() -> void:
+	_zavri_schemu()
 	visible = false
 	druh = ""
 
@@ -112,6 +128,7 @@ func zrus() -> void:
 func _otvor(d: String) -> void:
 	if h._spustam:
 		return
+	_zavri_schemu()
 	druh = d
 	visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -238,6 +255,7 @@ func _process(dt: float) -> void:
 func prekresli() -> void:
 	if h:
 		h.uloz()
+	_volne = null
 	for c in obsah.get_children():
 		c.queue_free()
 	for c in karta.get_children():
@@ -268,6 +286,16 @@ func prekresli() -> void:
 # --- rozvádzač ------------------------------------------------------------------
 
 var panel_meranie := false
+var _volne: Control      # voľné miesto v pravej lište pri zapájaní a meraní
+
+
+## Kde v pravej lište je miesto na hlásenie (prázdne = okno nie je cez celú obrazovku, hlásenie patrí hore do stredu).
+func volne_v_liste() -> Rect2:
+	if _volne == null or not is_instance_valid(_volne) or not _volne.is_visible_in_tree():
+		return Rect2()
+	return _volne.get_global_rect()
+
+
 var panel_vnutro := false   # false = karta s ističmi (ako v pôvodnej hre), true = DIN lišta / meranie
 
 const KREM := Color(0.925, 0.922, 0.902)
@@ -487,7 +515,7 @@ func _panel_karta() -> void:
 		if popis == "":
 			popis = JZ.t("nič nenapája")
 		var mid: String = m["id"]
-		mriezka.add_child(_brk(JZ.t("%s · poz. %d") % [E.MT[m["t"]]["lab"], int(m["slot"]) + 1], popis, bool(m["on"]), false, func(): h.prepni_istic(mid)))
+		mriezka.add_child(_brk(JZ.t("%s · poz. %d") % [E.znacka(m["t"]), int(m["slot"]) + 1], popis, bool(m["on"]), false, func(): h.prepni_istic(mid)))
 	# tlačidlá
 	if h.inv.has("tester"):
 		vb.add_child(_tl(JZ.t("Merať skúšačkou"), func():
@@ -595,6 +623,7 @@ func _meranie_obr() -> void:
 	var med2 := Control.new()
 	med2.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	prava.add_child(med2)
+	_volne = med2
 	prava.add_child(_tl("Hotovo", func():
 		panel_meranie = false
 		panel_vnutro = false
@@ -606,7 +635,9 @@ func _ukaz_schemu(id: String) -> void:
 	if h.el.zily(id).is_empty():
 		h.ui.oznam(JZ.t("Najprv sem priveď kábel – potom ti ukážem, ako ho zapojiť."))
 		return
+	_zavri_schemu()
 	var vrstva := ColorRect.new()
+	_schema = vrstva
 	vrstva.color = Color(0.03, 0.04, 0.055, 0.78)
 	vrstva.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vrstva.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -818,6 +849,7 @@ func _zapojenie() -> void:
 	var medzera := Control.new()
 	medzera.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	prava.add_child(medzera)
+	_volne = medzera
 	var hint := _l(JZ.t("Nevieš, kam žila patrí? Rada ti to ukáže.") + "\n" + (JZ.t("Kríž: ďalšia svorka · podržané %s: ťahanie žily · pravá páčka: priblíženie") % Klavesy.nazov("pouzit") if Klavesy.ovladac else JZ.t("Koliesko myši: priblíženie · pravé tlačidlo: posun · dvojklik pravým: pôvodná veľkosť")), 13, Color.hex(0xa7abb1ff))
 	hint.custom_minimum_size = Vector2(300, 0)
 	prava.add_child(hint)
