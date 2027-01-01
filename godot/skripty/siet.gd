@@ -285,6 +285,7 @@ func _lobby_zapis(zavri := false) -> void:
 
 
 func _process(dt: float) -> void:
+	_posun_postavu(dt)
 	if druhy >= 2:
 		_spolu_naposledy = Time.get_ticks_msec()
 		_sam_ulozene = false
@@ -846,6 +847,7 @@ func _poloha(d: Dictionary) -> void:
 		avatar = _postava()
 		hra.miestnost.add_child(avatar)
 		avatar.position = Vector3(px, 0, pz)
+		_trasa.clear()
 	_ukaz_avatar(not inde)
 	# pri ktorom prístroji má kamarát práve otvorené zapájanie (staršia verzia to neposiela)
 	var pri: String = d["o"] if d.get("o") is String and hra.el and (d["o"] == "" or d["o"] == "panel" or hra.namontovane.has(d["o"])) else ""
@@ -857,6 +859,17 @@ func _poloha(d: Dictionary) -> void:
 	avatar.set_meta("ciel", Vector3(px, clampf(cis.call(d.get("h"), 0.0), -1.0, 3.0), pz))
 	avatar.set_meta("yaw", cis.call(d.get("y"), float(avatar.get_meta("yaw", 0.0))))
 	avatar.set_meta("sklon", clampf(cis.call(d.get("pi"), 0.0), -1.5, 1.5))
+	# čas odoslania sa odhadne: správy chodia pravidelne, len ich doručenie kolíše
+	var cas := _hodiny
+	if not _trasa.is_empty():
+		var cakany: float = _trasa[-1][0] + ROZOSTUP
+		if absf(_hodiny - cakany) < 0.15:
+			cas = lerpf(cakany, _hodiny, 0.15)
+		else:      # výpadok alebo naraz viac správ po zaseknutí: odtiaľ, kde práve stojí
+			_trasa = [[_hodiny - ROZOSTUP, avatar.position, avatar.rotation.y, _sklon]]
+	_trasa.append([cas, avatar.get_meta("ciel"), avatar.get_meta("yaw"), avatar.get_meta("sklon")])
+	if _trasa.size() > 12:
+		_trasa.pop_front()
 	avatar.set_meta("cup", clampf(cis.call(d.get("c"), 0.0), 0.0, 1.0))   # staršia verzia kamaráta „c“ neposiela
 	var s: String = d.get("s") if d.get("s") is String and hra.IT.has(d.get("s")) else ""
 	if avatar.get_meta("drzi", "") != s:
@@ -907,12 +920,35 @@ func _postava() -> Node3D:
 	return g
 
 
-func _physics_process(dt: float) -> void:
+## Postava kamaráta sa posúva každú snímku (po krokoch pohybu, 120 za sekundu, by pri 100 snímkach trhala) a ide presne po
+## jeho stopách so stálym oneskorením. Keď sa k poslednej známej polohe len približovala, desaťkrát za sekundu poskočila.
+const ROZOSTUP := 0.1          # ako často sa posiela poloha
+const ONESKORENIE := 0.16
+var _hodiny := 0.0
+var _trasa: Array = []         # posledné polohy kamaráta: [čas, miesto, natočenie, sklon hlavy]
+var _sklon := 0.0
+
+
+func _posun_postavu(dt: float) -> void:
+	_hodiny += dt
+	dt = minf(dt, 0.1)
 	if avatar and is_instance_valid(avatar) and avatar.has_meta("ciel"):
 		var pred: Vector3 = avatar.position
-		avatar.position = avatar.position.lerp(avatar.get_meta("ciel"), min(1.0, dt * 10))
-		avatar.rotation.y = lerp_angle(avatar.rotation.y, avatar.get_meta("yaw"), min(1.0, dt * 10))
+		var t := _hodiny - ONESKORENIE
+		while _trasa.size() > 1 and float(_trasa[1][0]) <= t:
+			_trasa.pop_front()
+		if _trasa.size() > 1:
+			var q: Array = _trasa[0]
+			var d: Array = _trasa[1]
+			var f := clampf((t - float(q[0])) / maxf(float(d[0]) - float(q[0]), 0.001), 0.0, 1.0)
+			avatar.position = (q[1] as Vector3).lerp(d[1], f)
+			avatar.rotation.y = lerp_angle(float(q[2]), float(d[2]), f)
+			_sklon = lerpf(float(q[3]), float(d[3]), f)      # aj hlava (svieti z nej čelovka) sa skláňa plynulo
+		elif not _trasa.is_empty():
+			avatar.position = _trasa[0][1]
+			avatar.rotation.y = float(_trasa[0][2])
+			_sklon = float(_trasa[0][3])
 		_prekrytie()
 		# chôdza podľa toho, ako rýchlo sa postava naozaj posúva
 		var rychlost: float = Vector2(avatar.position.x - pred.x, avatar.position.z - pred.z).length() / max(dt, 0.001)
-		preload("res://skripty/postava.gd").animuj(avatar, dt, rychlost, str(avatar.get_meta("drzi", "")) != "", float(avatar.get_meta("sklon", 0.0)), float(avatar.get_meta("cup", 0.0)))
+		preload("res://skripty/postava.gd").animuj(avatar, dt, rychlost, str(avatar.get_meta("drzi", "")) != "", _sklon, float(avatar.get_meta("cup", 0.0)))

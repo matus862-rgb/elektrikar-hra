@@ -1836,6 +1836,16 @@ func _kolizie() -> void:
 
 # --- kontajnery (debna, skrinka, kufrík s náradím) ---------------------------
 
+## Ako vysoko nad počiatkom uzla je jeho najnižší bod (najviac 2 cm – inak 0).
+func _spodok(g: Node3D) -> float:
+	var y := INF
+	var inv := g.global_transform.affine_inverse()
+	for m in g.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh:
+			y = minf(y, (inv * m.global_transform * m.get_aabb()).position.y)
+	return y if y > 0.0 and y < 0.02 else 0.0
+
+
 func _kontajner(cd: Dictionary) -> void:
 	var g := skupina(Vector3(cd.get("x", 0.0), cd.get("y", 0.0), cd.get("z", 0.0)), cd.get("r", 0.0))
 	g.name = "Kontajner_" + str(cd["id"])
@@ -1843,6 +1853,7 @@ func _kontajner(cd: Dictionary) -> void:
 	var k: String = cd.get("k", "crate")
 	if k == "crate":
 		NADOBY.new(self).debna(NADOBY.styl(kap, 0), g, veko, str(cd["id"]))
+		g.position.y -= _spodok(g)      # niektoré debny mali spodok centimeter nad zemou
 		pevny(g)
 	elif k == "tool":
 		var tr: Material = Z.material_sady("toolbox_paint", Vector2(1, 1), Color.WHITE, true) if Z.ma_sadu("toolbox_paint") else mat(0xa8241b, 0.5)
@@ -1863,7 +1874,7 @@ func _kontajner(cd: Dictionary) -> void:
 		for k2 in 3:
 			var x2 := -0.12 + k2 * 0.06
 			TVk.cy(g, 0.011, 0.012, 0.09, TVk.plast([0xf1d220, 0xc8282a, 0x2f6fd0][k2], 0.4, 0.2), Vector3(x2, 0.115, -0.02), Vector3(PI / 2, 0, 0), 10)
-			TVk.cy(g, 0.003, 0.003, 0.1, TVk.kov(0xc3c9ce, 0.25), Vector3(x2, 0.115, 0.07), Vector3(PI / 2, 0, 0), 6)
+			TVk.cy(g, 0.003, 0.003, 0.076, TVk.kov(0xc3c9ce, 0.25), Vector3(x2, 0.115, 0.057), Vector3(PI / 2, 0, 0), 6)      # (dlhšie trčali cez prednú stenu)
 		# kliešte a meter bližšie k skrutkovačom: vpravo ostane voľná priehradka na nájdenú vec
 		for s3 in [-1, 1]:
 			var rk = TVk.rb(g, 0.016, 0.012, 0.12, 0.005, TVk.plast(0xc8282a, 0.4, 0.2), Vector3(0.05 + s3 * 0.014, 0.112, -0.01))

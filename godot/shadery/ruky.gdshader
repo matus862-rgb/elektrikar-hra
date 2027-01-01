@@ -23,6 +23,8 @@ void vertex() {
 }
 
 void fragment() {
+	// svetlo a tiene sa počítajú bližšie k čelovke (tá je na 0, 0.1, 0.16): pri stene je ruka za ňou a sčernela by
+	LIGHT_VERTEX = mix(vec3(0.0, 0.1, 0.16), VERTEX, 0.4);
 	vec2 uv = UV * mierka + posun;
 	vec3 c = farba.rgb;
 	if (ma_texturu) { c *= texture(textura, uv).rgb; }

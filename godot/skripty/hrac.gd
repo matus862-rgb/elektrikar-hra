@@ -11,6 +11,7 @@ const SKOK := 3.3           # m/s pri odraze – výskok asi pol metra (ako skut
 var kamera: Camera3D
 var ruky
 var celovka: SpotLight3D
+var _cel_ruky: SpotLight3D   # ten istý lúč, len pre ruky a vec v nich
 var citlivost := 0.0025
 var pohupovanie := true
 var obratena_os := false
@@ -37,11 +38,14 @@ func _ready() -> void:
 	kamera.position.y = VYSKA_OCI
 	kamera.fov = 55
 	kamera.near = 0.03
+	Engine.physics_jitter_fix = 0.0      # vyrovnáva to _vyrovnaj_kameru presnejšie
+	process_priority = -100      # kamera je na mieste skôr, než sa podľa nej zameriava a kladú nápisy
 	add_child(kamera)
 	celovka = SpotLight3D.new()
 	nastav_celovku(celovka, 1.0)
 	celovka.position = Vector3(0, 0.1, 0.16)
 	kamera.add_child(celovka)
+	_celovka_na_ruky()
 	_prach()
 	_vytvor_ruky()
 
@@ -54,6 +58,8 @@ func _vstupy() -> void:
 
 func umiestni(pos: Vector3, smer := 0.0) -> void:
 	global_position = pos
+	_poz_pred = pos
+	_poz_teraz = pos
 	_volne_miesto = Vector3.INF
 	_stoji_cas = 0.0
 	yaw = smer
@@ -151,6 +157,9 @@ var _cel_sila := 1.0
 func _process(dt: float) -> void:
 	if celovka == null:
 		return
+	if aktivny and is_physics_processing():
+		_otacanie_pri_okraji(minf(dt, 0.1))
+	_vyrovnaj_kameru()
 	# trhnutie hlavou (pružina) a jemný náklon pri chôdzi nabok
 	if _trh_v.length_squared() > 1e-8 or _trh.length_squared() > 1e-8:
 		# po krátkych krokoch: pri dlhej snímke (načítavanie, slabý počítač) by sa pružina rozkmitala a hlava pretočila
@@ -188,12 +197,44 @@ func _process(dt: float) -> void:
 	if absf(_cel_sila - chce) > 0.001:
 		_cel_sila = move_toward(_cel_sila, chce, dt * 1.6)
 		celovka.light_energy = 5.0 * _cel_sila
+		_cel_ruky.light_energy = celovka.light_energy * JAS_NA_RUKACH
+
+
+## Pohyb sa počíta 120-krát za sekundu, obraz sa kreslí inokedy: pri 100 snímkach by sa kamera posunula raz o jeden krok,
+## raz o dva a chôdza by jemne trhala. Kamera je preto vždy medzi posledným a predposledným krokom, presne podľa času snímky.
+var _poz_pred := Vector3.ZERO
+var _poz_teraz := Vector3.ZERO
+var _kam_pred := Vector3(0, VYSKA_OCI, 0)
+var _kam_teraz := Vector3(0, VYSKA_OCI, 0)
+var _krok_pred := 0.0
+var krok_obrazu := 0.0      # fáza kroku v čase snímky (hojdajú sa podľa nej ruky)
+
+
+func _vyrovnaj_kameru() -> void:
+	if not is_physics_processing():
+		krok_obrazu = _krok
+		return
+	if global_position != _poz_teraz:      # medzitým ho niekto premiestnil
+		_poz_pred = global_position
+		_poz_teraz = global_position
+	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	var posun := (_poz_pred - _poz_teraz) * (1.0 - f)
+	if posun.length_squared() > 0.25:
+		posun = Vector3.ZERO
+	kamera.position = _kam_pred.lerp(_kam_teraz, f) + global_basis.inverse() * posun
+	krok_obrazu = lerpf(_krok_pred, _krok, f)
 
 
 func _physics_process(dt: float) -> void:
-	if not aktivny:
-		return
-	_otacanie_pri_okraji(dt)
+	_poz_pred = global_position
+	_kam_pred = _kam_teraz
+	_krok_pred = _krok
+	if aktivny:
+		_pohyb(dt)
+	_poz_teraz = global_position
+
+
+func _pohyb(dt: float) -> void:
 	# pri otvorenej obrazovke zapájania stojí (držané W alebo páčka, ktorou sa hýbe kurzor, by ho odviedli preč)
 	var smer := Input.get_vector("vlavo", "vpravo", "vpred", "vzad") if _v_hre() else Vector2.ZERO
 	var v := (transform.basis * Vector3(smer.x, 0, smer.y))
@@ -235,8 +276,7 @@ func _physics_process(dt: float) -> void:
 	# raz za dva kroky sa prenesie nabok (nad nohu, na ktorej stojí) a mierne sa nakloní
 	var a: float = min(1.4, hor / RYCHLOST) * (1.0 - 0.5 * cup) if pohupovanie else 0.0
 	_bok = lerp(_bok, sin(_krok) * 0.011 * a, min(1.0, dt * 20.0))
-	kamera.position.y = vyska_oci() - cos(2.0 * _krok) * 0.012 * a + _dopad
-	kamera.position.x = _bok
+	_kam_teraz = Vector3(_bok, vyska_oci() - cos(2.0 * _krok) * 0.012 * a + _dopad, 0.0)
 	var lok: Vector3 = transform.basis.inverse() * velocity
 	_naklon_ciel = (-lok.x / BEH * 0.012 + sin(_krok) * 0.0035 * a) if pohupovanie else 0.0
 
@@ -301,6 +341,25 @@ func _zvuk_kroku(db: float) -> void:
 func vyska_oci() -> float:
 	return lerp(VYSKA_OCI, VYSKA_CUP, smoothstep(0.0, 1.0, cup))
 
+
+
+## Ruky siahajú až 80 cm pred oči, takže tesne pri stene sú v skutočnosti za ňou (kreslia sa pred ňou) a jej tieň
+## by z nich spravil čierne siluety. Tieňovač rúk preto počíta svetlo o kus bližšie k čelovke (PRIBLIZ v ruky.gdshader)
+## a čelovka na ne svieti vlastným lúčom bez tieňov, slabším presne o to, o koľko sú bližšie.
+const PRIBLIZ := 0.4
+const JAS_NA_RUKACH := 0.5266   # = PRIBLIZ ^ 0.7 (spot_attenuation)
+
+
+func _celovka_na_ruky() -> void:
+	var vrstva: int = preload("res://skripty/ruky.gd").VRSTVA
+	_cel_ruky = SpotLight3D.new()
+	nastav_celovku(_cel_ruky, JAS_NA_RUKACH)
+	_cel_ruky.shadow_enabled = false
+	_cel_ruky.spot_range = 1.5      # ďalej ako ruky svietiť nemusí (karta ho inak počíta po celej izbe)
+	_cel_ruky.light_volumetric_fog_energy = 0.0
+	_cel_ruky.light_cull_mask = vrstva
+	celovka.light_cull_mask &= ~vrstva
+	celovka.add_child(_cel_ruky)   # svieti a otáča sa s ňou
 
 
 static var _kuzel_tex: ImageTexture

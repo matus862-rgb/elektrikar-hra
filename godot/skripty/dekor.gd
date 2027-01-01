@@ -963,6 +963,13 @@ func _na_stole(okraj := 0.15, druhy := ["table", "rtable", "ktable"], odstup := 
 	for it in kap.get("items", []) + kap.get("decoys", []):
 		if it.has("at"):
 			veci.append(Vector2(float(it["at"][0]), float(it["at"][2])))
+	# kufrík je dlhý: pod jeho koncom ležala misa s ovocím
+	var konce: Array = []
+	for c in kap.get("cont", []):
+		if c.get("k", "") == "tool":
+			var os := Vector2(cos(float(c.get("r", 0.0))), -sin(float(c.get("r", 0.0))))
+			for u in [-0.17, 0.17]:
+				konce.append(Vector2(float(c.get("x", 0.0)), float(c.get("z", 0.0))) + os * u)
 	var naj := Vector3.ZERO
 	var naj_s := -INF
 	for sv in stoly_v:
@@ -984,7 +991,7 @@ func _na_stole(okraj := 0.15, druhy := ["table", "rtable", "ktable"], odstup := 
 						d = minf(d, bod.distance_to(v))
 					if d >= odstup:
 						var sk := minf(d, 0.7) - bod.distance_to(stred) * 0.4 + _rng.randf() * 0.05
-						if sk > naj_s:
+						if sk > naj_s and not konce.any(func(q): return bod.distance_to(q) < minf(odstup, okraj + 0.12)):
 							naj_s = sk
 							naj = Vector3(x, float(sv[1]), z)
 				z += 0.05
@@ -2931,7 +2938,7 @@ func _p_stolicky_zahradne() -> void:
 
 # --- čo leží na regáli --------------------------------------------------------------------------
 
-const POLICE := [0.111, 0.538, 0.95, 1.389, 1.8]
+const POLICE := [0.113, 0.538, 0.964, 1.389, 1.792]
 
 ## Obsah regála podľa miesta. Okolo vecí, ktoré hráč hľadá, ostáva voľno.
 func _p_regal_obsah() -> void:

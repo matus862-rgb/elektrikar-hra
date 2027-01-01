@@ -14,6 +14,7 @@ const P := preload("res://skripty/predmety.gd")
 const TV := preload("res://skripty/tvary.gd")
 const SHADER := preload("res://shadery/ruky.gdshader")
 const SHADER_POTLAC := preload("res://shadery/ruky_potlac.gdshader")
+const VRSTVA := 1 << 12   # ruky a vec v nich: čelovka na ne svieti vlastným lúčom bez tieňov (hrac.gd)
 
 var prava: Node3D
 var lava: Node3D
@@ -50,6 +51,7 @@ static func smat(c: int, sada := "", mierka := 1.0, drs := 0.8, sila := 1.0, zia
 ## Prevedie bežné materiály predmetu na materiál pre ruky (aby neprechádzal stenou).
 static func prevod(n: Node) -> void:
 	var hotove := {}
+	na_vrstvu(n)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var sm = mi.material_override
@@ -71,6 +73,12 @@ static func prevod(n: Node) -> void:
 	for l in n.find_children("*", "Label3D", true, false):
 		l.no_depth_test = true
 		l.render_priority = 10
+
+
+## Dá všetko pod uzlom na vrstvu rúk.
+static func na_vrstvu(n: Node) -> void:
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		TV.daj_vrstvu(g, VRSTVA)
 
 
 static func _prevod_mat(sm: BaseMaterial3D) -> ShaderMaterial:
@@ -115,6 +123,7 @@ func _ready() -> void:
 			sl.get_parent().remove_child(sl)
 			sl.position = Vector3.ZERO
 			(r[0].get_meta("mh")["uch"] as Node3D).add_child(sl)
+	na_vrstvu(self)
 
 
 func _cy(r: Node3D, r1: float, r2: float, h: float, m: Material, p: Vector3, rotx := PI / 2, seg := 18) -> MeshInstance3D:
@@ -596,6 +605,7 @@ func _nastav(t, it: Dictionary) -> void:
 			var mesh := MeshInstance3D.new()
 			mesh.material_override = smat(0x141517, "", 1.0, 0.4)
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.layers = VRSTVA
 			add_child(mesh)
 			_kab = [o, p2, mesh, Vector3.INF, Vector3.INF]
 	else:
@@ -1077,10 +1087,12 @@ func _process(dt: float) -> void:
 		var dp: float = hrac.pitch - _posl_pitch
 		_posl_yaw = hrac.yaw
 		_posl_pitch = hrac.pitch
-		var ciel := Vector2(clamp(dy * 0.9, -0.05, 0.05), clamp(-dp * 0.9, -0.05, 0.05))
+		# zaostávanie rúk za pohľadom podľa rýchlosti otáčania, nie podľa počtu snímok za sekundu
+		var na60 := 0.9 / maxf(dt * 60.0, 0.1)
+		var ciel := Vector2(clamp(dy * na60, -0.05, 0.05), clamp(-dp * na60, -0.05, 0.05))
 		_kyv = _kyv.lerp(ciel, min(1.0, dt * 9.0))
 	# chôdza: ruky sa hojdajú v rytme krokov (rovnaká fáza ako pohupovanie hlavy)
-	var krok: float = float(hrac._krok) if hrac and "_krok" in hrac else _cas * 4.0
+	var krok: float = float(hrac.krok_obrazu) if hrac and "krok_obrazu" in hrac else _cas * 4.0
 	var dych := sin(_cas * 1.7) * 0.004
 	var ox: float = -sin(krok) * 0.011 * pohyb
 	var oy: float = -(0.5 - 0.5 * cos(2.0 * krok)) * 0.014 * pohyb + dych

@@ -2972,4 +2972,4 @@ func _optimalizuj() -> void:
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	for dv in dvere:
 		for mi in (dv["uzol"] as Node3D).find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).layers = 0   # len na zameranie, kresliť ju netreba
+			TVD.daj_vrstvu(mi, 0)   # len na zameranie, kresliť ju netreba

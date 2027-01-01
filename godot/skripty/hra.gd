@@ -1775,6 +1775,8 @@ func presun_k_domu(i: int) -> void:
 ## Predmet v nádobe leží spodkom na dne: v debne na drevitej vlne, v šuflíku na dne,
 ## v kufríku na polici vedľa klieští; čo je na kufrík priveľké, leží naprieč na jeho okrajoch.
 func _uloz_na_dno(o: Node3D, c: Dictionary) -> void:
+	if IT[o.get_meta("info")["t"]].get("cable", 0) and c["druh"] != "tool":
+		o.rotation.x = -PI / 2.0      # kotúč leží štítkom hore: postojačky by prešiel cez zavreté veko
 	var bb := AABB()
 	var prvy := true
 	var do_nadoby: Transform3D = (c["slot"] as Node3D).global_transform.affine_inverse()
@@ -1815,7 +1817,7 @@ func _predmety(veci: Array) -> void:
 			miestnost.add_child(o)
 			var a: Array = it["at"]
 			o.position = Vector3(a[0], a[1], a[2])
-			if float(a[1]) < 0.03:
+			if float(a[1]) < 0.1 and _obrys_spocitaj(o).position.y < 0.03:
 				_tien_pod(o)
 			klik.append({"uzol": o, "druh": "predmet", "t": it["t"], "extra": it.get("extra")})
 	for d in k.get("decoys", []):
@@ -1857,6 +1859,7 @@ func _tien_pod(o: Node3D) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	miestnost.add_child(mi)
 	mi.global_position = Vector3(bb.get_center().x, 0.0065, bb.get_center().z)
+	o.set_meta("tien", mi)
 	o.tree_exiting.connect(func():
 		if is_instance_valid(mi) and not mi.is_queued_for_deletion():
 			mi.queue_free())
@@ -3697,6 +3700,12 @@ func _zober(c: Dictionary) -> void:
 		if ruky and is_instance_valid(ruky):
 			return ruky.dlan(lavou)
 		return hrac.kamera.to_global(Vector3(0.24, -0.3, -0.45))
+	# tieň pod vecou zmizne, len čo sa zdvihne (predtým po nej na podlahe ešte pol sekundy ostala tmavá škvrna)
+	var tien = o.get_meta("tien") if o.has_meta("tien") else null
+	if is_instance_valid(tien):
+		var tt: Tween = tien.create_tween()
+		tt.tween_property(tien, "scale", Vector3(0.01, 1.0, 0.01), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tt.tween_callback(tien.hide)
 	var tw := create_tween()
 	# vec vyskočí a priletí presne do dlane, ktorá sa k nej naťahuje
 	var slabo: WeakRef = weakref(o)      # vec môže počas letu zaniknúť (načítanie, reštart)
@@ -3796,6 +3805,9 @@ func _otvor(c: Dictionary) -> void:
 	c["otvoreny"] = true
 	uloz()
 	zv.hraj("otvor", -4.0)
+	# vec je vo vnútri vidno hneď, ako sa veko pohne (predtým sa v prázdnej debne zjavila, až keď bola otvorená)
+	if c["predmet"] and is_instance_valid(c["predmet"]):
+		c["predmet"].visible = true
 	# ako v pôvodnej hre: ruky zdvihnú veko (zásuvku vytiahnu) a z debny sa zvíri prach
 	_ukon("otvor" if c["druh"] in ["crate", "tool"] else "suplik", c["g"].global_position if is_instance_valid(c.get("g")) else null)
 	if c.has("g") and is_instance_valid(c["g"]):
@@ -11122,6 +11134,9 @@ func _poloz_na_zem(t: String, x: float, z: float, extra, id: String) -> void:
 	miestnost.add_child(o)
 	o.position = Vector3(x, 0, z)
 	o.rotation.y = randf() * TAU
+	var spodok := _obrys_spocitaj(o).position.y
+	if spodok < -0.004:
+		o.position.y -= spodok      # bojler má vývody pod dnom: nesmie byť zapustený v podlahe
 	_tien_pod(o)
 	o.set_meta("info", {"t": t, "extra": extra, "idx": -1, "zem": id})
 	klik.append({"uzol": o, "druh": "predmet", "t": t, "extra": extra})
@@ -11161,7 +11176,7 @@ func vyhod(t = null) -> void:
 		metre.erase(t)
 		if sel == t:
 			sel = null
-	var p := _miesto_na_zem()
+	var p := _miesto_na_zem(t, hrac.global_position, hrac.yaw)
 	_poloz_na_zem(t, p.x, p.z, extra, _nove_id_zem())
 	zv.hraj("zober", -10.0, 0.7)
 	ui.oznam(JZ.t("Vyhodené na zem: %s. Zdvihneš ho späť klávesom %s.") % [IT[t]["n"], Klavesy.nazov("pouzit")], 3.0)
@@ -11169,26 +11184,79 @@ func vyhod(t = null) -> void:
 	ui.obnov()
 
 
-## Voľné miesto na zemi pred hráčom: nie vo vnútri nábytku ani za stenou, aby sa vec dala zdvihnúť.
-func _miesto_na_zem() -> Vector3:
-	var hp: Vector3 = hrac.global_position
+## Polomer a výška veci, keď stojí na zemi (kvôli natočeniu sa počíta uhlopriečka).
+var _rozmery_veci := {}
+
+func _rozmer_veci(t: String) -> Vector2:
+	if not _rozmery_veci.has(t):
+		var o := P.vytvor(t, IT)
+		miestnost.add_child(o)
+		o.position = Vector3(0, -50, 0)
+		var bb := _obrys_spocitaj(o)
+		miestnost.remove_child(o)
+		o.free()
+		# od osi, okolo ktorej sa natočí (motor ju nemá v strede)
+		_rozmery_veci[t] = Vector2(Vector2(maxf(-bb.position.x, bb.end.x), maxf(-bb.position.z, bb.end.z)).length(), bb.size.y)
+	return _rozmery_veci[t]
+
+
+## Čo už leží na zemi (aj nepoužiteľné nálezy): stred a polomer.
+func _co_lezi() -> Array:
+	var von: Array = []
+	for c in klik:
+		if not c["druh"] in ["predmet", "navnada"] or not is_instance_valid(c["uzol"]) or c["uzol"].is_queued_for_deletion():
+			continue
+		var bb := _obrys_spocitaj(c["uzol"])
+		if bb.position.y > 0.3:
+			continue      # na stole alebo na poličke
+		var st := bb.get_center()
+		var info: Dictionary = c["uzol"].get_meta("info", {})
+		if info.has("t") and IT.has(str(info["t"])):
+			von.append([Vector2(st.x, st.z), _rozmer_veci(str(info["t"])).x])
+		else:
+			von.append([Vector2(st.x, st.z), maxf(bb.size.x, bb.size.z) * 0.5])
+	return von
+
+
+## Voľné miesto na zemi okolo bodu, kde hráč (alebo kamarát) stojí: nie v nábytku, za stenou ani v inej veci a len tam,
+## kam odtiaľ vidno a dočiahne – aby sa každá vec dala zdvihnúť. Najprv pred ním, potom čoraz viac dokola.
+func _miesto_na_zem(t: String, hp: Vector3, yaw: float) -> Vector3:
 	var ss := get_viewport().get_world_3d().direct_space_state
+	var rozmer := _rozmer_veci(t)
+	var pol := maxf(rozmer.x, 0.1)
 	var q := PhysicsShapeQueryParameters3D.new()
-	var gula := SphereShape3D.new()
-	gula.radius = 0.16
-	q.shape = gula
+	var valec := CylinderShape3D.new()
+	valec.radius = pol + 0.02
+	valec.height = maxf(rozmer.y, 0.2)
+	q.shape = valec
 	q.exclude = [hrac.get_rid()]
 	var vonku: bool = k.get("env") == "garden"
-	for da in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.4, -2.4, PI]:
-		for r in [0.75, 0.55, 0.4]:
-			var a: float = hrac.yaw + da
-			var p: Vector3 = hp + Vector3(-sin(a), 0, -cos(a)) * r
-			if not vonku and (absf(p.x) > Miestnost.W - 0.3 or p.z < -Miestnost.D + 0.3 or p.z > 2.7):
+	var lezi := _co_lezi()
+	var oko := Vector3(hp.x, hp.y + 1.5, hp.z)
+	var nudza := Vector3.INF      # keď už nikde nie je celkom voľno: mimo nábytku a čo najďalej od ostatných vecí
+	var naj := -INF
+	for r in [0.75, 0.95, 0.55, 1.15, 0.4, 1.35, 1.55, 1.75]:
+		for da in [0.0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.8, -1.8, 2.2, -2.2, 2.65, -2.65, PI]:
+			var a: float = yaw + da
+			var p := Vector3(hp.x - sin(a) * r, 0, hp.z - cos(a) * r)
+			if not vonku and (absf(p.x) > Miestnost.W - pol - 0.05 or p.z < -Miestnost.D + pol + 0.05 or p.z > Miestnost.D - pol - 0.05):
 				continue
-			q.transform = Transform3D(Basis(), Vector3(p.x, 0.2, p.z))
-			if ss.intersect_shape(q, 1).is_empty():
+			q.transform = Transform3D(Basis(), Vector3(p.x, valec.height * 0.5 + 0.03, p.z))
+			if not ss.intersect_shape(q, 1).is_empty():
+				continue
+			var luc := PhysicsRayQueryParameters3D.create(oko, Vector3(p.x, minf(rozmer.y * 0.5, 0.3) + 0.03, p.z), 0xFFFFFFFF, [hrac.get_rid()])
+			if not ss.intersect_ray(luc).is_empty():
+				continue
+			var m := Vector2(p.x, p.z)
+			var medzera := INF
+			for x in lezi:
+				medzera = minf(medzera, m.distance_to(x[0]) - pol - x[1])
+			if medzera >= 0.0:
 				return p
-	return Vector3(hp.x, 0, hp.z)   # nikde inde: pod nohy
+			if medzera > naj:
+				naj = medzera
+				nudza = p
+	return nudza if nudza != Vector3.INF else Vector3(hp.x, 0, hp.z)   # nikde inde: pod nohy
 
 
 ## Kamarát sa odpojil: jeho veci ostanú ležať tam, kde stál (skúšačku si nechá).
@@ -11197,9 +11265,12 @@ func kamarat_odisiel(jeho_inv: Dictionary, jeho_metre: Dictionary, kde: Vector3)
 	if miestnost == null:
 		return nechaj
 	var n := 0
-	for t in jeho_inv:
+	# najprv veľké veci (sporák, bojler), kým je okolo miesto
+	var poradie: Array = jeho_inv.keys().filter(func(t): return IT.has(t))
+	poradie.sort_custom(func(a, b): return _rozmer_veci(a).x > _rozmer_veci(b).x)
+	for t in poradie:
 		var pocet := int(jeho_inv[t])
-		if pocet <= 0 or not IT.has(t):
+		if pocet <= 0:
 			continue
 		if t == "tester":
 			nechaj[t] = pocet
@@ -11208,18 +11279,12 @@ func kamarat_odisiel(jeho_inv: Dictionary, jeho_metre: Dictionary, kde: Vector3)
 		if IT[t].get("cable", 0):
 			na_kus = snappedf(float(jeho_metre.get(t, 0.0)) / pocet, 0.01)
 		for j in pocet:
-			var a := n * 2.4
-			var r := 0.3 + 0.1 * n
 			n += 1
-			var x := kde.x + cos(a) * r
-			var z := kde.z + sin(a) * r
-			if k.get("env") != "garden":
-				x = clamp(x, -miestnost.W + 0.3, miestnost.W - 0.3)
-				z = clamp(z, -miestnost.D + 0.3, 2.7)
+			var p := _miesto_na_zem(t, kde, n * 2.4)
 			var ex := {"drop": 1}
 			if na_kus != null:
 				ex["m"] = na_kus
-			_poloz_na_zem(t, x, z, ex, _nove_id_zem())
+			_poloz_na_zem(t, p.x, p.z, ex, _nove_id_zem())
 	if n > 0:
 		_oznam_neskor(1.2, JZ.t("Veci, ktoré mal kamarát pri sebe, ostali ležať na zemi."), 4.0)
 		uloz()
@@ -11791,8 +11856,9 @@ func _priprav_opengl() -> void:
 		if n is Light3D:
 			(func():
 				if is_instance_valid(n):
-					n.shadow_bias = 0.12
-					n.shadow_normal_bias = 3.0).call_deferred())
+					# väčšie posunutie pozdĺž povrchu (bolo 3,0) odsúvalo tiene od vecí a tenké dosky nehádzali žiadny
+					n.shadow_bias = 0.1
+					n.shadow_normal_bias = 1.0).call_deferred())
 
 
 func _over_licenciu() -> bool:

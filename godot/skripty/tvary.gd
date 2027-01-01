@@ -140,6 +140,17 @@ static func skoseny_kvader(v: Vector3, b: float) -> Mesh:
 	return _geo[k]
 
 
+## Zmení vrstvu veci, ktorá už môže byť v scéne. Mení sa na skrytej: engine si tak najprv zruší spojenie so svetlami,
+## ktoré platilo pre starú vrstvu. Inak by veci ostal odkaz na svetlo (alebo svetlu na vec) aj po jeho zmazaní.
+static func daj_vrstvu(g: GeometryInstance3D, vrstva: int) -> void:
+	if g.layers == vrstva:
+		return
+	var vidno := g.visible
+	g.visible = false
+	g.layers = vrstva
+	g.visible = vidno
+
+
 ## Zaoblený kváder (šírka, výška, hĺbka, polomer rohov) – stred v strede.
 static func rb_mesh(w: float, h: float, d: float, r: float) -> ArrayMesh:
 	var k := "%s|%s|%s|%s" % [w, h, d, r]

@@ -2,6 +2,15 @@ extends RefCounted
 ## Čo pribudlo v jednotlivých verziách – ukáže sa po kliknutí na číslo verzie v menu (najnovšie hore).
 
 const ZOZNAM := [
+	["1.157", [
+		"Chôdza je úplne plynulá pri každom počte snímok za sekundu. Predtým obraz pri 100 či 144 snímkach jemne trhal.",
+		"Hra s kamarátom: jeho postava aj svetlo čelovky sa hýbu plynulo, už neposkakujú.",
+		"Tesne pri stene už ruky ani skúšačka nesčernejú, displej sa dá prečítať aj zblízka.",
+		"Veci, ktoré vyhodíš na zem alebo ostanú po kamarátovi, už neležia jedna v druhej ani v nábytku a všetky sa dajú zdvihnúť.",
+		"Kotúče kábla v debnách a zásuvkách ležia tak, aby sa dali zavrieť, a nájdenú vec vidno hneď pri otváraní.",
+		"Kufríky, kotúče a ďalšie veci stoja presne na tom, na čom ležia. Niektoré viseli vo vzduchu alebo boli ponorené v lavici.",
+		"Na starších počítačoch bez Vulkanu sedia tiene presne pri veciach.",
+	]],
 	["1.156", [
 		"Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.",
 		"Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.",

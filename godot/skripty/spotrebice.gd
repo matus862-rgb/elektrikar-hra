@@ -8,13 +8,13 @@ const POR := preload("res://skripty/porucha.gd")
 
 ## kapitola (od 0) → čo je pri ktorej zásuvke; p = miesto v izbe
 const KDE := {
-	1: [{"z": "s1", "druh": "lampicka", "p": Vector3(-1.24, 0.91, -2.74)}, {"z": "s2", "druh": "kanvica", "p": Vector3(2.3, 0.91, -2.68)}],
+	1: [{"z": "s1", "druh": "lampicka", "p": Vector3(-1.24, 0.9, -2.74)}, {"z": "s2", "druh": "kanvica", "p": Vector3(2.3, 0.9, -2.68)}],
 	3: [{"z": "pz", "druh": "cerpadlo", "p": Vector3(1.64, 0.024, -2.47)}],
 	4: [{"z": "pz", "druh": "girlanda", "p": Vector3(1.8, 0, 0.9)}],
 	5: [{"z": "s1", "druh": "reproduktor", "p": Vector3(2.74, 0, -2.5)}],
 	7: [{"z": "s1", "druh": "ponk", "p": Vector3(-0.72, 1.52, -2.985)}],
 	8: [{"z": "s1", "druh": "akvarium", "p": Vector3(3.76, 0, -0.45)}],
-	9: [{"z": "s1", "druh": "kanvica", "p": Vector3(-3.1, 0.91, -2.68)}, {"z": "s2", "druh": "chladnicka", "p": Vector3(2.02, 0.99, -2.93)}],
+	9: [{"z": "s1", "druh": "kanvica", "p": Vector3(-3.1, 0.9, -2.68)}, {"z": "s2", "druh": "chladnicka", "p": Vector3(2.02, 0.99, -2.93)}],
 	10: [{"z": "pz", "druh": "infra", "p": Vector3(2.0, 1.45, -2.35)}],
 	11: [{"z": "s1", "druh": "mesiacik", "p": Vector3.ZERO}],
 	13: [{"z": "pz", "druh": "tabula", "p": Vector3.ZERO}],

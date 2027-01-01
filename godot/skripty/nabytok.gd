@@ -336,7 +336,7 @@ func kettle(x: float, z: float) -> void:
 	for q in m.kap["mounts"]:
 		if q["wall"] == "back" and q["acc"] == "socket" and absf(q["a"] - x) < 1.0:
 			k = signf(float(q["a"]) - x)
-	var g = m.skupina(Vector3(x, 0.91, z))
+	var g = m.skupina(Vector3(x, 0.9, z))
 	if not m.model_do("vintage_electric_kettle", g, Vector3(0.25, 0.25, 0.25), Vector3.ZERO, false, -PI / 2 + k * (PI / 2 - 0.35)):
 		m.valec(0.07, 0.2, c(0xf0f0f0, 0.35), Vector3(0, 0.1, 0), g)
 
@@ -375,6 +375,7 @@ func pump(x: float, z: float) -> void:
 	var NAD = preload("res://skripty/nadoby.gd").new(m)
 	var g0 = m.skupina(Vector3(x, 0, z), 0.3)
 	var g := Node3D.new()
+	g.position.y = -0.009      # kolesá stoja na zemi
 	g0.add_child(g)
 	var cer: Material = NAD.lak(0xb3221c, 0.34)
 	var ram := TV.kov(0x2b2d31, 0.42)
@@ -557,7 +558,7 @@ func barrels(x: float, z: float) -> void:
 
 
 ## Rady fliaš vína v regáli: [výška police, od, do] (od stredu regála).
-const FLASE := [[0.95, -0.77, 0.02], [0.538, 0.12, 0.72]]
+const FLASE := [[0.964, -0.77, 0.02], [0.538, 0.12, 0.72]]
 
 
 ## Fľaše ležia hrdlom do izby na dvoch drevených lištách, aby sa nekotúľali; niektoré majú vinetu.

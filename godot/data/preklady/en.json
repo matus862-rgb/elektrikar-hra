@@ -1575,5 +1575,12 @@
 "Hra sa už znova ukladá.": "The game is saving again.",
 "Keď sa hra nedá uložiť (plný disk, antivírus), hneď ti to povie a skúša to znova sama.": "If the game can't be saved (full disk, antivirus), it tells you right away and keeps trying on its own.",
 "Hra s kamarátom: na začiatku domu stojíte vedľa seba. Keď sa postavíte na to isté miesto, kamarát ti nezakryje výhľad.": "Playing with a friend: you now start each house side by side. If you both stand on the same spot, your friend won't block your view.",
-"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.": "People holding a phone light or a candle no longer stick their hand into your view up close."
+"Ľudia, ktorí si svietia mobilom alebo sviečkou, ti zblízka už nestrkajú ruku do záberu.": "People holding a phone light or a candle no longer stick their hand into your view up close.",
+"Chôdza je úplne plynulá pri každom počte snímok za sekundu. Predtým obraz pri 100 či 144 snímkach jemne trhal.": "Walking is perfectly smooth at any frame rate. Before, the picture stuttered slightly at 100 or 144 frames per second.",
+"Tesne pri stene už ruky ani skúšačka nesčernejú, displej sa dá prečítať aj zblízka.": "Right next to a wall, your hands and the tester no longer turn black, and you can read the display up close.",
+"Veci, ktoré vyhodíš na zem alebo ostanú po kamarátovi, už neležia jedna v druhej ani v nábytku a všetky sa dajú zdvihnúť.": "Things you drop or a friend leaves behind no longer lie inside each other or inside furniture, and you can pick them all up.",
+"Kotúče kábla v debnách a zásuvkách ležia tak, aby sa dali zavrieť, a nájdenú vec vidno hneď pri otváraní.": "Cable reels in crates and drawers lie so that the lid would close, and you see what you found as soon as it starts opening.",
+"Na starších počítačoch bez Vulkanu sedia tiene presne pri veciach.": "On older computers without Vulkan, shadows sit exactly where they belong.",
+"Hra s kamarátom: jeho postava aj svetlo čelovky sa hýbu plynulo, už neposkakujú.": "Playing with a friend: their character and headlamp beam move smoothly and no longer jump.",
+"Kufríky, kotúče a ďalšie veci stoja presne na tom, na čom ležia. Niektoré viseli vo vzduchu alebo boli ponorené v lavici.": "Toolboxes, reels and other things now rest exactly on what they stand on. Some floated in the air or were sunk into a bench."
 }
